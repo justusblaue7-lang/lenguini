@@ -1,65 +1,2507 @@
-import Image from "next/image";
+"use client";
 
-export default function Home() {
+import Image from "next/image";
+import Link from "next/link";
+import { useEffect, useRef, useState } from "react";
+import type { FormEvent, KeyboardEvent, ReactNode } from "react";
+import { GrainOverlay } from "@/components/GrainOverlay";
+
+// ---------------------------------------------------------------------------
+// Hand-drawn landmark icons — untouched by design, only their container
+// styling elsewhere changes.
+// ---------------------------------------------------------------------------
+
+function BigBenIcon({ className }: { className?: string }) {
   return (
-    <div className="flex flex-col flex-1 items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex flex-1 w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
+    <svg
+      viewBox="0 0 60 80"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinejoin="round"
+      strokeLinecap="round"
+      className={className}
+    >
+      <path d="M22 78 L22 30 L38 30 L38 78" />
+      <path d="M18 30 L18 20 L42 20 L42 30" />
+      <path d="M18 20 L22 8 L38 8 L42 20" />
+      <path d="M27 8 L27 3 M33 3 L33 8" />
+      <path d="M22 45 L38 45 M22 60 L38 60" />
+    </svg>
+  );
+}
+
+function BrandenburgerTorIcon({ className }: { className?: string }) {
+  return (
+    <svg
+      viewBox="0 0 70 60"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinejoin="round"
+      strokeLinecap="round"
+      className={className}
+    >
+      <path d="M5 58 L5 20 L65 20 L65 58" />
+      <path d="M2 20 L68 20 L68 12 L2 12 Z" />
+      <path d="M12 20 L12 58 M20 20 L20 58 M28 20 L28 58 M36 20 L36 58 M44 20 L44 58 M52 20 L52 58 M60 20 L60 58" />
+      <path d="M28 2 L28 8 M32 4 L32 8 M36 2 L36 8 M40 4 L40 8" />
+      <path d="M22 12 L22 4 L48 4 L48 12" />
+    </svg>
+  );
+}
+
+function SagradaFamiliaIcon({ className }: { className?: string }) {
+  return (
+    <svg
+      viewBox="0 0 90 100"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.6"
+      strokeLinejoin="round"
+      strokeLinecap="round"
+      className={className}
+    >
+      <path d="M6 92 L84 92" />
+      <path d="M18 92 L18 75 L26 65 L34 75 L34 92" />
+      <path d="M38 92 L38 70 L46 55 L54 70 L54 92" />
+      <path d="M58 92 L58 75 L66 65 L74 75 L74 92" />
+      <circle cx="46" cy="60" r="3" />
+      <path d="M46 55 L46 50" />
+      <circle cx="46" cy="48" r="1.4" fill="currentColor" stroke="none" />
+
+      <path d="M12 92 L15 33 M24 92 L21 33" />
+      <path d="M13.5 45 L19.5 45 M13 58 L20 58 M12.5 71 L20.5 71 M12 84 L21 84" />
+      <path d="M15 33 L21 33 L18 22 L15 33" />
+      <circle cx="18" cy="19" r="1.8" />
+
+      <path d="M28 92 L31 20 M40 92 L37 20" />
+      <path d="M29.5 35 L38.5 35 M29 50 L39 50 M28.5 65 L39.5 65 M28 80 L40 80" />
+      <path d="M31 20 L37 20 L34 9 L31 20" />
+      <circle cx="34" cy="6" r="1.8" />
+
+      <path d="M50 92 L53 20 M62 92 L59 20" />
+      <path d="M51.5 35 L60.5 35 M51 50 L61 50 M50.5 65 L61.5 65 M50 80 L62 80" />
+      <path d="M53 20 L59 20 L56 9 L53 20" />
+      <circle cx="56" cy="6" r="1.8" />
+
+      <path d="M66 92 L69 33 M78 92 L75 33" />
+      <path d="M67.5 45 L73.5 45 M67 58 L75 58 M66.5 71 L75.5 71 M66 84 L75 84" />
+      <path d="M69 33 L75 33 L72 22 L69 33" />
+      <circle cx="72" cy="19" r="1.8" />
+    </svg>
+  );
+}
+
+function EiffelTurmIcon({ className }: { className?: string }) {
+  return (
+    <svg
+      viewBox="0 0 60 90"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.8"
+      strokeLinejoin="round"
+      strokeLinecap="round"
+      className={className}
+    >
+      <path d="M30 3 L30 10" />
+      <path d="M26 22 L30 10 L34 22" />
+      <path d="M23 22 L37 22" />
+      <path d="M26 22 L20 40 M34 22 L40 40" />
+      <path d="M17 40 L43 40" />
+      <path d="M20 40 Q12 65 6 86 M40 40 Q48 65 54 86" />
+      <path d="M4 86 L56 86" />
+      <path d="M13 86 Q30 58 47 86" />
+      <path d="M20 40 L36 86 M40 40 L24 86" opacity="0.5" />
+    </svg>
+  );
+}
+
+// ---------------------------------------------------------------------------
+// Content + design tokens
+//
+// Tiger palette, applied stringently across the page:
+//   ink        #1C120C  – primary text / dark headings
+//   ink-soft    #3A1D12  – secondary text
+//   rust        #8F3A1F  – eyebrows, secondary accents, hover states
+//   rust-deep   #723018  – pressed / hover-dark
+//   orange      #F26A21  – primary brand orange
+//   orange-mid  #D85A21  – buttons, mid gradient stop
+//   ember       #D92F16 / #D7352A – accent gradient text (stripe red)
+//   paper       #FFFBF4 / #FFF3EA – solid card surfaces (glass replaced with this)
+//   cream       #EFE0CC / #F7F3EA / #FBF3E7 – section backgrounds
+// The four language badges use tonal variants within this same family
+// (charcoal → rust → orange → pale amber) instead of national flag colors,
+// so the language grid still reads as four distinct choices without
+// breaking the single tiger identity.
+// ---------------------------------------------------------------------------
+
+const languages = [
+  {
+    href: "/deutsch",
+    code: "DE",
+    name: "Deutsch",
+    subtitle: "Präzise & Ausdrucksstark",
+    gradient: "from-[#111111] via-[#D22130] to-[#FFCE00]",
+    icon: BrandenburgerTorIcon,
+  },
+  {
+    href: "/englisch",
+    code: "EN",
+    name: "Englisch",
+    subtitle: "Global & Selbstbewusst",
+    gradient: "from-[#012169] via-[#315DAA] to-[#C8102E]",
+    icon: BigBenIcon,
+  },
+  {
+    href: "/spanisch",
+    code: "ES",
+    name: "Spanisch",
+    subtitle: "Lebendig & Verbindend",
+    gradient: "from-[#AA151B] via-[#F1BF00] to-[#AA151B]",
+    icon: SagradaFamiliaIcon,
+  },
+  {
+    href: "/franzoesisch",
+    code: "FR",
+    name: "Französisch",
+    subtitle: "Elegant & Inspirierend",
+    gradient: "from-[#0055A4] via-[#F7F3EA] to-[#F26A21]",
+    icon: EiffelTurmIcon,
+  },
+];
+
+const learningTools = {
+  anki: { name: "Anki" },
+  sudowrite: { name: "Sudowrite" },
+  chatgpt: { name: "ChatGPT" },
+  deepl: { name: "DeepL" },
+};
+
+function ToolChip({ name }: { name: string }) {
+  return (
+    <span className="inline-flex items-center gap-2.5 rounded-full border border-[#8F3A1F]/16 bg-white px-4 py-2 text-sm font-semibold text-[#1C120C] shadow-[0_10px_22px_rgba(80,45,24,0.08)] transition duration-300 hover:-translate-y-0.5 hover:border-[#8F3A1F]/32">
+      <span aria-hidden="true" className="h-2 w-2 rounded-full bg-[#F26A21]" />
+      {name}
+    </span>
+  );
+}
+
+const flowPrinciples = [
+  "Wissenschaftsorientierung",
+  "Transparenz",
+  "Problemlösung",
+  "Lernerfolg",
+] as const;
+
+// TigerHeroVisual is left structurally untouched: the mascot PNGs are
+// absolute-positioned against this exact box model, so nothing here moves.
+function TigerHeroVisual() {
+  return (
+    <div className="relative mx-auto flex w-full max-w-[560px] flex-col items-center justify-center lg:min-h-[520px]">
+      <div className="pointer-events-none absolute left-1/2 top-[40%] h-[68%] w-[68%] -translate-x-1/2 -translate-y-1/2 rounded-full bg-[#F26A21]/14 blur-[90px]" />
+
+      <div className="relative h-[260px] w-[260px] sm:h-[320px] sm:w-[320px] lg:h-[360px] lg:w-[360px]">
         <Image
-          className="dark:invert"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
+          src="/lenguini-drip2.png"
+          alt="Lenguini, das Tigermaskottchen von Lenguini"
+          fill
+          sizes="(min-width: 1024px) 360px, (min-width: 640px) 320px, 260px"
           priority
+          className="object-cover object-top drop-shadow-[0_34px_60px_rgba(80,45,24,0.20)]"
         />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the page.tsx file.
-          </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
+      </div>
+
+      <div className="relative -mt-2 inline-flex items-center gap-2 rounded-full border border-white/60 bg-white/38 px-4 py-1.5 shadow-[inset_0_1px_0_rgba(255,255,255,0.78)] backdrop-blur-xl">
+        <span className="font-serif text-base tracking-[-0.03em] text-[#C65220]">Lenguini</span>
+        <span className="text-xs font-medium text-[#3A1D12]/60">dein Lernbegleiter</span>
+      </div>
+
+      <div className="relative mt-8 flex flex-wrap items-center justify-center gap-2.5 sm:gap-3">
+        {flowPrinciples.map((principle) => (
+          <div
+            key={principle}
+            className="rounded-full border border-white/55 bg-white/28 px-4 py-2.5 text-center shadow-[inset_0_1px_0_rgba(255,255,255,0.75),0_10px_24px_rgba(80,45,24,0.06)] backdrop-blur-xl"
+          >
+            <span className="text-[0.72rem] font-medium leading-none tracking-[-0.015em] text-[#2A1A12]/85 sm:text-sm">
+              {principle}
+            </span>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+const learningSequence = [
+  "Kennenlernen",
+  "Lernstrategie",
+  "Unterricht",
+  "Lernerfolg",
+] as const;
+
+// Reihenfolge deckt sich 1:1 mit learningSequence – jeder Schritt bekommt damit
+// ein echtes Ziel auf der Seite, ohne dass neue Abschnitte oder Texte entstehen.
+const sequenceSectionIds = ["kontakt", "konzept", "sprachen", "konditionen"] as const;
+
+function LearningSequenceBar() {
+  const [activeIndex, setActiveIndex] = useState(1);
+  const buttonRefs = useRef<Array<HTMLButtonElement | null>>([]);
+  const suppressObserver = useRef(false);
+  const suppressTimeout = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  const scrollToStep = (index: number) => {
+    const target = document.getElementById(sequenceSectionIds[index]);
+    if (!target) return;
+
+    suppressObserver.current = true;
+    if (suppressTimeout.current) clearTimeout(suppressTimeout.current);
+
+    const prefersReducedMotion = window.matchMedia(
+      "(prefers-reduced-motion: reduce)",
+    ).matches;
+
+    target.scrollIntoView({
+      behavior: prefersReducedMotion ? "auto" : "smooth",
+      block: "start",
+    });
+
+    suppressTimeout.current = setTimeout(() => {
+      suppressObserver.current = false;
+    }, 900);
+  };
+
+  const activateStep = (index: number) => {
+    setActiveIndex(index);
+    buttonRefs.current[index]?.focus();
+    scrollToStep(index);
+  };
+
+  const handleKeyDown = (
+    event: KeyboardEvent<HTMLButtonElement>,
+    currentIndex: number,
+  ) => {
+    let nextIndex = currentIndex;
+
+    if (event.key === "ArrowRight") {
+      nextIndex = (currentIndex + 1) % learningSequence.length;
+    } else if (event.key === "ArrowLeft") {
+      nextIndex =
+        (currentIndex - 1 + learningSequence.length) %
+        learningSequence.length;
+    } else if (event.key === "Home") {
+      nextIndex = 0;
+    } else if (event.key === "End") {
+      nextIndex = learningSequence.length - 1;
+    } else {
+      return;
+    }
+
+    event.preventDefault();
+    activateStep(nextIndex);
+  };
+
+  useEffect(() => {
+    const sections = sequenceSectionIds
+      .map((id) => document.getElementById(id))
+      .filter((el): el is HTMLElement => Boolean(el));
+
+    if (sections.length !== sequenceSectionIds.length) return;
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (suppressObserver.current) return;
+        const visible = entries
+          .filter((entry) => entry.isIntersecting)
+          .sort((a, b) => b.intersectionRatio - a.intersectionRatio)[0];
+        if (!visible) return;
+        const index = sections.findIndex((el) => el === visible.target);
+        if (index !== -1) setActiveIndex(index);
+      },
+      { threshold: [0.2, 0.4, 0.6], rootMargin: "-25% 0px -40% 0px" },
+    );
+
+    sections.forEach((section) => observer.observe(section));
+    return () => observer.disconnect();
+  }, []);
+
+  return (
+    <div className="mx-auto w-full max-w-[1180px]">
+      <div className="relative isolate overflow-hidden rounded-full border border-white/58 bg-white/20 p-1.5 shadow-[inset_0_1px_0_rgba(255,255,255,0.72),0_18px_52px_rgba(80,45,24,0.08)] backdrop-blur-2xl">
+        <div className="pointer-events-none absolute inset-0 bg-[linear-gradient(115deg,rgba(255,255,255,0.30),rgba(255,255,255,0.05)_50%,rgba(242,106,33,0.06))]" />
+
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-1.5 z-0"
+        >
+          <div
+            className="h-full w-1/4 rounded-full border border-white/22 bg-white/36 shadow-[inset_0_1px_0_rgba(255,255,255,0.86),0_10px_28px_rgba(198,82,32,0.09)] transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none"
+            style={{ transform: `translateX(${activeIndex * 100}%)` }}
+          />
+        </div>
+
+        <div
+          role="tablist"
+          aria-label="Schritte des Lenguini Lernprozesses"
+          className="relative z-10 grid grid-cols-4"
+        >
+          {learningSequence.map((step, index) => {
+            const isActive = activeIndex === index;
+
+            return (
+              <button
+                key={step}
+                ref={(element) => {
+                  buttonRefs.current[index] = element;
+                }}
+                type="button"
+                role="tab"
+                aria-selected={isActive}
+                tabIndex={isActive ? 0 : -1}
+                onClick={() => activateStep(index)}
+                onKeyDown={(event) => handleKeyDown(event, index)}
+                className={`flex min-h-[58px] items-center justify-center rounded-full px-1.5 text-center text-[0.68rem] font-medium tracking-[-0.015em] outline-none transition-colors duration-300 focus-visible:ring-2 focus-visible:ring-white/80 focus-visible:ring-offset-2 focus-visible:ring-offset-transparent sm:min-h-[68px] sm:px-3 sm:text-sm lg:min-h-[76px] lg:text-base ${
+                  isActive
+                    ? "text-[#C65220]"
+                    : "text-[#3A1D12]/62 hover:text-[#3A1D12]/82"
+                }`}
+              >
+                {step}
+              </button>
+            );
+          })}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+type ConceptId = "recall" | "situiert" | "feynman";
+
+function ConceptOrbit() {
+  const [active, setActive] = useState<ConceptId>("situiert");
+
+  const nodeBase =
+    "absolute flex flex-col items-center justify-center rounded-full border text-center transition duration-500 will-change-transform";
+  const nodeInactive =
+    "border-[#8F3A1F]/14 bg-[#FFFBF4] shadow-[0_14px_34px_rgba(86,34,18,0.10)] hover:bg-white";
+  const nodeActive =
+    "border-[#F26A21]/40 bg-white shadow-[0_26px_58px_rgba(86,34,18,0.18)] scale-[1.04]";
+
+  return (
+    <div>
+      {/* Orbit-Auswahl: zwei Satelliten (Techniken), ein Kern (Prinzip) */}
+      <div
+        className="relative mx-auto w-full max-w-[420px]"
+        style={{ aspectRatio: "4 / 3" }}
+      >
+        <svg
+          className="pointer-events-none absolute inset-0 h-full w-full"
+          viewBox="0 0 400 300"
+          fill="none"
+          aria-hidden="true"
+        >
+          <line
+            x1="110" y1="118" x2="196" y2="152"
+            stroke="#F26A21" strokeOpacity={active === "recall" ? 0.55 : 0.25}
+            strokeWidth="1.5"
+          />
+          <line
+            x1="290" y1="118" x2="204" y2="152"
+            stroke="#F26A21" strokeOpacity={active === "feynman" ? 0.55 : 0.25}
+            strokeWidth="1.5"
+          />
+        </svg>
+
+        {/* Satellit A: Active Recall */}
+        <button
+          type="button"
+          onClick={() => setActive("recall")}
+          aria-pressed={active === "recall"}
+          className={`${nodeBase} h-24 w-24 sm:h-32 sm:w-32 ${active === "recall" ? nodeActive : nodeInactive}`}
+          style={{ left: "27.5%", top: "23.3%", transform: "translate(-50%, -50%)" }}
+        >
+          <span className="text-[0.55rem] font-semibold uppercase tracking-[0.16em] text-[#F26A21]/65">A</span>
+          <span className="mt-1 px-2 text-[0.7rem] font-semibold leading-tight text-[#1C120C] sm:text-sm">
+            Active Recall
+          </span>
+        </button>
+
+        {/* Satellit C: Feynman Technique */}
+        <button
+          type="button"
+          onClick={() => setActive("feynman")}
+          aria-pressed={active === "feynman"}
+          className={`${nodeBase} h-24 w-24 sm:h-32 sm:w-32  ${active === "feynman" ? nodeActive : nodeInactive}`}
+          style={{ left: "72.5%", top: "23.3%", transform: "translate(-50%, -50%)" }}
+        >
+          <span className="text-[0.55rem] font-semibold uppercase tracking-[0.16em] text-[#F26A21]/65">C</span>
+          <span className="mt-1 px-2 text-[0.7rem] font-semibold leading-tight text-[#1C120C] sm:text-sm">
+            Feynman Technique
+          </span>
+        </button>
+
+        {/* Kern B: Situiertes Lernen */}
+        <button
+          type="button"
+          onClick={() => setActive("situiert")}
+          aria-pressed={active === "situiert"}
+          className={`${nodeBase} h-36 w-36 sm:h-40 sm:w-40  ${active === "situiert" ? nodeActive : nodeInactive}`}
+          style={{ left: "50%", top: "73.3%", transform: "translate(-50%, -50%)" }}
+        >
+          <span className="text-[0.55rem] font-semibold uppercase tracking-[0.18em] text-[#F26A21]/70">
+            Kernprinzip
+          </span>
+          <span className="mt-1.5 font-serif text-lg leading-[1.05] tracking-[-0.03em] sm:text-2xl">
+            <span className="bg-gradient-to-r from-[#D92F16] via-[#D7352A] to-[#F26A21] bg-clip-text text-transparent">
+              Situiertes
+            </span>
+            <span className="block text-[#1C120C]">Lernen</span>
+          </span>
+        </button>
+      </div>
+
+      {/* Gemeinsames Detail-Panel – wechselt Inhalt, Kreise bleiben immer rund */}
+      <div className="relative z-10 mt-8 rounded-[2rem] border border-[#8F3A1F]/12 bg-[#FFFBF4] p-8 shadow-[0_34px_78px_rgba(86,34,18,0.14)] transition-all duration-300">
+        {active === "recall" && (
+          <div>
+            <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[#F26A21]/62">
+              A · Aktives Testen
+            </p>
+            <h3 className="mt-4 text-3xl font-semibold leading-[1.02] tracking-[-0.045em] text-[#1C120C]">
+              Active{" "}
+              <span className="bg-gradient-to-r from-[#D92F16] via-[#D7352A] to-[#F26A21] bg-clip-text text-transparent">
+                Recall
+              </span>
+            </h3>
+
+            <p className="mt-6 text-base leading-8 text-[#6B3B24]">
+              Aktives Abrufen und gezielte Wiederholung machen Wissen langfristig verfügbar.
+            </p>
+
+            <div className="mt-6 rounded-2xl border border-[#8F3A1F]/10 bg-[#FFF3EA] p-4">
+              <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[#F26A21]/55">
+                Mini-Demonstration
+              </p>
+              <p className="mt-3 text-lg font-semibold tracking-[-0.03em] text-[#1C120C]">
+                Testen · Filtern · Schwierigkeiten identifizieren
+              </p>
+            </div>
+
+            <div className="mt-6">
+              <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[#F26A21]/50">
+                Software
+              </p>
+              <div className="mt-3 flex flex-wrap gap-3">
+                <ToolChip name={learningTools.anki.name} />
+              </div>
+            </div>
+          </div>
+        )}
+
+        {active === "feynman" && (
+          <div>
+            <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[#F26A21]/62">
+              C · Kreatives Erklären
+            </p>
+            <h3 className="mt-4 text-3xl font-semibold leading-[1.02] tracking-[-0.045em] text-[#1C120C]">
+              <span className="bg-gradient-to-r from-[#D92F16] via-[#D7352A] to-[#F26A21] bg-clip-text text-transparent">
+                Feynman
+              </span>{" "}
+              Technique
+            </h3>
+
+            <div className="mt-6 grid gap-3">
+              {[
+                ["01", "Thema wählen", "Ein klar begrenztes Problem auswählen."],
+                ["02", "Lerngegenstand individuell konstruieren", "Auf einem Blatt Papier Assoziationen sammeln und visualisieren."],
+                ["03", "Adressatengerecht erklären", "Verschiedenen Zielgruppen den erschlossenen Sachverhalt erklären."],
+              ].map(([number, title, text]) => (
+                <div
+                  key={number}
+                  className="group flex items-start gap-4 rounded-2xl border border-[#8F3A1F]/10 bg-[#FFFBF4] p-4 shadow-[0_14px_32px_rgba(86,34,18,0.07)] transition duration-300 will-change-transform hover:-translate-y-1 hover:scale-[1.008] hover:bg-white"
+                >
+                  <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-[#F26A21]/18 bg-[#F26A21]/8 text-sm font-semibold tracking-[-0.03em] text-[#D7352A] shadow-[0_10px_24px_rgba(215,53,42,0.10)]">
+                    {number}
+                  </div>
+                  <div>
+                    <p className="text-base font-semibold tracking-[-0.025em] text-[#1C120C]">{title}</p>
+                    <p className="mt-1 text-sm leading-6 text-[#6B3B24]">{text}</p>
+                  </div>
+                </div>
+              ))}
+            </div>
+
+            <div className="mt-6 rounded-2xl border border-[#8F3A1F]/10 bg-[#FFF3EA] p-4">
+              <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[#F26A21]/55">
+                Mini-Demonstration
+              </p>
+              <p className="mt-3 text-lg font-semibold tracking-[-0.03em] text-[#1C120C]">
+                Erklären · Visualisieren · Vereinfachen
+              </p>
+            </div>
+          </div>
+        )}
+
+        {active === "situiert" && (
+          <div>
+            <div className="flex flex-col gap-5 md:flex-row md:items-start md:justify-between">
+              <div>
+                <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[#F26A21]/70">
+                  B · Kernprinzip
+                </p>
+                <h3 className="mt-5 text-4xl font-semibold leading-[0.94] tracking-[-0.06em] text-[#1C120C] md:text-5xl">
+                  <span className="bg-gradient-to-r from-[#D92F16] via-[#D7352A] to-[#F26A21] bg-clip-text text-transparent">
+                    Situiertes
+                  </span>
+                  <span className="block text-[#1C120C]">Lernen</span>
+                </h3>
+              </div>
+              <div className="rounded-2xl border border-[#F26A21]/18 bg-[#F26A21]/9 px-4 py-2 text-xs font-semibold uppercase tracking-[0.18em] text-[#8F3A1F]">
+                Zentrum
+              </div>
+            </div>
+
+            <p className="mt-7 max-w-2xl text-lg leading-9 text-[#6B3B24]">
+              Kontextbezogene Anwendung, die sprachliches Wissen mit konkreten Situationen
+              verbindet, damit Lernende nicht nur das Regelwerk einer Sprache kennen, sondern sie diese selbstbewusst und flexibel anwenden können.
+            </p>
+
+            <div className="mt-8 grid gap-4 md:grid-cols-[0.9fr_1.1fr]">
+              <div className="rounded-2xl border border-[#8F3A1F]/10 bg-[#F3EAE0] p-5 transition duration-300 hover:-translate-y-0.5">
+                <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[#8F3A1F]/45">isoliert</p>
+                <p className="mt-3 text-lg font-semibold tracking-[-0.03em] text-[#7A5B4C]">
+                  would have liked to = hätte gerne
+                </p>
+              </div>
+              <div className="rounded-2xl border border-[#F26A21]/22 bg-white p-5 shadow-[0_14px_32px_rgba(86,34,18,0.08)] transition duration-300 hover:-translate-y-0.5">
+                <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[#F26A21]/62">im Kontext</p>
+                <p className="mt-3 text-lg font-semibold tracking-[-0.03em] text-[#1C120C]">
+                  I would have liked to stay in Spain longer.
+                </p>
+              </div>
+            </div>
+
+            <div className="mt-7">
+              <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[#F26A21]/50">Software</p>
+              <div className="mt-3 flex flex-wrap gap-3">
+                <ToolChip name={learningTools.sudowrite.name} />
+                <ToolChip name={learningTools.chatgpt.name} />
+                <ToolChip name={learningTools.deepl.name} />
+              </div>
+            </div>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
+
+type SessionDuration = 50 | 80;
+type SessionFrequency = "single" | "x4" | "x6" | "x8";
+
+const durationOptions: { value: SessionDuration; label: string }[] = [
+  { value: 50, label: "50 Min" },
+  { value: 80, label: "80 Min" },
+];
+
+const frequencyOptions: { value: SessionFrequency; label: string }[] = [
+  { value: "single", label: "Einzeln" },
+  { value: "x4", label: "4×" },
+  { value: "x6", label: "6×" },
+  { value: "x8", label: "8×" },
+];
+
+// Deckt die vollständige Preisstaffel ab: 30 €/40 € einzeln, 99 €/139 € im
+// 4er-Paket, 139 €/199 € im 6er-Paket, 179 €/249 € im 8er-Paket.
+const pricingTable: Record<SessionFrequency, Record<SessionDuration, number>> = {
+  single: { 50: 30, 80: 40 },
+  x4: { 50: 99, 80: 139 },
+  x6: { 50: 139, 80: 199 },
+  x8: { 50: 179, 80: 249 },
+};
+
+function SegmentedToggle<T extends string | number>({
+  options,
+  value,
+  onChange,
+}: {
+  options: { value: T; label: string }[];
+  value: T;
+  onChange: (value: T) => void;
+}) {
+  const activeIndex = Math.max(
+    0,
+    options.findIndex((option) => option.value === value),
+  );
+  return (
+    <div className="relative inline-flex w-full flex-wrap rounded-full bg-white/10 p-1">
+      <div
+        aria-hidden="true"
+        className="absolute inset-y-1 left-1 rounded-full bg-white transition-transform duration-300 ease-out"
+        style={{
+          width: `calc((100% - 8px) / ${options.length})`,
+          transform: `translateX(${activeIndex * 100}%)`,
+        }}
+      />
+      {options.map((option) => (
+        <button
+          key={option.value}
+          type="button"
+          onClick={() => onChange(option.value)}
+          aria-pressed={value === option.value}
+          className={`relative z-10 flex-1 rounded-full px-3 py-2 text-xs font-semibold transition sm:text-sm ${
+            value === option.value ? "text-[#14100D]" : "text-white/75 hover:text-white"
+          }`}
+        >
+          {option.label}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+function PricingCalculator() {
+  const [duration, setDuration] = useState<SessionDuration>(80);
+  const [frequency, setFrequency] = useState<SessionFrequency>("x4");
+
+  const price = pricingTable[frequency][duration];
+
+  return (
+    <div
+      className="relative overflow-hidden rounded-[2rem] border border-black/10 p-8 shadow-[0_34px_78px_rgba(20,16,13,0.22)] sm:p-10"
+      style={{
+        background:
+          "repeating-linear-gradient(115deg, rgba(242,106,33,0.10) 0px, rgba(242,106,33,0.10) 10px, transparent 10px, transparent 34px), radial-gradient(140% 120% at 100% 100%, #F26A21 0%, #7A3410 26%, #14100D 60%), #0B0908",
+      }}
+    >
+      <GrainOverlay opacity={0.06} blend="overlay" />
+      <div className="relative flex h-full flex-col justify-between gap-8">
+        <div>
+          <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[#F0997B]">
+            Klare Konditionen, live berechnet
+          </p>
+
+          <div className="mt-6 flex flex-col gap-2 sm:flex-row sm:items-center sm:gap-4">
+            <span className="w-20 shrink-0 text-xs font-semibold uppercase tracking-[0.16em] text-white/50">
+              Dauer
+            </span>
+            <div className="max-w-[220px]">
+              <SegmentedToggle options={durationOptions} value={duration} onChange={setDuration} />
+            </div>
+          </div>
+
+          <div className="mt-3 flex flex-col gap-2 sm:flex-row sm:items-center sm:gap-4">
+            <span className="w-20 shrink-0 text-xs font-semibold uppercase tracking-[0.16em] text-white/50">
+              Frequenz
+            </span>
+            <div className="max-w-[280px]">
+              <SegmentedToggle options={frequencyOptions} value={frequency} onChange={setFrequency} />
+            </div>
+          </div>
+          <p className="mt-2 text-xs text-white/40">
+            4×, 6× oder 8× im Monat – du wählst die Taktung.
           </p>
         </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
+
+        <div>
+          <p className="font-serif text-5xl text-white sm:text-6xl">
+            {price} €
+            <span className="ml-2 font-sans text-sm font-medium text-[#F0997B]">
+              {frequency === "single" ? "einmalig" : "/ Monat"}
+            </span>
+          </p>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// ---------------------------------------------------------------------------
+// Booking: replaces the previously dead "Erstgespräch vereinbaren" button.
+// No backend required — composes a pre-filled mailto to lenguini_edu@icloud.com
+// so it works the moment this file is dropped into the project. The date
+// picker below selects a *Wunschtermin* (preference), not a confirmed slot —
+// there is no calendar backend wired up, and the copy says so honestly.
+// This is the one deliberate, purposeful use of a blurred backdrop: an
+// overlay that genuinely floats above the page, not decoration.
+// ---------------------------------------------------------------------------
+
+const TOPIC_OPTIONS = [
+  "Grammatik",
+  "Wortschatz",
+  "Aussprache & Sprechen",
+  "Hörverständnis",
+  "Schreiben",
+  "Prüfungsvorbereitung",
+  "Business-Sprache",
+  "Reise & Alltag",
+] as const;
+
+const GOAL_OPTIONS = [
+  "Note verbessern",
+  "Flüssiger sprechen",
+  "Prüfung bestehen (z. B. Abitur, Sprachzertifikat)",
+  "Sicherer im Beruf kommunizieren",
+  "Fit werden für Auslandsaufenthalt",
+  "Nach längerer Pause wieder einsteigen",
+  "Grundlagen von null aufbauen",
+] as const;
+
+const TIME_SLOTS = ["09:00", "11:00", "14:00", "16:00", "18:00"] as const;
+
+// Nächste 12 Werktage ab morgen, Sonntag wird übersprungen (kein Unterricht).
+function buildUpcomingDays(count: number): Date[] {
+  const days: Date[] = [];
+  const cursor = new Date();
+  cursor.setHours(0, 0, 0, 0);
+  cursor.setDate(cursor.getDate() + 1);
+
+  while (days.length < count) {
+    if (cursor.getDay() !== 0) {
+      days.push(new Date(cursor));
+    }
+    cursor.setDate(cursor.getDate() + 1);
+  }
+  return days;
+}
+
+function formatDayShort(date: Date) {
+  return {
+    weekday: date.toLocaleDateString("de-DE", { weekday: "short" }),
+    day: date.toLocaleDateString("de-DE", { day: "2-digit", month: "2-digit" }),
+  };
+}
+
+function formatDayLong(date: Date) {
+  return date.toLocaleDateString("de-DE", {
+    weekday: "long",
+    day: "2-digit",
+    month: "2-digit",
+  });
+}
+
+function ToggleChip({
+  label,
+  selected,
+  onToggle,
+}: {
+  label: string;
+  selected: boolean;
+  onToggle: () => void;
+}) {
+  return (
+    <button
+      type="button"
+      onClick={onToggle}
+      aria-pressed={selected}
+      className={`rounded-xl border px-3.5 py-2 text-left text-sm font-semibold transition duration-200 ${
+        selected
+          ? "border-[#F26A21] bg-[#F26A21] text-white shadow-[0_10px_22px_rgba(242,106,33,0.25)]"
+          : "border-[#8F3A1F]/18 bg-white text-[#3A1D12]/75 hover:border-[#8F3A1F]/35"
+      }`}
+    >
+      {label}
+    </button>
+  );
+}
+
+function FormSection({
+  label,
+  hint,
+  children,
+}: {
+  label: string;
+  hint?: string;
+  children: ReactNode;
+}) {
+  return (
+    <div className="border-t border-[#8F3A1F]/10 pt-5 first:border-t-0 first:pt-0">
+      <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[#8F3A1F]/70">
+        {label}
+      </p>
+      {hint && <p className="mt-1 text-xs text-[#3A1D12]/50">{hint}</p>}
+      <div className="mt-3">{children}</div>
+    </div>
+  );
+}
+
+function BookingModal({
+  isOpen,
+  onClose,
+}: {
+  isOpen: boolean;
+  onClose: () => void;
+}) {
+  const [step, setStep] = useState<"form" | "success">("form");
+  const [name, setName] = useState("");
+  const [email, setEmail] = useState("");
+  const [selectedLanguages, setSelectedLanguages] = useState<string[]>([]);
+  const [selectedTopics, setSelectedTopics] = useState<string[]>([]);
+  const [selectedGoals, setSelectedGoals] = useState<string[]>([]);
+  const [hasLearningDifficulty, setHasLearningDifficulty] = useState<"yes" | "no" | null>(null);
+  const [learningDifficultyDetails, setLearningDifficultyDetails] = useState("");
+  const [freeMessage, setFreeMessage] = useState("");
+  const [selectedDayIndex, setSelectedDayIndex] = useState<number | null>(null);
+  const [selectedSlot, setSelectedSlot] = useState<string | null>(null);
+  const [days] = useState(() => buildUpcomingDays(12));
+  const firstFieldRef = useRef<HTMLInputElement | null>(null);
+
+  useEffect(() => {
+    if (!isOpen) return;
+
+    setStep("form");
+    const focusTimeout = setTimeout(() => firstFieldRef.current?.focus(), 50);
+
+    const onKeyDown = (event: globalThis.KeyboardEvent) => {
+      if (event.key === "Escape") onClose();
+    };
+    document.addEventListener("keydown", onKeyDown);
+
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+
+    return () => {
+      clearTimeout(focusTimeout);
+      document.removeEventListener("keydown", onKeyDown);
+      document.body.style.overflow = previousOverflow;
+    };
+  }, [isOpen, onClose]);
+
+  if (!isOpen) return null;
+
+  const toggleInArray = (
+    value: string,
+    list: string[],
+    setList: (next: string[]) => void,
+  ) => {
+    setList(list.includes(value) ? list.filter((item) => item !== value) : [...list, value]);
+  };
+
+  const canSubmit = name.trim().length > 0 && email.trim().length > 0 && selectedLanguages.length > 0;
+
+  const buildMailtoHref = () => {
+    const subject = `Erstgespräch-Anfrage – ${selectedLanguages.join(", ") || "Sprache offen"}`;
+
+    const terminLine =
+      selectedDayIndex !== null && selectedSlot
+        ? `${formatDayLong(days[selectedDayIndex])} um ${selectedSlot} Uhr`
+        : "kein Wunschtermin ausgewählt";
+
+    const learningDifficultyLine =
+      hasLearningDifficulty === "yes"
+        ? `Ja – ${learningDifficultyDetails.trim() || "keine Details angegeben"}`
+        : hasLearningDifficulty === "no"
+          ? "Nein"
+          : "keine Angabe";
+
+    const body = [
+      `Name: ${name || "–"}`,
+      `E-Mail: ${email || "–"}`,
+      `Zielsprache(n): ${selectedLanguages.join(", ") || "–"}`,
+      `Themen, wichtigstes zuerst: ${selectedTopics.join(" > ") || "–"}`,
+      `Ziel: ${selectedGoals.join(", ") || "–"}`,
+      `Lernschwäche: ${learningDifficultyLine}`,
+      `Wunschtermin: ${terminLine}`,
+      "",
+      "Nachricht:",
+      freeMessage.trim() || "–",
+    ].join("\n");
+
+    return `mailto:lenguini_edu@icloud.com?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+  };
+
+  const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    if (!canSubmit) return;
+    window.location.href = buildMailtoHref();
+    setStep("success");
+  };
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-6">
+      <div
+        className="absolute inset-0 bg-[#1A1210]/62 backdrop-blur-sm"
+        onClick={onClose}
+        aria-hidden="true"
+      />
+
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="booking-modal-title"
+        className="relative z-10 flex max-h-[92vh] w-full max-w-2xl flex-col overflow-hidden rounded-[1.75rem] border border-[#8F3A1F]/14 bg-[#FFFBF4] shadow-[0_40px_100px_rgba(26,18,13,0.35)]"
+      >
+        <div className="relative shrink-0 bg-gradient-to-br from-[#F26A21] via-[#D85A21] to-[#8F3A1F] px-7 py-6">
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label="Schließen"
+            className="absolute right-4 top-4 flex h-9 w-9 items-center justify-center rounded-xl bg-white/18 text-white transition hover:bg-white/28"
+          >
+            ✕
+          </button>
+          <p className="text-xs font-semibold uppercase tracking-[0.2em] text-white/75">
+            Kostenlos · 25 Minuten
+          </p>
+          <h3 id="booking-modal-title" className="mt-2 text-2xl font-semibold tracking-[-0.03em] text-white">
+            Erstgespräch anfragen
+          </h3>
+        </div>
+
+        {step === "form" ? (
+          <form onSubmit={handleSubmit} className="min-h-0 flex-1 space-y-5 overflow-y-auto px-7 py-6">
+            <div className="grid gap-4 sm:grid-cols-2">
+              <div>
+                <label htmlFor="booking-name" className="text-xs font-semibold uppercase tracking-[0.14em] text-[#8F3A1F]/70">
+                  Name *
+                </label>
+                <input
+                  ref={firstFieldRef}
+                  id="booking-name"
+                  type="text"
+                  required
+                  value={name}
+                  onChange={(event) => setName(event.target.value)}
+                  placeholder="Dein Name"
+                  className="mt-2 w-full rounded-xl border border-[#8F3A1F]/18 bg-white px-4 py-2.5 text-[#1C120C] outline-none transition focus:border-[#F26A21] focus:ring-2 focus:ring-[#F26A21]/25"
+                />
+              </div>
+
+              <div>
+                <label htmlFor="booking-email" className="text-xs font-semibold uppercase tracking-[0.14em] text-[#8F3A1F]/70">
+                  E-Mail *
+                </label>
+                <input
+                  id="booking-email"
+                  type="email"
+                  required
+                  value={email}
+                  onChange={(event) => setEmail(event.target.value)}
+                  placeholder="du@beispiel.de"
+                  className="mt-2 w-full rounded-xl border border-[#8F3A1F]/18 bg-white px-4 py-2.5 text-[#1C120C] outline-none transition focus:border-[#F26A21] focus:ring-2 focus:ring-[#F26A21]/25"
+                />
+              </div>
+            </div>
+
+            <FormSection label="Zielsprache(n) *" hint="Mehrfachauswahl möglich.">
+              <div className="flex flex-wrap gap-2">
+                {languages.map((lang) => (
+                  <ToggleChip
+                    key={lang.code}
+                    label={lang.name}
+                    selected={selectedLanguages.includes(lang.name)}
+                    onToggle={() =>
+                      toggleInArray(lang.name, selectedLanguages, setSelectedLanguages)
+                    }
+                  />
+                ))}
+              </div>
+            </FormSection>
+
+            <FormSection
+              label="Kurze Beschreibung zum Schüler"
+              hint="Themen, Klick-Reihenfolge = Priorität."
+            >
+              <div className="flex flex-wrap gap-2">
+                {TOPIC_OPTIONS.map((topic) => (
+                  <ToggleChip
+                    key={topic}
+                    label={topic}
+                    selected={selectedTopics.includes(topic)}
+                    onToggle={() => toggleInArray(topic, selectedTopics, setSelectedTopics)}
+                  />
+                ))}
+              </div>
+              {selectedTopics.length > 0 && (
+                <p className="mt-3 text-xs leading-5 text-[#8F3A1F]/70">
+                  Priorität: {selectedTopics.map((topic, index) => `${index + 1}. ${topic}`).join("  ·  ")}
+                </p>
+              )}
+
+              <p className="mt-5 text-xs font-semibold uppercase tracking-[0.14em] text-[#8F3A1F]/70">
+                Ziel
+              </p>
+              <div className="mt-3 flex flex-wrap gap-2">
+                {GOAL_OPTIONS.map((goal) => (
+                  <ToggleChip
+                    key={goal}
+                    label={goal}
+                    selected={selectedGoals.includes(goal)}
+                    onToggle={() => toggleInArray(goal, selectedGoals, setSelectedGoals)}
+                  />
+                ))}
+              </div>
+
+              <div className="mt-5">
+                <label htmlFor="booking-message" className="text-xs font-semibold uppercase tracking-[0.14em] text-[#8F3A1F]/70">
+                  Eigene Nachricht
+                </label>
+                <p className="mt-1 text-xs text-[#3A1D12]/50">
+                  Passt nichts von oben? Kurz frei beschreiben.
+                </p>
+                <textarea
+                  id="booking-message"
+                  rows={3}
+                  value={freeMessage}
+                  onChange={(event) => setFreeMessage(event.target.value)}
+                  placeholder="Worum geht's genau?"
+                  className="mt-2 w-full resize-none rounded-xl border border-[#8F3A1F]/18 bg-white px-4 py-2.5 text-[#1C120C] outline-none transition focus:border-[#F26A21] focus:ring-2 focus:ring-[#F26A21]/25"
+                />
+              </div>
+            </FormSection>
+
+            <FormSection label="Lernschwächen">
+              <div className="flex gap-2">
+                <ToggleChip
+                  label="Nein"
+                  selected={hasLearningDifficulty === "no"}
+                  onToggle={() => setHasLearningDifficulty("no")}
+                />
+                <ToggleChip
+                  label="Ja"
+                  selected={hasLearningDifficulty === "yes"}
+                  onToggle={() => setHasLearningDifficulty("yes")}
+                />
+              </div>
+              {hasLearningDifficulty === "yes" && (
+                <textarea
+                  rows={2}
+                  value={learningDifficultyDetails}
+                  onChange={(event) => setLearningDifficultyDetails(event.target.value)}
+                  placeholder="Welche? z. B. LRS, ADHS, Konzentrationsschwierigkeiten …"
+                  className="mt-3 w-full resize-none rounded-xl border border-[#8F3A1F]/18 bg-white px-4 py-2.5 text-[#1C120C] outline-none transition focus:border-[#F26A21] focus:ring-2 focus:ring-[#F26A21]/25"
+                />
+              )}
+            </FormSection>
+
+            <FormSection
+              label="Wunschtermin für den Kennenlerncall"
+              hint="Vorschlag, keine feste Buchung — wir bestätigen per Mail."
+            >
+              <div className="flex gap-2 overflow-x-auto pb-1">
+                {days.map((day, index) => {
+                  const { weekday, day: dayLabel } = formatDayShort(day);
+                  const isSelected = selectedDayIndex === index;
+                  return (
+                    <button
+                      key={day.toISOString()}
+                      type="button"
+                      onClick={() => {
+                        setSelectedDayIndex(index);
+                        setSelectedSlot(null);
+                      }}
+                      aria-pressed={isSelected}
+                      className={`flex shrink-0 flex-col items-center rounded-xl border px-3 py-2 transition duration-200 ${
+                        isSelected
+                          ? "border-[#F26A21] bg-[#F26A21] text-white shadow-[0_10px_22px_rgba(242,106,33,0.25)]"
+                          : "border-[#8F3A1F]/18 bg-white text-[#3A1D12]/75 hover:border-[#8F3A1F]/35"
+                      }`}
+                    >
+                      <span className="text-[0.65rem] font-semibold uppercase tracking-[0.1em] opacity-75">
+                        {weekday}
+                      </span>
+                      <span className="text-sm font-semibold">{dayLabel}</span>
+                    </button>
+                  );
+                })}
+              </div>
+
+              {selectedDayIndex !== null && (
+                <div className="mt-3 flex flex-wrap gap-2">
+                  {TIME_SLOTS.map((slot) => (
+                    <ToggleChip
+                      key={slot}
+                      label={`${slot} Uhr`}
+                      selected={selectedSlot === slot}
+                      onToggle={() => setSelectedSlot(slot)}
+                    />
+                  ))}
+                </div>
+              )}
+
+              {selectedDayIndex !== null && selectedSlot && (
+                <p className="mt-3 text-xs font-semibold text-[#8F3A1F]">
+                  Wunschtermin: {formatDayLong(days[selectedDayIndex])} um {selectedSlot} Uhr
+                </p>
+              )}
+            </FormSection>
+
+            <div className="pt-1">
+              <button
+                type="submit"
+                disabled={!canSubmit}
+                className="w-full rounded-xl bg-[#1C120C] px-5 py-3.5 text-sm font-semibold text-white transition duration-300 hover:-translate-y-0.5 hover:bg-[#2A1A12] disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:translate-y-0"
+              >
+                Anfrage per Mail senden
+              </button>
+
+              <p className="mt-3 text-center text-xs text-[#3A1D12]/55">
+                * Pflichtfelder · öffnet dein Mail-Programm, adressiert an lenguini_edu@icloud.com
+              </p>
+            </div>
+          </form>
+        ) : (
+          <div className="overflow-y-auto px-7 py-8 text-center">
+            <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-[#F26A21]/12 text-2xl text-[#F26A21]">
+              ✓
+            </div>
+            <h4 className="mt-4 text-xl font-semibold tracking-[-0.02em] text-[#1C120C]">
+              Fast geschafft.
+            </h4>
+            <p className="mt-2 text-sm leading-6 text-[#3A1D12]/70">
+              Dein Mail-Programm sollte sich gerade geöffnet haben. Falls nicht, schreib uns
+              direkt an{" "}
+              <a
+                href="mailto:lenguini_edu@icloud.com"
+                className="font-semibold text-[#8F3A1F] underline underline-offset-2"
+              >
+                lenguini_edu@icloud.com
+              </a>
+              .
+            </p>
+            <button
+              type="button"
+              onClick={onClose}
+              className="mt-6 rounded-xl border border-[#8F3A1F]/20 px-5 py-2.5 text-sm font-semibold text-[#8F3A1F] transition hover:bg-[#8F3A1F]/6"
+            >
+              Schließen
+            </button>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
+
+// ---------------------------------------------------------------------------
+// Lenguini's Brain
+//
+// Seitenansicht der linken Hemisphäre. Der Umriss dient gleichzeitig als
+// clipPath: die Areale sind großzügige Ellipsen, die sauber am Rand
+// beschnitten werden – so muss keine Region pixelgenau nachgezeichnet werden
+// und kann trotzdem nie über den Umriss hinauslaufen.
+//
+// Der Hippocampus liegt medial und wäre in dieser Ansicht eigentlich
+// verdeckt. Er ist deshalb gestrichelt gezeichnet, statt so zu tun, als läge
+// er an der Oberfläche.
+// ---------------------------------------------------------------------------
+
+type BrainRegionId =
+  | "praefrontal"
+  | "motor"
+  | "broca"
+  | "wernicke"
+  | "temporal"
+  | "hippocampus";
+
+const brainRegions: Record<BrainRegionId, { label: string; note: string }> = {
+  praefrontal: {
+    label: "Präfrontaler Cortex",
+    note: "Steuert die Suchstrategie und hält die Aufmerksamkeit beim Abruf.",
+  },
+  motor: {
+    label: "Sensomotorischer Cortex",
+    note: "Koppelt Sprache an Aussprache, Gestik und Handlung.",
+  },
+  broca: {
+    label: "Broca-Areal",
+    note: "Formt Gedachtes in gesprochene Sätze.",
+  },
+  wernicke: {
+    label: "Wernicke-Areal",
+    note: "Ordnet Wortbedeutung und Satzverständnis.",
+  },
+  temporal: {
+    label: "Temporallappen",
+    note: "Hält Wortschatz und Bedeutungswissen.",
+  },
+  hippocampus: {
+    label: "Hippocampus",
+    note: "Überführt Erlebtes in dauerhaftes Gedächtnis.",
+  },
+};
+
+const brainTechniques: {
+  id: ConceptId;
+  marker: string;
+  label: string;
+  rationale: string;
+  regions: BrainRegionId[];
+}[] = [
+  {
+    id: "recall",
+    marker: "A",
+    label: "Active Recall",
+    rationale:
+      "Beim aktiven Abruf sucht der präfrontale Cortex gezielt nach der Spur, die der Hippocampus angelegt hat. Diese Suche festigt die Verbindung – das bloße Wiederlesen tut das nicht.",
+    regions: ["praefrontal", "hippocampus"],
+  },
+  {
+    id: "situiert",
+    marker: "B",
+    label: "Situiertes Lernen",
+    rationale:
+      "Wird Sprache in einer konkreten Situation benutzt, verknüpft der Hippocampus sie mit Ort, Handlung und Sinneseindruck. Der Abruf hat danach mehr als einen Weg.",
+    regions: ["temporal", "hippocampus", "motor"],
+  },
+  {
+    id: "feynman",
+    marker: "C",
+    label: "Feynman Technique",
+    rationale:
+      "Erklären zwingt dazu, Bedeutung neu zu ordnen und in eigene Sätze zu bringen. Lücken fallen genau dort auf, wo die Formulierung stockt.",
+    regions: ["wernicke", "broca", "praefrontal"],
+  },
+];
+
+function LenguiniBrain() {
+  const [technique, setTechnique] = useState<ConceptId>("recall");
+
+  const current =
+    brainTechniques.find((t) => t.id === technique) ?? brainTechniques[0];
+  const isOn = (region: BrainRegionId) => current.regions.includes(region);
+
+  // Klassen statt Inline-Opacity, damit dieselbe Regel die Puls-Animation
+  // trägt und `prefers-reduced-motion` sie zentral abschalten kann.
+  const regionClass = (region: BrainRegionId) =>
+    `brain-region${isOn(region) ? " brain-region--on" : ""}`;
+
+  return (
+    <div>
+      <style>{`
+        .brain-region {
+          fill-opacity: 0.08;
+          transition: fill-opacity 400ms ease;
+        }
+        .brain-region--on {
+          animation: brainPulse 1.9s ease-in-out infinite;
+        }
+        @keyframes brainPulse {
+          0%, 100% { fill-opacity: 0.30; }
+          50%      { fill-opacity: 0.72; }
+        }
+        @media (prefers-reduced-motion: reduce) {
+          .brain-region--on { animation: none; fill-opacity: 0.55; }
+        }
+      `}</style>
+
+      <div className="grid gap-10 lg:grid-cols-[1.05fr_0.95fr] lg:items-center">
+        {/* Gehirn + Maskottchen */}
+        <div className="relative">
+          <svg
+            viewBox="0 0 640 470"
+            className="w-full"
+            role="img"
+            aria-label={`Schematische Seitenansicht des Gehirns. Hervorgehoben: ${current.regions
+              .map((r) => brainRegions[r].label)
+              .join(", ")}.`}
+          >
+            <defs>
+              <path
+                id="brainOutline"
+                d="M104 226
+                   C106 178, 146 134, 206 112
+                   C270 88, 350 90, 416 122
+                   C478 152, 528 198, 538 244
+                   C544 274, 530 296, 502 306
+                   C488 312, 476 316, 466 322
+                   C446 338, 418 352, 388 358
+                   C352 364, 312 356, 284 340
+                   C264 328, 250 314, 246 300
+                   C243 288, 249 279, 260 275
+                   C242 268, 202 262, 168 258
+                   C134 254, 102 250, 104 226 Z"
+              />
+              <clipPath id="brainClip">
+                <use href="#brainOutline" />
+              </clipPath>
+            </defs>
+
+            {/* Grundfläche */}
+            <use href="#brainOutline" fill="#F7E4D2" />
+
+            {/* Areale – vom Umriss beschnitten */}
+            <g clipPath="url(#brainClip)">
+              <ellipse
+                cx="176" cy="188" rx="76" ry="74"
+                fill="#F26A21"
+                className={regionClass("praefrontal")}
+              />
+              <ellipse
+                cx="338" cy="178" rx="28" ry="76"
+                transform="rotate(-11 338 178)"
+                fill="#D7352A"
+                className={regionClass("motor")}
+              />
+              <ellipse
+                cx="288" cy="252" rx="28" ry="20"
+                fill="#D92F16"
+                className={regionClass("broca")}
+              />
+              <ellipse
+                cx="396" cy="292" rx="38" ry="26"
+                fill="#C65220"
+                className={regionClass("wernicke")}
+              />
+              <ellipse
+                cx="344" cy="324" rx="86" ry="34"
+                fill="#C65220"
+                className={regionClass("temporal")}
+              />
+            </g>
+
+            <use
+              href="#brainOutline"
+              fill="none"
+              stroke="#8F3A1F"
+              strokeWidth="3.2"
+            />
+
+            {/* Sylvische Furche */}
+            <path
+              d="M258 276 C296 274, 344 270, 388 268 C412 267, 432 269, 444 274"
+              fill="none" stroke="#8F3A1F" strokeWidth="2.6" strokeLinecap="round"
+            />
+            {/* Zentralfurche */}
+            <path
+              d="M350 102 C340 146, 326 200, 316 252"
+              fill="none" stroke="#8F3A1F" strokeWidth="2.4"
+              strokeLinecap="round" strokeOpacity="0.7"
+            />
+
+            {/* Gyri – erst diese Linien lassen die Form als Gehirn lesen */}
+            <g fill="none" stroke="#8F3A1F" strokeWidth="1.7" strokeOpacity="0.26" strokeLinecap="round">
+              <path d="M154 178 C188 162, 226 158, 256 170" />
+              <path d="M150 214 C186 202, 222 200, 250 212" />
+              <path d="M190 136 C222 126, 258 124, 286 134" />
+              <path d="M388 120 C418 138, 444 164, 456 194" />
+              <path d="M426 146 C456 166, 476 192, 484 222" />
+              <path d="M462 212 C486 228, 502 248, 504 270" />
+              <path d="M300 306 C336 298, 378 298, 408 308" />
+              <path d="M294 330 C330 322, 372 322, 400 332" />
+            </g>
+
+            {/* Kleinhirn */}
+            <path
+              d="M466 322 C498 310, 532 318, 546 340 C560 364, 540 390, 508 396
+                 C474 402, 446 390, 436 370 C428 352, 444 330, 466 322 Z"
+              fill="#EFD8C2" stroke="#8F3A1F" strokeWidth="2.8"
+            />
+            <g fill="none" stroke="#8F3A1F" strokeWidth="1.4" strokeOpacity="0.36">
+              <path d="M452 340 C484 330, 516 336, 536 352" />
+              <path d="M446 358 C480 348, 512 354, 534 370" />
+              <path d="M450 376 C480 370, 508 374, 526 386" />
+            </g>
+
+            {/* Hirnstamm */}
+            <path
+              d="M388 358 C392 382, 400 406, 412 424 C418 434, 432 432, 434 420
+                 C438 398, 434 370, 428 350"
+              fill="#EFD8C2" stroke="#8F3A1F" strokeWidth="2.8"
+            />
+
+            {/* Hippocampus – medial gelegen, daher gestrichelt */}
+            <path
+              d="M306 322 C320 306, 350 304, 366 316 C378 326, 376 342, 362 346
+                 C348 350, 336 342, 338 332"
+              fill="#F26A21"
+              className={regionClass("hippocampus")}
+              stroke="#8F3A1F"
+              strokeWidth="2.2"
+              strokeDasharray="5 4"
+            />
+
+            {/* Gedankenblasen-Spur zum Maskottchen */}
+            <g fill="#F26A21" opacity="0.5">
+              <circle cx="214" cy="330" r="9" />
+              <circle cx="182" cy="368" r="6.5" />
+              <circle cx="158" cy="398" r="4.5" />
+            </g>
+          </svg>
+
+          {/* Lenguini schaut nach oben in sein eigenes Gehirn. */}
+          <div className="pointer-events-none absolute bottom-0 left-0 w-[30%] max-w-[190px]">
+            <Image
+              src="/lenguini/lenguini-brain.png"
+              alt=""
+              aria-hidden="true"
+              width={420}
+              height={520}
+              className="h-auto w-full object-contain drop-shadow-[0_16px_28px_rgba(80,45,24,0.20)]"
+            />
+          </div>
+        </div>
+
+        {/* Auswahl + Erklärung */}
+        <div>
+          <div className="flex flex-wrap gap-2">
+            {brainTechniques.map((item) => {
+              const isActive = item.id === technique;
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  onClick={() => setTechnique(item.id)}
+                  aria-pressed={isActive}
+                  className={`flex items-center gap-2 rounded-full border px-4 py-2.5 text-sm font-semibold transition duration-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F26A21]/50 ${
+                    isActive
+                      ? "border-[#F26A21] bg-[#F26A21] text-white shadow-[0_14px_30px_rgba(242,106,33,0.26)]"
+                      : "border-[#8F3A1F]/18 bg-white text-[#3A1D12]/75 hover:border-[#8F3A1F]/35"
+                  }`}
+                >
+                  <span
+                    className={`text-[0.62rem] font-bold uppercase tracking-[0.16em] ${
+                      isActive ? "text-white/70" : "text-[#F26A21]/70"
+                    }`}
+                  >
+                    {item.marker}
+                  </span>
+                  {item.label}
+                </button>
+              );
+            })}
+          </div>
+
+          <p className="mt-7 text-base leading-8 text-[#6B3B24]">
+            {current.rationale}
+          </p>
+
+          <p className="mt-8 text-xs font-semibold uppercase tracking-[0.2em] text-[#F26A21]/60">
+            Beteiligte Areale
+          </p>
+
+          <ul className="mt-4 space-y-2.5">
+            {(Object.keys(brainRegions) as BrainRegionId[]).map((id) => {
+              const on = isOn(id);
+              return (
+                <li
+                  key={id}
+                  className={`flex items-start gap-3 rounded-xl border p-3 transition-all duration-400 ${
+                    on
+                      ? "border-[#F26A21]/30 bg-white shadow-[0_12px_28px_rgba(86,34,18,0.08)]"
+                      : "border-transparent bg-transparent opacity-45"
+                  }`}
+                >
+                  <span
+                    aria-hidden="true"
+                    className={`mt-1.5 h-2 w-2 shrink-0 rounded-full transition-colors duration-400 ${
+                      on ? "bg-[#F26A21]" : "bg-[#8F3A1F]/30"
+                    }`}
+                  />
+                  <span>
+                    <span className="block text-sm font-semibold tracking-[-0.02em] text-[#1C120C]">
+                      {brainRegions[id].label}
+                    </span>
+                    <span className="mt-0.5 block text-sm leading-6 text-[#6B3B24]/85">
+                      {brainRegions[id].note}
+                    </span>
+                  </span>
+                </li>
+              );
+            })}
+          </ul>
+
+          {/* Fachlich ehrlicher Vorbehalt: Lokalisation ist eine Vereinfachung. */}
+          <p className="mt-7 border-l-2 border-[#8F3A1F]/20 pl-4 text-xs leading-6 text-[#3A1D12]/55">
+            Stark vereinfachte Darstellung. Sprache und Gedächtnis entstehen im
+            Zusammenspiel verteilter Netzwerke – die markierten Areale sind
+            daran beteiligt, nicht allein dafür zuständig.
+          </p>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// ---------------------------------------------------------------------------
+// Wirkungskette: Ursache → schulische Praxis → Lenguini-Ansatz → Ergebnis.
+//
+// Die drei Bahnen laufen strikt parallel; jede Zeile ist ein durchgehendes
+// Argument von links nach rechts. Die mittlere Station ist bewusst optisch
+// schwächer gestaltet (gedämpfte Farben, gestrichelter Rand, kein Schatten) –
+// dasselbe Behandlungsmuster wie die "isoliert"-Karte in ConceptOrbit. Das
+// Gewichtsverhältnis zwischen den Spalten trägt die Aussage, bevor jemand
+// den Text gelesen hat.
+//
+// Die drei Ergebnisse bleiben in einem gemeinsamen Knoten (Konvergenz), sind
+// aber je einer Bahn zugeordnet: beim Aktivieren leuchtet das zugehörige
+// Ergebnis auf. Ohne diese Zuordnung wäre die Interaktion reine Dekoration.
+// ---------------------------------------------------------------------------
+
+type KonzeptLane = {
+  id: string;
+  cause: string;
+  causeDetail: string;
+  school: string;
+  schoolDetail: string;
+  lenguini: string;
+  lenguiniDetail: string;
+  result: string;
+};
+
+const konzeptLanes: KonzeptLane[] = [
+  {
+    id: "fehlerkultur",
+    cause: "Fehlerkultur",
+    causeDetail: "Wer einen Fehler fürchtet, sagt lieber gar nichts.",
+    school: "Architektur der Beschämung",
+    schoolDetail: "Korrektur vor der Klasse, rot markiert, benotet.",
+    lenguini: "Redefluss vor Genauigkeit",
+    lenguiniDetail:
+      "Erst sprechen, dann feilen. Die Korrektur folgt der Äußerung – nicht umgekehrt.",
+    result: "Vom Sicherheitsmodus in den Entdeckermodus",
+  },
+  {
+    id: "motivation",
+    cause: "Motivationsverlust",
+    causeDetail: "Gelernt wird für die Note, nicht für die Sache.",
+    school: "Extrinsischer Fokus",
+    schoolDetail: "Punkte und Ranglisten ersetzen den Grund zu lernen.",
+    lenguini: "Projektbasiertes situiertes Lernen",
+    lenguiniDetail:
+      "Sprache entsteht an einer Aufgabe, die ein sichtbares Ergebnis hat.",
+    result: "Anhaltender Lernerfolg, der motiviert",
+  },
+  {
+    id: "alltagsbezug",
+    cause: "Mangelnder Alltagsbezug",
+    causeDetail: "Das Gelernte kommt außerhalb des Klassenraums nicht vor.",
+    school: "Unzeitgemäße Lehrpläne",
+    schoolDetail: "Themen und Texte, die an der Lebensrealität vorbeigehen.",
+    lenguini: "Individueller Bezug zur Lebenswelt",
+    lenguiniDetail:
+      "Inhalte kommen aus dem Alltag der Lernenden – und gehen dorthin zurück.",
+    result: "Handlungskompetenz",
+  },
+];
+
+/**
+ * Verbindungslinien zwischen zwei Stationen.
+ *
+ * `preserveAspectRatio="none"` lässt das SVG die volle Spaltenhöhe füllen,
+ * `vector-effect="non-scaling-stroke"` hält die Strichstärke dabei konstant –
+ * ohne das würde die Linie beim vertikalen Strecken mitwachsen.
+ */
+function LaneConnectors({
+  active,
+  converge = false,
+}: {
+  active: number | null;
+  converge?: boolean;
+}) {
+  const rows = [50, 150, 250];
+
+  return (
+    <svg
+      viewBox="0 0 100 300"
+      preserveAspectRatio="none"
+      aria-hidden="true"
+      className="h-full w-full"
+      fill="none"
+    >
+      {rows.map((y, index) => {
+        const isActive = active === index;
+        const isDimmed = active !== null && !isActive;
+
+        const d = converge
+          ? index === 1
+            ? "M0,150 L100,150"
+            : `M0,${y} C55,${y} 45,150 100,150`
+          : `M0,${y} L100,${y}`;
+
+        return (
+          <path
+            key={y}
+            d={d}
+            stroke={isActive ? "#D7352A" : "#8F3A1F"}
+            strokeOpacity={isActive ? 0.85 : isDimmed ? 0.12 : 0.3}
+            strokeWidth={isActive ? 2 : 1.5}
+            strokeLinecap="round"
+            vectorEffect="non-scaling-stroke"
+            className="transition-all duration-500"
+          />
+        );
+      })}
+    </svg>
+  );
+}
+
+function StationLabel({ children }: { children: ReactNode }) {
+  return (
+    <p className="mb-4 text-[0.68rem] font-semibold uppercase tracking-[0.2em] text-[#8F3A1F]/55">
+      {children}
+    </p>
+  );
+}
+
+function KonzeptFlow() {
+  const [active, setActive] = useState<number | null>(null);
+
+  const laneState = (index: number) => ({
+    isActive: active === index,
+    isDimmed: active !== null && active !== index,
+  });
+
+  const hover = (index: number) => ({
+    onMouseEnter: () => setActive(index),
+    onMouseLeave: () => setActive(null),
+  });
+
+  return (
+    <>
+      {/* ------------------------------------------------------------------ */}
+      {/* Desktop: vier Stationen nebeneinander, drei Bahnen untereinander.  */}
+      {/* ------------------------------------------------------------------ */}
+      <div className="hidden lg:block">
+        <div className="grid grid-cols-[minmax(0,1fr)_2.5rem_minmax(0,1fr)_3.5rem_minmax(0,1.05fr)_4rem_minmax(0,0.95fr)] gap-x-0">
+          <StationLabel>Ausgangslage</StationLabel>
+          <div />
+          <StationLabel>Schulische Praxis</StationLabel>
+          <div />
+          <StationLabel>Der Lenguini-Ansatz</StationLabel>
+          <div />
+          <StationLabel>Ergebnis</StationLabel>
+        </div>
+
+        <div className="grid grid-cols-[minmax(0,1fr)_2.5rem_minmax(0,1fr)_3.5rem_minmax(0,1.05fr)_4rem_minmax(0,0.95fr)] grid-rows-3">
+          {/* Spalte 1 – Ursachen. Einziger echter Bedienpunkt: von hier aus
+              lässt sich eine Bahn per Klick oder Tastatur festhalten. */}
+          {konzeptLanes.map((lane, index) => {
+            const { isActive, isDimmed } = laneState(index);
+            return (
+              <button
+                key={lane.id}
+                type="button"
+                aria-pressed={isActive}
+                onClick={() => setActive(isActive ? null : index)}
+                onFocus={() => setActive(index)}
+                onBlur={() => setActive(null)}
+                {...hover(index)}
+                style={{ gridColumn: "1", gridRow: `${index + 1}` }}
+                className={`my-2 flex flex-col justify-center rounded-2xl border p-5 text-left transition-all duration-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F26A21]/50 ${
+                  isActive
+                    ? "border-[#D7352A]/35 bg-[#FFFBF4] shadow-[0_18px_40px_rgba(86,34,18,0.12)]"
+                    : "border-[#8F3A1F]/12 bg-[#FFFBF4]/80 shadow-[0_10px_26px_rgba(86,34,18,0.06)]"
+                } ${isDimmed ? "opacity-45" : "opacity-100"}`}
+              >
+                <p
+                  className={`text-lg font-semibold tracking-[-0.03em] transition-colors duration-500 ${
+                    isActive ? "text-[#D7352A]" : "text-[#1C120C]"
+                  }`}
+                >
+                  {lane.cause}
+                </p>
+                <p className="mt-2 text-sm leading-6 text-[#6B3B24]/85">
+                  {lane.causeDetail}
+                </p>
+              </button>
+            );
+          })}
+
+          <div style={{ gridColumn: "2", gridRow: "1 / span 3" }}>
+            <LaneConnectors active={active} />
+          </div>
+
+          {/* Spalte 2 – schulische Praxis. Gedämpft, gestrichelt, ohne
+              Schatten: die Station, an der das Problem bestehen bleibt. */}
+          {konzeptLanes.map((lane, index) => {
+            const { isActive, isDimmed } = laneState(index);
+            return (
+              <div
+                key={lane.id}
+                {...hover(index)}
+                style={{ gridColumn: "3", gridRow: `${index + 1}` }}
+                className={`my-2 flex flex-col justify-center rounded-2xl border border-dashed p-5 transition-all duration-500 ${
+                  isActive
+                    ? "border-[#8F3A1F]/30 bg-[#F0E4D6]"
+                    : "border-[#8F3A1F]/16 bg-[#F3EAE0]"
+                } ${isDimmed ? "opacity-40" : "opacity-100"}`}
+              >
+                <p className="text-base font-semibold leading-snug tracking-[-0.025em] text-[#7A5B4C]">
+                  {lane.school}
+                </p>
+                <p className="mt-2 text-sm leading-6 text-[#7A5B4C]/75">
+                  {lane.schoolDetail}
+                </p>
+              </div>
+            );
+          })}
+
+          {/* Bruchstelle: ein Wort trägt die logische Beziehung zwischen den
+              beiden Antworten – kein Pfeil kann das leisten. */}
+          <div
+            style={{ gridColumn: "4", gridRow: "1 / span 3" }}
+            className="relative"
+          >
+            <LaneConnectors active={active} />
+            <span className="pointer-events-none absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 -rotate-90 whitespace-nowrap rounded-full bg-[#FFFBF4] px-2.5 py-1 text-[0.6rem] font-semibold uppercase tracking-[0.18em] text-[#C65220] shadow-[0_6px_16px_rgba(86,34,18,0.10)]">
+              stattdessen
+            </span>
+          </div>
+
+          {/* Spalte 3 – Lenguini. Papierweiß, Orange-Akzent, echte Tiefe. */}
+          {konzeptLanes.map((lane, index) => {
+            const { isActive, isDimmed } = laneState(index);
+            return (
+              <div
+                key={lane.id}
+                {...hover(index)}
+                style={{ gridColumn: "5", gridRow: `${index + 1}` }}
+                className={`relative my-2 flex flex-col justify-center overflow-hidden rounded-2xl border bg-white p-5 transition-all duration-500 will-change-transform motion-reduce:transition-none ${
+                  isActive
+                    ? "-translate-y-0.5 border-[#F26A21]/45 shadow-[0_26px_54px_rgba(86,34,18,0.16)]"
+                    : "border-[#F26A21]/18 shadow-[0_14px_34px_rgba(86,34,18,0.08)]"
+                } ${isDimmed ? "opacity-45" : "opacity-100"}`}
+              >
+                <span
+                  aria-hidden="true"
+                  className={`absolute inset-y-0 left-0 w-1 transition-all duration-500 ${
+                    isActive ? "bg-[#F26A21]" : "bg-[#F26A21]/28"
+                  }`}
+                />
+                <p className="pl-2 text-base font-semibold leading-snug tracking-[-0.025em] text-[#1C120C]">
+                  {lane.lenguini}
+                </p>
+                <p className="mt-2 pl-2 text-sm leading-6 text-[#6B3B24]">
+                  {lane.lenguiniDetail}
+                </p>
+              </div>
+            );
+          })}
+
+          <div style={{ gridColumn: "6", gridRow: "1 / span 3" }}>
+            <LaneConnectors active={active} converge />
+          </div>
+
+          {/* Spalte 4 – Konvergenz. Dunkle Streifenkarte wie der Preisrechner:
+              der Zielpunkt darf optisch am schwersten sein. */}
+          <div
+            style={{ gridColumn: "7", gridRow: "1 / span 3" }}
+            className="relative my-2 overflow-hidden rounded-[1.75rem] border border-black/10 p-6 shadow-[0_30px_70px_rgba(20,16,13,0.24)]"
+            aria-label="Ergebnisse"
+            role="group"
+          >
+            <div
+              className="absolute inset-0"
+              style={{
+                background:
+                  "repeating-linear-gradient(115deg, rgba(242,106,33,0.10) 0px, rgba(242,106,33,0.10) 10px, transparent 10px, transparent 34px), radial-gradient(140% 120% at 100% 100%, #F26A21 0%, #7A3410 26%, #14100D 60%), #0B0908",
+              }}
+            />
+            <GrainOverlay opacity={0.06} blend="overlay" />
+
+            <div className="relative flex h-full flex-col justify-center gap-4">
+              {konzeptLanes.map((lane, index) => {
+                const { isActive, isDimmed } = laneState(index);
+                return (
+                  <div
+                    key={lane.id}
+                    {...hover(index)}
+                    className={`flex items-start gap-3 transition-all duration-500 ${
+                      isDimmed ? "opacity-35" : "opacity-100"
+                    }`}
+                  >
+                    <span
+                      aria-hidden="true"
+                      className={`mt-2 h-1.5 w-1.5 shrink-0 rounded-full transition-all duration-500 ${
+                        isActive ? "scale-150 bg-[#F26A21]" : "bg-[#F0997B]/70"
+                      }`}
+                    />
+                    <p
+                      className={`text-base font-medium leading-6 tracking-[-0.02em] transition-colors duration-500 ${
+                        isActive ? "text-white" : "text-white/78"
+                      }`}
+                    >
+                      {lane.result}
+                    </p>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* ------------------------------------------------------------------ */}
+      {/* Mobil: pro Ursache eine Bahn untereinander. Vier Spalten nebenein-  */}
+      {/* ander wären auf kleinen Displays nicht lesbar, deshalb kippt die    */}
+      {/* Leserichtung von horizontal auf vertikal.                          */}
+      {/* ------------------------------------------------------------------ */}
+      <div className="space-y-8 lg:hidden">
+        {konzeptLanes.map((lane) => (
+          <div key={lane.id}>
+            <div className="rounded-2xl border border-[#8F3A1F]/12 bg-[#FFFBF4] p-5 shadow-[0_10px_26px_rgba(86,34,18,0.06)]">
+              <p className="text-[0.62rem] font-semibold uppercase tracking-[0.2em] text-[#8F3A1F]/55">
+                Ausgangslage
+              </p>
+              <p className="mt-2 text-lg font-semibold tracking-[-0.03em] text-[#1C120C]">
+                {lane.cause}
+              </p>
+              <p className="mt-1.5 text-sm leading-6 text-[#6B3B24]/85">
+                {lane.causeDetail}
+              </p>
+            </div>
+
+            <div aria-hidden="true" className="ml-6 h-5 w-px bg-[#8F3A1F]/25" />
+
+            <div className="rounded-2xl border border-dashed border-[#8F3A1F]/16 bg-[#F3EAE0] p-5">
+              <p className="text-[0.62rem] font-semibold uppercase tracking-[0.2em] text-[#7A5B4C]/60">
+                Schulische Praxis
+              </p>
+              <p className="mt-2 text-base font-semibold leading-snug tracking-[-0.025em] text-[#7A5B4C]">
+                {lane.school}
+              </p>
+              <p className="mt-1.5 text-sm leading-6 text-[#7A5B4C]/75">
+                {lane.schoolDetail}
+              </p>
+            </div>
+
+            <div className="ml-6 flex items-center gap-2 py-2">
+              <span aria-hidden="true" className="h-5 w-px bg-[#F26A21]/45" />
+              <span className="text-[0.6rem] font-semibold uppercase tracking-[0.18em] text-[#C65220]">
+                stattdessen
+              </span>
+            </div>
+
+            <div className="relative overflow-hidden rounded-2xl border border-[#F26A21]/20 bg-white p-5 shadow-[0_14px_34px_rgba(86,34,18,0.08)]">
+              <span
+                aria-hidden="true"
+                className="absolute inset-y-0 left-0 w-1 bg-[#F26A21]"
+              />
+              <p className="pl-2 text-[0.62rem] font-semibold uppercase tracking-[0.2em] text-[#F26A21]/70">
+                Der Lenguini-Ansatz
+              </p>
+              <p className="mt-2 pl-2 text-base font-semibold leading-snug tracking-[-0.025em] text-[#1C120C]">
+                {lane.lenguini}
+              </p>
+              <p className="mt-1.5 pl-2 text-sm leading-6 text-[#6B3B24]">
+                {lane.lenguiniDetail}
+              </p>
+            </div>
+
+            <div aria-hidden="true" className="ml-6 h-5 w-px bg-[#8F3A1F]/25" />
+
+            <div className="flex items-start gap-3 rounded-2xl border border-[#8F3A1F]/10 bg-[#FFF3EA] p-4">
+              <span
+                aria-hidden="true"
+                className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-[#F26A21]"
+              />
+              <p className="text-sm font-semibold leading-6 tracking-[-0.02em] text-[#1C120C]">
+                {lane.result}
+              </p>
+            </div>
+          </div>
+        ))}
+      </div>
+    </>
+  );
+}
+
+// ---------------------------------------------------------------------------
+// Tutor-Werdegang: vertikaler Zeitstrahl in der Kontakt-Sektion. Numerierung
+// entfällt bewusst — die Chronologie selbst (Jahreszahl je Station) trägt die
+// Ordnung, ein zusätzliches 01/02/03 wäre redundant.
+// ---------------------------------------------------------------------------
+
+type TimelineStation = {
+  period: string;
+  title: string;
+  place: string;
+  icon: "study" | "work";
+};
+
+const tutorTimeline: TimelineStation[] = [
+  {
+    period: "2021 – 2025",
+    title: "Bachelor Wirtschaftswissenschaften & Englisch",
+    place: "Universität Lüneburg · Universität Zaragoza",
+    icon: "study",
+  },
+  {
+    period: "2025",
+    title: "Volontär, Bundesministerium für Bildung und Forschung (BMBF)",
+    place: "Berlin",
+    icon: "work",
+  },
+  {
+    period: "seit 2026",
+    title: "Master Bildungswissenschaften, Schwerpunkt kognitive Neurowissenschaften",
+    place: "Universität Bielefeld",
+    icon: "study",
+  },
+];
+
+function TimelineIcon({ type, className }: { type: "study" | "work"; className?: string }) {
+  if (type === "work") {
+    return (
+      <svg
+        viewBox="0 0 24 24"
+        aria-hidden="true"
+        className={className}
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.7"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      >
+        <rect x="3" y="7.5" width="18" height="12" rx="2" />
+        <path d="M8 7.5V6a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v1.5" />
+        <path d="M3 12.5h18" />
+      </svg>
+    );
+  }
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      aria-hidden="true"
+      className={className}
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.7"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
+      <path d="M3 9.5 12 5l9 4.5-9 4.5-9-4.5Z" />
+      <path d="M7 11.5v4.2c0 1.4 2.2 2.8 5 2.8s5-1.4 5-2.8v-4.2" />
+      <path d="M21 9.5v5" />
+    </svg>
+  );
+}
+
+function TutorTimeline({ stations }: { stations: TimelineStation[] }) {
+  return (
+    <ol className="mt-9">
+      {stations.map((station, index) => {
+        const isCurrent = index === stations.length - 1;
+        const isLast = index === stations.length - 1;
+
+        return (
+          <li key={station.title} className="relative flex gap-4 pb-8 last:pb-0">
+            {!isLast && (
+              <span
+                aria-hidden="true"
+                className="absolute left-[21px] top-11 bottom-0 w-px bg-gradient-to-b from-[#8F3A1F]/22 to-[#8F3A1F]/6"
+              />
+            )}
+
+            <span
+              className={`relative z-10 flex h-11 w-11 shrink-0 items-center justify-center rounded-full border shadow-[0_10px_24px_rgba(80,45,24,0.08)] transition duration-300 ${
+                isCurrent
+                  ? "border-[#F26A21]/45 bg-[#F26A21]/10 text-[#D7352A]"
+                  : "border-[#8F3A1F]/14 bg-white text-[#8F3A1F]"
+              }`}
+            >
+              <TimelineIcon type={station.icon} className="h-5 w-5" />
+            </span>
+
+            <div className="pt-1.5">
+              <p
+                className={`text-xs font-semibold uppercase tracking-[0.16em] ${
+                  isCurrent ? "text-[#D7352A]/85" : "text-[#C65220]/70"
+                }`}
+              >
+                {station.period}
+              </p>
+              <p className="mt-1.5 text-base font-semibold leading-6 text-[#1C120C] sm:text-lg">
+                {station.title}
+              </p>
+              <p className="mt-1 text-sm leading-6 text-[#3A1D12]/58">{station.place}</p>
+            </div>
+          </li>
+        );
+      })}
+    </ol>
+  );
+}
+
+export default function Home() {
+  const [bookingOpen, setBookingOpen] = useState(false);
+
+  return (
+    <main id="top" className="relative min-h-screen bg-[#EFE0CC] text-[#1C120C]">
+      <GrainOverlay />
+      <BookingModal isOpen={bookingOpen} onClose={() => setBookingOpen(false)} />
+
+      <section className="relative min-h-screen overflow-hidden bg-[#F26A21]">
+        <div className="absolute inset-0 bg-[linear-gradient(180deg,#FFF9F1_0%,#FBE9D6_38%,#F6A160_72%,#F26A21_100%)]" />
+        <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_20%_8%,rgba(255,255,255,0.92)_0%,transparent_42%),radial-gradient(circle_at_76%_66%,rgba(255,255,255,0.14)_0%,transparent_48%)]" />
+
+        <nav className="relative z-20 mx-auto mt-5 flex max-w-7xl items-center justify-between rounded-[2rem] border border-white/70 bg-white/48 px-4 py-3 shadow-[0_24px_80px_rgba(80,45,24,0.10)] backdrop-blur-2xl">
           <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
+            href="#top"
+            aria-label="Lenguini Startseite"
+            className="group flex items-center gap-3"
           >
             <Image
-              className="dark:invert"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={16}
+              src="/lenguini-logo-transparent.png"
+              alt="Lenguini Logo"
+              width={300}
+              height={360}
+              priority
+              className="h-20 w-auto object-contain drop-shadow-[0_18px_34px_rgba(80,45,24,0.16)] transition duration-300 group-hover:-translate-y-0.5 group-hover:scale-[1.025]"
             />
-            Deploy Now
+
+            <span className="hidden leading-none sm:block">
+              <span className="block text-[1.35rem] font-semibold tracking-[-0.045em] text-[#1C120C]">
+                Lenguini
+              </span>
+              <span className="mt-1.5 block text-[0.7rem] font-semibold uppercase tracking-[0.2em] text-[#8F3A1F]/60">
+                Sprachbildung
+              </span>
+            </span>
           </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
+
+          <div className="hidden items-center rounded-2xl border border-[#D9B08A]/50 bg-[#FFF8EF]/54 p-1.5 shadow-[inset_0_1px_0_rgba(255,255,255,0.78),0_14px_34px_rgba(80,45,24,0.06)] backdrop-blur-xl md:flex">
+            {[
+              ["#konzept", "Konzept"],
+              ["#sprachen", "Sprachen"],
+              ["#konditionen", "Konditionen"],
+              ["#kontakt", "Kontakt"],
+            ].map(([href, label]) => (
+              <a
+                key={label}
+                href={href}
+                className="rounded-xl px-4 py-2.5 text-sm font-semibold tracking-[-0.015em] text-[#3A1D12]/68 transition duration-300 hover:-translate-y-0.5 hover:bg-white/68 hover:text-[#8F3A1F]"
+              >
+                {label}
+              </a>
+            ))}
+          </div>
+
+          <button
+            type="button"
+            onClick={() => setBookingOpen(true)}
+            className="rounded-xl bg-[#8F3A1F] px-5 py-3 text-sm font-semibold text-white shadow-[0_18px_44px_rgba(143,58,31,0.22)] transition duration-300 hover:-translate-y-0.5 hover:bg-[#723018] sm:px-6"
           >
-            Documentation
-          </a>
+            Erstgespräch buchen
+          </button>
+        </nav>
+
+        <div className="relative z-10 mx-auto grid min-h-[calc(100vh-96px)] max-w-7xl items-center gap-10 px-6 py-16 lg:grid-cols-[0.82fr_1.18fr] lg:gap-6 lg:py-20">
+          <div className="relative z-20 max-w-[610px]">
+            <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[#C65220]/82 sm:text-sm">
+              Wissenschaftlich. Innovativ. Wirksam.
+            </p>
+
+            <h1 className="mt-7 max-w-[610px] font-serif text-5xl font-medium leading-[0.96] tracking-[-0.045em] text-[#24150F] sm:text-6xl lg:text-7xl">
+              Wissenschaftlich fundierte Sprachbildung
+            </h1>
+
+            <div className="mt-7 flex max-w-[590px] items-stretch gap-4 sm:gap-5">
+  <span
+    aria-hidden="true"
+    className="w-px shrink-0 bg-gradient-to-b from-white/75 to-white/20"
+  />
+
+  <p className="font-serif text-lg leading-8 tracking-[-0.025em] text-white/90 drop-shadow-[0_2px_12px_rgba(80,45,24,0.16)] sm:text-xl sm:leading-9">
+    Lenguini verbindet evidenzbasierte Lernmethoden mit individueller
+    Förderung – für nachhaltigen Lernerfolg in vier Sprachen.
+  </p>
+</div>
+
+            <div className="mt-9 flex flex-wrap gap-4">
+              <button
+                type="button"
+                onClick={() => setBookingOpen(true)}
+                className="rounded-xl bg-[#D85A21] px-7 py-3.5 text-sm font-semibold text-white shadow-[0_18px_42px_rgba(216,90,33,0.22)] transition duration-300 hover:-translate-y-0.5 hover:bg-[#B94B1E]"
+              >
+                Kostenloses Erstgespräch
+              </button>
+
+              <a
+                href="#warum"
+                className="rounded-xl border border-white/64 bg-white/34 px-7 py-3.5 text-sm font-semibold text-[#3A1D12]/78 shadow-[inset_0_1px_0_rgba(255,255,255,0.76),0_14px_34px_rgba(80,45,24,0.05)] backdrop-blur-xl transition duration-300 hover:-translate-y-0.5 hover:bg-white/48"
+              >
+                Mehr über unser Konzept
+              </a>
+            </div>
+          </div>
+
+          <div className="relative z-10 mt-4 lg:mt-0 lg:-mr-10">
+            <TigerHeroVisual />
+          </div>
         </div>
-      </main>
-    </div>
+      </section>
+
+      <section
+        aria-label="Lenguini Lernprozess"
+        className="relative isolate -mt-px h-[250px] overflow-hidden bg-[#EFE0CC] sm:h-[290px] lg:h-[320px]"
+      >
+        <div className="pointer-events-none absolute inset-0 bg-[linear-gradient(180deg,#F26A21_0%,#F7A968_46%,#EFE0CC_100%)]" />
+        <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_18%_24%,rgba(255,255,255,0.16)_0%,transparent_42%),radial-gradient(ellipse_at_82%_58%,rgba(255,255,255,0.18)_0%,transparent_44%)]" />
+
+        <div className="absolute inset-x-0 top-1/2 z-20 -translate-y-1/2 px-4 sm:px-6">
+          <LearningSequenceBar />
+        </div>
+      </section>
+
+      <section
+        id="warum"
+        className="relative -mt-px overflow-hidden bg-[#EFE0CC] px-6 pb-28 pt-24 text-[#1C120C] sm:pt-28 lg:pt-32"
+      >
+        <div className="pointer-events-none absolute inset-0 bg-[linear-gradient(180deg,#EFE0CC_0%,#FBF3E7_46%,#EFE0CC_100%)]" />
+        <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_14%_16%,rgba(255,255,255,0.55)_0%,transparent_42%),radial-gradient(circle_at_88%_78%,rgba(242,106,33,0.07)_0%,transparent_38%)]" />
+
+        <div className="relative mx-auto max-w-7xl">
+          <p className="text-sm font-semibold uppercase tracking-[0.2em] text-[#8F3A1F]/60">
+            Warum Lenguini
+          </p>
+
+          <h2 className="mt-6 max-w-4xl text-4xl font-semibold leading-[0.98] tracking-[-0.045em] text-[#1C120C] sm:text-5xl lg:text-6xl">
+            Drei Ursachen. Zwei Antworten.{" "}
+            <span className="bg-gradient-to-r from-[#D92F16] via-[#D7352A] to-[#F26A21] bg-clip-text text-transparent">
+              Ein Ergebnis.
+            </span>
+          </h2>
+
+          <p className="mt-7 max-w-2xl text-lg leading-8 text-[#6B3B24]">
+            Hinter fast jeder Lernblockade stehen dieselben drei Ursachen.
+            Entscheidend ist nicht, sie zu benennen – sondern was darauf folgt.
+          </p>
+
+          <p className="mt-4 max-w-2xl text-sm leading-6 text-[#3A1D12]/55">
+            Eine Ursache anklicken, um ihren Weg bis zum Ergebnis zu verfolgen.
+          </p>
+
+          <div className="mt-14">
+            <KonzeptFlow />
+          </div>
+        </div>
+      </section>
+
+      <section
+        id="konzept"
+        className="relative -mt-px overflow-hidden bg-[#EFE0CC] px-6 pb-32 pt-24 text-[#1C120C] sm:pt-28 lg:pt-32"
+      >
+        <div className="absolute inset-0 bg-[linear-gradient(180deg,#EFE0CC_0%,#F9C89A_52%,#EFE0CC_100%)]" />
+        <div className="absolute inset-0 bg-[radial-gradient(circle_at_20%_12%,rgba(255,255,255,0.6)_0%,transparent_44%),radial-gradient(circle_at_76%_68%,rgba(198,82,32,0.16)_0%,transparent_48%)]" />
+        <div className="relative mx-auto max-w-7xl">
+          <div className="grid gap-16 lg:grid-cols-[0.72fr_1.28fr] lg:items-center">
+            <div>
+              <p className="text-sm font-semibold uppercase tracking-[0.2em] text-[#F26A21]/65">
+                Konzept
+              </p>
+
+              <h2 className="mt-6 max-w-4xl text-5xl font-semibold leading-[0.95] tracking-[-0.04em] text-[#1C120C] sm:text-6xl">
+                Individuelle Lernstrategie statt zufälliger Nachhilfe.
+              </h2>
+
+              <div className="mt-10 inline-flex rounded-2xl border border-[#F26A21]/16 bg-white px-5 py-3 text-sm font-semibold text-[#8F3A1F] shadow-[0_18px_44px_rgba(239,65,53,0.10)]">
+                Science-based learning strategies
+              </div>
+            </div>
+
+            <ConceptOrbit />
+          </div>
+
+          {/* Neurowissenschaftliche Einordnung derselben drei Techniken. */}
+          <div className="mt-24 border-t border-[#8F3A1F]/12 pt-16">
+            <div className="max-w-2xl">
+              <p className="text-sm font-semibold uppercase tracking-[0.2em] text-[#F26A21]/65">
+                Lenguini&apos;s Brain
+              </p>
+
+              <h3 className="mt-5 text-4xl font-semibold leading-[0.98] tracking-[-0.045em] text-[#1C120C] sm:text-5xl">
+                Was dabei im{" "}
+                <span className="bg-gradient-to-r from-[#D92F16] via-[#D7352A] to-[#F26A21] bg-clip-text text-transparent">
+                  Kopf
+                </span>{" "}
+                passiert.
+              </h3>
+
+              <p className="mt-6 text-lg leading-8 text-[#6B3B24]">
+                Jede der drei Techniken beansprucht andere Teile des Gehirns.
+                Eine Technik wählen – Lenguini schaut nach, was sich dabei tut.
+              </p>
+            </div>
+
+            <div className="mt-12">
+              <LenguiniBrain />
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section
+  id="sprachen"
+  className="relative -mt-px overflow-hidden bg-[#F7F3EA] px-6 pb-32 pt-44"
+>
+  <div className="pointer-events-none absolute inset-0 bg-[linear-gradient(180deg,#EFE0CC_0%,#F6A160_48%,#F7F3EA_100%)]" />
+
+  <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_78%_10%,rgba(255,255,255,0.32)_0%,transparent_38%),radial-gradient(circle_at_20%_70%,rgba(198,82,32,0.14)_0%,transparent_42%)]" />
+
+  <div className="relative mx-auto max-w-7xl">
+          <p className="text-sm font-semibold uppercase tracking-[0.2em] text-[#8F3A1F]/60">
+            Sprachen
+          </p>
+
+          <div className="mt-6 grid gap-10 md:grid-cols-[1.25fr_0.75fr] md:items-end">
+  <div className="relative">
+    <h2 className="relative max-w-6xl font-semibold tracking-[-0.075em]">
+      <span className="block text-5xl leading-[0.95] text-[#C96A33] md:text-6xl">
+        Vier
+      </span>
+
+      <span className="relative mt-2 block text-6xl leading-[0.86] text-[#1C120C] md:text-8xl lg:text-[7.6rem]">
+        Lern
+        <span className="relative isolate inline-block overflow-visible">
+          {/* BACK-LAYER: Tiger hinter dem Wortteil, weiter oben positioniert */}
+          <Image
+            src="/lenguini-tiger-back-fixed.png"
+            alt="Lenguini Maskottchen"
+            width={560}
+            height={560}
+            priority
+            className="pointer-events-none absolute left-1/2 bottom-[32%] z-0 h-auto w-[135px] -translate-x-[51%] drop-shadow-[0_22px_34px_rgba(42,26,18,0.16)] transition duration-500 md:w-[175px] lg:w-[220px]"
+          />
+
+          {/* TEXT-LAYER: Buchstaben liegen vor dem Körper */}
+          <span className="relative z-10">welt</span>
+
+          {/* FRONT-LAYER: Pfoten liegen auf den Buchstaben auf */}
+          <Image
+            src="/lenguini-tiger-front-fixed.png"
+            alt=""
+            width={520}
+            height={260}
+            priority
+            aria-hidden="true"
+            className="pointer-events-none absolute left-1/2 bottom-[61%] z-20 h-auto w-[62px] -translate-x-[54%] drop-shadow-[0_8px_12px_rgba(42,26,18,0.12)] transition duration-500 md:w-[95px] lg:w-[120px]"
+          />
+        </span>
+        en.
+      </span>
+    </h2>
+
+    <div className="mt-9 max-w-xl">
+  <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[#C65220]/70">
+    Individuelle Förderung
+  </p>
+
+  <p className="mt-3 text-2xl font-medium leading-tight tracking-[-0.035em] text-[#1C120C] md:text-3xl">
+    Auf jeden Lernenden individuell abgestimmt.
+  </p>
+
+  <div className="mt-5 h-px w-24 bg-gradient-to-r from-[#C65220]/55 to-transparent" />
+</div>
+  </div>
+</div>
+
+          <div className="mt-20 grid gap-8 md:grid-cols-4">
+            {languages.map((language) => (
+              <Link
+                key={language.name}
+                href={language.href}
+                className="group relative flex min-h-[410px] flex-col justify-between overflow-hidden rounded-[1.75rem] border border-[#8F3A1F]/12 bg-[#FFFBF4] p-7 shadow-[0_22px_50px_rgba(80,45,24,0.10)] transition duration-500 will-change-transform hover:-translate-y-2 hover:shadow-[0_30px_70px_rgba(80,45,24,0.16)]"
+              >
+                <div className="relative">
+                  <div
+                    className={`relative h-40 overflow-hidden rounded-2xl bg-gradient-to-br ${language.gradient} shadow-2xl shadow-[#8F3A1F]/15 transition duration-500 group-hover:scale-[1.035]`}
+                  >
+                    <div className="absolute inset-0 bg-[radial-gradient(circle_at_20%_10%,rgba(255,255,255,.75),transparent_35%)]" />
+                    <div className="absolute inset-0 bg-gradient-to-br from-white/20 via-transparent to-black/10" />
+                    <div className="absolute right-0 top-0 h-full w-1/2 bg-white/10 blur-2xl" />
+
+                    <span className="absolute left-6 top-6 rounded-xl bg-white/35 px-4 py-2 text-xl font-semibold tracking-[-0.04em] text-white shadow-lg backdrop-blur-xl">
+                      {language.code}
+                    </span>
+
+                    <div className="absolute -bottom-3 -right-3 h-24 w-24">
+                      <div className="absolute inset-0 rounded-full bg-black/10 blur-xl" />
+                      <language.icon className="relative h-24 w-24 text-white/90 drop-shadow-[0_6px_16px_rgba(0,0,0,0.25)] transition duration-500 group-hover:-translate-y-1 group-hover:scale-105" />
+                    </div>
+                  </div>
+
+                  <h3 className="mt-9 text-3xl font-semibold tracking-tight">
+                    {language.name}
+                  </h3>
+
+                  <p className="mt-4 max-w-xs leading-7 text-[#1C120C]/62">
+                    {language.subtitle}
+                  </p>
+                </div>
+
+                <div className="relative flex items-center justify-between">
+                  <span className="text-sm font-semibold text-[#8F3A1F]/65">
+                    Lernwelt öffnen
+                  </span>
+
+                  <span className="flex h-12 w-12 items-center justify-center rounded-full border border-[#8F3A1F]/14 bg-white text-[#8F3A1F] shadow-[0_14px_30px_rgba(80,45,24,0.12)] transition duration-500 group-hover:translate-x-1 group-hover:-translate-y-0.5">
+                    →
+                  </span>
+                </div>
+              </Link>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      <section
+  id="konditionen"
+  className="relative -mt-px overflow-hidden bg-[#EFE0CC] px-6 pb-32 pt-44"
+>
+  <div className="absolute inset-0 bg-[linear-gradient(180deg,#F7F3EA_0%,#FBF3E7_50%,#EFE0CC_100%)]" />
+
+  <div className="absolute inset-0 bg-[radial-gradient(circle_at_18%_12%,rgba(255,255,255,0.62)_0%,transparent_40%),radial-gradient(circle_at_84%_82%,rgba(242,106,33,0.08)_0%,transparent_38%)]" />
+
+        <div className="relative mx-auto max-w-7xl">
+          <p className="text-sm font-semibold uppercase tracking-[0.2em] text-[#F26A21]/70">
+            Transparente Konditionen
+          </p>
+
+          <h2 className="mt-6 max-w-4xl text-5xl font-semibold leading-[0.95] tracking-[-0.04em] text-[#1C120C] sm:text-6xl">
+            Klare Konditionen. Ohne Kleingedrucktes.
+          </h2>
+
+          <p className="mt-8 max-w-2xl text-xl leading-9 text-[#6B3B24]">
+            Dauer und Frequenz wählen – der Preis rechnet live mit, ganz ohne
+            versteckte Staffelungen.
+          </p>
+
+          <div className="mt-14 grid gap-6 lg:grid-cols-[1.6fr_1fr] lg:items-stretch">
+            <PricingCalculator />
+
+            <div className="relative flex flex-col justify-between overflow-hidden rounded-[2rem] border-2 border-dashed border-[#F26A21]/45 bg-[#FFFBF4] p-8">
+              <div className="relative">
+                <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[#F26A21]/75">
+                  Start hier
+                </p>
+
+                <h3 className="mt-4 text-3xl font-semibold tracking-[-0.04em] text-[#1C120C]">
+                  Kostenloses Erstgespräch.
+                </h3>
+
+                <p className="mt-3 text-base leading-7 text-[#6B3B24]">
+                  25 Minuten Kennenlernen und erste Einschätzung des
+                  Lernstands und der Lernziele.
+                </p>
+              </div>
+
+              <div className="relative mt-10 flex items-end justify-between gap-4">
+                <p className="text-6xl font-semibold tracking-[-0.06em] text-[#1C120C]">
+                  0 €
+                </p>
+
+                <button
+                  type="button"
+                  onClick={() => setBookingOpen(true)}
+                  className="rounded-xl bg-[#F26A21] px-5 py-3 text-sm font-semibold text-white shadow-[0_18px_44px_rgba(242,106,33,0.28)] transition duration-300 hover:-translate-y-0.5 hover:bg-[#D85A21]"
+                >
+                  Buchen
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <div className="mt-6 grid gap-3 sm:grid-cols-3">
+            {["Planbar", "Transparent", "Fortschrittsorientiert"].map((item) => (
+              <div
+                key={item}
+                className="rounded-2xl border border-black/10 bg-white/60 px-4 py-3 text-center text-sm font-semibold text-[#8F3A1F] shadow-[0_12px_26px_rgba(80,45,24,0.07)]"
+              >
+                {item}
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      <section
+        id="kontakt"
+        className="relative -mt-px overflow-hidden bg-[#EFE0CC] px-6 py-28"
+      >
+        <div className="pointer-events-none absolute inset-0 bg-[linear-gradient(180deg,#EFE0CC_0%,#FBF3E7_55%,#FFF9F1_100%)]" />
+        <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_50%_10%,rgba(255,255,255,0.52),transparent_38%),radial-gradient(circle_at_84%_82%,rgba(242,106,33,0.07),transparent_34%)]" />
+
+        <div className="relative mx-auto max-w-7xl">
+          <div className="mx-auto max-w-4xl text-center">
+            <h2 className="text-4xl font-semibold tracking-[-0.04em] text-[#1C120C] sm:text-5xl">
+              Kostenloses Erstgespräch vereinbaren.
+            </h2>
+
+            <button
+              type="button"
+              onClick={() => setBookingOpen(true)}
+              className="mt-7 rounded-xl bg-[#8F3A1F] px-8 py-4 font-semibold text-white shadow-[0_18px_42px_rgba(143,58,31,0.22)] transition duration-300 hover:-translate-y-0.5 hover:bg-[#723018]"
+            >
+              Erstgespräch vereinbaren
+            </button>
+
+            <p className="mt-6 text-lg leading-8 text-[#1C120C]/65">
+              Starte mit einem kostenlosen 25-minütigen Kennenlernen und einer
+              ersten Einschätzung des Lernstands.
+            </p>
+
+            <p className="mt-2 text-sm text-[#3A1D12]/55">
+              oder direkt per Mail:{" "}
+              <a
+                href="mailto:lenguini_edu@icloud.com"
+                className="font-semibold text-[#8F3A1F] underline underline-offset-2 hover:text-[#723018]"
+              >
+                lenguini_edu@icloud.com
+              </a>
+            </p>
+          </div>
+
+          <div className="relative mt-14 overflow-hidden rounded-[2rem] border border-[#8F3A1F]/12 bg-[#FFFBF4] p-5 shadow-[0_30px_72px_rgba(80,45,24,0.12)] sm:p-7 lg:p-8">
+            <div className="relative grid items-center gap-8 lg:grid-cols-[280px_minmax(0,1fr)_300px] lg:gap-10">
+              <div className="relative mx-auto aspect-[4/5] w-full max-w-[280px] overflow-hidden rounded-[1.75rem] border border-white/70 bg-[#1B1715] shadow-[0_24px_58px_rgba(42,26,18,0.18)]">
+                <Image
+                  src="/justus-blaue-profile.jpg"
+                  alt="Justus Blaue"
+                  fill
+                  sizes="(min-width: 1024px) 280px, 70vw"
+                  className="object-cover object-center"
+                />
+                <div className="pointer-events-none absolute inset-0 bg-[linear-gradient(180deg,transparent_62%,rgba(28,18,12,0.10)_100%)]" />
+              </div>
+
+              <div className="border-[#8F3A1F]/14 lg:border-x lg:px-10">
+                <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[#8F3A1F]/60">
+                  Dein Tutor
+                </p>
+
+                <h3 className="mt-3 text-4xl font-semibold tracking-[-0.045em] text-[#1C120C]">
+                  Justus Blaue
+                </h3>
+
+                <p className="mt-3 text-xl font-medium tracking-[-0.025em] text-[#3A1D12]/76">
+                  Persönliche Sprachbildung auf Augenhöhe.
+                </p>
+
+                <TutorTimeline stations={tutorTimeline} />
+              </div>
+
+              <div className="text-center">
+                <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[#8F3A1F]/60">
+                  Unterrichtssprachen
+                </p>
+
+                <div className="mt-7 flex items-start justify-center gap-5 sm:gap-7 lg:gap-5">
+                  {languages
+                    .filter((language) => language.code !== "FR")
+                    .map((language) => (
+                      <div key={language.code} className="flex flex-col items-center">
+                        <div
+                          className={`flex h-16 w-16 items-center justify-center overflow-hidden rounded-full border border-white/85 bg-gradient-to-br ${language.gradient} shadow-[inset_0_1px_0_rgba(255,255,255,0.35),0_14px_30px_rgba(80,45,24,0.12)]`}
+                        >
+                          <span className="text-lg font-bold tracking-wide text-white drop-shadow-[0_1px_2px_rgba(0,0,0,0.25)]">
+                            {language.code}
+                          </span>
+                        </div>
+
+                        <p className="mt-3 text-sm font-medium text-[#1C120C]/68">
+                          {language.name}
+                        </p>
+                      </div>
+                    ))}
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
   );
 }

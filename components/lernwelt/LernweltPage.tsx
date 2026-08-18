@@ -1,0 +1,143 @@
+"use client";
+
+import Image from "next/image";
+import Link from "next/link";
+import { GrainOverlay } from "../GrainOverlay";
+import { getLernwelt, lernweltList, type LangKey } from "../../lib/lernwelten-data";
+import { CultureSection } from "./CultureSection";
+import { GrammarSection } from "./GrammarSection";
+import { LenguiniCompanion } from "./LenguiniCompanion";
+import { VocabSection } from "./VocabSection";
+import { WorldNav } from "./WorldNav";
+
+interface LernweltPageProps {
+  lang: LangKey;
+}
+
+const SECTIONS = [
+  { id: "kultur", label: "Kultur" },
+  { id: "grammatik", label: "Grammatik" },
+  { id: "vokabeln", label: "Vokabeln" },
+];
+
+export function LernweltPage({ lang }: LernweltPageProps) {
+  const content = getLernwelt(lang);
+  const { meta } = content;
+  const accentColor = meta.accent.via;
+
+  return (
+    <main className="relative overflow-hidden bg-[#FFFCF7]">
+      {/* Hero */}
+      <section className="relative overflow-hidden px-6 pb-16 pt-28 sm:pt-32">
+        <div
+          className="absolute inset-0"
+          style={{
+            backgroundImage: `linear-gradient(180deg, #FFFCF7 0%, #FDF0DE 22%, #FBE0C2 42%, #F8CBA0 62%, #F5A05C 80%, #F26A21 100%)`,
+          }}
+        />
+        <GrainOverlay opacity={0.05} />
+        <div className="relative mx-auto max-w-4xl">
+          <span
+            className="inline-block rounded-full px-4 py-1.5 text-xs font-semibold uppercase tracking-[0.22em] text-white shadow-md"
+            style={{ backgroundImage: `linear-gradient(120deg, ${meta.accent.from}, ${meta.accent.via}, ${meta.accent.to})` }}
+          >
+            {meta.heroKicker}
+          </span>
+          <h1 className="mt-5 font-serif text-4xl leading-[1.05] text-[#1C120C] sm:text-6xl">
+            {meta.name}
+          </h1>
+          <p className="mt-3 max-w-xl text-base text-[#3A2A1E] sm:text-lg">{meta.subtitle}</p>
+
+          <div className="mt-8 flex flex-wrap items-center gap-3">
+            <a
+              href="#kultur"
+              className="rounded-full px-5 py-2.5 text-sm font-semibold text-white shadow-md transition hover:brightness-110 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2"
+              style={{ backgroundColor: accentColor }}
+            >
+              Lernwelt erkunden
+            </a>
+            <Link
+              href="/#kontakt"
+              className="rounded-full border border-black/10 bg-white/70 px-5 py-2.5 text-sm font-semibold text-[#1C120C] backdrop-blur-xl transition hover:border-black/20 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2"
+            >
+              Kostenloses Erstgespräch
+            </Link>
+          </div>
+        </div>
+
+        <div className="pointer-events-none absolute -right-4 bottom-0 h-40 w-40 sm:-right-6 sm:h-56 sm:w-56 md:h-64 md:w-64">
+          <div className="relative h-full w-full" style={{ position: "relative" }}>
+            <Image
+              src={meta.heroImage}
+              alt={`Lenguini in der Lernwelt ${meta.name}`}
+              fill
+              sizes="(min-width: 768px) 256px, (min-width: 640px) 224px, 160px"
+              className="object-contain"
+            />
+          </div>
+        </div>
+      </section>
+
+      {/* Navigation */}
+      <div className="relative bg-[#F26A21] pb-6 pt-4">
+        <WorldNav currentLang={lang} accentColor={accentColor} sections={SECTIONS} languages={lernweltList.map((c) => c.meta)} />
+      </div>
+
+      {/* Inhalt */}
+      <section
+        className="relative px-6 py-16 sm:py-20"
+        style={{ backgroundImage: `linear-gradient(180deg, #F26A21 0%, #F7EFE2 18%, #FFFCF7 40%)` }}
+      >
+        <div className="relative mx-auto grid max-w-5xl gap-16">
+          <div id="kultur" className="scroll-mt-28">
+            <CultureSection
+              regions={content.regions}
+              idioms={content.idioms}
+              holidays={content.holidays}
+              accentColor={accentColor}
+              languageKey={content.meta.key}
+            />
+          </div>
+
+          <div id="grammatik" className="scroll-mt-28">
+            <GrammarSection chapters={content.grammar} accentColor={accentColor} />
+          </div>
+
+          <div id="vokabeln" className="scroll-mt-28">
+            <VocabSection lang={lang} sets={content.vocab} accentColor={accentColor} />
+          </div>
+
+          <LenguiniCompanion tips={content.companionTips} accentColor={accentColor} />
+        </div>
+      </section>
+
+      {/* Abschluss-CTA */}
+      <section className="relative overflow-hidden bg-[#FFFCF7] px-6 py-20">
+        <div className="relative mx-auto max-w-3xl overflow-visible rounded-[2.5rem] border border-white/70 bg-white/60 p-8 text-center shadow-[inset_0_1px_0_rgba(255,255,255,0.85)] backdrop-blur-xl sm:p-12">
+          <div className="pointer-events-none absolute -top-16 right-6 hidden h-24 w-24 sm:block">
+            <Image
+              src={meta.heroImage}
+              alt=""
+              fill
+              sizes="96px"
+              className="object-contain drop-shadow-[0_18px_30px_rgba(80,45,24,0.16)]"
+            />
+          </div>
+          <h2 className="font-serif text-2xl text-[#1C120C] sm:text-3xl">
+            Bereit, dein {meta.name} auf ein neues Level zu bringen?
+          </h2>
+          <p className="mx-auto mt-3 max-w-xl text-sm text-[#6B3B24] sm:text-base">
+            Im kostenlosen Erstgespräch klären wir dein Lernziel und deine passende Lernstrategie.
+          </p>
+          <Link
+            href="/#kontakt"
+            className="mt-6 inline-block rounded-full px-6 py-3 text-sm font-semibold text-white shadow-md transition hover:brightness-110 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 sm:text-base"
+            style={{ backgroundColor: accentColor }}
+          >
+            Kostenloses Erstgespräch buchen
+          </Link>
+        </div>
+      </section>
+    </main>
+  );
+}
