@@ -5,23 +5,29 @@ import Link from "next/link";
 import { GrainOverlay } from "../GrainOverlay";
 import { Footer } from "../Footer";
 import { getLernwelt, lernweltList, type LangKey } from "../../lib/lernwelten-data";
+import { tennisVocab } from "../../lib/tennis-game-data";
 import { CultureSection } from "./CultureSection";
 import { PlacementTest } from "./PlacementTest";
+import { TennisGame } from "./TennisGame";
 import { WorldNav } from "./WorldNav";
 
 interface LernweltPageProps {
   lang: LangKey;
 }
 
-const SECTIONS = [
-  { id: "kultur", label: "Kultur" },
-  { id: "einstufung", label: "Einstufungstest" },
-];
-
 export function LernweltPage({ lang }: LernweltPageProps) {
   const content = getLernwelt(lang);
   const { meta } = content;
   const accentColor = meta.accent.via;
+  // Das Tennis-Minispiel startet vorerst nur mit Spanisch – die Sektion taucht
+  // also nur auf, solange für `lang` ein Vokabel-Deck existiert.
+  const hasTennisGame = Boolean(tennisVocab[lang]);
+
+  const SECTIONS = [
+    { id: "kultur", label: "Kultur" },
+    { id: "einstufung", label: "Einstufungstest" },
+    ...(hasTennisGame ? [{ id: "spiel", label: "Tennis-Spiel" }] : []),
+  ];
 
   return (
     <main className="relative overflow-hidden bg-[#FFFCF7]">
@@ -98,6 +104,12 @@ export function LernweltPage({ lang }: LernweltPageProps) {
           <div id="einstufung" className="scroll-mt-28">
             <PlacementTest lang={lang} accentColor={accentColor} />
           </div>
+
+          {hasTennisGame ? (
+            <div id="spiel" className="scroll-mt-28">
+              <TennisGame lang={lang} accentColor={accentColor} />
+            </div>
+          ) : null}
         </div>
       </section>
 
