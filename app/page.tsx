@@ -2327,10 +2327,10 @@ export default function Home() {
             <div className="mt-7 flex max-w-[590px] items-stretch gap-4 sm:gap-5">
   <span
     aria-hidden="true"
-    className="w-px shrink-0 bg-gradient-to-b from-white/75 to-white/20"
+    className="w-px shrink-0 bg-gradient-to-b from-[#8F3A1F]/45 to-[#8F3A1F]/10"
   />
 
-  <p className="font-serif text-lg leading-8 tracking-[-0.025em] text-white/90 drop-shadow-[0_2px_12px_rgba(80,45,24,0.16)] sm:text-xl sm:leading-9">
+  <p className="font-serif text-lg leading-8 tracking-[-0.025em] text-[#4A2A18] sm:text-xl sm:leading-9">
     {t(
       "Lenguini verbindet evidenzbasierte Lernmethoden mit individueller Förderung – für nachhaltigen Lernerfolg in vier Sprachen.",
       "Lenguini combines evidence-based learning methods with individual support – for lasting progress in four languages.",
