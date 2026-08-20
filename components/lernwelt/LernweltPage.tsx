@@ -3,11 +3,10 @@
 import Image from "next/image";
 import Link from "next/link";
 import { GrainOverlay } from "../GrainOverlay";
+import { Footer } from "../Footer";
 import { getLernwelt, lernweltList, type LangKey } from "../../lib/lernwelten-data";
 import { CultureSection } from "./CultureSection";
-import { GrammarSection } from "./GrammarSection";
-import { LenguiniCompanion } from "./LenguiniCompanion";
-import { VocabSection } from "./VocabSection";
+import { PlacementTest } from "./PlacementTest";
 import { WorldNav } from "./WorldNav";
 
 interface LernweltPageProps {
@@ -16,8 +15,7 @@ interface LernweltPageProps {
 
 const SECTIONS = [
   { id: "kultur", label: "Kultur" },
-  { id: "grammatik", label: "Grammatik" },
-  { id: "vokabeln", label: "Vokabeln" },
+  { id: "einstufung", label: "Einstufungstest" },
 ];
 
 export function LernweltPage({ lang }: LernweltPageProps) {
@@ -46,7 +44,7 @@ export function LernweltPage({ lang }: LernweltPageProps) {
           <h1 className="mt-5 font-serif text-4xl leading-[1.05] text-[#1C120C] sm:text-6xl">
             {meta.name}
           </h1>
-          <p className="mt-3 max-w-xl text-base text-[#3A2A1E] sm:text-lg">{meta.subtitle}</p>
+          <p className="mt-3 max-w-xl text-base text-[#6B3B24] sm:text-lg">{meta.subtitle}</p>
 
           <div className="mt-8 flex flex-wrap items-center gap-3">
             <a
@@ -92,22 +90,14 @@ export function LernweltPage({ lang }: LernweltPageProps) {
           <div id="kultur" className="scroll-mt-28">
             <CultureSection
               regions={content.regions}
-              idioms={content.idioms}
-              holidays={content.holidays}
               accentColor={accentColor}
               languageKey={content.meta.key}
             />
           </div>
 
-          <div id="grammatik" className="scroll-mt-28">
-            <GrammarSection chapters={content.grammar} accentColor={accentColor} />
+          <div id="einstufung" className="scroll-mt-28">
+            <PlacementTest lang={lang} accentColor={accentColor} />
           </div>
-
-          <div id="vokabeln" className="scroll-mt-28">
-            <VocabSection lang={lang} sets={content.vocab} accentColor={accentColor} />
-          </div>
-
-          <LenguiniCompanion tips={content.companionTips} accentColor={accentColor} />
         </div>
       </section>
 
@@ -138,6 +128,8 @@ export function LernweltPage({ lang }: LernweltPageProps) {
           </Link>
         </div>
       </section>
+
+      <Footer />
     </main>
   );
 }

@@ -1,0 +1,37 @@
+import Link from "next/link";
+
+/**
+ * Ein einziger, immer gleicher Footer für die ganze Seite (Landingpage +
+ * alle vier Lernwelten). Bewusst schmal gehalten: drei symmetrisch
+ * angeordnete Links, eine Copyright-Zeile – mehr braucht ein Impressum an
+ * Sichtbarkeit nicht, mehr würde von den eigentlichen Inhalten ablenken.
+ */
+const LEGAL_LINKS = [
+  { href: "/impressum", label: "Impressum" },
+  { href: "/datenschutz", label: "Datenschutz" },
+  { href: "/agb", label: "AGB" },
+];
+
+export function Footer() {
+  return (
+    <footer className="relative border-t border-[#8F3A1F]/12 bg-[#FFFCF7] px-6 py-10">
+      <div className="mx-auto flex max-w-7xl flex-col items-center gap-4 text-center">
+        <nav aria-label="Rechtliches" className="flex flex-wrap items-center justify-center gap-x-6 gap-y-2">
+          {LEGAL_LINKS.map((link) => (
+            <Link
+              key={link.href}
+              href={link.href}
+              className="text-sm font-medium text-[#6B3B24] transition hover:text-[#8F3A1F]"
+            >
+              {link.label}
+            </Link>
+          ))}
+        </nav>
+
+        <p className="text-xs text-[#3A1D12]/45">
+          © {new Date().getFullYear()} Lenguini · Justus Blaue
+        </p>
+      </div>
+    </footer>
+  );
+}

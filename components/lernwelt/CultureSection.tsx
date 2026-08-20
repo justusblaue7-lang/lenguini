@@ -2,14 +2,12 @@
 
 import Image from "next/image";
 import { useEffect, useMemo, useRef, useState } from "react";
-import type { HolidayEvent, Idiom, LangKey, Region } from "../../lib/lernwelten-data";
+import type { LangKey, Region } from "../../lib/lernwelten-data";
 import Map, { Marker, AttributionControl, type MapRef } from "react-map-gl/mapbox";
 import "mapbox-gl/dist/mapbox-gl.css";
 
 interface CultureSectionProps {
   regions: Region[];
-  idioms: Idiom[];
-  holidays: HolidayEvent[];
   accentColor: string;
   /** Aus content.meta.key – bestimmt Lenguinis Trikot. Optional, damit ein
    *  vergessenes Durchreichen die Seite nicht zerlegt. */
@@ -183,15 +181,8 @@ function CityPanorama({
   );
 }
 
-export function CultureSection({
-  regions,
-  idioms,
-  holidays,
-  accentColor,
-  languageKey,
-}: CultureSectionProps) {
+export function CultureSection({ regions, accentColor, languageKey }: CultureSectionProps) {
   const [selectedId, setSelectedId] = useState(regions[0]?.id ?? "");
-  const [flipped, setFlipped] = useState<Record<string, boolean>>({});
   const mapRef = useRef<MapRef | null>(null);
 
   const selectedRegion = regions.find((r) => r.id === selectedId) ?? regions[0];
@@ -215,10 +206,6 @@ export function CultureSection({
     map.resize();
     map.fitBounds(bounds, { padding: MAP_PADDING, maxZoom: 11, duration: 600 });
   }, [bounds]);
-
-  function toggleFlip(id: string) {
-    setFlipped((prev) => ({ ...prev, [id]: !prev[id] }));
-  }
 
   return (
     <div className="grid gap-10">
@@ -306,90 +293,12 @@ export function CultureSection({
             <div className="rounded-[1.5rem] border border-white/70 bg-white/60 p-5 shadow-[inset_0_1px_0_rgba(255,255,255,0.8)] backdrop-blur-xl">
               <p className="font-serif text-xl text-[#1C120C]">{selectedRegion.name}</p>
               <p className="mt-1 text-sm font-medium text-[#6B3B24]/80">{selectedRegion.teaser}</p>
-              <p className="mt-3 text-sm leading-relaxed text-[#3A2A1E] sm:text-base">
+              <p className="mt-3 text-sm leading-relaxed text-[#6B3B24] sm:text-base">
                 {selectedRegion.detail}
               </p>
             </div>
           </div>
         ) : null}
-      </div>
-
-      {/* Redewendungen */}
-      <div>
-        <h3 className="font-serif text-2xl text-[#1C120C] sm:text-3xl">Redewendungen</h3>
-        <p className="mt-2 max-w-2xl text-sm text-[#6B3B24] sm:text-base">
-          Wörtlich genommen ergeben viele Redewendungen keinen Sinn – genau darin liegt der Charme. Karte
-          antippen und die eigentliche Bedeutung aufdecken.
-        </p>
-        <div className="mt-6 grid gap-4 sm:grid-cols-2">
-          {idioms.map((idiom) => {
-            const isFlipped = Boolean(flipped[idiom.id]);
-            return (
-              <button
-                key={idiom.id}
-                type="button"
-                onClick={() => toggleFlip(idiom.id)}
-                className="group text-left focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2"
-                style={{ perspective: "1200px" }}
-                aria-pressed={isFlipped}
-              >
-                <div
-                  className="relative h-40 w-full transition-transform duration-500 sm:h-36"
-                  style={{
-                    transformStyle: "preserve-3d",
-                    transform: isFlipped ? "rotateY(180deg)" : "none",
-                  }}
-                >
-                  <div
-                    className="absolute inset-0 flex flex-col justify-between rounded-[1.5rem] border border-white/70 bg-white/70 p-5 shadow-[inset_0_1px_0_rgba(255,255,255,0.85)] backdrop-blur-xl"
-                    style={{ backfaceVisibility: "hidden" }}
-                  >
-                    <span className="text-xs font-semibold uppercase tracking-[0.2em] text-[#8F3A1F]/70">
-                      Wörtlich
-                    </span>
-                    <p className="font-serif text-lg text-[#1C120C]">{idiom.phrase}</p>
-                    <p className="text-sm text-[#6B3B24]/80">{idiom.literal}</p>
-                  </div>
-                  <div
-                    className="absolute inset-0 flex flex-col justify-center rounded-[1.5rem] border border-white/70 p-5 text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.3)]"
-                    style={{
-                      backfaceVisibility: "hidden",
-                      transform: "rotateY(180deg)",
-                      backgroundColor: accentColor,
-                    }}
-                  >
-                    <span className="text-xs font-semibold uppercase tracking-[0.2em] text-white/70">
-                      Bedeutet eigentlich
-                    </span>
-                    <p className="mt-2 text-lg font-medium">{idiom.meaning}</p>
-                  </div>
-                </div>
-              </button>
-            );
-          })}
-        </div>
-      </div>
-
-      {/* Feiertage */}
-      <div>
-        <h3 className="font-serif text-2xl text-[#1C120C] sm:text-3xl">Feste & Feiertage</h3>
-        <div className="mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-          {holidays.map((holiday) => (
-            <div
-              key={holiday.id}
-              className="rounded-[1.5rem] border border-white/70 bg-white/55 p-4 shadow-[inset_0_1px_0_rgba(255,255,255,0.8)] backdrop-blur-xl"
-            >
-              <span
-                className="inline-block rounded-full px-2.5 py-1 text-[0.65rem] font-bold uppercase tracking-[0.14em] text-white"
-                style={{ backgroundColor: accentColor }}
-              >
-                {holiday.month}
-              </span>
-              <p className="mt-2 font-serif text-base text-[#1C120C]">{holiday.name}</p>
-              <p className="mt-1 text-sm leading-relaxed text-[#6B3B24]/80">{holiday.description}</p>
-            </div>
-          ))}
-        </div>
       </div>
     </div>
   );

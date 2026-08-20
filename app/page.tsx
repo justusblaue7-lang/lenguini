@@ -5,6 +5,9 @@ import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import type { FormEvent, KeyboardEvent, ReactNode } from "react";
 import { GrainOverlay } from "@/components/GrainOverlay";
+import { Footer } from "@/components/Footer";
+import { LanguageSwitcher } from "@/components/LanguageSwitcher";
+import { useT } from "@/lib/i18n";
 
 // ---------------------------------------------------------------------------
 // Hand-drawn landmark icons — untouched by design, only their container
@@ -117,6 +120,33 @@ function EiffelTurmIcon({ className }: { className?: string }) {
   );
 }
 
+/**
+ * Vereinfachtes, wiedererkennbares Google-Meet-Symbol: vier Farbfelder im
+ * Pinwheel um einen Mittelpunkt, durch eine abgerundete Umrandung geclippt.
+ * Keine pixelgenaue Markenkopie, aber auf einen Blick als Video-Icon in den
+ * bekannten Google-Farben lesbar – für den rein informativen Hinweis
+ * "Unterricht findet hier statt" völlig ausreichend.
+ */
+function GoogleMeetIcon({ className }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 36 36" className={className} aria-hidden="true">
+      <defs>
+        <clipPath id="meetClip">
+          <rect x="3" y="3" width="30" height="30" rx="9" />
+        </clipPath>
+      </defs>
+      <g clipPath="url(#meetClip)">
+        <rect x="3" y="3" width="30" height="30" fill="#FFFFFF" />
+        <polygon points="18,18 3,3 33,3" fill="#00AC47" />
+        <polygon points="18,18 33,3 33,33" fill="#2684FC" />
+        <polygon points="18,18 33,33 3,33" fill="#FFBA00" />
+        <polygon points="18,18 3,33 3,3" fill="#EA4335" />
+        <circle cx="18" cy="18" r="5.5" fill="#FFFFFF" />
+      </g>
+    </svg>
+  );
+}
+
 // ---------------------------------------------------------------------------
 // Content + design tokens
 //
@@ -136,13 +166,18 @@ function EiffelTurmIcon({ className }: { className?: string }) {
 // breaking the single tiger identity.
 // ---------------------------------------------------------------------------
 
+// Die vier Gradienten sind tonale Abstufungen INNERHALB der Tigerpalette
+// (ink -> rust -> orange -> creme), keine Flaggenfarben — deckt sich mit dem
+// Prinzip oben ("tonal variants... instead of national flag colors"). Jede
+// Sprache bekommt eine eigene Temperatur, ohne die Familie zu verlassen;
+// zusammen ergeben die vier Karten einen Verlauf von dunkel (DE) zu hell (FR).
 const languages = [
   {
     href: "/deutsch",
     code: "DE",
     name: "Deutsch",
     subtitle: "Präzise & Ausdrucksstark",
-    gradient: "from-[#111111] via-[#D22130] to-[#FFCE00]",
+    gradient: "from-[#1C120C] via-[#723018] to-[#F26A21]",
     icon: BrandenburgerTorIcon,
   },
   {
@@ -150,7 +185,7 @@ const languages = [
     code: "EN",
     name: "Englisch",
     subtitle: "Global & Selbstbewusst",
-    gradient: "from-[#012169] via-[#315DAA] to-[#C8102E]",
+    gradient: "from-[#8F3A1F] via-[#D85A21] to-[#F6A160]",
     icon: BigBenIcon,
   },
   {
@@ -158,7 +193,7 @@ const languages = [
     code: "ES",
     name: "Spanisch",
     subtitle: "Lebendig & Verbindend",
-    gradient: "from-[#AA151B] via-[#F1BF00] to-[#AA151B]",
+    gradient: "from-[#D92F16] via-[#F26A21] to-[#FBCBA0]",
     icon: SagradaFamiliaIcon,
   },
   {
@@ -166,7 +201,7 @@ const languages = [
     code: "FR",
     name: "Französisch",
     subtitle: "Elegant & Inspirierend",
-    gradient: "from-[#0055A4] via-[#F7F3EA] to-[#F26A21]",
+    gradient: "from-[#3A1D12] via-[#C65220] to-[#F7E4D2]",
     icon: EiffelTurmIcon,
   },
 ];
@@ -188,15 +223,16 @@ function ToolChip({ name }: { name: string }) {
 }
 
 const flowPrinciples = [
-  "Wissenschaftsorientierung",
-  "Transparenz",
-  "Problemlösung",
-  "Lernerfolg",
+  { de: "Wissenschaftsorientierung", en: "Science-based" },
+  { de: "Transparenz", en: "Transparency" },
+  { de: "Problemlösung", en: "Problem-solving" },
+  { de: "Lernerfolg", en: "Progress" },
 ] as const;
 
 // TigerHeroVisual is left structurally untouched: the mascot PNGs are
 // absolute-positioned against this exact box model, so nothing here moves.
 function TigerHeroVisual() {
+  const t = useT();
   return (
     <div className="relative mx-auto flex w-full max-w-[560px] flex-col items-center justify-center lg:min-h-[520px]">
       <div className="pointer-events-none absolute left-1/2 top-[40%] h-[68%] w-[68%] -translate-x-1/2 -translate-y-1/2 rounded-full bg-[#F26A21]/14 blur-[90px]" />
@@ -204,7 +240,7 @@ function TigerHeroVisual() {
       <div className="relative h-[260px] w-[260px] sm:h-[320px] sm:w-[320px] lg:h-[360px] lg:w-[360px]">
         <Image
           src="/lenguini-drip2.png"
-          alt="Lenguini, das Tigermaskottchen von Lenguini"
+          alt={t("Lenguini, das Tigermaskottchen von Lenguini", "Lenguini, the Lenguini tiger mascot")}
           fill
           sizes="(min-width: 1024px) 360px, (min-width: 640px) 320px, 260px"
           priority
@@ -214,17 +250,17 @@ function TigerHeroVisual() {
 
       <div className="relative -mt-2 inline-flex items-center gap-2 rounded-full border border-white/60 bg-white/38 px-4 py-1.5 shadow-[inset_0_1px_0_rgba(255,255,255,0.78)] backdrop-blur-xl">
         <span className="font-serif text-base tracking-[-0.03em] text-[#C65220]">Lenguini</span>
-        <span className="text-xs font-medium text-[#3A1D12]/60">dein Lernbegleiter</span>
+        <span className="text-xs font-medium text-[#3A1D12]/60">{t("dein Lernbegleiter", "your learning companion")}</span>
       </div>
 
       <div className="relative mt-8 flex flex-wrap items-center justify-center gap-2.5 sm:gap-3">
         {flowPrinciples.map((principle) => (
           <div
-            key={principle}
+            key={principle.de}
             className="rounded-full border border-white/55 bg-white/28 px-4 py-2.5 text-center shadow-[inset_0_1px_0_rgba(255,255,255,0.75),0_10px_24px_rgba(80,45,24,0.06)] backdrop-blur-xl"
           >
             <span className="text-[0.72rem] font-medium leading-none tracking-[-0.015em] text-[#2A1A12]/85 sm:text-sm">
-              {principle}
+              {t(principle.de, principle.en)}
             </span>
           </div>
         ))}
@@ -234,10 +270,10 @@ function TigerHeroVisual() {
 }
 
 const learningSequence = [
-  "Kennenlernen",
-  "Lernstrategie",
-  "Unterricht",
-  "Lernerfolg",
+  { de: "Kennenlernen", en: "Intro call" },
+  { de: "Lernstrategie", en: "Strategy" },
+  { de: "Unterricht", en: "Lessons" },
+  { de: "Lernerfolg", en: "Progress" },
 ] as const;
 
 // Reihenfolge deckt sich 1:1 mit learningSequence – jeder Schritt bekommt damit
@@ -245,6 +281,7 @@ const learningSequence = [
 const sequenceSectionIds = ["kontakt", "konzept", "sprachen", "konditionen"] as const;
 
 function LearningSequenceBar() {
+  const t = useT();
   const [activeIndex, setActiveIndex] = useState(1);
   const buttonRefs = useRef<Array<HTMLButtonElement | null>>([]);
   const suppressObserver = useRef(false);
@@ -342,7 +379,7 @@ function LearningSequenceBar() {
 
         <div
           role="tablist"
-          aria-label="Schritte des Lenguini Lernprozesses"
+          aria-label={t("Schritte des Lenguini Lernprozesses", "Steps of the Lenguini learning process")}
           className="relative z-10 grid grid-cols-4"
         >
           {learningSequence.map((step, index) => {
@@ -350,7 +387,7 @@ function LearningSequenceBar() {
 
             return (
               <button
-                key={step}
+                key={step.de}
                 ref={(element) => {
                   buttonRefs.current[index] = element;
                 }}
@@ -366,7 +403,7 @@ function LearningSequenceBar() {
                     : "text-[#3A1D12]/62 hover:text-[#3A1D12]/82"
                 }`}
               >
-                {step}
+                {t(step.de, step.en)}
               </button>
             );
           })}
@@ -379,6 +416,7 @@ function LearningSequenceBar() {
 type ConceptId = "recall" | "situiert" | "feynman";
 
 function ConceptOrbit() {
+  const t = useT();
   const [active, setActive] = useState<ConceptId>("situiert");
 
   const nodeBase =
@@ -426,6 +464,8 @@ function ConceptOrbit() {
             Active Recall
           </span>
         </button>
+
+        {/* eslint-disable-next-line */}
 
         {/* Satellit C: Feynman Technique */}
         <button
@@ -1255,8 +1295,42 @@ const brainTechniques: {
   },
 ];
 
+// Gemeinsamer Umriss aller Ebenen: die Silhouette bleibt exakt die des
+// ursprünglichen Profils, damit Lenguinis Blick nach oben rechts weiterhin
+// an derselben Stelle "in" das Gehirn trifft. Die Tiefenwirkung entsteht
+// nicht durch eine neue Form, sondern durch Schichtung + Schattierung.
+const BRAIN_OUTLINE_D =
+  "M104 226 C106 178, 146 134, 206 112 C270 88, 350 90, 416 122 " +
+  "C478 152, 528 198, 538 244 C544 274, 530 296, 502 306 " +
+  "C488 312, 476 316, 466 322 C446 338, 418 352, 388 358 " +
+  "C352 364, 312 356, 284 340 C264 328, 250 314, 246 300 " +
+  "C243 288, 249 279, 260 275 C242 268, 202 262, 168 258 " +
+  "C134 254, 102 250, 104 226 Z";
+
+const CEREBELLUM_D =
+  "M466 322 C498 310, 532 318, 546 340 C560 364, 540 390, 508 396 " +
+  "C474 402, 446 390, 436 370 C428 352, 444 330, 466 322 Z";
+
+const BRAINSTEM_D =
+  "M388 358 C392 382, 400 406, 412 424 C418 434, 432 432, 434 420 " +
+  "C438 398, 434 370, 428 350";
+
+const HIPPOCAMPUS_D =
+  "M306 322 C320 306, 350 304, 366 316 C378 326, 376 342, 362 346 " +
+  "C348 350, 336 342, 338 332";
+
+/** Ruhelage der 3D-Neigung – ein dezenter Dreiviertel-Blick statt der
+ *  flachen Profilansicht. Bewusst klein gehalten, damit die Silhouette
+ *  jederzeit erkennbar bleibt. */
+const BRAIN_BASE_TILT = { rx: 7, ry: -9 };
+/** Maximale zusätzliche Neigung, die die Zeigerposition auslösen darf. */
+const BRAIN_TILT_RANGE = { rx: 9, ry: 13 };
+
 function LenguiniBrain() {
   const [technique, setTechnique] = useState<ConceptId>("recall");
+  const [tilt, setTilt] = useState(BRAIN_BASE_TILT);
+  const [sheen, setSheen] = useState({ x: 30, y: 22 });
+  const stageRef = useRef<HTMLDivElement>(null);
 
   const current =
     brainTechniques.find((t) => t.id === technique) ?? brainTechniques[0];
@@ -1266,6 +1340,26 @@ function LenguiniBrain() {
   // trägt und `prefers-reduced-motion` sie zentral abschalten kann.
   const regionClass = (region: BrainRegionId) =>
     `brain-region${isOn(region) ? " brain-region--on" : ""}`;
+
+  // Zeigerposition -> Neigung + Glanzlicht-Position. Reine State-Updates,
+  // die CSS-Transition auf `.brain-stage` erledigt das Abfedern – keine
+  // eigene Animationslogik, die mit React um das `transform` konkurrieren
+  // könnte.
+  function handlePointerMove(event: React.PointerEvent<HTMLDivElement>) {
+    const rect = stageRef.current?.getBoundingClientRect();
+    if (!rect) return;
+    const px = (event.clientX - rect.left) / rect.width;
+    const py = (event.clientY - rect.top) / rect.height;
+    setTilt({
+      rx: BRAIN_BASE_TILT.rx - (py - 0.5) * BRAIN_TILT_RANGE.rx,
+      ry: BRAIN_BASE_TILT.ry + (px - 0.5) * BRAIN_TILT_RANGE.ry,
+    });
+    setSheen({ x: px * 100, y: py * 100 });
+  }
+  function handlePointerLeave() {
+    setTilt(BRAIN_BASE_TILT);
+    setSheen({ x: 30, y: 22 });
+  }
 
   return (
     <div>
@@ -1281,146 +1375,284 @@ function LenguiniBrain() {
           0%, 100% { fill-opacity: 0.30; }
           50%      { fill-opacity: 0.72; }
         }
+        .brain-stage {
+          transition: transform 480ms cubic-bezier(0.22,1,0.36,1);
+          will-change: transform;
+        }
+        .brain-sheen {
+          transition: background-position 480ms cubic-bezier(0.22,1,0.36,1);
+        }
         @media (prefers-reduced-motion: reduce) {
           .brain-region--on { animation: none; fill-opacity: 0.55; }
+          .brain-stage, .brain-sheen { transition: none; }
         }
       `}</style>
 
       <div className="grid gap-10 lg:grid-cols-[1.05fr_0.95fr] lg:items-center">
         {/* Gehirn + Maskottchen */}
         <div className="relative">
-          <svg
-            viewBox="0 0 640 470"
-            className="w-full"
+          {/* `perspective` muss auf dem ELTERN der 3D-transformierten Bühne
+              sitzen, nicht auf der Bühne selbst. */}
+          <div
+            className="relative w-full"
+            style={{ perspective: "1400px" }}
             role="img"
-            aria-label={`Schematische Seitenansicht des Gehirns. Hervorgehoben: ${current.regions
+            aria-label={`Schematische Seitenansicht des Gehirns, dreidimensional geschichtet. Hervorgehoben: ${current.regions
               .map((r) => brainRegions[r].label)
               .join(", ")}.`}
           >
-            <defs>
-              <path
-                id="brainOutline"
-                d="M104 226
-                   C106 178, 146 134, 206 112
-                   C270 88, 350 90, 416 122
-                   C478 152, 528 198, 538 244
-                   C544 274, 530 296, 502 306
-                   C488 312, 476 316, 466 322
-                   C446 338, 418 352, 388 358
-                   C352 364, 312 356, 284 340
-                   C264 328, 250 314, 246 300
-                   C243 288, 249 279, 260 275
-                   C242 268, 202 262, 168 258
-                   C134 254, 102 250, 104 226 Z"
+            <div
+              ref={stageRef}
+              onPointerMove={handlePointerMove}
+              onPointerLeave={handlePointerLeave}
+              className="brain-stage relative w-full"
+              style={{
+                aspectRatio: "640 / 470",
+                transformStyle: "preserve-3d",
+                transform: `rotateX(${tilt.rx}deg) rotateY(${tilt.ry}deg)`,
+              }}
+            >
+              {/* Ebene 1 – Kontaktschatten. Weit hinten, damit sie sich beim
+                  Neigen langsamer mitbewegt als der Rest: genau dieser
+                  Geschwindigkeitsunterschied verkauft die Tiefe. */}
+              <svg
+                viewBox="0 0 640 470"
+                aria-hidden="true"
+                focusable="false"
+                className="absolute inset-0 h-full w-full"
+                style={{ transform: "translateZ(-90px)" }}
+              >
+                <defs>
+                  <filter id="brainShadowBlur" x="-40%" y="-40%" width="180%" height="180%">
+                    <feGaussianBlur stdDeviation="14" />
+                  </filter>
+                </defs>
+                <ellipse
+                  cx="352" cy="404" rx="220" ry="34"
+                  fill="#3A1D12" opacity="0.16"
+                  filter="url(#brainShadowBlur)"
+                />
+              </svg>
+
+              {/* Ebene 2 – Kleinhirn + Hirnstamm. Anatomisch hinter/unter
+                  der Großhirnrinde, deshalb weit zurückgesetzt. */}
+              <svg
+                viewBox="0 0 640 470"
+                aria-hidden="true"
+                focusable="false"
+                className="absolute inset-0 h-full w-full"
+                style={{ transform: "translateZ(-50px)" }}
+              >
+                <defs>
+                  <radialGradient id="gradCerebellum" cx="35%" cy="25%" r="80%">
+                    <stop offset="0%" stopColor="#FBEFDD" />
+                    <stop offset="55%" stopColor="#EFD8C2" />
+                    <stop offset="100%" stopColor="#D8B98D" />
+                  </radialGradient>
+                </defs>
+                <path d={CEREBELLUM_D} fill="url(#gradCerebellum)" stroke="#8F3A1F" strokeWidth="2.8" />
+                <path d={BRAINSTEM_D} fill="url(#gradCerebellum)" stroke="#8F3A1F" strokeWidth="2.8" />
+                <g fill="none" stroke="#8F3A1F" strokeWidth="1.4" strokeOpacity="0.36">
+                  <path d="M460 322 C488 314, 516 318, 534 330" />
+                  <path d="M452 340 C484 330, 516 336, 536 352" />
+                  <path d="M446 358 C480 348, 512 354, 534 370" />
+                  <path d="M450 376 C480 370, 508 374, 526 386" />
+                </g>
+              </svg>
+
+              {/* Ebene 3 – Grundfläche der Hemisphäre. Lichtgradient von
+                  oben links (dort, wo Lenguini hinschaut) nach unten
+                  rechts gibt der Masse ein 
+                  men, statt flach zu wirken. */}
+              <svg
+                viewBox="0 0 640 470"
+                aria-hidden="true"
+                focusable="false"
+                className="absolute inset-0 h-full w-full"
+                style={{ transform: "translateZ(-25px)" }}
+              >
+                <defs>
+                  <linearGradient id="gradBase" x1="12%" y1="8%" x2="88%" y2="96%">
+                    <stop offset="0%" stopColor="#FDEFDD" />
+                    <stop offset="55%" stopColor="#F7E4D2" />
+                    <stop offset="100%" stopColor="#E6C9A4" />
+                  </linearGradient>
+                </defs>
+                <path d={BRAIN_OUTLINE_D} fill="url(#gradBase)" />
+              </svg>
+
+              {/* Ebene 4 – Hippocampus. Medial gelegen und in dieser
+                  Seitenansicht eigentlich verdeckt: statt das nur über eine
+                  gestrichelte Linie zu behaupten, sitzt er hier tatsächlich
+                  hinter der Oberfläche und schimmert nur gedämpft durch. */}
+              <svg
+                viewBox="0 0 640 470"
+                aria-hidden="true"
+                focusable="false"
+                className="absolute inset-0 h-full w-full"
+                style={{ transform: "translateZ(-12px)" }}
+              >
+                <defs>
+                  <clipPath id="brainClipHippo">
+                    <path d={BRAIN_OUTLINE_D} />
+                  </clipPath>
+                  <filter id="brainHippoBlur" x="-30%" y="-30%" width="160%" height="160%">
+                    <feGaussianBlur stdDeviation="1.1" />
+                  </filter>
+                </defs>
+                <g clipPath="url(#brainClipHippo)">
+                  <path
+                    d={HIPPOCAMPUS_D}
+                    fill="#F26A21"
+                    className={regionClass("hippocampus")}
+                    stroke="#8F3A1F"
+                    strokeWidth="2.2"
+                    strokeDasharray="5 4"
+                    strokeOpacity="0.75"
+                    filter="url(#brainHippoBlur)"
+                  />
+                </g>
+              </svg>
+
+              {/* Ebene 5 – die vier Areal-Ellipsen. Radiale Gradienten statt
+                  Flächenfarbe: jede Region wirkt gewölbt, nicht aufgeklebt.
+                  Positionen unverändert gegenüber der ursprünglichen
+                  Zuordnung, damit "Beteiligte Areale" weiterhin stimmt. */}
+              <svg
+                viewBox="0 0 640 470"
+                aria-hidden="true"
+                focusable="false"
+                className="absolute inset-0 h-full w-full"
+                style={{ transform: "translateZ(0px)" }}
+              >
+                <defs>
+                  <clipPath id="brainClipRegions">
+                    <path d={BRAIN_OUTLINE_D} />
+                  </clipPath>
+                  <radialGradient id="gradPraefrontal" cx="35%" cy="30%" r="75%">
+                    <stop offset="0%" stopColor="#FBCBA0" />
+                    <stop offset="55%" stopColor="#F26A21" />
+                    <stop offset="100%" stopColor="#B94B1E" />
+                  </radialGradient>
+                  <radialGradient id="gradMotor" cx="38%" cy="24%" r="78%">
+                    <stop offset="0%" stopColor="#F3A79E" />
+                    <stop offset="55%" stopColor="#D7352A" />
+                    <stop offset="100%" stopColor="#8F241C" />
+                  </radialGradient>
+                  <radialGradient id="gradBroca" cx="35%" cy="28%" r="78%">
+                    <stop offset="0%" stopColor="#F5988A" />
+                    <stop offset="55%" stopColor="#D92F16" />
+                    <stop offset="100%" stopColor="#8F1D0D" />
+                  </radialGradient>
+                  <radialGradient id="gradWernicke" cx="35%" cy="28%" r="78%">
+                    <stop offset="0%" stopColor="#EFB98C" />
+                    <stop offset="55%" stopColor="#C65220" />
+                    <stop offset="100%" stopColor="#8A3712" />
+                  </radialGradient>
+                </defs>
+                <g clipPath="url(#brainClipRegions)">
+                  <ellipse cx="176" cy="188" rx="76" ry="74" fill="url(#gradPraefrontal)" className={regionClass("praefrontal")} />
+                  <ellipse cx="338" cy="178" rx="28" ry="76" transform="rotate(-11 338 178)" fill="url(#gradMotor)" className={regionClass("motor")} />
+                  <ellipse cx="288" cy="252" rx="28" ry="20" fill="url(#gradBroca)" className={regionClass("broca")} />
+                  <ellipse cx="396" cy="292" rx="38" ry="26" fill="url(#gradWernicke)" className={regionClass("wernicke")} />
+                  <ellipse cx="344" cy="324" rx="86" ry="34" fill="url(#gradWernicke)" className={regionClass("temporal")} />
+                </g>
+              </svg>
+
+              {/* Ebene 6 – Gyri, Furchen, Umriss und ein schmales Streiflicht
+                  entlang der oberen linken Kante (dort, wo das Licht sitzt).
+                  Erst diese Detaildichte lässt die Form organisch statt
+                  wie ein Icon wirken. */}
+              <svg
+                viewBox="0 0 640 470"
+                aria-hidden="true"
+                focusable="false"
+                className="absolute inset-0 h-full w-full"
+                style={{ transform: "translateZ(16px)" }}
+              >
+                {/* Sylvische Furche */}
+                <path d="M258 276 C296 274, 344 270, 388 268 C412 267, 432 269, 444 274" fill="none" stroke="#8F3A1F" strokeWidth="2.6" strokeLinecap="round" />
+                {/* Zentralfurche */}
+                <path d="M350 102 C340 146, 326 200, 316 252" fill="none" stroke="#8F3A1F" strokeWidth="2.4" strokeLinecap="round" strokeOpacity="0.7" />
+
+                {/* Gyri */}
+                <g fill="none" stroke="#8F3A1F" strokeWidth="1.7" strokeOpacity="0.28" strokeLinecap="round">
+                  <path d="M214 122 C244 110, 278 108, 306 116" />
+                  <path d="M154 178 C188 162, 226 158, 256 170" />
+                  <path d="M150 214 C186 202, 222 200, 250 212" />
+                  <path d="M190 136 C222 126, 258 124, 286 134" />
+                  <path d="M388 120 C418 138, 444 164, 456 194" />
+                  <path d="M410 176 C438 190, 458 210, 468 234" />
+                  <path d="M426 146 C456 166, 476 192, 484 222" />
+                  <path d="M462 212 C486 228, 502 248, 504 270" />
+                  <path d="M300 306 C336 298, 378 298, 408 308" />
+                  <path d="M320 340 C352 332, 388 332, 414 340" />
+                  <path d="M294 330 C330 322, 372 322, 400 332" />
+                </g>
+
+                {/* Ambient Occlusion: leicht nach innen versetzte, weiche
+                    dunkle Linie knapp innerhalb des Randes. */}
+                <path
+                  d={BRAIN_OUTLINE_D}
+                  fill="none"
+                  stroke="#3A1D12"
+                  strokeWidth="7"
+                  strokeOpacity="0.10"
+                  transform="scale(0.985) translate(5 4)"
+                />
+
+                {/* Hauptumriss */}
+                <path d={BRAIN_OUTLINE_D} fill="none" stroke="#8F3A1F" strokeWidth="3.2" />
+
+                {/* Streiflicht oben links – kurzer heller Bogen, kein
+                    Vollkreis, damit die Lichtrichtung eindeutig bleibt. */}
+                <path
+                  d="M132 214 C128 172, 164 128, 218 108 C266 90, 318 88, 362 98"
+                  fill="none"
+                  stroke="#FFF3EA"
+                  strokeWidth="3"
+                  strokeOpacity="0.55"
+                  strokeLinecap="round"
+                />
+              </svg>
+
+              {/* Ebene 7 – Gedankenblasen-Spur zum Maskottchen, ganz vorn. */}
+              <svg
+                viewBox="0 0 640 470"
+                aria-hidden="true"
+                focusable="false"
+                className="absolute inset-0 h-full w-full"
+                style={{ transform: "translateZ(32px)" }}
+              >
+                <g fill="#F26A21">
+                  <circle cx="214" cy="330" r="9" opacity="0.55" />
+                  <circle cx="182" cy="368" r="6.5" opacity="0.45" />
+                  <circle cx="158" cy="398" r="4.5" opacity="0.36" />
+                  <circle cx="140" cy="418" r="3" opacity="0.28" />
+                </g>
+              </svg>
+
+              {/* Glanzlicht – folgt dem Zeiger, simuliert eine glatte,
+                  reflektierende Oberfläche statt einer matten Fläche. */}
+              <div
+                aria-hidden="true"
+                className="brain-sheen pointer-events-none absolute inset-0"
+                style={{
+                  transform: "translateZ(40px)",
+                  mixBlendMode: "overlay",
+                  backgroundImage:
+                    "radial-gradient(closest-side, rgba(255,255,255,0.6), rgba(255,255,255,0) 70%)",
+                  backgroundSize: "55% 55%",
+                  backgroundRepeat: "no-repeat",
+                  backgroundPosition: `${sheen.x}% ${sheen.y}%`,
+                }}
               />
-              <clipPath id="brainClip">
-                <use href="#brainOutline" />
-              </clipPath>
-            </defs>
+            </div>
+          </div>
 
-            {/* Grundfläche */}
-            <use href="#brainOutline" fill="#F7E4D2" />
-
-            {/* Areale – vom Umriss beschnitten */}
-            <g clipPath="url(#brainClip)">
-              <ellipse
-                cx="176" cy="188" rx="76" ry="74"
-                fill="#F26A21"
-                className={regionClass("praefrontal")}
-              />
-              <ellipse
-                cx="338" cy="178" rx="28" ry="76"
-                transform="rotate(-11 338 178)"
-                fill="#D7352A"
-                className={regionClass("motor")}
-              />
-              <ellipse
-                cx="288" cy="252" rx="28" ry="20"
-                fill="#D92F16"
-                className={regionClass("broca")}
-              />
-              <ellipse
-                cx="396" cy="292" rx="38" ry="26"
-                fill="#C65220"
-                className={regionClass("wernicke")}
-              />
-              <ellipse
-                cx="344" cy="324" rx="86" ry="34"
-                fill="#C65220"
-                className={regionClass("temporal")}
-              />
-            </g>
-
-            <use
-              href="#brainOutline"
-              fill="none"
-              stroke="#8F3A1F"
-              strokeWidth="3.2"
-            />
-
-            {/* Sylvische Furche */}
-            <path
-              d="M258 276 C296 274, 344 270, 388 268 C412 267, 432 269, 444 274"
-              fill="none" stroke="#8F3A1F" strokeWidth="2.6" strokeLinecap="round"
-            />
-            {/* Zentralfurche */}
-            <path
-              d="M350 102 C340 146, 326 200, 316 252"
-              fill="none" stroke="#8F3A1F" strokeWidth="2.4"
-              strokeLinecap="round" strokeOpacity="0.7"
-            />
-
-            {/* Gyri – erst diese Linien lassen die Form als Gehirn lesen */}
-            <g fill="none" stroke="#8F3A1F" strokeWidth="1.7" strokeOpacity="0.26" strokeLinecap="round">
-              <path d="M154 178 C188 162, 226 158, 256 170" />
-              <path d="M150 214 C186 202, 222 200, 250 212" />
-              <path d="M190 136 C222 126, 258 124, 286 134" />
-              <path d="M388 120 C418 138, 444 164, 456 194" />
-              <path d="M426 146 C456 166, 476 192, 484 222" />
-              <path d="M462 212 C486 228, 502 248, 504 270" />
-              <path d="M300 306 C336 298, 378 298, 408 308" />
-              <path d="M294 330 C330 322, 372 322, 400 332" />
-            </g>
-
-            {/* Kleinhirn */}
-            <path
-              d="M466 322 C498 310, 532 318, 546 340 C560 364, 540 390, 508 396
-                 C474 402, 446 390, 436 370 C428 352, 444 330, 466 322 Z"
-              fill="#EFD8C2" stroke="#8F3A1F" strokeWidth="2.8"
-            />
-            <g fill="none" stroke="#8F3A1F" strokeWidth="1.4" strokeOpacity="0.36">
-              <path d="M452 340 C484 330, 516 336, 536 352" />
-              <path d="M446 358 C480 348, 512 354, 534 370" />
-              <path d="M450 376 C480 370, 508 374, 526 386" />
-            </g>
-
-            {/* Hirnstamm */}
-            <path
-              d="M388 358 C392 382, 400 406, 412 424 C418 434, 432 432, 434 420
-                 C438 398, 434 370, 428 350"
-              fill="#EFD8C2" stroke="#8F3A1F" strokeWidth="2.8"
-            />
-
-            {/* Hippocampus – medial gelegen, daher gestrichelt */}
-            <path
-              d="M306 322 C320 306, 350 304, 366 316 C378 326, 376 342, 362 346
-                 C348 350, 336 342, 338 332"
-              fill="#F26A21"
-              className={regionClass("hippocampus")}
-              stroke="#8F3A1F"
-              strokeWidth="2.2"
-              strokeDasharray="5 4"
-            />
-
-            {/* Gedankenblasen-Spur zum Maskottchen */}
-            <g fill="#F26A21" opacity="0.5">
-              <circle cx="214" cy="330" r="9" />
-              <circle cx="182" cy="368" r="6.5" />
-              <circle cx="158" cy="398" r="4.5" />
-            </g>
-          </svg>
-
-          {/* Lenguini schaut nach oben in sein eigenes Gehirn. */}
+          {/* Lenguini schaut nach oben rechts in sein eigenes Gehirn – Position
+              und Größe unverändert gegenüber der bisherigen Komposition,
+              bewusst außerhalb der 3D-Bühne, damit sein Blickwinkel fix bleibt. */}
           <div className="pointer-events-none absolute bottom-0 left-0 w-[30%] max-w-[190px]">
             <Image
               src="/lenguini/lenguini-brain.png"
@@ -1920,7 +2152,7 @@ const tutorTimeline: TimelineStation[] = [
   },
   {
     period: "2025",
-    title: "Volontär, Bundesministerium für Bildung und Forschung (BMBF)",
+    title: "Praktikant, Bundesministerium für Bildung und Forschung (BMBF)",
     place: "Berlin",
     icon: "work",
   },
@@ -2017,6 +2249,7 @@ function TutorTimeline({ stations }: { stations: TimelineStation[] }) {
 
 export default function Home() {
   const [bookingOpen, setBookingOpen] = useState(false);
+  const t = useT();
 
   return (
     <main id="top" className="relative min-h-screen bg-[#EFE0CC] text-[#1C120C]">
@@ -2030,7 +2263,7 @@ export default function Home() {
         <nav className="relative z-20 mx-auto mt-5 flex max-w-7xl items-center justify-between rounded-[2rem] border border-white/70 bg-white/48 px-4 py-3 shadow-[0_24px_80px_rgba(80,45,24,0.10)] backdrop-blur-2xl">
           <a
             href="#top"
-            aria-label="Lenguini Startseite"
+            aria-label={t("Lenguini Startseite", "Lenguini home")}
             className="group flex items-center gap-3"
           >
             <Image
@@ -2047,20 +2280,20 @@ export default function Home() {
                 Lenguini
               </span>
               <span className="mt-1.5 block text-[0.7rem] font-semibold uppercase tracking-[0.2em] text-[#8F3A1F]/60">
-                Sprachbildung
+                {t("Sprachbildung", "Language education")}
               </span>
             </span>
           </a>
 
           <div className="hidden items-center rounded-2xl border border-[#D9B08A]/50 bg-[#FFF8EF]/54 p-1.5 shadow-[inset_0_1px_0_rgba(255,255,255,0.78),0_14px_34px_rgba(80,45,24,0.06)] backdrop-blur-xl md:flex">
             {[
-              ["#konzept", "Konzept"],
-              ["#sprachen", "Sprachen"],
-              ["#konditionen", "Konditionen"],
-              ["#kontakt", "Kontakt"],
+              ["#konzept", t("Konzept", "Concept")],
+              ["#sprachen", t("Sprachen", "Languages")],
+              ["#konditionen", t("Konditionen", "Pricing")],
+              ["#kontakt", t("Kontakt", "Contact")],
             ].map(([href, label]) => (
               <a
-                key={label}
+                key={href}
                 href={href}
                 className="rounded-xl px-4 py-2.5 text-sm font-semibold tracking-[-0.015em] text-[#3A1D12]/68 transition duration-300 hover:-translate-y-0.5 hover:bg-white/68 hover:text-[#8F3A1F]"
               >
@@ -2069,23 +2302,26 @@ export default function Home() {
             ))}
           </div>
 
-          <button
-            type="button"
-            onClick={() => setBookingOpen(true)}
-            className="rounded-xl bg-[#8F3A1F] px-5 py-3 text-sm font-semibold text-white shadow-[0_18px_44px_rgba(143,58,31,0.22)] transition duration-300 hover:-translate-y-0.5 hover:bg-[#723018] sm:px-6"
-          >
-            Erstgespräch buchen
-          </button>
+          <div className="flex items-center gap-3">
+            <LanguageSwitcher />
+            <button
+              type="button"
+              onClick={() => setBookingOpen(true)}
+              className="rounded-xl bg-[#8F3A1F] px-5 py-3 text-sm font-semibold text-white shadow-[0_18px_44px_rgba(143,58,31,0.22)] transition duration-300 hover:-translate-y-0.5 hover:bg-[#723018] sm:px-6"
+            >
+              {t("Erstgespräch buchen", "Book intro call")}
+            </button>
+          </div>
         </nav>
 
         <div className="relative z-10 mx-auto grid min-h-[calc(100vh-96px)] max-w-7xl items-center gap-10 px-6 py-16 lg:grid-cols-[0.82fr_1.18fr] lg:gap-6 lg:py-20">
           <div className="relative z-20 max-w-[610px]">
             <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[#C65220]/82 sm:text-sm">
-              Wissenschaftlich. Innovativ. Wirksam.
+              {t("Wissenschaftlich. Innovativ. Wirksam.", "Science-based. Innovative. Effective.")}
             </p>
 
             <h1 className="mt-7 max-w-[610px] font-serif text-5xl font-medium leading-[0.96] tracking-[-0.045em] text-[#24150F] sm:text-6xl lg:text-7xl">
-              Wissenschaftlich fundierte Sprachbildung
+              {t("Wissenschaftlich fundierte Sprachbildung", "Language education, grounded in science")}
             </h1>
 
             <div className="mt-7 flex max-w-[590px] items-stretch gap-4 sm:gap-5">
@@ -2095,8 +2331,10 @@ export default function Home() {
   />
 
   <p className="font-serif text-lg leading-8 tracking-[-0.025em] text-white/90 drop-shadow-[0_2px_12px_rgba(80,45,24,0.16)] sm:text-xl sm:leading-9">
-    Lenguini verbindet evidenzbasierte Lernmethoden mit individueller
-    Förderung – für nachhaltigen Lernerfolg in vier Sprachen.
+    {t(
+      "Lenguini verbindet evidenzbasierte Lernmethoden mit individueller Förderung – für nachhaltigen Lernerfolg in vier Sprachen.",
+      "Lenguini combines evidence-based learning methods with individual support – for lasting progress in four languages.",
+    )}
   </p>
 </div>
 
@@ -2106,14 +2344,14 @@ export default function Home() {
                 onClick={() => setBookingOpen(true)}
                 className="rounded-xl bg-[#D85A21] px-7 py-3.5 text-sm font-semibold text-white shadow-[0_18px_42px_rgba(216,90,33,0.22)] transition duration-300 hover:-translate-y-0.5 hover:bg-[#B94B1E]"
               >
-                Kostenloses Erstgespräch
+                {t("Kostenloses Erstgespräch", "Free intro call")}
               </button>
 
               <a
                 href="#warum"
                 className="rounded-xl border border-white/64 bg-white/34 px-7 py-3.5 text-sm font-semibold text-[#3A1D12]/78 shadow-[inset_0_1px_0_rgba(255,255,255,0.76),0_14px_34px_rgba(80,45,24,0.05)] backdrop-blur-xl transition duration-300 hover:-translate-y-0.5 hover:bg-white/48"
               >
-                Mehr über unser Konzept
+                {t("Mehr über unser Konzept", "More about our concept")}
               </a>
             </div>
           </div>
@@ -2288,48 +2526,73 @@ export default function Home() {
   </div>
 </div>
 
+          {/* Jede Karte ist zweigeteilt: eine farbige "Plakette" oben (tonale
+              Gradientfamilie, siehe `languages` oben) und ein heller
+              Kartenkörper darunter. Das Icon-Medaillon überlappt beide Zonen
+              per negativem Margin statt absoluter Positionierung — robust
+              gegenüber Höhenänderungen, kein Pixel-Jonglieren nötig. Grain +
+              Radial-Licht auf der Plakette verhindern das flache
+              "CSS-Verlauf"-Aussehen; die Info-Pillen zeigen echten Inhalt der
+              jeweiligen Lernwelt (Niveauspanne, Regionenzahl) statt reiner
+              Deko. */}
           <div className="mt-20 grid gap-8 md:grid-cols-4">
             {languages.map((language) => (
               <Link
                 key={language.name}
                 href={language.href}
-                className="group relative flex min-h-[410px] flex-col justify-between overflow-hidden rounded-[1.75rem] border border-[#8F3A1F]/12 bg-[#FFFBF4] p-7 shadow-[0_22px_50px_rgba(80,45,24,0.10)] transition duration-500 will-change-transform hover:-translate-y-2 hover:shadow-[0_30px_70px_rgba(80,45,24,0.16)]"
+                className="group relative flex min-h-[460px] flex-col overflow-hidden rounded-[1.75rem] border border-[#8F3A1F]/12 bg-[#FFFBF4] shadow-[0_22px_50px_rgba(80,45,24,0.10)] transition duration-500 will-change-transform hover:-translate-y-2 hover:shadow-[0_32px_74px_rgba(80,45,24,0.18)]"
               >
-                <div className="relative">
-                  <div
-                    className={`relative h-40 overflow-hidden rounded-2xl bg-gradient-to-br ${language.gradient} shadow-2xl shadow-[#8F3A1F]/15 transition duration-500 group-hover:scale-[1.035]`}
-                  >
-                    <div className="absolute inset-0 bg-[radial-gradient(circle_at_20%_10%,rgba(255,255,255,.75),transparent_35%)]" />
-                    <div className="absolute inset-0 bg-gradient-to-br from-white/20 via-transparent to-black/10" />
-                    <div className="absolute right-0 top-0 h-full w-1/2 bg-white/10 blur-2xl" />
+                {/* Plakette */}
+                <div
+                  className={`relative h-40 overflow-hidden bg-gradient-to-br ${language.gradient} transition duration-500 group-hover:scale-[1.03]`}
+                >
+                  <div className="absolute inset-0 bg-[radial-gradient(circle_at_18%_14%,rgba(255,255,255,0.42),transparent_46%)]" />
+                  <div className="absolute inset-0 bg-gradient-to-t from-black/18 via-transparent to-white/10" />
+                  <GrainOverlay opacity={0.05} />
 
-                    <span className="absolute left-6 top-6 rounded-xl bg-white/35 px-4 py-2 text-xl font-semibold tracking-[-0.04em] text-white shadow-lg backdrop-blur-xl">
-                      {language.code}
-                    </span>
+                  <span className="absolute left-6 top-6 rounded-lg bg-white/25 px-3 py-1.5 text-xs font-bold uppercase tracking-[0.18em] text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.4)] backdrop-blur-md">
+                    {language.code}
+                  </span>
 
-                    <div className="absolute -bottom-3 -right-3 h-24 w-24">
-                      <div className="absolute inset-0 rounded-full bg-black/10 blur-xl" />
-                      <language.icon className="relative h-24 w-24 text-white/90 drop-shadow-[0_6px_16px_rgba(0,0,0,0.25)] transition duration-500 group-hover:-translate-y-1 group-hover:scale-105" />
-                    </div>
-                  </div>
+                  <language.icon className="absolute -bottom-2 -right-4 h-32 w-32 text-white/14 transition duration-500 group-hover:scale-105" />
+                </div>
 
-                  <h3 className="mt-9 text-3xl font-semibold tracking-tight">
+                {/* Medaillon – überlappt Plakette und Kartenkörper */}
+                <div className="relative z-10 -mt-10 ml-7 flex h-20 w-20 shrink-0 items-center justify-center rounded-full border-4 border-[#FFFBF4] shadow-[0_16px_34px_rgba(80,45,24,0.22)] transition duration-500 group-hover:-translate-y-1">
+                  <div className={`absolute inset-0 rounded-full bg-gradient-to-br ${language.gradient}`} />
+                  <div className="absolute inset-0 rounded-full bg-[radial-gradient(circle_at_30%_25%,rgba(255,255,255,0.5),transparent_55%)]" />
+                  <language.icon className="relative h-11 w-11 text-white drop-shadow-[0_2px_6px_rgba(0,0,0,0.3)]" />
+                </div>
+
+                <div className="relative flex flex-1 flex-col px-7 pb-7 pt-4">
+                  <h3 className="text-3xl font-semibold tracking-tight text-[#1C120C]">
                     {language.name}
                   </h3>
 
-                  <p className="mt-4 max-w-xs leading-7 text-[#1C120C]/62">
+                  <p className="mt-3 max-w-xs leading-7 text-[#1C120C]/62">
                     {language.subtitle}
                   </p>
-                </div>
 
-                <div className="relative flex items-center justify-between">
-                  <span className="text-sm font-semibold text-[#8F3A1F]/65">
-                    Lernwelt öffnen
-                  </span>
+                  <div className="mt-5 flex flex-wrap gap-2">
+                    <span className="rounded-full border border-[#8F3A1F]/14 bg-white px-3 py-1 text-[0.65rem] font-semibold uppercase tracking-[0.1em] text-[#8F3A1F]/75">
+                      A1 – C2
+                    </span>
+                    <span className="rounded-full border border-[#8F3A1F]/14 bg-white px-3 py-1 text-[0.65rem] font-semibold uppercase tracking-[0.1em] text-[#8F3A1F]/75">
+                      4 Regionen
+                    </span>
+                  </div>
 
-                  <span className="flex h-12 w-12 items-center justify-center rounded-full border border-[#8F3A1F]/14 bg-white text-[#8F3A1F] shadow-[0_14px_30px_rgba(80,45,24,0.12)] transition duration-500 group-hover:translate-x-1 group-hover:-translate-y-0.5">
-                    →
-                  </span>
+                  <div className="relative mt-auto flex items-center justify-between border-t border-[#8F3A1F]/10 pt-5">
+                    <span className="text-sm font-semibold text-[#8F3A1F]/65">
+                      Lernwelt öffnen
+                    </span>
+
+                    <span
+                      className={`flex h-12 w-12 items-center justify-center rounded-full bg-gradient-to-br ${language.gradient} text-white shadow-[0_14px_30px_rgba(80,45,24,0.18)] transition duration-500 group-hover:translate-x-1 group-hover:-translate-y-0.5`}
+                    >
+                      →
+                    </span>
+                  </div>
                 </div>
               </Link>
             ))}
@@ -2442,19 +2705,44 @@ export default function Home() {
                 lenguini_edu@icloud.com
               </a>
             </p>
+
+            {/* Meeting-Ort auf einen Blick: nimmt vorweg, wonach ohnehin als
+                nächstes gefragt würde, statt es dem Teilnehmer erst nach der
+                Buchung mitzuteilen. Ein Icon, ein Halbsatz – mehr braucht
+                dieser Hinweis nicht. */}
+            <div className="mt-5 inline-flex items-center gap-2.5 rounded-full border border-[#8F3A1F]/14 bg-white/70 px-4 py-2 text-sm text-[#3A1D12]/75 shadow-[0_10px_24px_rgba(80,45,24,0.06)] backdrop-blur-xl">
+              <GoogleMeetIcon className="h-5 w-5 shrink-0" />
+              <span>
+                Der Unterricht findet über{" "}
+                <span className="font-semibold text-[#1C120C]">Google Meet</span>{" "}
+                statt – kein Download nötig.
+              </span>
+            </div>
           </div>
 
           <div className="relative mt-14 overflow-hidden rounded-[2rem] border border-[#8F3A1F]/12 bg-[#FFFBF4] p-5 shadow-[0_30px_72px_rgba(80,45,24,0.12)] sm:p-7 lg:p-8">
-            <div className="relative grid items-center gap-8 lg:grid-cols-[280px_minmax(0,1fr)_300px] lg:gap-10">
-              <div className="relative mx-auto aspect-[4/5] w-full max-w-[280px] overflow-hidden rounded-[1.75rem] border border-white/70 bg-[#1B1715] shadow-[0_24px_58px_rgba(42,26,18,0.18)]">
+            <div className="relative grid items-center gap-8 lg:grid-cols-[300px_minmax(0,1fr)_300px] lg:gap-10">
+              {/* Kein Rahmen, kein Kasten: das freigestellte Foto steht direkt
+                  auf der Kartenfläche, umspielt von einem warmen Farbschein
+                  statt einer harten Kante – das Bild wird Teil des
+                  Hintergrunds statt eines separaten Panels darin. Die
+                  Box-Ratio (3:5) entspricht fast exakt dem Seitenverhältnis
+                  des freigestellten Fotos (900:1498 ≈ 0.6), also kein
+                  Leerraum durch object-contain-Letterboxing. Die leichte
+                  Tonung (Sepia/Kontrast) zieht das Foto in dieselbe warme
+                  Farbwelt wie der Rest der Seite; denselben Kniff nutzt
+                  bereits CityPanorama für die Lernwelt-Stadtfotos. */}
+              <div className="relative mx-auto aspect-[3/5] w-full max-w-[300px] overflow-hidden rounded-[1.5rem]">
+                <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(62%_58%_at_50%_82%,rgba(242,106,33,0.22),transparent_72%)]" />
+                <div className="pointer-events-none absolute inset-x-[-10%] bottom-[-8%] h-2/3 bg-[radial-gradient(60%_100%_at_50%_100%,rgba(143,58,31,0.18),transparent_75%)]" />
+
                 <Image
-                  src="/justus-blaue-profile.jpg"
+                  src="/justus-portrait.png"
                   alt="Justus Blaue"
                   fill
-                  sizes="(min-width: 1024px) 280px, 70vw"
-                  className="object-cover object-center"
+                  sizes="(min-width: 1024px) 300px, 70vw"
+                  className="relative z-10 object-contain object-bottom [filter:saturate(0.9)_sepia(0.1)_contrast(1.03)]"
                 />
-                <div className="pointer-events-none absolute inset-0 bg-[linear-gradient(180deg,transparent_62%,rgba(28,18,12,0.10)_100%)]" />
               </div>
 
               <div className="border-[#8F3A1F]/14 lg:border-x lg:px-10">
@@ -2502,6 +2790,8 @@ export default function Home() {
           </div>
         </div>
       </section>
+
+      <Footer />
     </main>
   );
 }
