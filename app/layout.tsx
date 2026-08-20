@@ -3,9 +3,60 @@ import { LocaleProvider } from "@/lib/i18n";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "Lenguini – Sprachbildung, wissenschaftlich fundiert",
+  metadataBase: new URL("https://www.lenguini.com"),
+  title: {
+    default: "Lenguini – Sprachnachhilfe, wissenschaftlich fundiert",
+    template: "%s | Lenguini",
+  },
   description:
-    "Wissenschaftlich fundierte Sprachbildung für Deutsch, Englisch, Spanisch und Französisch.",
+    "1:1 Sprachnachhilfe für Deutsch, Englisch, Spanisch und Französisch – auf Basis von Active Recall, situiertem Lernen und der Feynman-Technik. Kostenloses Erstgespräch.",
+  keywords: [
+    "Sprachnachhilfe",
+    "Nachhilfe",
+    "Sprachenlernen",
+    "Deutsch Nachhilfe",
+    "Englisch Nachhilfe",
+    "Spanisch Nachhilfe",
+    "Französisch Nachhilfe",
+    "Online Sprachunterricht",
+  ],
+  authors: [{ name: "Justus Blaue" }],
+  openGraph: {
+    type: "website",
+    locale: "de_DE",
+    url: "https://www.lenguini.com",
+    siteName: "Lenguini",
+    title: "Lenguini – Sprachnachhilfe, wissenschaftlich fundiert",
+    description:
+      "1:1 Sprachnachhilfe für Deutsch, Englisch, Spanisch und Französisch – wissenschaftlich fundiert, individuell abgestimmt.",
+    images: [
+      {
+        url: "/lenguini-og-image.png",
+        width: 1200,
+        height: 630,
+        alt: "Lenguini – Sprachbildung",
+      },
+    ],
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "Lenguini – Sprachnachhilfe, wissenschaftlich fundiert",
+    description:
+      "1:1 Sprachnachhilfe für Deutsch, Englisch, Spanisch und Französisch.",
+    images: ["/lenguini-og-image.png"],
+  },
+  robots: {
+    index: true,
+    follow: true,
+    googleBot: {
+      index: true,
+      follow: true,
+      "max-image-preview": "large",
+    },
+  },
+  alternates: {
+    canonical: "https://www.lenguini.com",
+  },
 };
 
 export default function RootLayout({
