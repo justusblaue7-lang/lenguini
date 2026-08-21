@@ -2394,27 +2394,17 @@ function TypewriterHeadline({
     // ein Sprachwechsel mountet die Komponente frisch, statt hier synchron
     // setState aufzurufen. Dieser Effekt reagiert also nur auf das, was nach
     // dem Mount passiert.
-    const prefersReducedMotion = window.matchMedia(
-      "(prefers-reduced-motion: reduce)",
-    ).matches;
-
+    //
+    // Bewusst KEIN `prefers-reduced-motion`-Check hier: iOS setzt dieses
+    // Media-Feature bereits im Stromsparmodus automatisch auf "reduce" –
+    // unabhängig von der echten Bedienungshilfen-Einstellung. Genau das
+    // sorgte dafür, dass der Tipp-Effekt auf dem iPhone unsichtbar blieb
+    // (sofort voller Text), während er auf Mac/iPad normal lief. Für diese
+    // kurze, kleinräumige Zeichen-Enthüllung ist das Risiko für Bewegungs-
+    // unverträglichkeit vernachlässigbar – anders als bei Parallax/Zoom.
     let cancelled = false;
     let timeoutId: ReturnType<typeof setTimeout>;
     let lingerTimeoutId: ReturnType<typeof setTimeout>;
-    let rafId: number;
-
-    if (prefersReducedMotion) {
-      rafId = requestAnimationFrame(() => {
-        if (cancelled) return;
-        setRevealed(text.length);
-        setCursorPhase("hidden");
-        onDoneRef.current?.();
-      });
-      return () => {
-        cancelled = true;
-        cancelAnimationFrame(rafId);
-      };
-    }
 
     let index = 0;
 
@@ -2482,9 +2472,13 @@ function RevealIn({
   className?: string;
   children: ReactNode;
 }) {
+  // Bewusst ohne `motion-reduce:`-Handling – siehe Kommentar in
+  // TypewriterHeadline: iOS aktiviert "reduce" schon im Stromsparmodus,
+  // unabhängig von einer echten Bedienungshilfen-Präferenz. Für dieses
+  // kurze Fade/Slide-up ist das kein nennenswertes Risiko.
   return (
     <div
-      className={`transition-all duration-700 ease-out motion-reduce:transition-none motion-reduce:opacity-100 motion-reduce:translate-y-0 ${
+      className={`transition-all duration-700 ease-out ${
         show ? "opacity-100 translate-y-0" : "translate-y-3 opacity-0"
       } ${className ?? ""}`}
       style={{ transitionDelay: show ? `${delayMs}ms` : "0ms" }}
