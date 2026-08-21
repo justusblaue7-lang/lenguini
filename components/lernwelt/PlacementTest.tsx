@@ -15,6 +15,7 @@ import {
   type PlacementResult,
   type PlacementState,
 } from "../../lib/lernwelten-data";
+import { LERNWELT_META_EN, useT } from "../../lib/i18n";
 
 interface PlacementTestProps {
   lang: LangKey;
@@ -32,7 +33,9 @@ function splitGap(sentence: string): [string, string] {
 }
 
 export function PlacementTest({ lang, accentColor }: PlacementTestProps) {
+  const t = useT();
   const { meta } = getLernwelt(lang);
+  const metaEn = LERNWELT_META_EN[lang];
 
   const [state, setState] = useState<PlacementState | null>(null);
   const [pendingIndex, setPendingIndex] = useState<number | null>(null);
@@ -66,11 +69,14 @@ export function PlacementTest({ lang, accentColor }: PlacementTestProps) {
   if (!state) {
     return (
       <div className="rounded-[2rem] border border-white/70 bg-white/60 p-6 shadow-[inset_0_1px_0_rgba(255,255,255,0.85)] backdrop-blur-xl sm:p-10">
-        <h3 className="font-serif text-2xl text-[#1C120C] sm:text-3xl">Wo stehst du gerade?</h3>
+        <h3 className="font-serif text-2xl text-[#1C120C] sm:text-3xl">
+          {t("Wo stehst du gerade?", "Where do you stand right now?")}
+        </h3>
         <p className="mt-3 max-w-2xl text-sm leading-relaxed text-[#6B3B24] sm:text-base">
-          Ein adaptiver Kurztest, keine Prüfung: rund 10–16 Fragen, die sich an dein Niveau
-          anpassen. Er prüft nur Verständnis – Sprechen und Schreiben klärt am besten das
-          Erstgespräch.
+          {t(
+            "Ein adaptiver Kurztest, keine Prüfung: rund 10–16 Fragen, die sich an dein Niveau anpassen. Er prüft nur Verständnis – Sprechen und Schreiben klärt am besten das Erstgespräch.",
+            "An adaptive short test, not an exam: around 10–16 questions that adapt to your level. It only tests comprehension – speaking and writing are best clarified in the intro call.",
+          )}
         </p>
         <button
           type="button"
@@ -78,7 +84,7 @@ export function PlacementTest({ lang, accentColor }: PlacementTestProps) {
           className="mt-6 rounded-full px-6 py-3 text-sm font-semibold text-white shadow-md transition hover:brightness-110 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 sm:text-base"
           style={{ backgroundColor: accentColor }}
         >
-          Einstufungstest starten
+          {t("Einstufungstest starten", "Start placement test")}
         </button>
       </div>
     );
@@ -93,7 +99,7 @@ export function PlacementTest({ lang, accentColor }: PlacementTestProps) {
           className="inline-block rounded-full px-4 py-1.5 text-xs font-semibold uppercase tracking-[0.22em] text-white shadow-md"
           style={{ backgroundColor: accentColor }}
         >
-          Dein Niveau: {result.level}
+          {t("Dein Niveau", "Your level")}: {result.level}
         </span>
         <h3 className="mt-4 font-serif text-2xl text-[#1C120C] sm:text-3xl">{result.report.headline}</h3>
         <p className="mt-3 max-w-2xl text-sm leading-relaxed text-[#6B3B24] sm:text-base">
@@ -107,7 +113,7 @@ export function PlacementTest({ lang, accentColor }: PlacementTestProps) {
           {result.weakFocuses.length > 0 ? (
             <div className="rounded-[1.5rem] border border-white/70 bg-white/70 p-5">
               <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[#8F3A1F]/70">
-                Das sehen wir uns zuerst an
+                {t("Das sehen wir uns zuerst an", "This is what we'll look at first")}
               </p>
               <ul className="mt-2 grid gap-1.5 text-sm text-[#6B3B24]">
                 {result.weakFocuses.map((focus) => (
@@ -119,7 +125,7 @@ export function PlacementTest({ lang, accentColor }: PlacementTestProps) {
 
           <div className="rounded-[1.5rem] border border-white/70 bg-white/70 p-5">
             <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[#8F3A1F]/70">
-              Nächste Bausteine
+              {t("Nächste Bausteine", "Next building blocks")}
             </p>
             <ul className="mt-2 grid gap-1.5 text-sm text-[#6B3B24]">
               {result.nextFocus.map((focus) => (
@@ -130,7 +136,10 @@ export function PlacementTest({ lang, accentColor }: PlacementTestProps) {
         </div>
 
         <p className="mt-6 text-xs text-[#6B3B24]/70">
-          {result.correctCount} von {result.itemsAnswered} richtig · Verlässlichkeit: {result.confidence}.{" "}
+          {t(
+            `${result.correctCount} von ${result.itemsAnswered} richtig · Verlässlichkeit: ${result.confidence}.`,
+            `${result.correctCount} of ${result.itemsAnswered} correct · Confidence: ${result.confidence}.`,
+          )}{" "}
           {result.confidenceNote}
         </p>
 
@@ -140,14 +149,14 @@ export function PlacementTest({ lang, accentColor }: PlacementTestProps) {
             className="rounded-full px-6 py-3 text-sm font-semibold text-white shadow-md transition hover:brightness-110 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 sm:text-base"
             style={{ backgroundColor: accentColor }}
           >
-            Ergebnis besprechen
+            {t("Ergebnis besprechen", "Discuss result")}
           </a>
           <button
             type="button"
             onClick={start}
             className="rounded-full border border-black/10 bg-white/70 px-6 py-3 text-sm font-semibold text-[#1C120C] transition hover:border-black/20 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 sm:text-base"
           >
-            Test wiederholen
+            {t("Test wiederholen", "Retake test")}
           </button>
         </div>
       </div>
@@ -168,8 +177,10 @@ export function PlacementTest({ lang, accentColor }: PlacementTestProps) {
   return (
     <div className="rounded-[2rem] border border-white/70 bg-white/60 p-6 shadow-[inset_0_1px_0_rgba(255,255,255,0.85)] backdrop-blur-xl sm:p-10">
       <div className="flex items-center justify-between text-xs font-semibold uppercase tracking-[0.2em] text-[#6B3B24]/70">
-        <span>Frage {state.answers.length + 1}</span>
-        <span>{meta.name}</span>
+        <span>
+          {t("Frage", "Question")} {state.answers.length + 1}
+        </span>
+        <span>{t(meta.name, metaEn.name)}</span>
       </div>
       <div className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-black/5">
         <div
@@ -218,7 +229,10 @@ export function PlacementTest({ lang, accentColor }: PlacementTestProps) {
         </div>
       </div>
 
-      <p className="sr-only">Aktuelles Niveau der Testfrage: {CEFR_LEVELS[state.levelIndex]}</p>
+      <p className="sr-only">
+        {t("Aktuelles Niveau der Testfrage", "Current level of the test question")}:{" "}
+        {CEFR_LEVELS[state.levelIndex]}
+      </p>
     </div>
   );
 }

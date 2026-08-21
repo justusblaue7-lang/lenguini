@@ -3,6 +3,8 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import type { LangKey, LanguageMeta } from "../../lib/lernwelten-data";
+import { LanguageSwitcher } from "../LanguageSwitcher";
+import { useT } from "../../lib/i18n";
 
 interface WorldNavSection {
   id: string;
@@ -17,6 +19,7 @@ interface WorldNavProps {
 }
 
 export function WorldNav({ currentLang, accentColor, sections, languages }: WorldNavProps) {
+  const t = useT();
   const [activeId, setActiveId] = useState(sections[0]?.id ?? "");
 
   useEffect(() => {
@@ -57,10 +60,13 @@ export function WorldNav({ currentLang, accentColor, sections, languages }: Worl
           href="/#sprachen"
           className="shrink-0 rounded-full px-3 py-1.5 text-xs font-semibold uppercase tracking-[0.18em] text-[#6B3B24]/80 transition hover:text-[#6B3B24] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2"
         >
-          ← Alle Lernwelten
+          {t("← Alle Lernwelten", "← All learning worlds")}
         </Link>
 
-        <nav aria-label="Bereiche dieser Lernwelt" className="flex flex-wrap items-center gap-1.5">
+        <nav
+          aria-label={t("Bereiche dieser Lernwelt", "Sections of this learning world")}
+          className="flex flex-wrap items-center gap-1.5"
+        >
           {sections.map((section) => {
             const isActive = section.id === activeId;
             return (
@@ -82,21 +88,28 @@ export function WorldNav({ currentLang, accentColor, sections, languages }: Worl
           })}
         </nav>
 
-        <div className="flex shrink-0 items-center gap-1">
-          {languages.map((language) => (
-            <Link
-              key={language.key}
-              href={`/${language.slug}`}
-              aria-current={language.key === currentLang ? "true" : undefined}
-              className="flex h-7 w-7 items-center justify-center rounded-full text-[0.65rem] font-bold uppercase text-white shadow-sm transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2"
-              style={{
-                backgroundImage: `linear-gradient(135deg, ${language.accent.from}, ${language.accent.to})`,
-                opacity: language.key === currentLang ? 1 : 0.45,
-              }}
-            >
-              {language.key}
-            </Link>
-          ))}
+        <div className="flex shrink-0 items-center gap-2">
+          <div className="flex items-center gap-1">
+            {languages.map((language) => (
+              <Link
+                key={language.key}
+                href={`/${language.slug}`}
+                aria-current={language.key === currentLang ? "true" : undefined}
+                className="flex h-7 w-7 items-center justify-center rounded-full text-[0.65rem] font-bold uppercase text-white shadow-sm transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2"
+                style={{
+                  backgroundImage: `linear-gradient(135deg, ${language.accent.from}, ${language.accent.to})`,
+                  opacity: language.key === currentLang ? 1 : 0.45,
+                }}
+              >
+                {language.key}
+              </Link>
+            ))}
+          </div>
+
+          {/* Website-Sprache – getrennt von den Lernziel-Flaggen oben durch
+              einen dezenten Divider, damit der Unterschied sichtbar bleibt. */}
+          <div className="h-5 w-px bg-[#8F3A1F]/15" aria-hidden="true" />
+          <LanguageSwitcher />
         </div>
       </div>
     </div>

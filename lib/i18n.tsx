@@ -1,6 +1,7 @@
 "use client";
 
 import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
+import type { LangKey } from "./lernwelten-data";
 
 export type Locale = "de" | "en";
 
@@ -68,3 +69,37 @@ export function useT() {
   const { locale } = useLocale();
   return (de: string, en: string) => (locale === "de" ? de : en);
 }
+
+/**
+ * Englische Anzeigenamen der vier Lernwelten (Sprachname, Kurzclaim,
+ * Hero-Badge). Bewusst getrennt von lernwelten-data.ts gehalten: dort liegt
+ * ausschließlich Original-Lehrinhalt (Regionstexte, Einstufungstest-Items),
+ * der laut Dateikopf mit Bedacht konstruiert ist und vorerst Deutsch bleibt.
+ * Diese Handvoll UI-Labels ist davon unabhängig – Verwendung z. B. über
+ * `t(meta.name, LERNWELT_META_EN[lang].name)`.
+ */
+export const LERNWELT_META_EN: Record<
+  LangKey,
+  { name: string; subtitle: string; heroKicker: string }
+> = {
+  de: {
+    name: "German",
+    subtitle: "Precision. Expression. Understanding.",
+    heroKicker: "German learning world",
+  },
+  en: {
+    name: "English",
+    subtitle: "Global. Communicative. Confident.",
+    heroKicker: "English learning world",
+  },
+  es: {
+    name: "Spanish",
+    subtitle: "Vibrant. Expressive. Connecting.",
+    heroKicker: "Spanish learning world",
+  },
+  fr: {
+    name: "French",
+    subtitle: "Elegant. Cultural. Inspiring.",
+    heroKicker: "French learning world",
+  },
+};

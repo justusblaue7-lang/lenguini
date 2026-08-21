@@ -6,6 +6,7 @@ import { GrainOverlay } from "../GrainOverlay";
 import { Footer } from "../Footer";
 import { getLernwelt, lernweltList, type LangKey } from "../../lib/lernwelten-data";
 import { tennisVocab } from "../../lib/tennis-game-data";
+import { LERNWELT_META_EN, useT } from "../../lib/i18n";
 import { CultureSection } from "./CultureSection";
 import { PlacementTest } from "./PlacementTest";
 import { TennisGame } from "./TennisGame";
@@ -16,17 +17,19 @@ interface LernweltPageProps {
 }
 
 export function LernweltPage({ lang }: LernweltPageProps) {
+  const t = useT();
   const content = getLernwelt(lang);
   const { meta } = content;
+  const metaEn = LERNWELT_META_EN[lang];
   const accentColor = meta.accent.via;
   // Das Tennis-Minispiel startet vorerst nur mit Spanisch – die Sektion taucht
   // also nur auf, solange für `lang` ein Vokabel-Deck existiert.
   const hasTennisGame = Boolean(tennisVocab[lang]);
 
   const SECTIONS = [
-    { id: "kultur", label: "Kultur" },
-    { id: "einstufung", label: "Einstufungstest" },
-    ...(hasTennisGame ? [{ id: "spiel", label: "Tennis-Spiel" }] : []),
+    { id: "kultur", label: t("Kultur", "Culture") },
+    { id: "einstufung", label: t("Einstufungstest", "Placement test") },
+    ...(hasTennisGame ? [{ id: "spiel", label: t("Tennis-Spiel", "Tennis game") }] : []),
   ];
 
   return (
@@ -45,12 +48,14 @@ export function LernweltPage({ lang }: LernweltPageProps) {
             className="inline-block rounded-full px-4 py-1.5 text-xs font-semibold uppercase tracking-[0.22em] text-white shadow-md"
             style={{ backgroundImage: `linear-gradient(120deg, ${meta.accent.from}, ${meta.accent.via}, ${meta.accent.to})` }}
           >
-            {meta.heroKicker}
+            {t(meta.heroKicker, metaEn.heroKicker)}
           </span>
           <h1 className="mt-5 font-serif text-4xl leading-[1.05] text-[#1C120C] sm:text-6xl">
-            {meta.name}
+            {t(meta.name, metaEn.name)}
           </h1>
-          <p className="mt-3 max-w-xl text-base text-[#6B3B24] sm:text-lg">{meta.subtitle}</p>
+          <p className="mt-3 max-w-xl text-base text-[#6B3B24] sm:text-lg">
+            {t(meta.subtitle, metaEn.subtitle)}
+          </p>
 
           <div className="mt-8 flex flex-wrap items-center gap-3">
             <a
@@ -58,13 +63,13 @@ export function LernweltPage({ lang }: LernweltPageProps) {
               className="rounded-full px-5 py-2.5 text-sm font-semibold text-white shadow-md transition hover:brightness-110 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2"
               style={{ backgroundColor: accentColor }}
             >
-              Lernwelt erkunden
+              {t("Lernwelt erkunden", "Explore learning world")}
             </a>
             <Link
               href="/#kontakt"
               className="rounded-full border border-black/10 bg-white/70 px-5 py-2.5 text-sm font-semibold text-[#1C120C] backdrop-blur-xl transition hover:border-black/20 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2"
             >
-              Kostenloses Erstgespräch
+              {t("Kostenloses Erstgespräch", "Free intro call")}
             </Link>
           </div>
         </div>
@@ -73,7 +78,7 @@ export function LernweltPage({ lang }: LernweltPageProps) {
           <div className="relative h-full w-full" style={{ position: "relative" }}>
             <Image
               src={meta.heroImage}
-              alt={`Lenguini in der Lernwelt ${meta.name}`}
+              alt={t(`Lenguini in der Lernwelt ${meta.name}`, `Lenguini in the ${metaEn.name} learning world`)}
               fill
               sizes="(min-width: 768px) 256px, (min-width: 640px) 224px, 160px"
               className="object-contain"
@@ -126,17 +131,23 @@ export function LernweltPage({ lang }: LernweltPageProps) {
             />
           </div>
           <h2 className="font-serif text-2xl text-[#1C120C] sm:text-3xl">
-            Bereit, dein {meta.name} auf ein neues Level zu bringen?
+            {t(
+              `Bereit, dein ${meta.name} auf ein neues Level zu bringen?`,
+              `Ready to take your ${metaEn.name} to the next level?`,
+            )}
           </h2>
           <p className="mx-auto mt-3 max-w-xl text-sm text-[#6B3B24] sm:text-base">
-            Im kostenlosen Erstgespräch klären wir dein Lernziel und deine passende Lernstrategie.
+            {t(
+              "Im kostenlosen Erstgespräch klären wir dein Lernziel und deine passende Lernstrategie.",
+              "In the free intro call, we'll clarify your learning goal and find the right strategy for you.",
+            )}
           </p>
           <Link
             href="/#kontakt"
             className="mt-6 inline-block rounded-full px-6 py-3 text-sm font-semibold text-white shadow-md transition hover:brightness-110 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 sm:text-base"
             style={{ backgroundColor: accentColor }}
           >
-            Kostenloses Erstgespräch buchen
+            {t("Kostenloses Erstgespräch buchen", "Book your free intro call")}
           </Link>
         </div>
       </section>

@@ -4,6 +4,7 @@ import Image from "next/image";
 import { useEffect, useRef, useState } from "react";
 import type { LangKey } from "../../lib/lernwelten-data";
 import { seededShuffle, tennisVocab, type TennisPrompt } from "../../lib/tennis-game-data";
+import { useT } from "../../lib/i18n";
 
 interface TennisGameProps {
   lang: LangKey;
@@ -130,6 +131,7 @@ function drawRacket(ctx: CanvasRenderingContext2D, gripX: number, gripY: number)
 }
 
 export function TennisGame({ lang, accentColor }: TennisGameProps) {
+  const t = useT();
   const prompts = tennisVocab[lang];
 
   const [started, setStarted] = useState(false);
@@ -240,7 +242,7 @@ export function TennisGame({ lang, accentColor }: TennisGameProps) {
       }
       return next;
     });
-    flashToast("Verpasst!");
+    flashToast(t("Verpasst!", "Missed!"));
     window.setTimeout(() => {
       if (phaseRef.current !== "playing") return;
       lockedRef.current = false;
@@ -278,7 +280,13 @@ export function TennisGame({ lang, accentColor }: TennisGameProps) {
     } else {
       streakRef.current = 0;
       setStreak(0);
-      flashToast(`Nein – richtig: „${r.prompt.options[r.prompt.correctIndex]}“`, 1100);
+      flashToast(
+        t(
+          `Nein – richtig: „${r.prompt.options[r.prompt.correctIndex]}“`,
+          `No – correct: "${r.prompt.options[r.prompt.correctIndex]}"`,
+        ),
+        1100,
+      );
       const b = ballRef.current;
       speedRef.current = Math.min(speedRef.current * SPEED_RAMP, MAX_SPEED);
       b.vy = speedRef.current;
@@ -493,7 +501,10 @@ export function TennisGame({ lang, accentColor }: TennisGameProps) {
         <div>
           <h3 className="font-serif text-2xl text-[#1C120C] sm:text-3xl">Lenguini Tennis</h3>
           <p className="mt-1 max-w-xl text-sm leading-relaxed text-[#6B3B24] sm:text-base">
-            Triff die Zone mit der richtigen Übersetzung – Zielen entscheidet über den Punkt.
+            {t(
+              "Triff die Zone mit der richtigen Übersetzung – Zielen entscheidet über den Punkt.",
+              "Hit the zone with the correct translation – aim decides the point.",
+            )}
           </p>
         </div>
       </div>
@@ -505,15 +516,21 @@ export function TennisGame({ lang, accentColor }: TennisGameProps) {
           className="mt-6 rounded-full px-6 py-3 text-sm font-semibold text-white shadow-md transition hover:brightness-110 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 sm:text-base"
           style={{ backgroundColor: accentColor }}
         >
-          Spiel starten
+          {t("Spiel starten", "Start game")}
         </button>
       ) : (
         <div className="mt-6">
           <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-semibold uppercase tracking-[0.18em] text-[#6B3B24]/80">
             <span>
-              Du {playerScore} : {opponentScore} Gegner
+              {t("Du", "You")} {playerScore} : {opponentScore} {t("Gegner", "Opponent")}
             </span>
-            {streak > 0 ? <span>{"🔥".repeat(Math.min(streak, 5))} Serie: {streak}</span> : <span />}
+            {streak > 0 ? (
+              <span>
+                {"🔥".repeat(Math.min(streak, 5))} {t("Serie", "Streak")}: {streak}
+              </span>
+            ) : (
+              <span />
+            )}
           </div>
 
           <div ref={containerRef} className="relative mx-auto mt-3 w-full max-w-[360px] select-none">
@@ -570,10 +587,10 @@ export function TennisGame({ lang, accentColor }: TennisGameProps) {
             {phase !== "playing" ? (
               <div className="absolute inset-0 z-30 flex flex-col items-center justify-center gap-4 rounded-2xl bg-[#1C120C]/80 p-6 text-center backdrop-blur-sm">
                 <p className="font-serif text-2xl text-white">
-                  {phase === "won" ? "¡Ganaste! 🏆" : "Fast geschafft!"}
+                  {phase === "won" ? "¡Ganaste! 🏆" : t("Fast geschafft!", "Almost there!")}
                 </p>
                 <p className="text-sm text-white/80">
-                  Endstand: {playerScore} : {opponentScore}
+                  {t("Endstand", "Final score")}: {playerScore} : {opponentScore}
                 </p>
                 <button
                   type="button"
@@ -581,7 +598,7 @@ export function TennisGame({ lang, accentColor }: TennisGameProps) {
                   className="rounded-full px-6 py-2.5 text-sm font-semibold text-white shadow-md transition hover:brightness-110 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2"
                   style={{ backgroundColor: accentColor }}
                 >
-                  Nochmal spielen
+                  {t("Nochmal spielen", "Play again")}
                 </button>
               </div>
             ) : null}

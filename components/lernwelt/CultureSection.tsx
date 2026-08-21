@@ -3,6 +3,7 @@
 import Image from "next/image";
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { LangKey, Region } from "../../lib/lernwelten-data";
+import { useT } from "../../lib/i18n";
 import Map, { Marker, AttributionControl, type MapRef } from "react-map-gl/mapbox";
 import "mapbox-gl/dist/mapbox-gl.css";
 
@@ -182,6 +183,7 @@ function CityPanorama({
 }
 
 export function CultureSection({ regions, accentColor, languageKey }: CultureSectionProps) {
+  const t = useT();
   const [selectedId, setSelectedId] = useState(regions[0]?.id ?? "");
   const mapRef = useRef<MapRef | null>(null);
 
@@ -211,13 +213,21 @@ export function CultureSection({ regions, accentColor, languageKey }: CultureSec
     <div className="grid gap-10">
       {/* Interaktive Karte */}
       <div>
-        <h3 className="font-serif text-2xl text-[#1C120C] sm:text-3xl">Regionen entdecken</h3>
+        <h3 className="font-serif text-2xl text-[#1C120C] sm:text-3xl">
+          {t("Regionen entdecken", "Discover regions")}
+        </h3>
         <p className="mt-2 max-w-2xl text-sm text-[#6B3B24] sm:text-base">
-          Lenguini war schon dort. Auf eine Pfote tippen und die jeweilige Region kennenlernen.
+          {t(
+            "Lenguini war schon dort. Auf eine Pfote tippen und die jeweilige Region kennenlernen.",
+            "Lenguini has already been there. Tap a paw print to discover the region.",
+          )}
         </p>
 
         <p className="sr-only">
-          Karte mit den Regionen {regions.map((r) => r.name).join(", ")}
+          {t(
+            `Karte mit den Regionen ${regions.map((r) => r.name).join(", ")}`,
+            `Map with the regions ${regions.map((r) => r.name).join(", ")}`,
+          )}
         </p>
 
         <div className="mt-6 h-[220px] w-full overflow-hidden rounded-[1.75rem] border border-white/70 bg-[#FBF3E7] shadow-[inset_0_1px_0_rgba(255,255,255,0.8)] sm:h-[280px]">
