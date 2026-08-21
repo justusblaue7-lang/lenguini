@@ -1867,6 +1867,166 @@ function StationLabel({ children }: { children: ReactNode }) {
   );
 }
 
+// Volle Bezeichnung (Eyebrow in der Detailkarte, Screenreader) vs. kurzes
+// Label für die schmale Leiste – "Schulische Praxis"/"Der Lenguini-Ansatz"
+// würden dort zweizeilig umbrechen und die Leiste unruhig wirken lassen.
+const mobileStationLabels = [
+  "Ausgangslage",
+  "Schulische Praxis",
+  "Der Lenguini-Ansatz",
+  "Ergebnis",
+] as const;
+
+const mobileRailLabels = ["Ursache", "Schule", "Lenguini", "Ergebnis"] as const;
+
+/**
+ * Mobile Darstellung einer Bahn: eine kompakte Kettenleiste hält alle vier
+ * Stationen als ein durchgehendes Objekt sichtbar (dieselbe Segmented-Tab-
+ * Mechanik wie `LearningSequenceBar`), darunter steht immer nur die Detail-
+ * karte der aktiven Station. Das erhält die Ganzheits-Metapher der Desktop-
+ * Grafik (eine Kette, kein Bruch), bleibt aber auf schmalen Displays lesbar –
+ * anders als vier volle Karten pro Bahn untereinander.
+ */
+function MobileKonzeptLane({ lane }: { lane: KonzeptLane }) {
+  const [activeStation, setActiveStation] = useState(0);
+  const buttonRefs = useRef<Array<HTMLButtonElement | null>>([]);
+
+  const activateStation = (index: number) => {
+    setActiveStation(index);
+    buttonRefs.current[index]?.focus();
+  };
+
+  const handleKeyDown = (
+    event: KeyboardEvent<HTMLButtonElement>,
+    currentIndex: number,
+  ) => {
+    let nextIndex = currentIndex;
+
+    if (event.key === "ArrowRight") {
+      nextIndex = (currentIndex + 1) % mobileStationLabels.length;
+    } else if (event.key === "ArrowLeft") {
+      nextIndex =
+        (currentIndex - 1 + mobileStationLabels.length) %
+        mobileStationLabels.length;
+    } else if (event.key === "Home") {
+      nextIndex = 0;
+    } else if (event.key === "End") {
+      nextIndex = mobileStationLabels.length - 1;
+    } else {
+      return;
+    }
+
+    event.preventDefault();
+    activateStation(nextIndex);
+  };
+
+  return (
+    <div>
+      <div className="relative isolate overflow-hidden rounded-full border border-[#8F3A1F]/14 bg-[#FFFBF4] p-1 shadow-[0_10px_26px_rgba(86,34,18,0.06)]">
+        <div aria-hidden="true" className="pointer-events-none absolute inset-1 z-0">
+          <div
+            className="h-full w-1/4 rounded-full bg-[#F26A21]/18 transition-transform duration-400 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none"
+            style={{ transform: `translateX(${activeStation * 100}%)` }}
+          />
+        </div>
+
+        <div
+          role="tablist"
+          aria-label={`Ablauf: ${lane.cause}`}
+          className="relative z-10 grid grid-cols-4"
+        >
+          {mobileRailLabels.map((label, index) => {
+            const isActive = activeStation === index;
+            return (
+              <button
+                key={label}
+                ref={(element) => {
+                  buttonRefs.current[index] = element;
+                }}
+                type="button"
+                role="tab"
+                aria-selected={isActive}
+                aria-label={mobileStationLabels[index]}
+                tabIndex={isActive ? 0 : -1}
+                onClick={() => activateStation(index)}
+                onKeyDown={(event) => handleKeyDown(event, index)}
+                className={`whitespace-nowrap rounded-full px-1 py-2.5 text-center text-[0.68rem] font-semibold uppercase tracking-[0.04em] outline-none transition-colors duration-300 focus-visible:ring-2 focus-visible:ring-[#F26A21]/50 ${
+                  isActive ? "text-[#C65220]" : "text-[#8F3A1F]/55"
+                }`}
+              >
+                {label}
+              </button>
+            );
+          })}
+        </div>
+      </div>
+
+      {activeStation === 2 ? (
+        <div className="ml-6 flex items-center gap-2 py-2">
+          <span aria-hidden="true" className="h-5 w-px bg-[#F26A21]/45" />
+          <span className="text-[0.6rem] font-semibold uppercase tracking-[0.18em] text-[#C65220]">
+            stattdessen
+          </span>
+        </div>
+      ) : (
+        <div aria-hidden="true" className="ml-6 h-5 w-px bg-[#8F3A1F]/25" />
+      )}
+
+      {activeStation === 0 ? (
+        <div className="rounded-2xl border border-[#8F3A1F]/12 bg-[#FFFBF4] p-5 shadow-[0_10px_26px_rgba(86,34,18,0.06)]">
+          <p className="text-[0.62rem] font-semibold uppercase tracking-[0.2em] text-[#8F3A1F]/55">
+            {mobileStationLabels[0]}
+          </p>
+          <p className="mt-2 text-lg font-semibold tracking-[-0.03em] text-[#1C120C]">
+            {lane.cause}
+          </p>
+          <p className="mt-1.5 text-sm leading-6 text-[#6B3B24]/85">
+            {lane.causeDetail}
+          </p>
+        </div>
+      ) : null}
+
+      {activeStation === 1 ? (
+        <div className="rounded-2xl border border-dashed border-[#8F3A1F]/16 bg-[#F3EAE0] p-5">
+          <p className="text-[0.62rem] font-semibold uppercase tracking-[0.2em] text-[#7A5B4C]/60">
+            {mobileStationLabels[1]}
+          </p>
+          <p className="mt-2 text-base font-semibold leading-snug tracking-[-0.025em] text-[#7A5B4C]">
+            {lane.school}
+          </p>
+          <p className="mt-1.5 text-sm leading-6 text-[#7A5B4C]/75">
+            {lane.schoolDetail}
+          </p>
+        </div>
+      ) : null}
+
+      {activeStation === 2 ? (
+        <div className="relative overflow-hidden rounded-2xl border border-[#F26A21]/20 bg-white p-5 shadow-[0_14px_34px_rgba(86,34,18,0.08)]">
+          <span aria-hidden="true" className="absolute inset-y-0 left-0 w-1 bg-[#F26A21]" />
+          <p className="pl-2 text-[0.62rem] font-semibold uppercase tracking-[0.2em] text-[#F26A21]/70">
+            {mobileStationLabels[2]}
+          </p>
+          <p className="mt-2 pl-2 text-base font-semibold leading-snug tracking-[-0.025em] text-[#1C120C]">
+            {lane.lenguini}
+          </p>
+          <p className="mt-1.5 pl-2 text-sm leading-6 text-[#6B3B24]">
+            {lane.lenguiniDetail}
+          </p>
+        </div>
+      ) : null}
+
+      {activeStation === 3 ? (
+        <div className="flex items-start gap-3 rounded-2xl border border-[#8F3A1F]/10 bg-[#FFF3EA] p-4">
+          <span aria-hidden="true" className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-[#F26A21]" />
+          <p className="text-sm font-semibold leading-6 tracking-[-0.02em] text-[#1C120C]">
+            {lane.result}
+          </p>
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
 function KonzeptFlow() {
   const [active, setActive] = useState<number | null>(null);
 
@@ -2056,74 +2216,14 @@ function KonzeptFlow() {
       </div>
 
       {/* ------------------------------------------------------------------ */}
-      {/* Mobil: pro Ursache eine Bahn untereinander. Vier Spalten nebenein-  */}
-      {/* ander wären auf kleinen Displays nicht lesbar, deshalb kippt die    */}
-      {/* Leserichtung von horizontal auf vertikal.                          */}
+      {/* Mobil: pro Bahn eine Kettenleiste mit vier Stationen, darunter nur  */}
+      {/* die Detailkarte der aktiven Station (siehe MobileKonzeptLane). Die */}
+      {/* Kette selbst bleibt sichtbar – nur der Lesefluss wird geführt statt */}
+      {/* alle vier Karten gleichzeitig untereinanderzustapeln.              */}
       {/* ------------------------------------------------------------------ */}
       <div className="space-y-8 lg:hidden">
         {konzeptLanes.map((lane) => (
-          <div key={lane.id}>
-            <div className="rounded-2xl border border-[#8F3A1F]/12 bg-[#FFFBF4] p-5 shadow-[0_10px_26px_rgba(86,34,18,0.06)]">
-              <p className="text-[0.62rem] font-semibold uppercase tracking-[0.2em] text-[#8F3A1F]/55">
-                Ausgangslage
-              </p>
-              <p className="mt-2 text-lg font-semibold tracking-[-0.03em] text-[#1C120C]">
-                {lane.cause}
-              </p>
-              <p className="mt-1.5 text-sm leading-6 text-[#6B3B24]/85">
-                {lane.causeDetail}
-              </p>
-            </div>
-
-            <div aria-hidden="true" className="ml-6 h-5 w-px bg-[#8F3A1F]/25" />
-
-            <div className="rounded-2xl border border-dashed border-[#8F3A1F]/16 bg-[#F3EAE0] p-5">
-              <p className="text-[0.62rem] font-semibold uppercase tracking-[0.2em] text-[#7A5B4C]/60">
-                Schulische Praxis
-              </p>
-              <p className="mt-2 text-base font-semibold leading-snug tracking-[-0.025em] text-[#7A5B4C]">
-                {lane.school}
-              </p>
-              <p className="mt-1.5 text-sm leading-6 text-[#7A5B4C]/75">
-                {lane.schoolDetail}
-              </p>
-            </div>
-
-            <div className="ml-6 flex items-center gap-2 py-2">
-              <span aria-hidden="true" className="h-5 w-px bg-[#F26A21]/45" />
-              <span className="text-[0.6rem] font-semibold uppercase tracking-[0.18em] text-[#C65220]">
-                stattdessen
-              </span>
-            </div>
-
-            <div className="relative overflow-hidden rounded-2xl border border-[#F26A21]/20 bg-white p-5 shadow-[0_14px_34px_rgba(86,34,18,0.08)]">
-              <span
-                aria-hidden="true"
-                className="absolute inset-y-0 left-0 w-1 bg-[#F26A21]"
-              />
-              <p className="pl-2 text-[0.62rem] font-semibold uppercase tracking-[0.2em] text-[#F26A21]/70">
-                Der Lenguini-Ansatz
-              </p>
-              <p className="mt-2 pl-2 text-base font-semibold leading-snug tracking-[-0.025em] text-[#1C120C]">
-                {lane.lenguini}
-              </p>
-              <p className="mt-1.5 pl-2 text-sm leading-6 text-[#6B3B24]">
-                {lane.lenguiniDetail}
-              </p>
-            </div>
-
-            <div aria-hidden="true" className="ml-6 h-5 w-px bg-[#8F3A1F]/25" />
-
-            <div className="flex items-start gap-3 rounded-2xl border border-[#8F3A1F]/10 bg-[#FFF3EA] p-4">
-              <span
-                aria-hidden="true"
-                className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-[#F26A21]"
-              />
-              <p className="text-sm font-semibold leading-6 tracking-[-0.02em] text-[#1C120C]">
-                {lane.result}
-              </p>
-            </div>
-          </div>
+          <MobileKonzeptLane key={lane.id} lane={lane} />
         ))}
       </div>
     </>
