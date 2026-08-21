@@ -425,24 +425,392 @@ function LearningSequenceBar() {
   );
 }
 
+// ---------------------------------------------------------------------------
+// Lerntechniken-Demos: statt Fließtext über die drei Techniken zu erklären,
+// zeigt jede ihre eigene kleine Praxis-Vignette. Gemeinsame Basis:
+// `useRevealOnScroll` löst einmalig aus, sobald der Demo-Block in den
+// Viewport scrollt (auch dann, wenn er beim Wechseln der Technik bereits
+// sichtbar ist), `RevealIn` (siehe Hero weiter unten) staffelt die einzelnen
+// Schritte darauf per transitionDelay.
+// ---------------------------------------------------------------------------
+
+// threshold=0: löst schon beim ersten sichtbaren Pixel aus. Die Demo-Blöcke
+// sind teils deutlich höher als der Viewport – ein höherer threshold (z.B.
+// 0.2 = 20% der Elementhöhe sichtbar) verfehlt bei so einem hohen Element
+// leicht die Marke, gerade wenn direkt nach einem Klick auf eine andere
+// Orbit-Bubble nur ein schmaler Streifen im Viewport steht.
+function useRevealOnScroll<T extends HTMLElement>(threshold = 0) {
+  const ref = useRef<T | null>(null);
+  const [visible, setVisible] = useState(false);
+
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+
+    // Kein rootMargin-Abzug: bei den hohen, mehrstufigen Demo-Blöcken reicht
+    // nach einem Klick auf eine andere Orbit-Bubble oft nur ein schmaler
+    // Streifen in den Viewport – ein negativer Bottom-Margin hätte genau den
+    // je wieder aus der Trigger-Zone herausgeschnitten.
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries[0]?.isIntersecting) {
+          setVisible(true);
+          observer.disconnect();
+        }
+      },
+      { threshold },
+    );
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [threshold]);
+
+  return [ref, visible] as const;
+}
+
+/** Eingeklappte Theorie – der Praxisteil trägt die Sektion, die Erklärung bleibt einen Klick entfernt verfügbar statt den Raum zu dominieren. */
+function TheoryAccordion({ children }: { children: ReactNode }) {
+  const [open, setOpen] = useState(false);
+
+  return (
+    <div className="mt-6 rounded-2xl border border-[#8F3A1F]/10 bg-[#FFF3EA]/60">
+      <button
+        type="button"
+        onClick={() => setOpen((o) => !o)}
+        aria-expanded={open}
+        className="flex w-full items-center justify-between gap-3 px-4 py-3 text-left text-xs font-semibold uppercase tracking-[0.18em] text-[#8F3A1F]/70 transition hover:text-[#8F3A1F]"
+      >
+        Warum das wirkt
+        <svg
+          aria-hidden="true"
+          viewBox="0 0 20 20"
+          className={`h-4 w-4 shrink-0 transition-transform duration-300 ${open ? "rotate-180" : ""}`}
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="2"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        >
+          <path d="M5 7.5 10 12.5 15 7.5" />
+        </svg>
+      </button>
+      <div
+        className="grid overflow-hidden transition-[grid-template-rows] duration-300 ease-out"
+        style={{ gridTemplateRows: open ? "1fr" : "0fr" }}
+      >
+        <div className="overflow-hidden">
+          <div className="px-4 pb-4 text-sm leading-7 text-[#6B3B24]">{children}</div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// --- Active Recall: echte Flip-Karte + Spaced-Repetition-Simulation --------
+
+type CardRating = "again" | "hard" | "good" | "easy";
+
+const recallRatings: { key: CardRating; label: string; next: string; color: string }[] = [
+  { key: "again", label: "Nochmal", next: "in 10 Min.", color: "#C1432B" },
+  { key: "hard", label: "Schwer", next: "in 1 Tag", color: "#C65220" },
+  { key: "good", label: "Gut", next: "in 4 Tagen", color: "#3FA34D" },
+  { key: "easy", label: "Leicht", next: "in 9 Tagen", color: "#2E7D46" },
+];
+
+function ActiveRecallDemo() {
+  const [ref, visible] = useRevealOnScroll<HTMLDivElement>();
+  const [flipped, setFlipped] = useState(false);
+  const [rating, setRating] = useState<CardRating | null>(null);
+  const chosen = recallRatings.find((r) => r.key === rating) ?? null;
+
+  function reset() {
+    setFlipped(false);
+    setRating(null);
+  }
+
+  return (
+    <div ref={ref} className="mt-6">
+      <RevealIn show={visible}>
+        <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[#F26A21]/62">
+          Live-Demo · selbst ausprobieren
+        </p>
+      </RevealIn>
+
+      <RevealIn show={visible} delayMs={140} className="mx-auto mt-4 w-full max-w-xs">
+        <div style={{ perspective: "1400px" }}>
+          <button
+            type="button"
+            onClick={() => setFlipped(true)}
+            disabled={flipped}
+            aria-label={
+              flipped
+                ? "„la ventaja“ bedeutet „der Vorteil“"
+                : "Karte aufdecken: Was bedeutet „la ventaja“?"
+            }
+            className="relative block h-44 w-full cursor-pointer disabled:cursor-default"
+            style={{ transformStyle: "preserve-3d" }}
+          >
+            {/* Vorderseite */}
+            <div
+              className="absolute inset-0 flex flex-col items-center justify-center gap-2 rounded-2xl border border-[#8F3A1F]/14 bg-white p-6 text-center shadow-[0_18px_40px_rgba(86,34,18,0.12)]"
+              style={{
+                backfaceVisibility: "hidden",
+                transform: flipped ? "rotateY(180deg)" : "rotateY(0deg)",
+                transition: "transform 0.6s cubic-bezier(0.22,1,0.36,1)",
+              }}
+            >
+              <span className="text-[0.65rem] font-semibold uppercase tracking-[0.18em] text-[#8F3A1F]/50">
+                Spanisch
+              </span>
+              <span className="font-serif text-2xl text-[#1C120C]">la ventaja</span>
+              <span className="mt-1 text-xs text-[#8F3A1F]/60">Erst raten, dann aufdecken →</span>
+            </div>
+
+            {/* Rückseite */}
+            <div
+              className="absolute inset-0 flex flex-col items-center justify-center gap-2 rounded-2xl border border-[#F26A21]/30 bg-[#FFF3EA] p-6 text-center shadow-[0_18px_40px_rgba(86,34,18,0.12)]"
+              style={{
+                backfaceVisibility: "hidden",
+                transform: flipped ? "rotateY(0deg)" : "rotateY(-180deg)",
+                transition: "transform 0.6s cubic-bezier(0.22,1,0.36,1)",
+              }}
+            >
+              <span className="text-[0.65rem] font-semibold uppercase tracking-[0.18em] text-[#F26A21]/60">
+                Übersetzung
+              </span>
+              <span className="font-serif text-2xl text-[#1C120C]">der Vorteil</span>
+              <span className="mt-1 text-xs leading-5 text-[#6B3B24]">„Tener la ventaja“ – im Vorteil sein.</span>
+            </div>
+          </button>
+        </div>
+      </RevealIn>
+
+      {flipped ? (
+        <RevealIn show={flipped} className="mx-auto mt-5 w-full max-w-md">
+          <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+            {recallRatings.map((r) => (
+              <button
+                key={r.key}
+                type="button"
+                onClick={() => setRating(r.key)}
+                aria-pressed={rating === r.key}
+                className="rounded-xl border px-3 py-2.5 text-sm font-semibold transition hover:-translate-y-0.5"
+                style={
+                  rating === r.key
+                    ? { backgroundColor: r.color, borderColor: r.color, color: "#fff" }
+                    : { backgroundColor: "#FFFBF4", borderColor: "rgba(143,58,31,0.16)", color: "#1C120C" }
+                }
+              >
+                {r.label}
+              </button>
+            ))}
+          </div>
+
+          <div className="mt-4 min-h-[28px] text-center">
+            {chosen ? (
+              <p className="text-sm text-[#6B3B24]">
+                So planen Spaced-Repetition-Systeme wie <span className="font-semibold text-[#1C120C]">Anki</span> die
+                nächste Wiederholung:{" "}
+                <span className="font-semibold" style={{ color: chosen.color }}>
+                  {chosen.next}
+                </span>
+                .
+              </p>
+            ) : (
+              <p className="text-sm text-[#8F3A1F]/55">Wie leicht fiel dir die Erinnerung?</p>
+            )}
+          </div>
+
+          {rating ? (
+            <button
+              type="button"
+              onClick={reset}
+              className="mx-auto mt-2 block text-xs font-semibold uppercase tracking-[0.16em] text-[#8F3A1F]/50 transition hover:text-[#8F3A1F] hover:underline hover:underline-offset-4"
+            >
+              Nochmal versuchen
+            </button>
+          ) : null}
+        </RevealIn>
+      ) : null}
+
+      <RevealIn show={visible} delayMs={200} className="mt-6 flex flex-wrap justify-center gap-3">
+        <ToolChip name={learningTools.anki.name} />
+      </RevealIn>
+    </div>
+  );
+}
+
+// --- Feynman Technique: "Meritocracy" von der ersten Erklärung bis zur ----
+// --- adressatengerechten Vereinfachung -------------------------------------
+
+const meritocracyAudiences = [
+  {
+    icon: "🎒",
+    label: "Grundschüler",
+    text: "Stell dir vor: Nicht wer die reichsten Eltern hat, bekommt die beste Note – sondern wer sich am meisten anstrengt. Genau das ist eine „Meritocracy“.",
+  },
+  {
+    icon: "🎧",
+    label: "Jugendlicher",
+    text: "Bei einer Meritocracy zählt nicht deine Familie oder dein Geld – sondern deine Leistung. Klingt fair, oder? Kritiker sagen: Nicht jeder startet mit denselben Chancen.",
+  },
+  {
+    icon: "🎓",
+    label: "Englischlehrer",
+    text: "A system allocating status by demonstrated achievement rather than inherited class – from Latin „meritum“ + Greek „-kratia“ (rule).",
+  },
+] as const;
+
+function FeynmanMeritocracyDemo() {
+  const [ref, visible] = useRevealOnScroll<HTMLDivElement>();
+
+  return (
+    <div ref={ref} className="mt-6">
+      <RevealIn show={visible} className="flex flex-wrap items-center gap-3">
+        <span className="rounded-full border border-[#8F3A1F]/14 bg-white px-4 py-2 font-serif text-lg text-[#1C120C] shadow-sm">
+          „Meritocracy“
+        </span>
+        <span className="text-xs font-medium uppercase tracking-[0.16em] text-[#8F3A1F]/50">Eingabe</span>
+      </RevealIn>
+
+      <RevealIn show={visible} delayMs={160} className="mt-4 rounded-2xl border border-[#8F3A1F]/10 bg-white p-4">
+        <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[#F26A21]/60">
+          1 · Erklären (Anfangsschwierigkeit)
+        </p>
+        <p className="mt-2 text-sm leading-7 text-[#6B3B24]">
+          „A meritocracy is a{" "}
+          <span className="border-b-2 border-dashed border-[#D7352A]/50">socio-political system</span> in which status
+          is <span className="border-b-2 border-dashed border-[#D7352A]/50">allocated</span> based on demonstrated
+          merit rather than inherited privilege.“
+        </p>
+      </RevealIn>
+
+      <RevealIn show={visible} delayMs={320} className="mt-4 rounded-2xl border border-[#8F3A1F]/10 bg-[#FFFBF4] p-4">
+        <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[#F26A21]/60">2 · Individuell konstruieren</p>
+        <div className="mt-3 flex flex-wrap items-center gap-2">
+          {["Leistung zählt", "keine Vererbung", "harte Arbeit → Belohnung", "Chancengleichheit?"].map((chip, i) => (
+            <span key={chip} className="flex items-center gap-2">
+              {i > 0 ? (
+                <span aria-hidden="true" className="text-[#8F3A1F]/30">
+                  ＋
+                </span>
+              ) : null}
+              <span className="rounded-full border border-[#F26A21]/20 bg-white px-3 py-1.5 text-xs font-semibold text-[#8F3A1F]">
+                {chip}
+              </span>
+            </span>
+          ))}
+        </div>
+      </RevealIn>
+
+      <RevealIn show={visible} delayMs={480} className="mt-4 rounded-2xl border border-[#D7352A]/18 bg-[#FBEAE6] p-4">
+        <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[#D7352A]/70">3 · Schwierigkeiten identifizieren</p>
+        <ul className="mt-2 grid gap-1.5 text-sm leading-6 text-[#6B3B24]">
+          <li>· „Allocated“ ist selbst wieder abstrakt – erklärt nichts.</li>
+          <li>· Warum das Gegenteil (Vererbung) problematisch ist, bleibt unklar.</li>
+        </ul>
+      </RevealIn>
+
+      <RevealIn show={visible} delayMs={640}>
+        <p className="mt-6 text-xs font-semibold uppercase tracking-[0.18em] text-[#F26A21]/60">
+          4 · Simplifizieren – drei Zielgruppen
+        </p>
+        <div className="mt-3 grid gap-3 sm:grid-cols-3">
+          {meritocracyAudiences.map((a, i) => (
+            <RevealIn key={a.label} show={visible} delayMs={760 + i * 140} className="h-full">
+              <div className="flex h-full flex-col rounded-2xl border border-[#F26A21]/18 bg-white p-4 shadow-[0_14px_32px_rgba(86,34,18,0.07)]">
+                <span className="text-2xl" aria-hidden="true">
+                  {a.icon}
+                </span>
+                <p className="mt-2 text-sm font-semibold tracking-[-0.02em] text-[#1C120C]">{a.label}</p>
+                <p className="mt-1.5 text-sm leading-6 text-[#6B3B24]">{a.text}</p>
+              </div>
+            </RevealIn>
+          ))}
+        </div>
+      </RevealIn>
+    </div>
+  );
+}
+
+// --- Situiertes Lernen: isolierte Vokabel vs. echter Chat-Kontext ----------
+
+function SituatedLearningDemo() {
+  const [ref, visible] = useRevealOnScroll<HTMLDivElement>();
+
+  return (
+    <div ref={ref} className="mt-7 grid gap-4 md:grid-cols-[0.85fr_auto_1.15fr] md:items-center">
+      <RevealIn show={visible} className="rounded-2xl border border-[#8F3A1F]/10 bg-[#F3EAE0] p-5">
+        <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[#8F3A1F]/45">So nicht: isoliert</p>
+        <p className="mt-3 font-serif text-lg text-[#7A5B4C]">would have liked to</p>
+        <p className="mt-1 text-sm text-[#7A5B4C]/75">= „hätte gerne“ (Vokabelliste, ohne Kontext)</p>
+      </RevealIn>
+
+      <RevealIn show={visible} delayMs={150} className="flex items-center justify-center gap-2 md:flex-col">
+        <span aria-hidden="true" className="h-px w-8 bg-[#F26A21]/40 md:h-8 md:w-px" />
+        <span className="text-[0.6rem] font-semibold uppercase tracking-[0.18em] text-[#C65220]">stattdessen</span>
+        <span aria-hidden="true" className="h-px w-8 bg-[#F26A21]/40 md:h-8 md:w-px" />
+      </RevealIn>
+
+      <RevealIn show={visible} delayMs={300}>
+        <div className="mx-auto max-w-sm rounded-[1.5rem] border border-[#F26A21]/20 bg-white p-4 shadow-[0_18px_40px_rgba(86,34,18,0.10)]">
+          <p className="mb-3 text-xs font-semibold uppercase tracking-[0.2em] text-[#F26A21]/60">
+            im Kontext · Chat mit einer Freundin
+          </p>
+          <div className="flex flex-col gap-2">
+            <div className="max-w-[80%] self-start rounded-2xl rounded-bl-sm bg-[#F3EAE0] px-3.5 py-2 text-sm text-[#3A1D12]">
+              How was your vacation in Marbella?? 🇪🇸
+            </div>
+            <div className="max-w-[85%] self-end rounded-2xl rounded-br-sm bg-[#F26A21] px-3.5 py-2 text-sm text-white">
+              Amazing! I{" "}
+              <span className="font-semibold underline decoration-white/60 underline-offset-2">
+                would have liked to stay
+              </span>{" "}
+              longer, tommorow we&apos;re already going home 😩
+            </div>
+          </div>
+        </div>
+      </RevealIn>
+    </div>
+  );
+}
+
 type ConceptId = "recall" | "situiert" | "feynman";
+
+/** Kleiner "Tippen"-Hinweis, der bei jeder nicht-aktiven Orbit-Bubble am Rand aufblitzt. */
+function TapHint() {
+  return (
+    <span
+      aria-hidden="true"
+      className="pointer-events-none absolute -bottom-1 -right-1 flex h-6 w-6 items-center justify-center rounded-full border border-[#F26A21]/25 bg-white text-[#F26A21] opacity-0 shadow-[0_6px_16px_rgba(86,34,18,0.14)] transition duration-300 group-hover:opacity-100 group-aria-pressed:hidden"
+    >
+      <svg viewBox="0 0 24 24" className="h-3.5 w-3.5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+        <path d="M9 4.5v9.6M9 4.5 5.5 8M9 4.5 12.5 8" />
+        <path d="M4 16.5c1.5 2 3.5 3 5 3s3.2-.6 4.4-2.1c.8-1 1.1-2.2.9-3.6l-.6-3.6a1.6 1.6 0 0 0-3.1.4" />
+      </svg>
+    </span>
+  );
+}
 
 function ConceptOrbit() {
   const t = useT();
   const [active, setActive] = useState<ConceptId>("situiert");
 
   const nodeBase =
-    "absolute flex flex-col items-center justify-center rounded-full border text-center transition duration-500 will-change-transform";
+    "group absolute flex cursor-pointer flex-col items-center justify-center rounded-full border text-center transition duration-500 will-change-transform focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#F26A21]/60";
   const nodeInactive =
-    "border-[#8F3A1F]/14 bg-[#FFFBF4] shadow-[0_14px_34px_rgba(86,34,18,0.10)] hover:bg-white";
+    "animate-invite-pulse border-[#8F3A1F]/14 bg-[#FFFBF4] shadow-[0_14px_34px_rgba(86,34,18,0.10)] hover:-translate-y-1 hover:bg-white hover:shadow-[0_22px_46px_rgba(86,34,18,0.16)]";
   const nodeActive =
     "border-[#F26A21]/40 bg-white shadow-[0_26px_58px_rgba(86,34,18,0.18)] scale-[1.04]";
 
   return (
     <div>
+      <p className="mx-auto max-w-[420px] text-center text-xs font-semibold uppercase tracking-[0.18em] text-[#8F3A1F]/55">
+        Tippe eine Technik an, um sie live zu erleben
+      </p>
+
       {/* Orbit-Auswahl: zwei Satelliten (Techniken), ein Kern (Prinzip) */}
       <div
-        className="relative mx-auto w-full max-w-[420px]"
+        className="relative mx-auto mt-5 w-full max-w-[420px]"
         style={{ aspectRatio: "4 / 3" }}
       >
         <svg
@@ -475,6 +843,7 @@ function ConceptOrbit() {
           <span className="mt-1 px-2 text-[0.7rem] font-semibold leading-tight text-[#1C120C] sm:text-sm">
             Active Recall
           </span>
+          <TapHint />
         </button>
 
         {/* eslint-disable-next-line */}
@@ -491,6 +860,7 @@ function ConceptOrbit() {
           <span className="mt-1 px-2 text-[0.7rem] font-semibold leading-tight text-[#1C120C] sm:text-sm">
             Feynman Technique
           </span>
+          <TapHint />
         </button>
 
         {/* Kern B: Situiertes Lernen */}
@@ -510,6 +880,7 @@ function ConceptOrbit() {
             </span>
             <span className="block text-[#1C120C]">Lernen</span>
           </span>
+          <TapHint />
         </button>
       </div>
 
@@ -527,27 +898,14 @@ function ConceptOrbit() {
               </span>
             </h3>
 
-            <p className="mt-6 text-base leading-8 text-[#6B3B24]">
-              Aktives Abrufen und gezielte Wiederholung machen Wissen langfristig verfügbar.
-            </p>
+            <ActiveRecallDemo />
 
-            <div className="mt-6 rounded-2xl border border-[#8F3A1F]/10 bg-[#FFF3EA] p-4">
-              <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[#F26A21]/55">
-                Mini-Demonstration
-              </p>
-              <p className="mt-3 text-lg font-semibold tracking-[-0.03em] text-[#1C120C]">
-                Testen · Filtern · Schwierigkeiten identifizieren
-              </p>
-            </div>
-
-            <div className="mt-6">
-              <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[#F26A21]/50">
-                Software
-              </p>
-              <div className="mt-3 flex flex-wrap gap-3">
-                <ToolChip name={learningTools.anki.name} />
-              </div>
-            </div>
+            <TheoryAccordion>
+              Aktives Abrufen und gezielte Wiederholung machen Wissen langfristig verfügbar – der kurze
+              Moment des Sich-Erinnern-Müssens ist selbst schon der Lerneffekt, nicht nur die Kontrolle
+              danach. Spaced-Repetition-Software wie Anki setzt genau darauf: Je leichter dir eine
+              Karte fiel, desto später taucht sie wieder auf.
+            </TheoryAccordion>
           </div>
         )}
 
@@ -563,35 +921,14 @@ function ConceptOrbit() {
               Technique
             </h3>
 
-            <div className="mt-6 grid gap-3">
-              {[
-                ["01", "Thema wählen", "Ein klar begrenztes Problem auswählen."],
-                ["02", "Lerngegenstand individuell konstruieren", "Auf einem Blatt Papier Assoziationen sammeln und visualisieren."],
-                ["03", "Adressatengerecht erklären", "Verschiedenen Zielgruppen den erschlossenen Sachverhalt erklären."],
-              ].map(([number, title, text]) => (
-                <div
-                  key={number}
-                  className="group flex items-start gap-4 rounded-2xl border border-[#8F3A1F]/10 bg-[#FFFBF4] p-4 shadow-[0_14px_32px_rgba(86,34,18,0.07)] transition duration-300 will-change-transform hover:-translate-y-1 hover:scale-[1.008] hover:bg-white"
-                >
-                  <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-[#F26A21]/18 bg-[#F26A21]/8 text-sm font-semibold tracking-[-0.03em] text-[#D7352A] shadow-[0_10px_24px_rgba(215,53,42,0.10)]">
-                    {number}
-                  </div>
-                  <div>
-                    <p className="text-base font-semibold tracking-[-0.025em] text-[#1C120C]">{title}</p>
-                    <p className="mt-1 text-sm leading-6 text-[#6B3B24]">{text}</p>
-                  </div>
-                </div>
-              ))}
-            </div>
+            <FeynmanMeritocracyDemo />
 
-            <div className="mt-6 rounded-2xl border border-[#8F3A1F]/10 bg-[#FFF3EA] p-4">
-              <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[#F26A21]/55">
-                Mini-Demonstration
-              </p>
-              <p className="mt-3 text-lg font-semibold tracking-[-0.03em] text-[#1C120C]">
-                Erklären · Visualisieren · Vereinfachen
-              </p>
-            </div>
+            <TheoryAccordion>
+              Wer einen Begriff nur wiedergeben, aber nicht in einfachen Worten weitergeben kann, hat ihn
+              noch nicht wirklich verstanden. Die Feynman-Technik macht diese Lücke sichtbar: erklären,
+              die eigenen Erklärungslücken identifizieren, dann so lange vereinfachen, bis es auch ein
+              Kind versteht.
+            </TheoryAccordion>
           </div>
         )}
 
@@ -614,33 +951,19 @@ function ConceptOrbit() {
               </div>
             </div>
 
-            <p className="mt-7 max-w-2xl text-lg leading-9 text-[#6B3B24]">
-              Kontextbezogene Anwendung, die sprachliches Wissen mit konkreten Situationen
-              verbindet, damit Lernende nicht nur das Regelwerk einer Sprache kennen, sondern sie diese selbstbewusst und flexibel anwenden können.
-            </p>
+            <SituatedLearningDemo />
 
-            <div className="mt-8 grid gap-4 md:grid-cols-[0.9fr_1.1fr]">
-              <div className="rounded-2xl border border-[#8F3A1F]/10 bg-[#F3EAE0] p-5 transition duration-300 hover:-translate-y-0.5">
-                <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[#8F3A1F]/45">isoliert</p>
-                <p className="mt-3 text-lg font-semibold tracking-[-0.03em] text-[#7A5B4C]">
-                  would have liked to = hätte gerne
-                </p>
-              </div>
-              <div className="rounded-2xl border border-[#F26A21]/22 bg-white p-5 shadow-[0_14px_32px_rgba(86,34,18,0.08)] transition duration-300 hover:-translate-y-0.5">
-                <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[#F26A21]/62">im Kontext</p>
-                <p className="mt-3 text-lg font-semibold tracking-[-0.03em] text-[#1C120C]">
-                  I would have liked to stay in Spain longer.
-                </p>
-              </div>
-            </div>
+            <TheoryAccordion>
+              Kontextbezogene Anwendung verbindet sprachliches Wissen mit konkreten Situationen, damit
+              Lernende nicht nur das Regelwerk einer Sprache kennen, sondern sie selbstbewusst und
+              flexibel anwenden können – Grammatik, die an echten Sätzen entsteht, bleibt eher hängen als
+              eine isolierte Vokabelliste.
+            </TheoryAccordion>
 
-            <div className="mt-7">
-              <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[#F26A21]/50">Software</p>
-              <div className="mt-3 flex flex-wrap gap-3">
-                <ToolChip name={learningTools.sudowrite.name} />
-                <ToolChip name={learningTools.chatgpt.name} />
-                <ToolChip name={learningTools.deepl.name} />
-              </div>
+            <div className="mt-6 flex flex-wrap gap-3">
+              <ToolChip name={learningTools.sudowrite.name} />
+              <ToolChip name={learningTools.chatgpt.name} />
+              <ToolChip name={learningTools.deepl.name} />
             </div>
           </div>
         )}
