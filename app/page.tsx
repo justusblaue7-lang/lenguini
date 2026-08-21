@@ -2600,9 +2600,18 @@ export default function Home() {
                 />
 
                 <p className="font-serif text-lg leading-8 tracking-[-0.025em] text-[#4A2A18] sm:text-xl sm:leading-9">
+                  {t("Lenguini verbindet ", "Lenguini combines ")}
+                  <span
+                    className={`transition-colors duration-[900ms] ease-out ${
+                      heroTypingDone ? "text-[#D7352A]" : "text-[#4A2A18]"
+                    }`}
+                    style={{ transitionDelay: heroTypingDone ? "450ms" : "0ms" }}
+                  >
+                    {t("evidenzbasierte Lernmethoden", "evidence-based learning methods")}
+                  </span>
                   {t(
-                    "Lenguini verbindet evidenzbasierte Lernmethoden mit individueller Förderung – für nachhaltigen Lernerfolg in vier Sprachen.",
-                    "Lenguini combines evidence-based learning methods with individual support – for lasting progress in four languages.",
+                    " mit individueller Förderung – für nachhaltigen Lernerfolg in vier Sprachen.",
+                    " with individual support – for lasting progress in four languages.",
                   )}
                 </p>
               </div>
