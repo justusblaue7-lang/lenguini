@@ -1,1 +1,18 @@
 @import "tailwindcss";
+
+/* Blinkender Cursor für den Eintipp-Effekt der Hero-Headline (TypewriterHeadline
+   in app/page.tsx). Tailwind v4: Utility + Keyframes werden hier statt in einer
+   JS-Config definiert. */
+@theme {
+  --animate-caret-blink: caret-blink 1s step-end infinite;
+}
+
+@keyframes caret-blink {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0;
+  }
+}

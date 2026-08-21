@@ -270,19 +270,31 @@ function TigerHeroVisual() {
 }
 
 const learningSequence = [
-  { de: "Kennenlernen", en: "Intro call" },
-  { de: "Lernstrategie", en: "Strategy" },
-  { de: "Unterricht", en: "Lessons" },
-  { de: "Lernerfolg", en: "Progress" },
+  { de: "Konzept", en: "Concept" },
+  { de: "Lernstrategien", en: "Learning strategies" },
+  { de: "Lernwelten", en: "Learning worlds" },
+  { de: "Konditionen", en: "Pricing" },
+  { de: "Kontakt", en: "Contact" },
 ] as const;
 
-// Reihenfolge deckt sich 1:1 mit learningSequence – jeder Schritt bekommt damit
-// ein echtes Ziel auf der Seite, ohne dass neue Abschnitte oder Texte entstehen.
-const sequenceSectionIds = ["kontakt", "konzept", "sprachen", "konditionen"] as const;
+// Reihenfolge deckt sich 1:1 mit learningSequence UND mit der tatsächlichen
+// Reihenfolge der Abschnitte auf der Seite (id="warum" vor id="konzept" vor
+// id="sprachen" vor id="konditionen" vor id="kontakt") – die Leiste führt
+// damit chronologisch durch die Seite statt Ziele zu improvisieren.
+// Hinweis zur Zuordnung: id="warum" trägt inhaltlich die Konzept-Erzählung
+// (KonzeptFlow), id="konzept" die Lernstrategien (ConceptOrbit) – historisch
+// benannt, aber genau so bewusst zugeordnet.
+const sequenceSectionIds = [
+  "warum",
+  "konzept",
+  "sprachen",
+  "konditionen",
+  "kontakt",
+] as const;
 
 function LearningSequenceBar() {
   const t = useT();
-  const [activeIndex, setActiveIndex] = useState(1);
+  const [activeIndex, setActiveIndex] = useState(0);
   const buttonRefs = useRef<Array<HTMLButtonElement | null>>([]);
   const suppressObserver = useRef(false);
   const suppressTimeout = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -372,7 +384,7 @@ function LearningSequenceBar() {
           className="pointer-events-none absolute inset-1.5 z-0"
         >
           <div
-            className="h-full w-1/4 rounded-full border border-white/22 bg-white/36 shadow-[inset_0_1px_0_rgba(255,255,255,0.86),0_10px_28px_rgba(198,82,32,0.09)] transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none"
+            className="h-full w-1/5 rounded-full border border-white/22 bg-white/36 shadow-[inset_0_1px_0_rgba(255,255,255,0.86),0_10px_28px_rgba(198,82,32,0.09)] transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none"
             style={{ transform: `translateX(${activeIndex * 100}%)` }}
           />
         </div>
@@ -380,7 +392,7 @@ function LearningSequenceBar() {
         <div
           role="tablist"
           aria-label={t("Schritte des Lenguini Lernprozesses", "Steps of the Lenguini learning process")}
-          className="relative z-10 grid grid-cols-4"
+          className="relative z-10 grid grid-cols-5 gap-x-1"
         >
           {learningSequence.map((step, index) => {
             const isActive = activeIndex === index;
@@ -397,7 +409,7 @@ function LearningSequenceBar() {
                 tabIndex={isActive ? 0 : -1}
                 onClick={() => activateStep(index)}
                 onKeyDown={(event) => handleKeyDown(event, index)}
-                className={`flex min-h-[58px] items-center justify-center rounded-full px-1.5 text-center text-[0.68rem] font-medium tracking-[-0.015em] outline-none transition-colors duration-300 focus-visible:ring-2 focus-visible:ring-white/80 focus-visible:ring-offset-2 focus-visible:ring-offset-transparent sm:min-h-[68px] sm:px-3 sm:text-sm lg:min-h-[76px] lg:text-base ${
+                className={`flex min-h-[58px] min-w-0 items-center justify-center rounded-full px-1 text-center text-[0.58rem] font-medium leading-tight tracking-[-0.015em] outline-none transition-colors duration-300 focus-visible:ring-2 focus-visible:ring-white/80 focus-visible:ring-offset-2 focus-visible:ring-offset-transparent sm:min-h-[68px] sm:px-3 sm:text-sm lg:min-h-[76px] lg:text-base ${
                   isActive
                     ? "text-[#C65220]"
                     : "text-[#3A1D12]/62 hover:text-[#3A1D12]/82"
@@ -2347,9 +2359,159 @@ function TutorTimeline({ stations }: { stations: TimelineStation[] }) {
   );
 }
 
+// ---------------------------------------------------------------------------
+// Hero-Intro: Eintipp-Effekt für die H1 + gestaffeltes Einblenden des Rests.
+// Reine Inszenierung – am fertigen Zustand (Text, Farben, Layout, Umbrüche)
+// ändert sich nichts, es kommt nur eine zeitliche Choreografie beim Laden
+// dazu. Barrierefreiheit: `aria-label` trägt den vollen Text ab dem ersten
+// Server-Render, unabhängig vom Animationsstand; die animierten Zeichen sind
+// rein dekorativ (`aria-hidden`).
+// ---------------------------------------------------------------------------
+
+function TypewriterHeadline({
+  text,
+  className,
+  onDone,
+}: {
+  text: string;
+  className: string;
+  onDone?: () => void;
+}) {
+  const [revealed, setRevealed] = useState(0);
+  const [cursorPhase, setCursorPhase] = useState<"typing" | "linger" | "hidden">("typing");
+  const onDoneRef = useRef(onDone);
+
+  // Immer die aktuellste onDone-Referenz halten, ohne dass sie den Typing-
+  // Effekt unten neu auslöst (der darf nur auf `text` reagieren – sonst würde
+  // jeder Re-Render von Home() z.B. beim Öffnen des Booking-Modals die H1
+  // erneut von vorne tippen lassen).
+  useEffect(() => {
+    onDoneRef.current = onDone;
+  });
+
+  useEffect(() => {
+    // Reset passiert strukturell über `key={text}` am Aufrufort (Home()) –
+    // ein Sprachwechsel mountet die Komponente frisch, statt hier synchron
+    // setState aufzurufen. Dieser Effekt reagiert also nur auf das, was nach
+    // dem Mount passiert.
+    const prefersReducedMotion = window.matchMedia(
+      "(prefers-reduced-motion: reduce)",
+    ).matches;
+
+    let cancelled = false;
+    let timeoutId: ReturnType<typeof setTimeout>;
+    let lingerTimeoutId: ReturnType<typeof setTimeout>;
+    let rafId: number;
+
+    if (prefersReducedMotion) {
+      rafId = requestAnimationFrame(() => {
+        if (cancelled) return;
+        setRevealed(text.length);
+        setCursorPhase("hidden");
+        onDoneRef.current?.();
+      });
+      return () => {
+        cancelled = true;
+        cancelAnimationFrame(rafId);
+      };
+    }
+
+    let index = 0;
+
+    function scheduleNext(delay: number) {
+      timeoutId = setTimeout(tick, delay);
+    }
+
+    function tick() {
+      if (cancelled) return;
+      index += 1;
+      setRevealed(index);
+
+      if (index >= text.length) {
+        onDoneRef.current?.();
+        lingerTimeoutId = setTimeout(() => {
+          if (!cancelled) setCursorPhase("hidden");
+        }, 1100);
+        return;
+      }
+
+      const justTyped = text[index - 1];
+      // Leichtes Jitter pro Zeichen plus Mikropausen an Wort-/Satzgrenzen –
+      // eine konstante Taktung wirkt maschinell statt getippt.
+      const base = 34 + Math.random() * 40;
+      const pause = /\s/.test(justTyped) ? 70 : /[.,–—!?]/.test(justTyped) ? 150 : 0;
+      scheduleNext(base + pause);
+    }
+
+    scheduleNext(300);
+
+    return () => {
+      cancelled = true;
+      clearTimeout(timeoutId);
+      clearTimeout(lingerTimeoutId);
+    };
+  }, [text]);
+
+  return (
+    <h1 className={className} aria-label={text}>
+      <span aria-hidden="true">
+        {Array.from(text).map((char, index) => (
+          <span key={index} style={{ visibility: index < revealed ? "visible" : "hidden" }}>
+            {char}
+          </span>
+        ))}
+      </span>
+      <span
+        aria-hidden="true"
+        className={`ml-1 inline-block h-[0.82em] w-[3px] translate-y-[0.09em] rounded-full bg-current align-middle transition-opacity duration-300 ${
+          cursorPhase === "hidden" ? "opacity-0" : "animate-caret-blink"
+        }`}
+      />
+    </h1>
+  );
+}
+
+function RevealIn({
+  show,
+  delayMs = 0,
+  className,
+  children,
+}: {
+  show: boolean;
+  delayMs?: number;
+  className?: string;
+  children: ReactNode;
+}) {
+  return (
+    <div
+      className={`transition-all duration-700 ease-out motion-reduce:transition-none motion-reduce:opacity-100 motion-reduce:translate-y-0 ${
+        show ? "opacity-100 translate-y-0" : "translate-y-3 opacity-0"
+      } ${className ?? ""}`}
+      style={{ transitionDelay: show ? `${delayMs}ms` : "0ms" }}
+    >
+      {children}
+    </div>
+  );
+}
+
 export default function Home() {
   const [bookingOpen, setBookingOpen] = useState(false);
+  const [heroMounted, setHeroMounted] = useState(false);
+  const [heroTypingDone, setHeroTypingDone] = useState(false);
   const t = useT();
+
+  // Kicker-Zeile blendet sofort nach dem Mount ein (Übergang statt Sprung),
+  // die H1 tippt sich parallel, Absatz + CTAs folgen erst wenn sie fertig ist.
+  useEffect(() => {
+    const rafId = requestAnimationFrame(() => setHeroMounted(true));
+    // Sicherheitsnetz: falls der Tipp-Effekt aus irgendeinem Grund nie
+    // `onDone` feuert, bleiben Absatz/CTAs nicht dauerhaft unsichtbar.
+    const failsafe = setTimeout(() => setHeroTypingDone(true), 4000);
+    return () => {
+      cancelAnimationFrame(rafId);
+      clearTimeout(failsafe);
+    };
+  }, []);
 
   return (
     <main id="top" className="relative min-h-screen bg-[#EFE0CC] text-[#1C120C]">
@@ -2387,8 +2549,9 @@ export default function Home() {
 
           <div className="hidden items-center rounded-2xl border border-[#D9B08A]/50 bg-[#FFF8EF]/54 p-1.5 shadow-[inset_0_1px_0_rgba(255,255,255,0.78),0_14px_34px_rgba(80,45,24,0.06)] backdrop-blur-xl md:flex">
             {[
-              ["#konzept", t("Konzept", "Concept")],
-              ["#sprachen", t("Sprachen", "Languages")],
+              ["#warum", t("Konzept", "Concept")],
+              ["#konzept", t("Lernstrategien", "Learning strategies")],
+              ["#sprachen", t("Lernwelten", "Learning worlds")],
               ["#konditionen", t("Konditionen", "Pricing")],
               ["#kontakt", t("Kontakt", "Contact")],
             ].map(([href, label]) => (
@@ -2416,44 +2579,53 @@ export default function Home() {
 
         <div className="relative z-10 mx-auto grid min-h-[calc(100vh-96px)] max-w-7xl items-center gap-10 px-6 py-16 lg:grid-cols-[0.82fr_1.18fr] lg:gap-6 lg:py-20">
           <div className="relative z-20 max-w-[610px]">
-            <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[#C65220]/82 sm:text-sm">
-              {t("Wissenschaftlich. Innovativ. Wirksam.", "Science-based. Innovative. Effective.")}
-            </p>
+            <RevealIn show={heroMounted}>
+              <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[#C65220]/82 sm:text-sm">
+                {t("Wissenschaftlich. Innovativ. Wirksam.", "Science-based. Innovative. Effective.")}
+              </p>
+            </RevealIn>
 
-            <h1 className="mt-7 max-w-[610px] font-serif text-5xl font-medium leading-[0.96] tracking-[-0.045em] text-[#24150F] sm:text-6xl lg:text-7xl">
-              {t("Wissenschaftlich fundierte Sprachbildung", "Language education, grounded in science")}
-            </h1>
+            <TypewriterHeadline
+              key={t("Wissenschaftlich fundierte Sprachbildung", "Language education, grounded in science")}
+              text={t("Wissenschaftlich fundierte Sprachbildung", "Language education, grounded in science")}
+              onDone={() => setHeroTypingDone(true)}
+              className="mt-7 max-w-[610px] font-serif text-5xl font-medium leading-[0.96] tracking-[-0.045em] text-[#24150F] sm:text-6xl lg:text-7xl"
+            />
 
-            <div className="mt-7 flex max-w-[590px] items-stretch gap-4 sm:gap-5">
-  <span
-    aria-hidden="true"
-    className="w-px shrink-0 bg-gradient-to-b from-[#8F3A1F]/45 to-[#8F3A1F]/10"
-  />
+            <RevealIn show={heroTypingDone}>
+              <div className="mt-7 flex max-w-[590px] items-stretch gap-4 sm:gap-5">
+                <span
+                  aria-hidden="true"
+                  className="w-px shrink-0 bg-gradient-to-b from-[#8F3A1F]/45 to-[#8F3A1F]/10"
+                />
 
-  <p className="font-serif text-lg leading-8 tracking-[-0.025em] text-[#4A2A18] sm:text-xl sm:leading-9">
-    {t(
-      "Lenguini verbindet evidenzbasierte Lernmethoden mit individueller Förderung – für nachhaltigen Lernerfolg in vier Sprachen.",
-      "Lenguini combines evidence-based learning methods with individual support – for lasting progress in four languages.",
-    )}
-  </p>
-</div>
+                <p className="font-serif text-lg leading-8 tracking-[-0.025em] text-[#4A2A18] sm:text-xl sm:leading-9">
+                  {t(
+                    "Lenguini verbindet evidenzbasierte Lernmethoden mit individueller Förderung – für nachhaltigen Lernerfolg in vier Sprachen.",
+                    "Lenguini combines evidence-based learning methods with individual support – for lasting progress in four languages.",
+                  )}
+                </p>
+              </div>
+            </RevealIn>
 
-            <div className="mt-9 flex flex-wrap gap-4">
-              <button
-                type="button"
-                onClick={() => setBookingOpen(true)}
-                className="rounded-xl bg-[#D85A21] px-7 py-3.5 text-sm font-semibold text-white shadow-[0_18px_42px_rgba(216,90,33,0.22)] transition duration-300 hover:-translate-y-0.5 hover:bg-[#B94B1E]"
-              >
-                {t("Kostenloses Erstgespräch", "Free intro call")}
-              </button>
+            <RevealIn show={heroTypingDone} delayMs={150}>
+              <div className="mt-9 flex flex-wrap gap-4">
+                <button
+                  type="button"
+                  onClick={() => setBookingOpen(true)}
+                  className="rounded-xl bg-[#D85A21] px-7 py-3.5 text-sm font-semibold text-white shadow-[0_18px_42px_rgba(216,90,33,0.22)] transition duration-300 hover:-translate-y-0.5 hover:bg-[#B94B1E]"
+                >
+                  {t("Kostenloses Erstgespräch", "Free intro call")}
+                </button>
 
-              <a
-                href="#warum"
-                className="rounded-xl border border-white/64 bg-white/34 px-7 py-3.5 text-sm font-semibold text-[#3A1D12]/78 shadow-[inset_0_1px_0_rgba(255,255,255,0.76),0_14px_34px_rgba(80,45,24,0.05)] backdrop-blur-xl transition duration-300 hover:-translate-y-0.5 hover:bg-white/48"
-              >
-                {t("Mehr über unser Konzept", "More about our concept")}
-              </a>
-            </div>
+                <a
+                  href="#warum"
+                  className="rounded-xl border border-white/64 bg-white/34 px-7 py-3.5 text-sm font-semibold text-[#3A1D12]/78 shadow-[inset_0_1px_0_rgba(255,255,255,0.76),0_14px_34px_rgba(80,45,24,0.05)] backdrop-blur-xl transition duration-300 hover:-translate-y-0.5 hover:bg-white/48"
+                >
+                  {t("Mehr über unser Konzept", "More about our concept")}
+                </a>
+              </div>
+            </RevealIn>
           </div>
 
           <div className="relative z-10 mt-4 lg:mt-0 lg:-mr-10">
