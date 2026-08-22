@@ -24,6 +24,8 @@
 @theme {
   --animate-caret-blink: caret-blink 1s step-end infinite;
   --animate-invite-pulse: invite-pulse 2.4s ease-in-out infinite;
+  --animate-curve-draw: curve-draw 1100ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  --animate-curve-dot-in: curve-dot-in 300ms ease 950ms both;
 }
 
 @keyframes caret-blink {
@@ -49,5 +51,45 @@
     box-shadow:
       0 14px 34px rgba(86, 34, 18, 0.1),
       0 0 0 6px rgba(242, 106, 33, 0.12);
+  }
+}
+
+/* Zeichnet die Vergessenskurve (ActiveRecallDemo → ForgettingCurve in
+   app/page.tsx) einmalig per stroke-dashoffset ein. Reines CSS statt
+   useState+useEffect: die Kurve trägt `key={rating.key}`, ein React-Remount
+   bei jedem Bewertungswechsel startet die Animation zuverlässig neu. */
+@keyframes curve-draw {
+  from {
+    stroke-dashoffset: 100;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+/* Der Wiederholungspunkt auf der Vergessenskurve poppt erst auf, nachdem die
+   Kurve dort angekommen wäre – Verzögerung über `animation-delay` am
+   Aufrufort, nicht hier fest codiert. Nur Opacity (kein transform: scale):
+   SVG-Elemente skalieren sonst um den Ursprung des viewBox statt um den
+   eigenen Mittelpunkt, außer man setzt zusätzlich transform-box: fill-box. */
+@keyframes curve-dot-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+/* Zeigt bei reduzierter Bewegung sofort den fertigen Endzustand (voll
+   gezeichnete Kurve, sichtbarer Punkt) statt der Animation. */
+@media (prefers-reduced-motion: reduce) {
+  .animate-curve-draw {
+    animation: none;
+    stroke-dashoffset: 0;
+  }
+  .animate-curve-dot-in {
+    animation: none;
+    opacity: 1;
   }
 }

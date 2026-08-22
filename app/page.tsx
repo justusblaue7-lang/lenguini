@@ -2,7 +2,7 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import type { FormEvent, KeyboardEvent, ReactNode } from "react";
 import { GrainOverlay } from "@/components/GrainOverlay";
 import { Footer } from "@/components/Footer";
@@ -509,14 +509,154 @@ function TheoryAccordion({ children }: { children: ReactNode }) {
 
 type CardRating = "again" | "hard" | "good" | "easy";
 
-const recallRatings: { key: CardRating; label: string; next: string; color: string }[] = [
-  { key: "again", label: "Nochmal", next: "in 10 Min.", color: "#C1432B" },
-  { key: "hard", label: "Schwer", next: "in 1 Tag", color: "#C65220" },
-  { key: "good", label: "Gut", next: "in 4 Tagen", color: "#3FA34D" },
-  { key: "easy", label: "Leicht", next: "in 9 Tagen", color: "#2E7D46" },
+// reviewX/dipY/boostY/endY speisen die Vergessenskurve unten (ForgettingCurve):
+// reviewX  – wo auf der Zeitachse (0–100) die nächste Wiederholung liegt.
+//            Je leichter die Bewertung, desto später (Anki verlängert das
+//            Intervall genau dann) – die Achse ist bewusst nicht linear zur
+//            echten Zeit (10 Min. vs. 9 Tage passen sonst nicht ins selbe Bild),
+//            sondern zeigt die relative Reihenfolge.
+// dipY     – wie viel Erinnerung kurz vor dieser Wiederholung noch da ist.
+// boostY   – wie stark die Wiederholung die Erinnerung wieder auffrischt.
+//            Bei "Nochmal" schwächer, weil der Abruf ja gerade misslungen ist.
+// endY     – wo die Kurve danach wieder ankommt: flacher zweiter Abfall bei
+//            leichten Bewertungen, steiler bei schweren.
+const recallRatings: {
+  key: CardRating;
+  label: string;
+  next: string;
+  color: string;
+  reviewX: number;
+  dipY: number;
+  boostY: number;
+  endY: number;
+}[] = [
+  { key: "again", label: "Nochmal", next: "in 10 Min.", color: "#C1432B", reviewX: 20, dipY: 55, boostY: 82, endY: 30 },
+  { key: "hard", label: "Schwer", next: "in 1 Tag", color: "#C65220", reviewX: 40, dipY: 48, boostY: 90, endY: 48 },
+  { key: "good", label: "Gut", next: "in 4 Tagen", color: "#3FA34D", reviewX: 65, dipY: 42, boostY: 96, endY: 68 },
+  { key: "easy", label: "Leicht", next: "in 9 Tagen", color: "#2E7D46", reviewX: 85, dipY: 52, boostY: 98, endY: 88 },
 ];
 
-function ActiveRecallDemo() {
+// --- Vergessenskurve: reagiert live auf die gewählte Bewertung -------------
+//
+// Zwei Pfade in einem Koordinatensystem: die graue Baseline zeigt, wie
+// schnell die Erinnerung OHNE jede Wiederholung verblasst (Ebbinghaus:
+// steiler Anfang, abflachendes Ende). Die farbige Kurve folgt demselben
+// Abfall bis zum individuellen Wiederholungspunkt der gewählten Bewertung –
+// dann ein Sprung zurück nach oben (die Wiederholung frischt auf) und ein
+// zweites, je nach Bewertung flacheres Abklingen danach.
+//
+// Schematisch, nicht wissenschaftlich exakt – siehe Disclaimer im Render.
+
+const CURVE_X = { min: 14, max: 286 };
+const CURVE_Y = { top: 14, bottom: 108 }; // top = 100 % Retention, bottom = 0 %
+
+function curveX(t: number) {
+  return CURVE_X.min + (t / 100) * (CURVE_X.max - CURVE_X.min);
+}
+function curveY(retention: number) {
+  return CURVE_Y.top + ((100 - retention) / 100) * (CURVE_Y.bottom - CURVE_Y.top);
+}
+
+/** Konkaves Abklingsegment (steiler Start, flacheres Ende) zwischen zwei
+ *  Punkten – erzeugt die typische Ebbinghaus-Form, ohne pro Aufruf eigene
+ *  Kontrollpunkte von Hand ausrechnen zu müssen. */
+function decaySegment(t0: number, r0: number, t1: number, r1: number) {
+  const x0 = curveX(t0);
+  const y0 = curveY(r0);
+  const x1 = curveX(t1);
+  const y1 = curveY(r1);
+  const c1x = x0 + (x1 - x0) * 0.28;
+  const c1y = y0 + (y1 - y0) * 0.75;
+  const c2x = x0 + (x1 - x0) * 0.72;
+  const c2y = y0 + (y1 - y0) * 0.95;
+  return `C ${c1x.toFixed(1)} ${c1y.toFixed(1)}, ${c2x.toFixed(1)} ${c2y.toFixed(1)}, ${x1.toFixed(1)} ${y1.toFixed(1)}`;
+}
+
+const FORGETTING_BASELINE_PATH = `M ${curveX(0)} ${curveY(100)} ${decaySegment(0, 100, 100, 15)}`;
+
+function ForgettingCurve({ rating }: { rating: (typeof recallRatings)[number] }) {
+  const spacedPath =
+    `M ${curveX(0)} ${curveY(100)} ${decaySegment(0, 100, rating.reviewX, rating.dipY)} ` +
+    `L ${curveX(rating.reviewX)} ${curveY(rating.boostY)} ` +
+    decaySegment(rating.reviewX, rating.boostY, 100, rating.endY);
+
+  return (
+    <div className="mt-5 rounded-2xl border border-[#8F3A1F]/10 bg-white/70 p-4">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[#8F3A1F]/55">
+          Deine Erinnerungskurve
+        </p>
+        <span className="flex items-center gap-3 text-[0.62rem] font-semibold uppercase tracking-[0.08em] text-[#8F3A1F]/50">
+          <span className="flex items-center gap-1.5">
+            <span aria-hidden="true" className="h-0.5 w-3 rounded-full bg-[#8F3A1F]/25" />
+            Ohne Wiederholung
+          </span>
+          <span className="flex items-center gap-1.5">
+            <span aria-hidden="true" className="h-0.5 w-3 rounded-full" style={{ backgroundColor: rating.color }} />
+            Mit Active Recall
+          </span>
+        </span>
+      </div>
+
+      <svg viewBox="0 0 300 122" className="mt-3 h-28 w-full" role="img" aria-label={`Vergessenskurve: mit der Bewertung „${rating.label}“ wird die Karte ${rating.next} wiederholt und die Erinnerung dabei aufgefrischt.`}>
+        {/* Baseline: verblasst ohne jede Wiederholung */}
+        <path d={FORGETTING_BASELINE_PATH} fill="none" stroke="#8F3A1F" strokeOpacity={0.28} strokeWidth={2} strokeDasharray="4 4" />
+
+        {/* Wiederholungspunkt: senkrechte Markierung von "kurz davor" zu "aufgefrischt" */}
+        <line
+          x1={curveX(rating.reviewX)}
+          x2={curveX(rating.reviewX)}
+          y1={curveY(rating.dipY)}
+          y2={curveY(rating.boostY)}
+          stroke={rating.color}
+          strokeWidth={1.5}
+          strokeDasharray="2 3"
+          strokeOpacity={0.5}
+        />
+
+        {/* Aktive Kurve: zeichnet sich per stroke-dashoffset selbst ein.
+            `key={rating.key}` erzwingt bei jedem Bewertungswechsel einen
+            frischen DOM-Knoten, damit die CSS-Animation zuverlässig von
+            vorn beginnt statt an einem bereits fertig gezeichneten Pfad
+            hängen zu bleiben. */}
+        <path
+          key={rating.key}
+          d={spacedPath}
+          fill="none"
+          stroke={rating.color}
+          strokeWidth={2.75}
+          strokeLinecap="round"
+          pathLength={100}
+          strokeDasharray={100}
+          className="animate-curve-draw"
+        />
+
+        <circle
+          key={`${rating.key}-dot`}
+          cx={curveX(rating.reviewX)}
+          cy={curveY(rating.boostY)}
+          r={3.5}
+          fill={rating.color}
+          className="animate-curve-dot-in"
+        />
+      </svg>
+
+      <div className="mt-1 flex items-center justify-between text-[0.65rem] font-medium text-[#8F3A1F]/55">
+        <span>Jetzt</span>
+        <span className="font-semibold" style={{ color: rating.color }}>
+          Wiederholung {rating.next}
+        </span>
+        <span>Später</span>
+      </div>
+
+      <p className="mt-3 text-[0.68rem] leading-4 text-[#3A1D12]/45">
+        Schematisch: reale Vergessenskurven hängen auch von Vorwissen, Interferenz und Schlaf ab, nicht nur von der Bewertung.
+      </p>
+    </div>
+  );
+}
+
+function ActiveRecallDemo({ onPulse }: { onPulse?: (region: BrainRegionId) => void }) {
   const [ref, visible] = useRevealOnScroll<HTMLDivElement>();
   const [flipped, setFlipped] = useState(false);
   const [rating, setRating] = useState<CardRating | null>(null);
@@ -525,6 +665,20 @@ function ActiveRecallDemo() {
   function reset() {
     setFlipped(false);
     setRating(null);
+  }
+
+  // Zwei unterschiedliche Momente, zwei unterschiedliche Areale: der Versuch
+  // dich zu erinnern (vor dem Aufdecken) ist die gezielte Suche des
+  // präfrontalen Cortex; das Aufdecken selbst gleicht mit der im
+  // Hippocampus abgelegten Spur ab und festigt sie neu.
+  function flip() {
+    setFlipped(true);
+    onPulse?.("praefrontal");
+  }
+
+  function rate(key: CardRating) {
+    setRating(key);
+    onPulse?.("hippocampus");
   }
 
   return (
@@ -539,7 +693,7 @@ function ActiveRecallDemo() {
         <div style={{ perspective: "1400px" }}>
           <button
             type="button"
-            onClick={() => setFlipped(true)}
+            onClick={flip}
             disabled={flipped}
             aria-label={
               flipped
@@ -593,7 +747,7 @@ function ActiveRecallDemo() {
               <button
                 key={r.key}
                 type="button"
-                onClick={() => setRating(r.key)}
+                onClick={() => rate(r.key)}
                 aria-pressed={rating === r.key}
                 className="rounded-xl border px-3 py-2.5 text-sm font-semibold transition hover:-translate-y-0.5"
                 style={
@@ -621,6 +775,8 @@ function ActiveRecallDemo() {
               <p className="text-sm text-[#8F3A1F]/55">Wie leicht fiel dir die Erinnerung?</p>
             )}
           </div>
+
+          {chosen ? <ForgettingCurve rating={chosen} /> : null}
 
           {rating ? (
             <button
@@ -662,8 +818,24 @@ const meritocracyAudiences = [
   },
 ] as const;
 
-function FeynmanMeritocracyDemo() {
+function FeynmanMeritocracyDemo({ onPulse }: { onPulse?: (region: BrainRegionId) => void }) {
   const [ref, visible] = useRevealOnScroll<HTMLDivElement>();
+
+  // Statt eines einzelnen Klicks kaskadieren hier vier Schritte automatisch
+  // beim Sichtbarwerden (siehe die `delayMs`-Werte unten). Die Gehirn-Pulse
+  // laufen an denselben drei Stellen mit statt an einer Nutzeraktion: Schritt
+  // 1 verlangt Sprachverständnis (Wernicke), Schritt 2 baut eigene Sätze
+  // (Broca), Schritt 4 organisiert die Erklärung strategisch für drei
+  // verschiedene Zielgruppen um (präfrontal).
+  useEffect(() => {
+    if (!visible || !onPulse) return;
+    const timeouts = [
+      window.setTimeout(() => onPulse("wernicke"), 160),
+      window.setTimeout(() => onPulse("broca"), 320),
+      window.setTimeout(() => onPulse("praefrontal"), 640),
+    ];
+    return () => timeouts.forEach(window.clearTimeout);
+  }, [visible, onPulse]);
 
   return (
     <div ref={ref} className="mt-6">
@@ -736,8 +908,23 @@ function FeynmanMeritocracyDemo() {
 
 // --- Situiertes Lernen: isolierte Vokabel vs. echter Chat-Kontext ----------
 
-function SituatedLearningDemo() {
+function SituatedLearningDemo({ onPulse }: { onPulse?: (region: BrainRegionId) => void }) {
   const [ref, visible] = useRevealOnScroll<HTMLDivElement>();
+
+  // Der Chat-Ausschnitt (delayMs 300, siehe unten) ist der Moment, in dem
+  // Bedeutung, Erinnerung und die vorgestellte Situation gleichzeitig
+  // andocken – anders als bei der isolierten Vokabel links. Die drei
+  // beteiligten Areale pulsen deshalb kurz nacheinander statt alle auf
+  // einmal, um genau dieses Zusammenspiel spürbar zu machen.
+  useEffect(() => {
+    if (!visible || !onPulse) return;
+    const timeouts = [
+      window.setTimeout(() => onPulse("temporal"), 300),
+      window.setTimeout(() => onPulse("hippocampus"), 460),
+      window.setTimeout(() => onPulse("motor"), 620),
+    ];
+    return () => timeouts.forEach(window.clearTimeout);
+  }, [visible, onPulse]);
 
   return (
     <div ref={ref} className="mt-7 grid gap-4 md:grid-cols-[0.85fr_auto_1.15fr] md:items-center">
@@ -778,12 +965,12 @@ function SituatedLearningDemo() {
 
 type ConceptId = "recall" | "situiert" | "feynman";
 
-/** Kleiner "Tippen"-Hinweis, der bei jeder nicht-aktiven Orbit-Bubble am Rand aufblitzt. */
 /**
- * Kleines Hinweis-Badge, das per `group-hover` einblendet und mitteilt: hier
- * steckt eine Tap-Interaktion, die nicht sofort sichtbar ist (Kartenauswahl,
- * Flip-Karte, …). `hideWhenClass` steuert, wann es wieder verschwinden soll –
- * je nachdem, ob der Elternknoten über `aria-pressed` oder `disabled` "erledigt"
+ * Kleines Hinweis-Badge, das an jeder nicht-aktiven Orbit-Bubble am Rand
+ * aufblitzt und per `group-hover` einblendet: hier steckt eine
+ * Tap-Interaktion, die nicht sofort sichtbar ist (Kartenauswahl, Flip-Karte,
+ * …). `hideWhenClass` steuert, wann es wieder verschwinden soll – je
+ * nachdem, ob der Elternknoten über `aria-pressed` oder `disabled` "erledigt"
  * signalisiert.
  */
 function TapHint({
@@ -804,9 +991,16 @@ function TapHint({
   );
 }
 
-function ConceptOrbit() {
+function ConceptOrbit({
+  active,
+  onActiveChange,
+  onPulse,
+}: {
+  active: ConceptId;
+  onActiveChange: (id: ConceptId) => void;
+  onPulse: (region: BrainRegionId) => void;
+}) {
   const t = useT();
-  const [active, setActive] = useState<ConceptId>("situiert");
 
   const nodeBase =
     "group absolute flex cursor-pointer flex-col items-center justify-center rounded-full border text-center transition duration-500 will-change-transform focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#F26A21]/60";
@@ -847,7 +1041,7 @@ function ConceptOrbit() {
         {/* Satellit A: Active Recall */}
         <button
           type="button"
-          onClick={() => setActive("recall")}
+          onClick={() => onActiveChange("recall")}
           aria-pressed={active === "recall"}
           className={`${nodeBase} h-24 w-24 sm:h-32 sm:w-32 ${active === "recall" ? nodeActive : nodeInactive}`}
           style={{ left: "27.5%", top: "23.3%", transform: "translate(-50%, -50%)" }}
@@ -864,7 +1058,7 @@ function ConceptOrbit() {
         {/* Satellit C: Feynman Technique */}
         <button
           type="button"
-          onClick={() => setActive("feynman")}
+          onClick={() => onActiveChange("feynman")}
           aria-pressed={active === "feynman"}
           className={`${nodeBase} h-24 w-24 sm:h-32 sm:w-32  ${active === "feynman" ? nodeActive : nodeInactive}`}
           style={{ left: "72.5%", top: "23.3%", transform: "translate(-50%, -50%)" }}
@@ -879,7 +1073,7 @@ function ConceptOrbit() {
         {/* Kern B: Situiertes Lernen */}
         <button
           type="button"
-          onClick={() => setActive("situiert")}
+          onClick={() => onActiveChange("situiert")}
           aria-pressed={active === "situiert"}
           className={`${nodeBase} h-36 w-36 sm:h-40 sm:w-40  ${active === "situiert" ? nodeActive : nodeInactive}`}
           style={{ left: "50%", top: "73.3%", transform: "translate(-50%, -50%)" }}
@@ -911,7 +1105,7 @@ function ConceptOrbit() {
               </span>
             </h3>
 
-            <ActiveRecallDemo />
+            <ActiveRecallDemo onPulse={onPulse} />
 
             <TheoryAccordion>
               Aktives Abrufen und gezielte Wiederholung machen Wissen langfristig verfügbar – der kurze
@@ -934,7 +1128,7 @@ function ConceptOrbit() {
               Technique
             </h3>
 
-            <FeynmanMeritocracyDemo />
+            <FeynmanMeritocracyDemo onPulse={onPulse} />
 
             <TheoryAccordion>
               Wer einen Begriff nur wiedergeben, aber nicht in einfachen Worten weitergeben kann, hat ihn
@@ -964,7 +1158,7 @@ function ConceptOrbit() {
               </div>
             </div>
 
-            <SituatedLearningDemo />
+            <SituatedLearningDemo onPulse={onPulse} />
 
             <TheoryAccordion>
               Kontextbezogene Anwendung verbindet sprachliches Wissen mit konkreten Situationen, damit
@@ -1674,20 +1868,45 @@ const BRAIN_BASE_TILT = { rx: 7, ry: -9 };
 /** Maximale zusätzliche Neigung, die die Zeigerposition auslösen darf. */
 const BRAIN_TILT_RANGE = { rx: 9, ry: 13 };
 
-function LenguiniBrain() {
-  const [technique, setTechnique] = useState<ConceptId>("recall");
+function LenguiniBrain({
+  technique,
+  onTechniqueChange,
+  pulse,
+}: {
+  technique: ConceptId;
+  onTechniqueChange: (id: ConceptId) => void;
+  /** Einmaliger Ausschlag aus einer Live-Demo (Karte geflippt, Bewertung
+   *  gewählt, …) – zusätzlich zum dauerhaften Glühen der aktiven Technik. */
+  pulse: { region: BrainRegionId; key: number } | null;
+}) {
   const [tilt, setTilt] = useState(BRAIN_BASE_TILT);
   const [sheen, setSheen] = useState({ x: 30, y: 22 });
+  const [spiking, setSpiking] = useState<BrainRegionId | null>(null);
   const stageRef = useRef<HTMLDivElement>(null);
 
   const current =
     brainTechniques.find((t) => t.id === technique) ?? brainTechniques[0];
   const isOn = (region: BrainRegionId) => current.regions.includes(region);
 
+  // Jeder neue Pulse (auch derselben Region) bekommt einen frischen `key` –
+  // löst diesen Effekt zuverlässig erneut aus, statt an einem unveränderten
+  // State-Wert abzuprallen. `pulse` selbst bleibt danach unverändert stehen
+  // (Home löscht es nie), die Live-Caption unten liest ihre Region deshalb
+  // direkt aus `pulse.region` statt aus einem zweiten State – sie zeigt so
+  // weiterhin die zuletzt ausgeschlagene Region an, während sie ausblendet.
+  useEffect(() => {
+    if (!pulse) return;
+    setSpiking(pulse.region);
+    const timeout = window.setTimeout(() => setSpiking(null), 900);
+    return () => window.clearTimeout(timeout);
+  }, [pulse]);
+
   // Klassen statt Inline-Opacity, damit dieselbe Regel die Puls-Animation
   // trägt und `prefers-reduced-motion` sie zentral abschalten kann.
   const regionClass = (region: BrainRegionId) =>
-    `brain-region${isOn(region) ? " brain-region--on" : ""}`;
+    `brain-region${isOn(region) ? " brain-region--on" : ""}${
+      spiking === region ? " brain-region--spike" : ""
+    }`;
 
   // Zeigerposition -> Neigung + Glanzlicht-Position. Reine State-Updates,
   // die CSS-Transition auf `.brain-stage` erledigt das Abfedern – keine
@@ -1723,6 +1942,17 @@ function LenguiniBrain() {
           0%, 100% { fill-opacity: 0.30; }
           50%      { fill-opacity: 0.72; }
         }
+        /* Kurzer, deutlich kräftigerer Ausschlag oben auf dem Dauerglühen –
+           die Reaktion auf eine konkrete Aktion (Karte geflippt, Bewertung
+           gewählt) statt des trägen "diese Technik ist gerade aktiv". Läuft
+           per "both" einmal durch, keine Schleife. */
+        .brain-region--spike {
+          animation: brainSpike 900ms cubic-bezier(0.16,1,0.3,1) both;
+        }
+        @keyframes brainSpike {
+          0%   { fill-opacity: 1; }
+          100% { fill-opacity: 0.30; }
+        }
         .brain-stage {
           transition: transform 480ms cubic-bezier(0.22,1,0.36,1);
           will-change: transform;
@@ -1730,9 +1960,13 @@ function LenguiniBrain() {
         .brain-sheen {
           transition: background-position 480ms cubic-bezier(0.22,1,0.36,1);
         }
+        .brain-caption {
+          transition: opacity 400ms ease, transform 400ms cubic-bezier(0.22,1,0.36,1);
+        }
         @media (prefers-reduced-motion: reduce) {
           .brain-region--on { animation: none; fill-opacity: 0.55; }
-          .brain-stage, .brain-sheen { transition: none; }
+          .brain-region--spike { animation: none; fill-opacity: 0.85; }
+          .brain-stage, .brain-sheen, .brain-caption { transition: none; }
         }
       `}</style>
 
@@ -1998,6 +2232,22 @@ function LenguiniBrain() {
             </div>
           </div>
 
+          {/* Live-Caption: benennt, welches Areal gerade wegen einer
+              konkreten Aktion in einer der drei Demos ausgeschlagen hat.
+              Bewusst außerhalb des `role="img"`-Knotens (der sein eigenes
+              statisches Label trägt) und als eigene aria-live-Region, sonst
+              würde ein Screenreader den Text nie zu hören bekommen. */}
+          {pulse ? (
+            <div
+              aria-live="polite"
+              className={`brain-caption pointer-events-none absolute left-1/2 top-0 z-20 -translate-x-1/2 whitespace-nowrap rounded-full border border-[#F26A21]/30 bg-white px-3.5 py-1.5 text-xs font-semibold text-[#8F3A1F] shadow-[0_12px_28px_rgba(86,34,18,0.18)] ${
+                spiking ? "-translate-y-[130%] opacity-100" : "-translate-y-1/2 opacity-0"
+              }`}
+            >
+              {brainRegions[pulse.region].label} aktiv
+            </div>
+          ) : null}
+
           {/* Lenguini schaut nach oben rechts in sein eigenes Gehirn – Position
               und Größe unverändert gegenüber der bisherigen Komposition,
               bewusst außerhalb der 3D-Bühne, damit sein Blickwinkel fix bleibt. */}
@@ -2022,7 +2272,7 @@ function LenguiniBrain() {
                 <button
                   key={item.id}
                   type="button"
-                  onClick={() => setTechnique(item.id)}
+                  onClick={() => onTechniqueChange(item.id)}
                   aria-pressed={isActive}
                   className={`flex items-center gap-2 rounded-full border px-4 py-2.5 text-sm font-semibold transition duration-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F26A21]/50 ${
                     isActive
@@ -2830,6 +3080,30 @@ export default function Home() {
   const [heroTypingDone, setHeroTypingDone] = useState(false);
   const t = useT();
 
+  // Ein Technik-Zustand für ConceptOrbit UND LenguiniBrain: beide zeigten
+  // vorher unabhängig voneinander dieselben drei Techniken, mit zwei
+  // getrennten Auswahl-UIs, die nie voneinander wussten. Jetzt treibt jede
+  // Interaktion in einer der beiden Komponenten auch die andere – wer die
+  // Karte in der Active-Recall-Demo flippt, sieht ohne weiteren Klick auch
+  // das Gehirn reagieren.
+  const [brainTechnique, setBrainTechnique] = useState<ConceptId>("situiert");
+  const [brainPulse, setBrainPulse] = useState<{ region: BrainRegionId; key: number } | null>(
+    null,
+  );
+
+  // `key: Date.now()` statt eines reinen Region-Strings, damit zwei
+  // aufeinanderfolgende Pulse derselben Region (z. B. zweimal "Nochmal"
+  // hintereinander bewertet) jeweils einen neuen Effekt-Durchlauf in
+  // LenguiniBrain auslösen, statt wegen identischen States ignoriert zu werden.
+  // `useCallback` hält die Funktionsidentität über Re-Renders von `Home`
+  // hinweg stabil (z. B. wenn `bookingOpen` wechselt) – sonst würden die
+  // `useEffect`s in den Feynman-/Situiert-Demos, die `onPulse` in ihrer
+  // Dependency-Liste führen, bei jedem unabhängigen Re-Render erneut
+  // auslösen und ihre Puls-Kaskade grundlos wiederholen.
+  const pulseBrain = useCallback((region: BrainRegionId) => {
+    setBrainPulse({ region, key: Date.now() });
+  }, []);
+
   // Kicker-Zeile blendet sofort nach dem Mount ein (Übergang statt Sprung),
   // die H1 tippt sich parallel, Absatz + CTAs folgen erst wenn sie fertig ist.
   useEffect(() => {
@@ -3041,7 +3315,11 @@ export default function Home() {
               </div>
             </div>
 
-            <ConceptOrbit />
+            <ConceptOrbit
+              active={brainTechnique}
+              onActiveChange={setBrainTechnique}
+              onPulse={pulseBrain}
+            />
           </div>
 
           {/* Neurowissenschaftliche Einordnung derselben drei Techniken. */}
@@ -3066,7 +3344,11 @@ export default function Home() {
             </div>
 
             <div className="mt-12">
-              <LenguiniBrain />
+              <LenguiniBrain
+                technique={brainTechnique}
+                onTechniqueChange={setBrainTechnique}
+                pulse={brainPulse}
+              />
             </div>
           </div>
         </div>
