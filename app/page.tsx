@@ -546,12 +546,12 @@ function ActiveRecallDemo() {
                 ? "„la ventaja“ bedeutet „der Vorteil“"
                 : "Karte aufdecken: Was bedeutet „la ventaja“?"
             }
-            className="relative block h-44 w-full cursor-pointer disabled:cursor-default"
+            className="group relative block h-44 w-full transition-transform duration-300 hover:-translate-y-1 disabled:hover:translate-y-0"
             style={{ transformStyle: "preserve-3d" }}
           >
             {/* Vorderseite */}
             <div
-              className="absolute inset-0 flex flex-col items-center justify-center gap-2 rounded-2xl border border-[#8F3A1F]/14 bg-white p-6 text-center shadow-[0_18px_40px_rgba(86,34,18,0.12)]"
+              className="absolute inset-0 flex flex-col items-center justify-center gap-2 rounded-2xl border border-[#8F3A1F]/14 bg-white p-6 text-center shadow-[0_18px_40px_rgba(86,34,18,0.12)] transition-shadow duration-300 group-hover:border-[#F26A21]/30 group-hover:shadow-[0_26px_54px_rgba(86,34,18,0.18)]"
               style={{
                 backfaceVisibility: "hidden",
                 transform: flipped ? "rotateY(180deg)" : "rotateY(0deg)",
@@ -580,6 +580,8 @@ function ActiveRecallDemo() {
               <span className="font-serif text-2xl text-[#1C120C]">der Vorteil</span>
               <span className="mt-1 text-xs leading-5 text-[#6B3B24]">„Tener la ventaja“ – im Vorteil sein.</span>
             </div>
+
+            <TapHint hideWhenClass="group-disabled:hidden" />
           </button>
         </div>
       </RevealIn>
@@ -777,11 +779,22 @@ function SituatedLearningDemo() {
 type ConceptId = "recall" | "situiert" | "feynman";
 
 /** Kleiner "Tippen"-Hinweis, der bei jeder nicht-aktiven Orbit-Bubble am Rand aufblitzt. */
-function TapHint() {
+/**
+ * Kleines Hinweis-Badge, das per `group-hover` einblendet und mitteilt: hier
+ * steckt eine Tap-Interaktion, die nicht sofort sichtbar ist (Kartenauswahl,
+ * Flip-Karte, …). `hideWhenClass` steuert, wann es wieder verschwinden soll –
+ * je nachdem, ob der Elternknoten über `aria-pressed` oder `disabled` "erledigt"
+ * signalisiert.
+ */
+function TapHint({
+  hideWhenClass = "group-aria-pressed:hidden",
+}: {
+  hideWhenClass?: string;
+}) {
   return (
     <span
       aria-hidden="true"
-      className="pointer-events-none absolute -bottom-1 -right-1 flex h-6 w-6 items-center justify-center rounded-full border border-[#F26A21]/25 bg-white text-[#F26A21] opacity-0 shadow-[0_6px_16px_rgba(86,34,18,0.14)] transition duration-300 group-hover:opacity-100 group-aria-pressed:hidden"
+      className={`pointer-events-none absolute -bottom-1 -right-1 flex h-6 w-6 items-center justify-center rounded-full border border-[#F26A21]/25 bg-white text-[#F26A21] opacity-0 shadow-[0_6px_16px_rgba(86,34,18,0.14)] transition duration-300 group-hover:opacity-100 ${hideWhenClass}`}
     >
       <svg viewBox="0 0 24 24" className="h-3.5 w-3.5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
         <path d="M9 4.5v9.6M9 4.5 5.5 8M9 4.5 12.5 8" />

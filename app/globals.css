@@ -1,5 +1,23 @@
 @import "tailwindcss";
 
+/* Tailwind setzt seit v3.3 bewusst KEIN cursor: pointer mehr auf <button>
+   (Preflight folgt dort dem nativen Browser-Verhalten). Auf einer Seite, die
+   fast ausschließlich über <button>-Elemente statt <a> interaktiv ist, führt
+   das genau zur Unklarheit, die hier vermieden werden soll: der Cursor bleibt
+   beim Hover ein normaler Pfeil, auch über klickbaren Elementen. Ein einziger
+   globaler Reset behebt das für alle Buttons der Seite auf einmal, statt es
+   in jeder Komponente einzeln nachzutragen – Utility-Klassen wie
+   `disabled:cursor-not-allowed` an einzelnen Buttons gewinnen dank Tailwinds
+   Layer-Reihenfolge (base vor utilities) trotzdem weiterhin. */
+@layer base {
+  button:not(:disabled) {
+    cursor: pointer;
+  }
+  button:disabled {
+    cursor: default;
+  }
+}
+
 /* Blinkender Cursor für den Eintipp-Effekt der Hero-Headline (TypewriterHeadline
    in app/page.tsx). Tailwind v4: Utility + Keyframes werden hier statt in einer
    JS-Config definiert. */
