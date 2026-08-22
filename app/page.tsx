@@ -639,24 +639,24 @@ function ActiveRecallDemo() {
   );
 }
 
-// --- Feynman Technique: "Meritocracy" von der ersten Erklärung bis zur ----
+// --- Feynman Technique: "Meritokratie" von der ersten Erklärung bis zur ---
 // --- adressatengerechten Vereinfachung -------------------------------------
 
 const meritocracyAudiences = [
   {
     icon: "🎒",
     label: "Grundschüler",
-    text: "Stell dir vor: Nicht wer die reichsten Eltern hat, bekommt die beste Note – sondern wer sich am meisten anstrengt. Genau das ist eine „Meritocracy“.",
+    text: "Stell dir vor: Nicht wer die reichsten Eltern hat, bekommt die beste Note – sondern wer sich am meisten anstrengt. Genau das ist eine „Meritokratie“.",
   },
   {
     icon: "🎧",
     label: "Jugendlicher",
-    text: "Bei einer Meritocracy zählt nicht deine Familie oder dein Geld – sondern deine Leistung. Klingt fair, oder? Kritiker sagen: Nicht jeder startet mit denselben Chancen.",
+    text: "Bei einer Meritokratie zählt nicht deine Familie oder dein Geld – sondern deine Leistung. Klingt fair, oder? Kritiker sagen: Nicht jeder startet mit denselben Chancen.",
   },
   {
     icon: "🎓",
-    label: "Englischlehrer",
-    text: "A system allocating status by demonstrated achievement rather than inherited class – from Latin „meritum“ + Greek „-kratia“ (rule).",
+    label: "Politikwissenschaftlerin",
+    text: "Ein System, das gesellschaftlichen Status nach nachgewiesener Leistung statt nach ererbtem Stand vergibt – von lateinisch „meritum“ (Verdienst) und griechisch „-kratia“ (Herrschaft).",
   },
 ] as const;
 
@@ -667,7 +667,7 @@ function FeynmanMeritocracyDemo() {
     <div ref={ref} className="mt-6">
       <RevealIn show={visible} className="flex flex-wrap items-center gap-3">
         <span className="rounded-full border border-[#8F3A1F]/14 bg-white px-4 py-2 font-serif text-lg text-[#1C120C] shadow-sm">
-          „Meritocracy“
+          „Meritokratie“
         </span>
         <span className="text-xs font-medium uppercase tracking-[0.16em] text-[#8F3A1F]/50">Eingabe</span>
       </RevealIn>
@@ -677,10 +677,10 @@ function FeynmanMeritocracyDemo() {
           1 · Erklären (Anfangsschwierigkeit)
         </p>
         <p className="mt-2 text-sm leading-7 text-[#6B3B24]">
-          „A meritocracy is a{" "}
-          <span className="border-b-2 border-dashed border-[#D7352A]/50">socio-political system</span> in which status
-          is <span className="border-b-2 border-dashed border-[#D7352A]/50">allocated</span> based on demonstrated
-          merit rather than inherited privilege.“
+          „Eine Meritokratie ist ein{" "}
+          <span className="border-b-2 border-dashed border-[#D7352A]/50">soziopolitisches System</span>, in dem Status
+          auf Basis nachgewiesener Leistung statt ererbten Privilegs{" "}
+          <span className="border-b-2 border-dashed border-[#D7352A]/50">zugewiesen</span> wird.“
         </p>
       </RevealIn>
 
@@ -705,7 +705,7 @@ function FeynmanMeritocracyDemo() {
       <RevealIn show={visible} delayMs={480} className="mt-4 rounded-2xl border border-[#D7352A]/18 bg-[#FBEAE6] p-4">
         <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[#D7352A]/70">3 · Schwierigkeiten identifizieren</p>
         <ul className="mt-2 grid gap-1.5 text-sm leading-6 text-[#6B3B24]">
-          <li>· „Allocated“ ist selbst wieder abstrakt – erklärt nichts.</li>
+          <li>· „Zugewiesen“ ist selbst wieder abstrakt – erklärt nichts.</li>
           <li>· Warum das Gegenteil (Vererbung) problematisch ist, bleibt unklar.</li>
         </ul>
       </RevealIn>
