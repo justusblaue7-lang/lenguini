@@ -963,6 +963,183 @@ function SituatedLearningDemo({ onPulse }: { onPulse?: (region: BrainRegionId) =
   );
 }
 
+// ---------------------------------------------------------------------------
+// Probelektion: ein echter Gesprächsausschnitt statt einer erfundenen
+// Marketing-Szene.
+//
+// Zeigt Justus' tatsächliche Herangehensweise an Fehler: Er unterbricht beim
+// ersten Mal nicht – das Gespräch trägt mehr als die Korrektur. Erst wenn
+// sich ein Fehler wiederholt (also ein Muster ist, kein Ausrutscher), hält
+// das Gespräch kurz inne, und die beiden erschließen gemeinsam, warum er
+// passiert. Genau dieser Moment ist der einzige echte Klick in der Vignette:
+// die Besucherin reflektiert selbst mit, statt eine Regel vorgesetzt zu
+// bekommen ("bekommen" ist hier kein Zufall – siehe unten).
+// ---------------------------------------------------------------------------
+
+/** Winziger Rund-Avatar neben Justus' Bubbles – dieselbe Aufnahme wie im
+ *  Tutor-Profil weiter unten auf der Seite, damit klar ist: das hier ist
+ *  keine erfundene Figur. */
+function JustusAvatar() {
+  return (
+    <div className="relative h-7 w-7 shrink-0 overflow-hidden rounded-full border border-white shadow-sm">
+      <Image
+        src="/justus-portrait.png"
+        alt=""
+        aria-hidden="true"
+        fill
+        sizes="28px"
+        className="object-cover object-top"
+      />
+    </div>
+  );
+}
+
+function TrialLessonDemo({ onBook }: { onBook: () => void }) {
+  const [ref, visible] = useRevealOnScroll<HTMLDivElement>();
+  const [guess, setGuess] = useState<"become" | "get" | null>(null);
+
+  return (
+    <div ref={ref} className="mt-10 grid gap-6 lg:grid-cols-[1.05fr_0.95fr] lg:items-start">
+      {/* Der Gesprächsausschnitt */}
+      <div className="rounded-[2rem] border border-white/70 bg-white/60 p-6 shadow-[inset_0_1px_0_rgba(255,255,255,0.85)] backdrop-blur-xl sm:p-8">
+        <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[#8F3A1F]/55">
+          Ausschnitt · erste Stunde, Englisch
+        </p>
+
+        <div className="mt-5 flex flex-col gap-2.5">
+          <RevealIn show={visible} className="self-end">
+            <div className="ml-auto max-w-[82%] rounded-2xl rounded-br-sm bg-[#F26A21] px-4 py-2.5 text-sm text-white">
+              Guess what — I wanted to become a new phone this weekend, so I went to three
+              different shops!
+            </div>
+          </RevealIn>
+
+          <RevealIn show={visible} delayMs={220} className="flex items-end gap-2 self-start">
+            <JustusAvatar />
+            <div className="max-w-[78%] rounded-2xl rounded-bl-sm bg-[#F3EAE0] px-4 py-2.5 text-sm text-[#3A1D12]">
+              Three shops?! That&apos;s dedication. Did you find one you liked?
+            </div>
+          </RevealIn>
+
+          <RevealIn show={visible} delayMs={440} className="self-end">
+            <div className="ml-auto max-w-[82%] rounded-2xl rounded-br-sm bg-[#F26A21] px-4 py-2.5 text-sm text-white">
+              Yes! And my mum even said I&apos;ll become a new laptop for my birthday next
+              month.
+            </div>
+          </RevealIn>
+
+          <RevealIn show={visible} delayMs={660} className="flex items-end gap-2 self-start">
+            <JustusAvatar />
+            <div className="max-w-[78%] rounded-2xl rounded-bl-sm bg-[#F3EAE0] px-4 py-2.5 text-sm text-[#3A1D12]">
+              Nice — sounds like a good birthday. When exactly is it?
+            </div>
+          </RevealIn>
+        </div>
+
+        <RevealIn
+          show={visible}
+          delayMs={860}
+          className="mt-5 flex items-start gap-2.5 rounded-xl border border-[#8F3A1F]/10 bg-[#FFFBF4] px-3.5 py-2.5 text-xs leading-5 text-[#8F3A1F]/70"
+        >
+          <span aria-hidden="true" className="mt-0.5">
+            💬
+          </span>
+          <span>
+            Zweimal derselbe Fehler – das Gespräch läuft trotzdem einfach weiter. Erst das
+            wiederkehrende Muster ist interessant, nicht der einzelne Ausrutscher.
+          </span>
+        </RevealIn>
+      </div>
+
+      {/* Der gemeinsame Blick auf das Muster – der einzige echte Klick hier */}
+      <RevealIn
+        show={visible}
+        delayMs={1020}
+        className="rounded-[2rem] border border-[#F26A21]/18 bg-[#FFFBF4] p-6 shadow-[0_26px_58px_rgba(86,34,18,0.10)] sm:p-8"
+      >
+        <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[#F26A21]/65">
+          Lass uns kurz gemeinsam draufschauen
+        </p>
+
+        <div className="mt-4 flex flex-wrap gap-2">
+          <span className="rounded-full border border-[#D7352A]/22 bg-white px-3 py-1.5 text-xs font-medium text-[#6B3B24]">
+            I wanted to{" "}
+            <span className="border-b-2 border-dashed border-[#D7352A]/60 font-semibold">
+              become
+            </span>{" "}
+            a new phone
+          </span>
+          <span className="rounded-full border border-[#D7352A]/22 bg-white px-3 py-1.5 text-xs font-medium text-[#6B3B24]">
+            I&apos;ll{" "}
+            <span className="border-b-2 border-dashed border-[#D7352A]/60 font-semibold">
+              become
+            </span>{" "}
+            a new laptop
+          </span>
+        </div>
+
+        <p className="mt-5 text-sm leading-7 text-[#6B3B24]">
+          Auf Deutsch sagst du „Ich <strong>bekomme</strong> ein Geschenk“. Was bedeutet
+          „bekommen“ wirklich?
+        </p>
+
+        {!guess ? (
+          <div className="mt-4 grid gap-2.5 sm:grid-cols-2">
+            <button
+              type="button"
+              onClick={() => setGuess("become")}
+              className="rounded-xl border border-[#8F3A1F]/16 bg-white px-4 py-3 text-left text-sm font-semibold text-[#1C120C] transition hover:-translate-y-0.5 hover:border-[#8F3A1F]/35"
+            >
+              bekommen = become
+            </button>
+            <button
+              type="button"
+              onClick={() => setGuess("get")}
+              className="rounded-xl border border-[#8F3A1F]/16 bg-white px-4 py-3 text-left text-sm font-semibold text-[#1C120C] transition hover:-translate-y-0.5 hover:border-[#8F3A1F]/35"
+            >
+              bekommen = get / receive
+            </button>
+          </div>
+        ) : (
+          <RevealIn show={Boolean(guess)} className="mt-4 rounded-2xl border border-[#8F3A1F]/12 bg-white p-5">
+            <p className="text-sm leading-7 text-[#6B3B24]">
+              {guess === "become"
+                ? "Nachvollziehbar – die Wörter sehen sich verblüffend ähnlich. "
+                : "Genau richtig erkannt. "}
+              „Bekommen“ ist ein falscher Freund: Es heißt „to get“ oder „to receive“ – nicht
+              „to become“. „Become“ bedeutet „werden“. Du sagst also: „I get a new phone.“
+              Genau dieses Muster erkennen – nicht
+              auswendig lernen, sondern verstehen, warum es passiert – ist der eigentliche
+              Fortschritt.
+            </p>
+
+            <button
+              type="button"
+              onClick={() => setGuess(guess === "become" ? "get" : "become")}
+              className="mt-3 text-xs font-semibold uppercase tracking-[0.16em] text-[#8F3A1F]/50 transition hover:text-[#8F3A1F] hover:underline hover:underline-offset-4"
+            >
+              Andere Antwort ansehen
+            </button>
+          </RevealIn>
+        )}
+
+        <p className="mt-6 border-l-2 border-[#8F3A1F]/20 pl-4 text-xs leading-6 text-[#3A1D12]/55">
+          Nicht das Fehlerzählen bringt dich weiter – sondern Aufmerksamkeit für die eigenen
+          Muster. Genau daran arbeiten wir gemeinsam, live, in jeder Stunde.
+        </p>
+
+        <button
+          type="button"
+          onClick={onBook}
+          className="mt-6 rounded-full bg-[#8F3A1F] px-6 py-3 text-sm font-semibold text-white shadow-md transition hover:-translate-y-0.5 hover:bg-[#723018] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2"
+        >
+          Kostenloses Erstgespräch buchen
+        </button>
+      </RevealIn>
+    </div>
+  );
+}
+
 type ConceptId = "recall" | "situiert" | "feynman";
 
 /**
@@ -3156,6 +3333,7 @@ export default function Home() {
               ["#warum", t("Konzept", "Concept")],
               ["#konzept", t("Lernstrategien", "Learning strategies")],
               ["#sprachen", t("Lernwelten", "Learning worlds")],
+              ["#probelektion", t("Probelektion", "Trial lesson")],
               ["#konditionen", t("Konditionen", "Pricing")],
               ["#kontakt", t("Kontakt", "Contact")],
             ].map(([href, label]) => (
@@ -3490,6 +3668,30 @@ export default function Home() {
               </Link>
             ))}
           </div>
+        </div>
+      </section>
+
+      <section
+        id="probelektion"
+        className="relative -mt-px overflow-hidden bg-[#F7F3EA] px-6 pb-32 pt-24"
+      >
+        <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_16%_18%,rgba(255,255,255,0.5)_0%,transparent_40%),radial-gradient(circle_at_86%_78%,rgba(242,106,33,0.09)_0%,transparent_42%)]" />
+
+        <div className="relative mx-auto max-w-6xl">
+          <p className="text-sm font-semibold uppercase tracking-[0.2em] text-[#8F3A1F]/60">
+            Probelektion
+          </p>
+
+          <h2 className="mt-6 max-w-3xl text-4xl font-semibold leading-[0.98] tracking-[-0.045em] text-[#1C120C] sm:text-5xl">
+            So klingt eine echte erste Stunde.
+          </h2>
+
+          <p className="mt-7 max-w-2xl text-lg leading-8 text-[#6B3B24]">
+            Kein Skript, keine Drill-Liste. Ein kurzer, echter Gesprächsausschnitt – und der
+            Moment, in dem aus einem wiederkehrenden Versehen echtes Verständnis wird.
+          </p>
+
+          <TrialLessonDemo onBook={() => setBookingOpen(true)} />
         </div>
       </section>
 
