@@ -5,11 +5,12 @@ import Link from "next/link";
 import { GrainOverlay } from "../GrainOverlay";
 import { Footer } from "../Footer";
 import { getLernwelt, lernweltList, type LangKey } from "../../lib/lernwelten-data";
-import { tennisVocab } from "../../lib/tennis-game-data";
+import { tennisVocab, typingVocab } from "../../lib/tennis-game-data";
 import { LERNWELT_META_EN, useT } from "../../lib/i18n";
 import { CultureSection } from "./CultureSection";
 import { PlacementTest } from "./PlacementTest";
 import { TennisGame } from "./TennisGame";
+import { TennisTypingGame } from "./TennisTypingGame";
 import { WorldNav } from "./WorldNav";
 
 interface LernweltPageProps {
@@ -22,9 +23,15 @@ export function LernweltPage({ lang }: LernweltPageProps) {
   const { meta } = content;
   const metaEn = LERNWELT_META_EN[lang];
   const accentColor = meta.accent.via;
-  // Das Tennis-Minispiel startet vorerst nur mit Spanisch – die Sektion taucht
-  // also nur auf, solange für `lang` ein Vokabel-Deck existiert.
-  const hasTennisGame = Boolean(tennisVocab[lang]);
+  // Zwei verschiedene Spielmechaniken teilen sich die "Spiel"-Sektion, je
+  // nachdem, für welche Sprache gerade ein Deck existiert: Englisch bekommt
+  // das Tipp-Spiel (aktiver Abruf + Verteidigungs-Rally), Spanisch vorerst
+  // weiterhin das ursprüngliche Zonen-Zielspiel. Beide Decks können nie für
+  // dieselbe Sprache gleichzeitig existieren, daher schließen sich die Zweige
+  // gegenseitig aus.
+  const hasTypingGame = Boolean(typingVocab[lang]);
+  const hasZoneGame = !hasTypingGame && Boolean(tennisVocab[lang]);
+  const hasTennisGame = hasTypingGame || hasZoneGame;
 
   const SECTIONS = [
     { id: "kultur", label: t("Kultur", "Culture") },
@@ -112,7 +119,11 @@ export function LernweltPage({ lang }: LernweltPageProps) {
 
           {hasTennisGame ? (
             <div id="spiel" className="scroll-mt-28">
-              <TennisGame lang={lang} accentColor={accentColor} />
+              {hasTypingGame ? (
+                <TennisTypingGame lang={lang} accentColor={accentColor} />
+              ) : (
+                <TennisGame lang={lang} accentColor={accentColor} />
+              )}
             </div>
           ) : null}
         </div>

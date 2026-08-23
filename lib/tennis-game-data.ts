@@ -51,6 +51,195 @@ export const tennisVocab: Partial<Record<LangKey, TennisPrompt[]>> = {
   es: ES,
 };
 
+// ---------------------------------------------------------------------------
+// Englisch – Tipp-Decks (A1 / A2–B1 / B2 / C1–C2)
+// ---------------------------------------------------------------------------
+//
+// Andere Übungsform als oben: kein Multiple Choice mit drei Ablenkern,
+// sondern freies Eintippen der Übersetzung – aktiver Abruf statt Wiederer-
+// kennen (siehe Active-Recall-Sektion auf der Startseite). Deshalb auch ein
+// eigener Typ statt `TennisPrompt`: `answer` ist die Referenzübersetzung,
+// `alternates` deckt gängige Synonyme ab, ohne bei der Prüfung beliebig
+// nachsichtig zu werden (siehe `isTypingAnswerCorrect` in TennisTypingGame).
+//
+// Vier Niveaustufen statt einer festen: die Vorstellung, was "einfach" oder
+// "schwer" genug ist, hängt vollständig davon ab, wer gerade spielt – ein
+// Fünftklässler und eine Studentin im Auslandssemester brauchen denselben
+// Spielmechanismus, aber komplett unterschiedlichen Wortschatz. Die Auswahl
+// passiert deshalb VOR dem Spielstart (siehe Level-Auswahl in
+// TennisTypingGame), nicht als Schwierigkeitsgrad, der sich nachträglich
+// "anfühlt".
+export type TypingLevel = "A1" | "A2B1" | "B2" | "C1C2";
+
+export const TYPING_LEVELS: TypingLevel[] = ["A1", "A2B1", "B2", "C1C2"];
+
+export interface TypingPrompt {
+  id: string;
+  de: string;
+  answer: string;
+  alternates?: string[];
+}
+
+const EN_A1: TypingPrompt[] = [
+  { id: "en-a1-1", de: "der Hund", answer: "dog" },
+  { id: "en-a1-2", de: "die Katze", answer: "cat" },
+  { id: "en-a1-3", de: "das Wasser", answer: "water" },
+  { id: "en-a1-4", de: "das Brot", answer: "bread" },
+  { id: "en-a1-5", de: "das Haus", answer: "house" },
+  { id: "en-a1-6", de: "die Schule", answer: "school" },
+  { id: "en-a1-7", de: "der Freund", answer: "friend" },
+  { id: "en-a1-8", de: "die Familie", answer: "family" },
+  { id: "en-a1-9", de: "essen", answer: "to eat", alternates: ["eat"] },
+  { id: "en-a1-10", de: "trinken", answer: "to drink", alternates: ["drink"] },
+  { id: "en-a1-11", de: "schlafen", answer: "to sleep", alternates: ["sleep"] },
+  { id: "en-a1-12", de: "spielen", answer: "to play", alternates: ["play"] },
+  { id: "en-a1-13", de: "gut", answer: "good" },
+  { id: "en-a1-14", de: "schlecht", answer: "bad" },
+  { id: "en-a1-15", de: "groß", answer: "big", alternates: ["large"] },
+  { id: "en-a1-16", de: "klein", answer: "small", alternates: ["little"] },
+  { id: "en-a1-17", de: "schnell", answer: "fast", alternates: ["quick"] },
+  { id: "en-a1-18", de: "langsam", answer: "slow" },
+  { id: "en-a1-19", de: "heute", answer: "today" },
+  { id: "en-a1-20", de: "morgen", answer: "tomorrow" },
+  { id: "en-a1-21", de: "die Zeit", answer: "time" },
+  { id: "en-a1-22", de: "der Tag", answer: "day" },
+  { id: "en-a1-23", de: "die Nacht", answer: "night" },
+  { id: "en-a1-24", de: "kalt", answer: "cold" },
+  { id: "en-a1-25", de: "warm", answer: "warm" },
+  { id: "en-a1-26", de: "neu", answer: "new" },
+  { id: "en-a1-27", de: "alt", answer: "old" },
+  { id: "en-a1-28", de: "das Auto", answer: "car" },
+  { id: "en-a1-29", de: "laufen", answer: "to run", alternates: ["run"] },
+  { id: "en-a1-30", de: "die Farbe", answer: "color", alternates: ["colour"] },
+];
+
+const EN_A2B1: TypingPrompt[] = [
+  { id: "en-a2-1", de: "die Erfahrung", answer: "experience" },
+  { id: "en-a2-2", de: "sich freuen auf", answer: "to look forward to", alternates: ["look forward to"] },
+  { id: "en-a2-3", de: "die Entscheidung", answer: "decision" },
+  { id: "en-a2-4", de: "wichtig", answer: "important" },
+  { id: "en-a2-5", de: "das Ziel", answer: "goal", alternates: ["aim", "target"] },
+  { id: "en-a2-6", de: "die Gewohnheit", answer: "habit" },
+  { id: "en-a2-7", de: "sich vorstellen", answer: "to imagine", alternates: ["imagine", "to introduce oneself"] },
+  { id: "en-a2-8", de: "der Unterschied", answer: "difference" },
+  { id: "en-a2-9", de: "vergleichen", answer: "to compare", alternates: ["compare"] },
+  { id: "en-a2-10", de: "die Meinung", answer: "opinion" },
+  { id: "en-a2-11", de: "erlauben", answer: "to allow", alternates: ["allow", "to permit", "permit"] },
+  { id: "en-a2-12", de: "verbieten", answer: "to forbid", alternates: ["forbid", "to ban", "ban", "to prohibit"] },
+  { id: "en-a2-13", de: "die Umgebung", answer: "surroundings", alternates: ["environment"] },
+  { id: "en-a2-14", de: "die Gesundheit", answer: "health" },
+  { id: "en-a2-15", de: "sich verändern", answer: "to change", alternates: ["change"] },
+  { id: "en-a2-16", de: "verpassen", answer: "to miss", alternates: ["miss"] },
+  { id: "en-a2-17", de: "die Verabredung", answer: "appointment", alternates: ["date"] },
+  { id: "en-a2-18", de: "planen", answer: "to plan", alternates: ["plan"] },
+  { id: "en-a2-19", de: "empfehlen", answer: "to recommend", alternates: ["recommend"] },
+  { id: "en-a2-20", de: "sich entspannen", answer: "to relax", alternates: ["relax"] },
+  { id: "en-a2-21", de: "die Gelegenheit", answer: "opportunity", alternates: ["chance"] },
+  { id: "en-a2-22", de: "teilnehmen an", answer: "to take part in", alternates: ["take part in", "to participate in"] },
+  { id: "en-a2-23", de: "sich kümmern um", answer: "to take care of", alternates: ["take care of", "to look after", "look after"] },
+  { id: "en-a2-24", de: "das Ergebnis", answer: "result", alternates: ["outcome"] },
+  { id: "en-a2-25", de: "beeindrucken", answer: "to impress", alternates: ["impress"] },
+  { id: "en-a2-26", de: "die Beziehung", answer: "relationship" },
+  { id: "en-a2-27", de: "das Verhalten", answer: "behavior", alternates: ["behaviour"] },
+  { id: "en-a2-28", de: "aufgeben", answer: "to give up", alternates: ["give up"] },
+  { id: "en-a2-29", de: "der Vorteil", answer: "advantage", alternates: ["benefit"] },
+  { id: "en-a2-30", de: "der Nachteil", answer: "disadvantage", alternates: ["drawback"] },
+];
+
+const EN_B2: TypingPrompt[] = [
+  { id: "en-b2-1", de: "die Herausforderung", answer: "challenge" },
+  { id: "en-b2-2", de: "die Auswirkung", answer: "impact", alternates: ["effect"] },
+  { id: "en-b2-3", de: "vermeiden", answer: "to avoid", alternates: ["avoid"] },
+  { id: "en-b2-4", de: "die Verantwortung", answer: "responsibility" },
+  { id: "en-b2-5", de: "die Bereitschaft", answer: "willingness" },
+  { id: "en-b2-6", de: "die Wahrnehmung", answer: "perception" },
+  { id: "en-b2-7", de: "angemessen", answer: "appropriate", alternates: ["adequate"] },
+  { id: "en-b2-8", de: "die Umsetzung", answer: "implementation" },
+  { id: "en-b2-9", de: "die Behauptung", answer: "claim", alternates: ["assertion"] },
+  { id: "en-b2-10", de: "die Zustimmung", answer: "approval", alternates: ["consent"] },
+  { id: "en-b2-11", de: "gewährleisten", answer: "to ensure", alternates: ["ensure", "to guarantee", "guarantee"] },
+  { id: "en-b2-12", de: "der Anspruch", answer: "claim", alternates: ["demand", "standard"] },
+  { id: "en-b2-13", de: "die Einschätzung", answer: "assessment", alternates: ["estimation"] },
+  { id: "en-b2-14", de: "der Beitrag", answer: "contribution" },
+  { id: "en-b2-15", de: "die Konsequenz", answer: "consequence" },
+  { id: "en-b2-16", de: "die Belastung", answer: "burden", alternates: ["strain"] },
+  { id: "en-b2-17", de: "der Umstand", answer: "circumstance" },
+  { id: "en-b2-18", de: "die Toleranz", answer: "tolerance" },
+  { id: "en-b2-19", de: "entscheidend", answer: "decisive", alternates: ["crucial"] },
+  { id: "en-b2-20", de: "die Fähigkeit", answer: "ability", alternates: ["capability"] },
+  { id: "en-b2-21", de: "der Zusammenhang", answer: "context", alternates: ["connection"] },
+  { id: "en-b2-22", de: "nachvollziehbar", answer: "comprehensible", alternates: ["understandable"] },
+  { id: "en-b2-23", de: "verzichten auf", answer: "to forgo", alternates: ["forgo", "to do without", "do without"] },
+  { id: "en-b2-24", de: "ausschließen", answer: "to exclude", alternates: ["exclude", "to rule out", "rule out"] },
+  { id: "en-b2-25", de: "überzeugen", answer: "to convince", alternates: ["convince", "to persuade", "persuade"] },
+  { id: "en-b2-26", de: "berücksichtigen", answer: "to consider", alternates: ["consider", "to take into account"] },
+  { id: "en-b2-27", de: "vermitteln", answer: "to convey", alternates: ["convey", "to mediate", "mediate"] },
+  { id: "en-b2-28", de: "die Erkenntnis", answer: "insight", alternates: ["realization", "realisation"] },
+  { id: "en-b2-29", de: "bewältigen", answer: "to cope with", alternates: ["cope with", "to manage", "manage", "to overcome", "overcome"] },
+  { id: "en-b2-30", de: "ausdrücklich", answer: "explicit", alternates: ["explicitly"] },
+];
+
+const EN_C1C2: TypingPrompt[] = [
+  { id: "en-c1-1", de: "die Voreingenommenheit", answer: "bias" },
+  { id: "en-c1-2", de: "unumstritten", answer: "undisputed" },
+  { id: "en-c1-3", de: "vorausschauend", answer: "far-sighted", alternates: ["farsighted", "forward-thinking"] },
+  { id: "en-c1-4", de: "ausgeprägt", answer: "pronounced", alternates: ["distinct"] },
+  { id: "en-c1-5", de: "verallgemeinern", answer: "to generalize", alternates: ["generalize", "generalise", "to generalise"] },
+  { id: "en-c1-6", de: "unabdingbar", answer: "indispensable", alternates: ["essential"] },
+  { id: "en-c1-7", de: "vertretbar", answer: "justifiable", alternates: ["defensible"] },
+  { id: "en-c1-8", de: "sich rechtfertigen", answer: "to justify oneself", alternates: ["justify oneself"] },
+  { id: "en-c1-9", de: "die Voraussetzung", answer: "prerequisite", alternates: ["requirement", "precondition"] },
+  { id: "en-c1-10", de: "widersprüchlich", answer: "contradictory" },
+  { id: "en-c1-11", de: "der Widerspruch", answer: "contradiction" },
+  { id: "en-c1-12", de: "sich auseinandersetzen mit", answer: "to deal with", alternates: ["deal with", "to engage with", "engage with"] },
+  { id: "en-c1-13", de: "die Nachhaltigkeit", answer: "sustainability" },
+  { id: "en-c1-14", de: "sich engagieren für", answer: "to get involved in", alternates: ["get involved in", "to commit to", "commit to"] },
+  { id: "en-c1-15", de: "sich beschweren über", answer: "to complain about", alternates: ["complain about"] },
+  { id: "en-c1-16", de: "die Gelassenheit", answer: "composure", alternates: ["calmness"] },
+  { id: "en-c1-17", de: "der Anlass", answer: "occasion", alternates: ["reason", "cause"] },
+  { id: "en-c1-18", de: "sich einigen auf", answer: "to agree on", alternates: ["agree on"] },
+  { id: "en-c1-19", de: "die Verhältnismäßigkeit", answer: "proportionality" },
+  { id: "en-c1-20", de: "die Implikation", answer: "implication" },
+  { id: "en-c1-21", de: "die Nuance", answer: "nuance" },
+  { id: "en-c1-22", de: "die Ambivalenz", answer: "ambivalence" },
+  { id: "en-c1-23", de: "das Dilemma", answer: "dilemma" },
+  { id: "en-c1-24", de: "die Kohärenz", answer: "coherence" },
+  { id: "en-c1-25", de: "die Plausibilität", answer: "plausibility" },
+  { id: "en-c1-26", de: "unzulänglich", answer: "inadequate", alternates: ["insufficient"] },
+  { id: "en-c1-27", de: "die Prämisse", answer: "premise" },
+  { id: "en-c1-28", de: "kontrovers", answer: "controversial" },
+  { id: "en-c1-29", de: "die Legitimität", answer: "legitimacy" },
+  { id: "en-c1-30", de: "die Differenzierung", answer: "differentiation" },
+];
+
+export const typingVocab: Partial<Record<LangKey, Record<TypingLevel, TypingPrompt[]>>> = {
+  en: { A1: EN_A1, A2B1: EN_A2B1, B2: EN_B2, C1C2: EN_C1C2 },
+};
+
+/**
+ * Normalisiert eine Nutzereingabe für den Abgleich: Groß-/Kleinschreibung,
+ * ein optionales führendes "to " (Infinitivpartikel) und Satzzeichen sollen
+ * nie über richtig/falsch entscheiden – nur der eigentliche Wortschatz zählt.
+ */
+function normalizeTypingAnswer(raw: string): string {
+  return raw
+    .toLowerCase()
+    .normalize("NFKD")
+    .replace(/[̀-ͯ]/g, "")
+    .trim()
+    .replace(/^to\s+/, "")
+    .replace(/[.,!?;:"'’‘“”()]/g, "")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+export function isTypingAnswerCorrect(input: string, prompt: TypingPrompt): boolean {
+  const normalized = normalizeTypingAnswer(input);
+  if (!normalized) return false;
+  const candidates = [prompt.answer, ...(prompt.alternates ?? [])].map(normalizeTypingAnswer);
+  return candidates.includes(normalized);
+}
+
 /**
  * Deterministischer Shuffle (Fisher-Yates mit LCG statt Math.random()):
  * Der Seed darf erst nach einer Nutzerinteraktion entstehen (siehe
