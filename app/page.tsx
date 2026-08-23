@@ -759,7 +759,7 @@ function ActiveRecallDemo({ onPulse }: { onPulse?: (region: BrainRegionId) => vo
                 {r.label}
               </button>
             ))}
-          </div>
+          </div>https://www.tennis-club.net/images/dokumentenbox/7290_1762776791_8850690.pdf
 
           <div className="mt-4 min-h-[28px] text-center">
             {chosen ? (
@@ -964,7 +964,7 @@ function SituatedLearningDemo({ onPulse }: { onPulse?: (region: BrainRegionId) =
 }
 
 // ---------------------------------------------------------------------------
-// Probelektion: ein echter Gesprächsausschnitt statt einer erfundenen
+// Beispielstunde: ein echter Gesprächsausschnitt statt einer erfundenen
 // Marketing-Szene.
 //
 // Zeigt Justus' tatsächliche Herangehensweise an Fehler: Er unterbricht beim
@@ -976,14 +976,17 @@ function SituatedLearningDemo({ onPulse }: { onPulse?: (region: BrainRegionId) =
 // bekommen ("bekommen" ist hier kein Zufall – siehe unten).
 // ---------------------------------------------------------------------------
 
-/** Winziger Rund-Avatar neben Justus' Bubbles – dieselbe Aufnahme wie im
- *  Tutor-Profil weiter unten auf der Seite, damit klar ist: das hier ist
- *  keine erfundene Figur. */
+/** Winziger Rund-Avatar neben den Antwort-Bubbles im Gesprächsausschnitt –
+ *  Lenguinis Kopf, nicht Justus' Foto: In der Vignette antwortet die
+ *  Maskottchen-Figur, kein echtes Gesicht. Die Bildquelle ist hochformatig
+ *  (1024×1423) mit Ohrenspitzen bis fast ganz oben im Bild – object-top
+ *  schneidet daher nur unten ab (Schulterbereich), niemals am Kopf, egal
+ *  wie klein der runde Avatar gerendert wird. */
 function JustusAvatar() {
   return (
     <div className="relative h-7 w-7 shrink-0 overflow-hidden rounded-full border border-white shadow-sm">
       <Image
-        src="/justus-portrait.png"
+        src="/lenguini/lenguini-brain.png"
         alt=""
         aria-hidden="true"
         fill
@@ -1838,7 +1841,19 @@ function BookingModal({
               label="Wunschtermin für den Kennenlerncall"
               hint="Vorschlag, keine feste Buchung — wir bestätigen per Mail."
             >
-              <div className="flex gap-2 overflow-x-auto pb-1">
+              {/* 12 Tage, aber nur ~4–5 passen auf einen Mobile-Screen. Die
+                  Kante rechts fadet bewusst statt hart abzuschneiden – das
+                  signalisiert "hier geht's horizontal weiter", ohne extra
+                  Scroll-Pfeile oder JS-Scroll-Tracking zu brauchen. */}
+              <div
+                className="flex gap-2 overflow-x-auto pb-1"
+                style={{
+                  WebkitMaskImage:
+                    "linear-gradient(to right, black calc(100% - 28px), transparent)",
+                  maskImage:
+                    "linear-gradient(to right, black calc(100% - 28px), transparent)",
+                }}
+              >
                 {days.map((day, index) => {
                   const { weekday, day: dayLabel } = formatDayShort(day);
                   const isSelected = selectedDayIndex === index;
@@ -3255,6 +3270,7 @@ export default function Home() {
   const [bookingOpen, setBookingOpen] = useState(false);
   const [heroMounted, setHeroMounted] = useState(false);
   const [heroTypingDone, setHeroTypingDone] = useState(false);
+  const [mobileNavOpen, setMobileNavOpen] = useState(false);
   const t = useT();
 
   // Ein Technik-Zustand für ConceptOrbit UND LenguiniBrain: beide zeigten
@@ -3294,6 +3310,47 @@ export default function Home() {
     };
   }, []);
 
+  // Mobiles Menü: Escape schließt, Body-Scroll ist gesperrt solange es offen
+  // ist (sonst scrollt die Seite unsichtbar hinter dem Panel weiter), und ein
+  // Resize über den md-Breakpoint hinaus (z. B. Tablet-Drehung ins Querformat)
+  // schließt es, damit es nicht offen "hängen bleibt", während die Desktop-Nav
+  // parallel sichtbar wird.
+  useEffect(() => {
+    if (!mobileNavOpen) return;
+
+    const onKeyDown = (event: globalThis.KeyboardEvent) => {
+      if (event.key === "Escape") setMobileNavOpen(false);
+    };
+    document.addEventListener("keydown", onKeyDown);
+
+    const mql = window.matchMedia("(min-width: 768px)");
+    const onBreakpointChange = () => {
+      if (mql.matches) setMobileNavOpen(false);
+    };
+    mql.addEventListener("change", onBreakpointChange);
+
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+
+    return () => {
+      document.removeEventListener("keydown", onKeyDown);
+      mql.removeEventListener("change", onBreakpointChange);
+      document.body.style.overflow = previousOverflow;
+    };
+  }, [mobileNavOpen]);
+
+  // Eine gemeinsame Liste für Desktop-Nav und mobiles Menü – sonst laufen
+  // beide bei der nächsten Sektion-Umbenennung (siehe "Beispielstunde")
+  // leicht auseinander.
+  const navLinks: Array<[string, string]> = [
+    ["#warum", t("Konzept", "Concept")],
+    ["#konzept", t("Lernstrategien", "Learning strategies")],
+    ["#sprachen", t("Lernwelten", "Learning worlds")],
+    ["#beispielstunde", t("Beispielstunde", "Example lesson")],
+    ["#konditionen", t("Konditionen", "Pricing")],
+    ["#kontakt", t("Kontakt", "Contact")],
+  ];
+
   return (
     <main id="top" className="relative min-h-screen bg-[#EFE0CC] text-[#1C120C]">
       <GrainOverlay />
@@ -3329,14 +3386,7 @@ export default function Home() {
           </a>
 
           <div className="hidden items-center rounded-2xl border border-[#D9B08A]/50 bg-[#FFF8EF]/54 p-1.5 shadow-[inset_0_1px_0_rgba(255,255,255,0.78),0_14px_34px_rgba(80,45,24,0.06)] backdrop-blur-xl md:flex">
-            {[
-              ["#warum", t("Konzept", "Concept")],
-              ["#konzept", t("Lernstrategien", "Learning strategies")],
-              ["#sprachen", t("Lernwelten", "Learning worlds")],
-              ["#probelektion", t("Probelektion", "Trial lesson")],
-              ["#konditionen", t("Konditionen", "Pricing")],
-              ["#kontakt", t("Kontakt", "Contact")],
-            ].map(([href, label]) => (
+            {navLinks.map(([href, label]) => (
               <a
                 key={href}
                 href={href}
@@ -3347,17 +3397,67 @@ export default function Home() {
             ))}
           </div>
 
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-2 sm:gap-3">
             <LanguageSwitcher />
             <button
               type="button"
               onClick={() => setBookingOpen(true)}
-              className="rounded-xl bg-[#8F3A1F] px-5 py-3 text-sm font-semibold text-white shadow-[0_18px_44px_rgba(143,58,31,0.22)] transition duration-300 hover:-translate-y-0.5 hover:bg-[#723018] sm:px-6"
+              className="rounded-xl bg-[#8F3A1F] px-4 py-3 text-sm font-semibold text-white shadow-[0_18px_44px_rgba(143,58,31,0.22)] transition duration-300 hover:-translate-y-0.5 hover:bg-[#723018] sm:px-6"
             >
-              {t("Erstgespräch buchen", "Book intro call")}
+              <span className="sm:hidden">{t("Buchen", "Book")}</span>
+              <span className="hidden sm:inline">
+                {t("Erstgespräch buchen", "Book intro call")}
+              </span>
+            </button>
+
+            {/* Mobiles Menü – die Desktop-Nav daneben ist ab md ausgeblendet,
+                darunter gibt es sonst gar keinen Weg zu den Sektionen. */}
+            <button
+              type="button"
+              onClick={() => setMobileNavOpen((open) => !open)}
+              aria-expanded={mobileNavOpen}
+              aria-controls="mobile-nav-panel"
+              aria-label={
+                mobileNavOpen
+                  ? t("Menü schließen", "Close menu")
+                  : t("Menü öffnen", "Open menu")
+              }
+              className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-[#8F3A1F]/16 bg-white/70 text-[#3A1D12] shadow-[inset_0_1px_0_rgba(255,255,255,0.7)] backdrop-blur-xl transition duration-300 hover:bg-white md:hidden"
+            >
+              <svg aria-hidden="true" viewBox="0 0 20 20" className="h-5 w-5" fill="none">
+                <path
+                  d={mobileNavOpen ? "M5 5l10 10M15 5L5 15" : "M3 5.5h14M3 10h14M3 14.5h14"}
+                  stroke="currentColor"
+                  strokeWidth="1.6"
+                  strokeLinecap="round"
+                />
+              </svg>
             </button>
           </div>
         </nav>
+
+        {mobileNavOpen && (
+          <div
+            id="mobile-nav-panel"
+            className="relative z-20 mx-auto mt-2 max-w-7xl px-0 md:hidden"
+          >
+            <nav
+              aria-label={t("Hauptnavigation", "Main navigation")}
+              className="flex flex-col gap-1 rounded-[1.75rem] border border-white/70 bg-[#FFFBF4]/96 p-3 shadow-[0_24px_80px_rgba(80,45,24,0.14)] backdrop-blur-2xl"
+            >
+              {navLinks.map(([href, label]) => (
+                <a
+                  key={href}
+                  href={href}
+                  onClick={() => setMobileNavOpen(false)}
+                  className="rounded-2xl px-4 py-3.5 text-base font-semibold tracking-[-0.015em] text-[#3A1D12]/78 transition duration-200 hover:bg-[#F3EAE0] hover:text-[#8F3A1F]"
+                >
+                  {label}
+                </a>
+              ))}
+            </nav>
+          </div>
+        )}
 
         <div className="relative z-10 mx-auto grid min-h-[calc(100vh-96px)] max-w-7xl items-center gap-10 px-6 py-16 lg:grid-cols-[0.82fr_1.18fr] lg:gap-6 lg:py-20">
           <div className="relative z-20 max-w-[610px]">
@@ -3672,14 +3772,14 @@ export default function Home() {
       </section>
 
       <section
-        id="probelektion"
+        id="beispielstunde"
         className="relative -mt-px overflow-hidden bg-[#F7F3EA] px-6 pb-32 pt-24"
       >
         <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_16%_18%,rgba(255,255,255,0.5)_0%,transparent_40%),radial-gradient(circle_at_86%_78%,rgba(242,106,33,0.09)_0%,transparent_42%)]" />
 
         <div className="relative mx-auto max-w-6xl">
           <p className="text-sm font-semibold uppercase tracking-[0.2em] text-[#8F3A1F]/60">
-            Probelektion
+            Beispielstunde
           </p>
 
           <h2 className="mt-6 max-w-3xl text-4xl font-semibold leading-[0.98] tracking-[-0.045em] text-[#1C120C] sm:text-5xl">
@@ -3687,8 +3787,8 @@ export default function Home() {
           </h2>
 
           <p className="mt-7 max-w-2xl text-lg leading-8 text-[#6B3B24]">
-            Kein Skript, keine Drill-Liste. Ein kurzer, echter Gesprächsausschnitt – und der
-            Moment, in dem aus einem wiederkehrenden Versehen echtes Verständnis wird.
+            Ein kurzer, exemplarischer Gesprächsausschnitt – Die Grammatikstruktur wird im Kopf des Lernenden rekonstruiert - nicht die Fehleranzahl ist entscheidend, sondern die Reflexion eigener Denkstrukturen. 
+            So wird aus wiederkehrenden Wissenslücken echtes Verständnis, das bleibt.
           </p>
 
           <TrialLessonDemo onBook={() => setBookingOpen(true)} />
