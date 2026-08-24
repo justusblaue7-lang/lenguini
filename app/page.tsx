@@ -1396,23 +1396,47 @@ function SegmentedToggle<T extends string | number>({
     0,
     options.findIndex((option) => option.value === value),
   );
+  const containerRef = useRef<HTMLDivElement>(null);
+  const buttonRefs = useRef<Record<number, HTMLButtonElement | null>>({});
+  const [indicator, setIndicator] = useState<{ left: number; width: number } | null>(null);
+
+  // Der weiße Schieber folgt der TATSÄCHLICHEN Breite/Position des aktiven
+  // Buttons statt eines gleichmäßigen Viertels/Halbs der Gesamtbreite:
+  // "Einzeln" ist deutlich länger als "4×", ohne Messung würde der Schieber
+  // an der falschen Stelle landen, sobald Labels unterschiedlich lang sind.
+  useEffect(() => {
+    function measure() {
+      const container = containerRef.current;
+      const button = buttonRefs.current[activeIndex];
+      if (!container || !button) return;
+      const containerBox = container.getBoundingClientRect();
+      const buttonBox = button.getBoundingClientRect();
+      setIndicator({ left: buttonBox.left - containerBox.left, width: buttonBox.width });
+    }
+    measure();
+    window.addEventListener("resize", measure);
+    return () => window.removeEventListener("resize", measure);
+  }, [activeIndex, options.length]);
+
   return (
-    <div className="relative inline-flex w-full flex-wrap rounded-full bg-white/10 p-1">
-      <div
-        aria-hidden="true"
-        className="absolute inset-y-1 left-1 rounded-full bg-white transition-transform duration-300 ease-out"
-        style={{
-          width: `calc((100% - 8px) / ${options.length})`,
-          transform: `translateX(${activeIndex * 100}%)`,
-        }}
-      />
-      {options.map((option) => (
+    <div ref={containerRef} className="relative inline-flex w-full rounded-full bg-white/10 p-1">
+      {indicator ? (
+        <div
+          aria-hidden="true"
+          className="absolute inset-y-1 rounded-full bg-white transition-[left,width] duration-300 ease-out"
+          style={{ left: indicator.left, width: indicator.width }}
+        />
+      ) : null}
+      {options.map((option, index) => (
         <button
           key={option.value}
+          ref={(el) => {
+            buttonRefs.current[index] = el;
+          }}
           type="button"
           onClick={() => onChange(option.value)}
           aria-pressed={value === option.value}
-          className={`relative z-10 flex-1 rounded-full px-3 py-2 text-xs font-semibold transition sm:text-sm ${
+          className={`relative z-10 flex-1 whitespace-nowrap rounded-full px-3 py-2 text-xs font-semibold transition sm:text-sm ${
             value === option.value ? "text-[#14100D]" : "text-white/75 hover:text-white"
           }`}
         >
@@ -1967,7 +1991,8 @@ type BrainRegionId =
   | "broca"
   | "wernicke"
   | "temporal"
-  | "hippocampus";
+  | "hippocampus"
+  | "cerebellum";
 
 const brainRegions: Record<BrainRegionId, { label: string; note: string }> = {
   praefrontal: {
@@ -1994,40 +2019,175 @@ const brainRegions: Record<BrainRegionId, { label: string; note: string }> = {
     label: "Hippocampus",
     note: "Überführt Erlebtes in dauerhaftes Gedächtnis.",
   },
+  cerebellum: {
+    label: "Kleinhirn",
+    note: "Feinabstimmung von Bewegungsabläufen – Technik-Training und Aussprache.",
+  },
 };
 
-const brainTechniques: {
-  id: ConceptId;
+// ---------------------------------------------------------------------------
+// Neuroplastizitäts-Modell: dieselben drei Lerntechniken plus vier weitere
+// Alltagsgewohnheiten, jede mit echtem Vorzeichen (fördert / belastet) statt
+// eines einzigen "aktiv"-Zustands. Ein Faktor ist immer über `regions`
+// direkt mit den Arealen der Gehirn-Illustration verdrahtet – die Kopplung
+// an echte Anatomie statt eine Beschriftungsliste ist der Kern der Idee.
+// ---------------------------------------------------------------------------
+
+type Polarity = "positive" | "negative";
+type FactorId = ConceptId | "sleep" | "exercise" | "reading" | "social";
+
+interface NeuroFactor {
+  id: FactorId;
+  polarity: Polarity;
   marker: string;
+  /** Kurzform für die Orbit-Bubble – die volle Bezeichnung steht im Panel. */
+  short: string;
   label: string;
-  rationale: string;
   regions: BrainRegionId[];
-}[] = [
+  /** Ein Satz: was der Gewohnheit auf neuronaler Ebene passiert. */
+  mechanism: string;
+  /** Ausführlicherer Absatz für das Detail-Panel. */
+  detail: string;
+  study: { citation: string; source: string };
+}
+
+const NEURO_FACTORS: NeuroFactor[] = [
   {
     id: "recall",
+    polarity: "positive",
     marker: "A",
+    short: "Recall",
     label: "Active Recall",
-    rationale:
-      "Beim aktiven Abruf sucht der präfrontale Cortex gezielt nach der Spur, die der Hippocampus angelegt hat. Diese Suche festigt die Verbindung – das bloße Wiederlesen tut das nicht.",
     regions: ["praefrontal", "hippocampus"],
+    mechanism: "Stärkt die Abrufbahn zwischen Hippocampus und präfrontalem Cortex.",
+    detail:
+      "Beim aktiven Abruf sucht der präfrontale Cortex gezielt nach der Spur, die der Hippocampus angelegt hat. Diese Suche festigt die Verbindung – das bloße Wiederlesen tut das nicht.",
+    study: {
+      citation: "Roediger & Karpicke, 2006",
+      source: "Psychological Science – aktiver Abruf verbessert Behalten stärker als wiederholtes Lesen.",
+    },
   },
   {
     id: "situiert",
+    polarity: "positive",
     marker: "B",
+    short: "Situationslernen",
     label: "Situiertes Lernen",
-    rationale:
-      "Wird Sprache in einer konkreten Situation benutzt, verknüpft der Hippocampus sie mit Ort, Handlung und Sinneseindruck. Der Abruf hat danach mehr als einen Weg.",
     regions: ["temporal", "hippocampus", "motor"],
+    mechanism: "Verknüpft Sprache mit Ort, Handlung und Sinneseindruck – mehrere Abrufwege statt einem.",
+    detail:
+      "Wird Sprache in einer konkreten Situation benutzt, verknüpft der Hippocampus sie mit Ort, Handlung und Sinneseindruck. Der Abruf hat danach mehr als einen Weg.",
+    study: {
+      citation: "Godden & Baddeley, 1975",
+      source: "British Journal of Psychology – kontextabhängiges Gedächtnis.",
+    },
   },
   {
     id: "feynman",
+    polarity: "positive",
     marker: "C",
+    short: "Feynman",
     label: "Feynman Technique",
-    rationale:
-      "Erklären zwingt dazu, Bedeutung neu zu ordnen und in eigene Sätze zu bringen. Lücken fallen genau dort auf, wo die Formulierung stockt.",
     regions: ["wernicke", "broca", "praefrontal"],
+    mechanism: "Erklären zwingt zur Neuordnung von Bedeutung – Lücken fallen dort auf, wo die Sprache stockt.",
+    detail:
+      "Erklären zwingt dazu, Bedeutung neu zu ordnen und in eigene Sätze zu bringen. Lücken fallen genau dort auf, wo die Formulierung stockt.",
+    study: {
+      citation: "Fiorella & Mayer, 2013",
+      source: "Contemporary Educational Psychology – Lernen durchs Erklären (\"Protégé-Effekt\").",
+    },
+  },
+  {
+    id: "sleep",
+    polarity: "positive",
+    marker: "D",
+    short: "Schlaf",
+    label: "Schlaf",
+    regions: ["hippocampus", "praefrontal"],
+    mechanism: "Im Tiefschlaf verschiebt der Hippocampus Tagesinhalte Stück für Stück in die Großhirnrinde.",
+    detail:
+      "Im Tiefschlaf spielt der Hippocampus die Erlebnisse des Tages noch einmal ab und schiebt sie in die Großhirnrinde – das macht das Gelernte dauerhaft abrufbar. Fehlt Schlaf, trifft es zuerst den präfrontalen Cortex: Aufmerksamkeit und Impulskontrolle lassen messbar nach.",
+    study: {
+      citation: "Diekelmann & Born, 2010",
+      source: "Nature Reviews Neuroscience – Gedächtnisfunktion des Schlafs.",
+    },
+  },
+  {
+    id: "exercise",
+    polarity: "positive",
+    marker: "E",
+    short: "Tennis",
+    label: "Sport (z. B. Tennis)",
+    regions: ["hippocampus", "cerebellum", "motor"],
+    mechanism: "Ausdauerbewegung fördert neue Zellen im Hippocampus, Technik-Training schult das Kleinhirn.",
+    detail:
+      "Ausdauerbewegung erhöht die Ausschüttung von BDNF, einem Wachstumsfaktor, der im Hippocampus neue Nervenzellen fördert. Ein Sport wie Tennis, der schnelle Entscheidungen mit präziser Bewegung verbindet, trainiert zusätzlich Kleinhirn und sensomotorischen Cortex – dieselben Netzwerke, die auch beim Sprechen Bewegungsabläufe steuern.",
+    study: {
+      citation: "Erickson et al., 2011",
+      source: "PNAS – Ausdauertraining vergrößert den Hippocampus messbar.",
+    },
+  },
+  {
+    id: "reading",
+    polarity: "positive",
+    marker: "F",
+    short: "Lesen",
+    label: "Lesen",
+    regions: ["wernicke", "temporal"],
+    mechanism: "Jeder gelesene Satz übt Wortverständnis und baut Wortschatz auf.",
+    detail:
+      "Lesen trainiert das Wernicke-Areal beim Verstehen von Bedeutung und baut im Temporallappen Wortschatz auf. Wer viel liest, liest dadurch leichter – ein Kreislauf, der sich messbar auch auf das Erlernen neuer Sprachen überträgt.",
+    study: {
+      citation: "Stanovich, 1986",
+      source: "Reading Research Quarterly – „Matthäus-Effekt“: Lesemenge sagt späteren Wortschatz vorher.",
+    },
+  },
+  {
+    id: "social",
+    polarity: "negative",
+    marker: "!",
+    short: "Social Media",
+    label: "Social Media",
+    regions: ["praefrontal"],
+    mechanism: "Ständiges Wechseln zwischen Kurzreizen erschwert dem präfrontalen Cortex, bei einer Sache zu bleiben.",
+    detail:
+      "Kurztaktige Inhalte belohnen das Gehirn im Sekundentakt – der präfrontale Cortex, der Aufmerksamkeit eigentlich auf ein Ziel hält, bekommt kaum Gelegenheit, das zu üben. Häufiges Wechseln zwischen Apps hängt in Studien mit schwächerer Aufmerksamkeitskontrolle zusammen. Ein einzelner Blick aufs Handy beweist nichts – das Muster bei häufigem, langem Gebrauch schon eher.",
+    study: {
+      citation: "Ophir, Nass & Wagner, 2009",
+      source: "PNAS – vieles Medien-Multitasking hängt mit schwächerer Aufmerksamkeitskontrolle zusammen (Zusammenhang, kein Beweis für Ursache).",
+    },
   },
 ];
+
+/** Positionen der sieben Orbit-Bubbles, in Prozent der äußeren Bühne
+ *  (0/0 oben links). Von Hand auf einem Kreisbogen um die Bühnenmitte
+ *  (50, 50) platziert, der die untere linke Ecke bewusst ausspart – dort
+ *  sitzt Lenguini und blickt ins Gehirn. */
+const ORBIT_POSITION: Record<FactorId, { left: number; top: number }> = {
+  reading: { left: 53.8, top: 91.9 },
+  exercise: { left: 79.7, top: 81.0 },
+  social: { left: 93.3, top: 57.3 },
+  situiert: { left: 89.0, top: 30.6 },
+  feynman: { left: 68.6, top: 11.9 },
+  recall: { left: 40.5, top: 9.0 },
+  sleep: { left: 16.3, top: 23.0 },
+};
+
+/** Mittelpunkte derselben sieben Areale, ebenfalls in Prozent der äußeren
+ *  Bühne – umgerechnet aus den SVG-Koordinaten der Gehirn-Illustration
+ *  (viewBox 640×470), damit die Signalbahn exakt auf der Region endet. */
+const REGION_CENTROID: Record<BrainRegionId, { left: number; top: number }> = {
+  praefrontal: { left: 31.6, top: 41.8 },
+  motor: { left: 52.3, top: 40.1 },
+  broca: { left: 45.9, top: 52.9 },
+  wernicke: { left: 59.8, top: 59.8 },
+  temporal: { left: 53.1, top: 65.3 },
+  hippocampus: { left: 52.3, top: 65.9 },
+  cerebellum: { left: 71.6, top: 71.0 },
+};
+
+const POSITIVE_COLOR = "#2F9E58";
+const NEGATIVE_COLOR = "#D7352A";
 
 // Gemeinsamer Umriss aller Ebenen: die Silhouette bleibt exakt die des
 // ursprünglichen Profils, damit Lenguinis Blick nach oben rechts weiterhin
@@ -2060,7 +2220,140 @@ const BRAIN_BASE_TILT = { rx: 7, ry: -9 };
 /** Maximale zusätzliche Neigung, die die Zeigerposition auslösen darf. */
 const BRAIN_TILT_RANGE = { rx: 9, ry: 13 };
 
-function LenguiniBrain({
+/** Kleine Signalbahn-Kurve von einer Orbit-Bubble zu einem Areal-Mittelpunkt –
+ *  ein Bezier-Bogen, dessen Kontrollpunkt leicht zur Bühnenmitte gezogen ist,
+ *  statt einer geraden Linie. Alle Koordinaten sind Prozent derselben äußeren
+ *  Bühne, deshalb funktioniert das unabhängig von der tatsächlichen Größe. */
+function factorPathwayD(
+  from: { left: number; top: number },
+  to: { left: number; top: number },
+) {
+  const mx = (from.left + to.left) / 2;
+  const my = (from.top + to.top) / 2;
+  const cx = mx + (50 - mx) * 0.35;
+  const cy = my + (50 - my) * 0.35;
+  return `M ${from.left} ${from.top} Q ${cx} ${cy} ${to.left} ${to.top}`;
+}
+
+/** Ein Icon pro Faktor – bewusst als reduziertes Liniensymbol statt eines
+ *  Fotos, damit alle sieben in derselben 72px-Bubble gleich viel Gewicht
+ *  tragen. */
+function FactorIcon({ id, className }: { id: FactorId; className?: string }) {
+  const common = {
+    viewBox: "0 0 24 24",
+    fill: "none",
+    stroke: "currentColor",
+    strokeWidth: 1.8,
+    strokeLinecap: "round" as const,
+    strokeLinejoin: "round" as const,
+    className,
+    "aria-hidden": true as const,
+  };
+  switch (id) {
+    case "recall":
+      return (
+        <svg {...common}>
+          <circle cx="12" cy="12" r="7.6" />
+          <circle cx="12" cy="12" r="4.1" />
+          <circle cx="12" cy="12" r="0.9" fill="currentColor" stroke="none" />
+        </svg>
+      );
+    case "situiert":
+      return (
+        <svg {...common}>
+          <path d="M12 21s-6.5-5.7-6.5-11A6.5 6.5 0 0 1 18.5 10c0 5.3-6.5 11-6.5 11Z" />
+          <circle cx="12" cy="9.8" r="2.3" />
+        </svg>
+      );
+    case "feynman":
+      return (
+        <svg {...common}>
+          <path d="M4 5.5h16v10H9.6L5.5 19.2v-3.7H4v-10Z" />
+          <path d="M7.7 9.4h8.6M7.7 12.4h5.4" />
+        </svg>
+      );
+    case "sleep":
+      return (
+        <svg {...common}>
+          <path d="M20.1 14.3A8 8 0 1 1 9.7 3.9a6.35 6.35 0 0 0 10.4 10.4Z" />
+        </svg>
+      );
+    case "exercise":
+      return (
+        <svg {...common}>
+          <circle cx="12" cy="12" r="8" />
+          <path d="M5.3 8.3c2.6 2.4 3.9 6 2.3 10.6M18.7 15.7c-2.6-2.4-3.9-6-2.3-10.6" />
+        </svg>
+      );
+    case "reading":
+      return (
+        <svg {...common}>
+          <path d="M12 6.3c-1.6-1.4-4-2.1-6.6-2.1v12.5c2.6 0 5 .7 6.6 2.1 1.6-1.4 4-2.1 6.6-2.1V4.2c-2.6 0-5 .7-6.6 2.1Z" />
+          <path d="M12 6.3v12.5" />
+        </svg>
+      );
+    case "social":
+      return (
+        <svg {...common}>
+          <rect x="7.2" y="3" width="9.6" height="18" rx="2.3" />
+          <path d="M10.4 18.1h3.2" />
+        </svg>
+      );
+    default:
+      return null;
+  }
+}
+
+function NeuroFactorOrb({
+  factor,
+  active,
+  onSelect,
+}: {
+  factor: NeuroFactor;
+  active: boolean;
+  onSelect: () => void;
+}) {
+  const positive = factor.polarity === "positive";
+  const pos = ORBIT_POSITION[factor.id];
+  return (
+    <button
+      type="button"
+      onClick={onSelect}
+      aria-pressed={active}
+      aria-label={`${factor.label} – ${positive ? "fördert" : "belastet"} die Neuroplastizität`}
+      className={`group relative flex h-16 w-16 shrink-0 flex-col items-center justify-center rounded-full border-2 bg-[#FFFBF4] text-center shadow-[0_14px_30px_rgba(86,34,18,0.10)] transition-all duration-300 hover:-translate-y-0.5 hover:shadow-[0_20px_40px_rgba(86,34,18,0.16)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-[#F26A21]/50 lg:absolute lg:left-[var(--orbit-left)] lg:top-[var(--orbit-top)] lg:h-[72px] lg:w-[72px] lg:-translate-x-1/2 lg:-translate-y-1/2 lg:hover:-translate-x-1/2 lg:hover:-translate-y-[calc(50%+2px)] ${
+        active
+          ? positive
+            ? "scale-[1.06] border-[#2F9E58] bg-white shadow-[0_22px_46px_rgba(47,158,88,0.24)] lg:scale-[1.08]"
+            : "scale-[1.06] border-[#D7352A] bg-white shadow-[0_22px_46px_rgba(215,53,42,0.24)] lg:scale-[1.08]"
+          : positive
+            ? "border-[#2F9E58]/28 hover:border-[#2F9E58]/55"
+            : "border-[#D7352A]/32 hover:border-[#D7352A]/60"
+      }`}
+      // `left`/`top` selbst als Klasse (nicht inline), sonst würde die
+      // Prozentangabe wegen des `relative` oben auch unterhalb von `lg`
+      // greifen (dort als Verschiebung aus dem Fluss, nicht als Ring-
+      // Position) und die umbrechende Reihe auf Mobile zerreißen.
+      style={{ "--orbit-left": `${pos.left}%`, "--orbit-top": `${pos.top}%` } as React.CSSProperties}
+    >
+      <FactorIcon
+        id={factor.id}
+        className={`h-5 w-5 ${active ? (positive ? "text-[#227A44]" : "text-[#B02A20]") : "text-[#8F3A1F]/70"}`}
+      />
+      <span className="mt-1 break-words px-1 text-[0.5rem] font-semibold leading-tight text-[#3A1D12]/75 lg:text-[0.55rem]">
+        {factor.short}
+      </span>
+      <span
+        aria-hidden="true"
+        className={`absolute -right-0.5 -top-0.5 h-2.5 w-2.5 rounded-full border border-white ${
+          positive ? "bg-[#2F9E58]" : "bg-[#D7352A]"
+        }`}
+      />
+    </button>
+  );
+}
+
+function NeuroplasticityModel({
   technique,
   onTechniqueChange,
   pulse,
@@ -2068,36 +2361,84 @@ function LenguiniBrain({
   technique: ConceptId;
   onTechniqueChange: (id: ConceptId) => void;
   /** Einmaliger Ausschlag aus einer Live-Demo (Karte geflippt, Bewertung
-   *  gewählt, …) – zusätzlich zum dauerhaften Glühen der aktiven Technik. */
+   *  gewählt, …) – zusätzlich zum dauerhaften Glühen des aktiven Faktors. */
   pulse: { region: BrainRegionId; key: number } | null;
 }) {
   const [tilt, setTilt] = useState(BRAIN_BASE_TILT);
   const [sheen, setSheen] = useState({ x: 30, y: 22 });
   const [spiking, setSpiking] = useState<BrainRegionId | null>(null);
+  // Die drei Sprachtechniken treibt `technique` von außen (geteilt mit
+  // ConceptOrbit); Schlaf/Sport/Lesen/Social Media kennt nur dieses
+  // Bauteil. `null` heißt "zeig, was `technique` gerade sagt".
+  const [localFactor, setLocalFactor] = useState<Exclude<FactorId, ConceptId> | null>(
+    null,
+  );
   const stageRef = useRef<HTMLDivElement>(null);
+  // Eine der drei Sprachdemos oben feuert ihre Pulse-Kaskade automatisch beim
+  // Sichtbarwerden – bis zu drei Ausschläge über ~650ms verteilt, nicht ein
+  // einzelner. Klickt man währenddessen unten einen anderen Faktor (z. B.
+  // "Schlaf") an, soll diese schon laufende Kaskade ihn nicht mehr
+  // zurücküberschreiben können, auch wenn ihr letzter Ausschlag erst danach
+  // feuert. Ein einfacher Riegel statt eines Zeitstempel-Vergleichs: sobald
+  // manuell weggeklickt wurde, ist die aktuelle Kaskade stummgeschaltet – bis
+  // die nächste Technik (ob per Klick hier oder in ConceptOrbit) sie neu
+  // auslöst. Echter State statt eines Refs: er entscheidet mit, was in
+  // diesem Durchlauf gerendert wird – genau dafür sind Refs nicht gedacht.
+  const [suppressPulse, setSuppressPulse] = useState(false);
 
-  const current =
-    brainTechniques.find((t) => t.id === technique) ?? brainTechniques[0];
-  const isOn = (region: BrainRegionId) => current.regions.includes(region);
+  // Zwei Props von außen ändern, was hier angezeigt wird – ein lokal
+  // gewählter Faktor darf beiden nicht im Weg stehen. Reagiert wird beim
+  // Rendern selbst (Vergleich mit dem zuletzt gesehenen Wert), nicht in
+  // einem Effect: so passiert der Reset im selben Durchlauf, kein
+  // zusätzlicher, kaskadierender Render danach.
+  const [prevTechnique, setPrevTechnique] = useState(technique);
+  if (technique !== prevTechnique) {
+    setPrevTechnique(technique);
+    setLocalFactor(null);
+    if (suppressPulse) setSuppressPulse(false);
+  }
+  const [prevPulseKey, setPrevPulseKey] = useState<number | null>(pulse?.key ?? null);
+  if (pulse && pulse.key !== prevPulseKey) {
+    setPrevPulseKey(pulse.key);
+    if (!suppressPulse) {
+      setLocalFactor(null);
+      setSpiking(pulse.region);
+    }
+  }
 
-  // Jeder neue Pulse (auch derselben Region) bekommt einen frischen `key` –
-  // löst diesen Effekt zuverlässig erneut aus, statt an einem unveränderten
-  // State-Wert abzuprallen. `pulse` selbst bleibt danach unverändert stehen
-  // (Home löscht es nie), die Live-Caption unten liest ihre Region deshalb
-  // direkt aus `pulse.region` statt aus einem zweiten State – sie zeigt so
-  // weiterhin die zuletzt ausgeschlagene Region an, während sie ausblendet.
+  const activeFactorId: FactorId = localFactor ?? technique;
+  const activeFactor =
+    NEURO_FACTORS.find((f) => f.id === activeFactorId) ?? NEURO_FACTORS[0];
+  const isOn = (region: BrainRegionId) => activeFactor.regions.includes(region);
+  const pulseColor = activeFactor.polarity === "positive" ? POSITIVE_COLOR : NEGATIVE_COLOR;
+
+  // Der eigentliche Seiteneffekt hier ist nur der Timer: er räumt den
+  // Ausschlag 900ms nach dem jeweils letzten Pulse wieder ab. `pulse` selbst
+  // bleibt danach unverändert stehen (Home löscht es nie), deshalb hängt der
+  // Timer an `pulse` (referenzwechselt bei jedem neuen Ausschlag) statt an
+  // `spiking` (könnte bei zwei Pulsen derselben Region unverändert bleiben).
   useEffect(() => {
     if (!pulse) return;
-    setSpiking(pulse.region);
     const timeout = window.setTimeout(() => setSpiking(null), 900);
     return () => window.clearTimeout(timeout);
   }, [pulse]);
 
+  function selectFactor(id: FactorId) {
+    if (id === "recall" || id === "situiert" || id === "feynman") {
+      onTechniqueChange(id);
+    } else {
+      setLocalFactor(id);
+      setSuppressPulse(true);
+    }
+  }
+
   // Klassen statt Inline-Opacity, damit dieselbe Regel die Puls-Animation
-  // trägt und `prefers-reduced-motion` sie zentral abschalten kann.
-  const regionClass = (region: BrainRegionId) =>
-    `brain-region${isOn(region) ? " brain-region--on" : ""}${
-      spiking === region ? " brain-region--spike" : ""
+  // trägt und `prefers-reduced-motion` sie zentral abschalten kann. Anders
+  // als die anatomische Einfärbung darunter bedeutet Farbe hier ausschließlich
+  // Wirkrichtung: grün fördert, rot belastet.
+  const overlayClass = (region: BrainRegionId) =>
+    `factor-overlay${isOn(region) ? " factor-overlay--on" : ""}${
+      spiking === region ? " factor-overlay--spike" : ""
     }`;
 
   // Zeigerposition -> Neigung + Glanzlicht-Position. Reine State-Updates,
@@ -2125,25 +2466,6 @@ function LenguiniBrain({
       <style>{`
         .brain-region {
           fill-opacity: 0.08;
-          transition: fill-opacity 400ms ease;
-        }
-        .brain-region--on {
-          animation: brainPulse 1.9s ease-in-out infinite;
-        }
-        @keyframes brainPulse {
-          0%, 100% { fill-opacity: 0.30; }
-          50%      { fill-opacity: 0.72; }
-        }
-        /* Kurzer, deutlich kräftigerer Ausschlag oben auf dem Dauerglühen –
-           die Reaktion auf eine konkrete Aktion (Karte geflippt, Bewertung
-           gewählt) statt des trägen "diese Technik ist gerade aktiv". Läuft
-           per "both" einmal durch, keine Schleife. */
-        .brain-region--spike {
-          animation: brainSpike 900ms cubic-bezier(0.16,1,0.3,1) both;
-        }
-        @keyframes brainSpike {
-          0%   { fill-opacity: 1; }
-          100% { fill-opacity: 0.30; }
         }
         .brain-stage {
           transition: transform 480ms cubic-bezier(0.22,1,0.36,1);
@@ -2155,25 +2477,66 @@ function LenguiniBrain({
         .brain-caption {
           transition: opacity 400ms ease, transform 400ms cubic-bezier(0.22,1,0.36,1);
         }
+        .factor-overlay {
+          fill-opacity: 0;
+          transition: fill-opacity 400ms ease;
+        }
+        .factor-overlay--on {
+          animation: factorPulse 1.9s ease-in-out infinite;
+        }
+        @keyframes factorPulse {
+          0%, 100% { fill-opacity: 0.22; }
+          50%      { fill-opacity: 0.58; }
+        }
+        /* Kurzer, deutlich kräftigerer Ausschlag oben auf dem Dauerglühen –
+           die Reaktion auf eine konkrete Aktion (Karte geflippt, Bewertung
+           gewählt) statt des trägen "dieser Faktor ist gerade aktiv". Läuft
+           per "both" einmal durch, keine Schleife. */
+        .factor-overlay--spike {
+          animation: factorSpike 900ms cubic-bezier(0.16,1,0.3,1) both;
+        }
+        @keyframes factorSpike {
+          0%   { fill-opacity: 0.95; }
+          100% { fill-opacity: 0.22; }
+        }
+        .factor-path {
+          fill: none;
+          stroke-linecap: round;
+          opacity: 0;
+          transition: opacity 400ms ease;
+        }
+        .factor-path--on {
+          opacity: 0.85;
+          stroke-dasharray: 7 6;
+          animation: factorDash 1s linear infinite;
+        }
+        @keyframes factorDash {
+          to { stroke-dashoffset: -26; }
+        }
         @media (prefers-reduced-motion: reduce) {
-          .brain-region--on { animation: none; fill-opacity: 0.55; }
-          .brain-region--spike { animation: none; fill-opacity: 0.85; }
+          .factor-overlay--on { animation: none; fill-opacity: 0.45; }
+          .factor-overlay--spike { animation: none; fill-opacity: 0.7; }
+          .factor-path--on { animation: none; }
           .brain-stage, .brain-sheen, .brain-caption { transition: none; }
         }
       `}</style>
 
       <div className="grid gap-10 lg:grid-cols-[1.05fr_0.95fr] lg:items-center">
-        {/* Gehirn + Maskottchen */}
+        {/* Gehirn + Maskottchen + Orbit-Ring */}
         <div className="relative">
+          {/* Rand für den Orbit-Ring: nur ab lg reserviert, darunter bleibt
+              das Gehirn spaltenfüllend und die Bubbles wandern unter den
+              Stapel (siehe Orbit-Knoten unten). */}
+          <div className="relative lg:mx-[9%] lg:my-[7%]">
           {/* `perspective` muss auf dem ELTERN der 3D-transformierten Bühne
               sitzen, nicht auf der Bühne selbst. */}
           <div
             className="relative w-full"
             style={{ perspective: "1400px" }}
             role="img"
-            aria-label={`Schematische Seitenansicht des Gehirns, dreidimensional geschichtet. Hervorgehoben: ${current.regions
-              .map((r) => brainRegions[r].label)
-              .join(", ")}.`}
+            aria-label={`Schematische Seitenansicht des Gehirns, dreidimensional geschichtet. ${
+              activeFactor.polarity === "positive" ? "Positiv beeinflusst" : "Negativ beeinflusst"
+            }: ${activeFactor.regions.map((r) => brainRegions[r].label).join(", ")}.`}
           >
             <div
               ref={stageRef}
@@ -2278,7 +2641,7 @@ function LenguiniBrain({
                   <path
                     d={HIPPOCAMPUS_D}
                     fill="#F26A21"
-                    className={regionClass("hippocampus")}
+                    className="brain-region"
                     stroke="#8F3A1F"
                     strokeWidth="2.2"
                     strokeDasharray="5 4"
@@ -2325,11 +2688,11 @@ function LenguiniBrain({
                   </radialGradient>
                 </defs>
                 <g clipPath="url(#brainClipRegions)">
-                  <ellipse cx="176" cy="188" rx="76" ry="74" fill="url(#gradPraefrontal)" className={regionClass("praefrontal")} />
-                  <ellipse cx="338" cy="178" rx="28" ry="76" transform="rotate(-11 338 178)" fill="url(#gradMotor)" className={regionClass("motor")} />
-                  <ellipse cx="288" cy="252" rx="28" ry="20" fill="url(#gradBroca)" className={regionClass("broca")} />
-                  <ellipse cx="396" cy="292" rx="38" ry="26" fill="url(#gradWernicke)" className={regionClass("wernicke")} />
-                  <ellipse cx="344" cy="324" rx="86" ry="34" fill="url(#gradWernicke)" className={regionClass("temporal")} />
+                  <ellipse cx="176" cy="188" rx="76" ry="74" fill="url(#gradPraefrontal)" className="brain-region" />
+                  <ellipse cx="338" cy="178" rx="28" ry="76" transform="rotate(-11 338 178)" fill="url(#gradMotor)" className="brain-region" />
+                  <ellipse cx="288" cy="252" rx="28" ry="20" fill="url(#gradBroca)" className="brain-region" />
+                  <ellipse cx="396" cy="292" rx="38" ry="26" fill="url(#gradWernicke)" className="brain-region" />
+                  <ellipse cx="344" cy="324" rx="86" ry="34" fill="url(#gradWernicke)" className="brain-region" />
                 </g>
               </svg>
 
@@ -2388,6 +2751,39 @@ function LenguiniBrain({
                   strokeOpacity="0.55"
                   strokeLinecap="round"
                 />
+              </svg>
+
+              {/* Ebene 6.5 – Aktivitätssignal. Getrennt von der anatomischen
+                  Einfärbung in Ebene 5 (die bleibt konstant gedämpft), damit
+                  Farbe hier ausschließlich eine Sache bedeutet: grün pulsiert
+                  = fördert Neuroplastizität, rot pulsiert = belastet sie. Über
+                  der Detailzeichnung platziert, damit das Signal nicht von
+                  Furchen/Gyri überdeckt wird. */}
+              <svg
+                viewBox="0 0 640 470"
+                aria-hidden="true"
+                focusable="false"
+                className="absolute inset-0 h-full w-full"
+                style={{ transform: "translateZ(20px)" }}
+              >
+                <defs>
+                  <filter id="factorGlow" x="-60%" y="-60%" width="220%" height="220%">
+                    <feGaussianBlur stdDeviation="7" result="blur" />
+                    <feMerge>
+                      <feMergeNode in="blur" />
+                      <feMergeNode in="SourceGraphic" />
+                    </feMerge>
+                  </filter>
+                </defs>
+                <g clipPath="url(#brainClipRegions)" filter="url(#factorGlow)">
+                  <ellipse cx="176" cy="188" rx="76" ry="74" fill={pulseColor} className={overlayClass("praefrontal")} />
+                  <ellipse cx="338" cy="178" rx="28" ry="76" transform="rotate(-11 338 178)" fill={pulseColor} className={overlayClass("motor")} />
+                  <ellipse cx="288" cy="252" rx="28" ry="20" fill={pulseColor} className={overlayClass("broca")} />
+                  <ellipse cx="396" cy="292" rx="38" ry="26" fill={pulseColor} className={overlayClass("wernicke")} />
+                  <ellipse cx="344" cy="324" rx="86" ry="34" fill={pulseColor} className={overlayClass("temporal")} />
+                  <path d={HIPPOCAMPUS_D} fill={pulseColor} className={overlayClass("hippocampus")} />
+                  <path d={CEREBELLUM_D} fill={pulseColor} className={overlayClass("cerebellum")} />
+                </g>
               </svg>
 
               {/* Ebene 7 – Gedankenblasen-Spur zum Maskottchen, ganz vorn. */}
@@ -2453,41 +2849,102 @@ function LenguiniBrain({
               className="h-auto w-full object-contain drop-shadow-[0_16px_28px_rgba(80,45,24,0.20)]"
             />
           </div>
+          </div>
+
+          {/* Signalbahn: eine Kurve je betroffenem Areal, vom aktiven
+              Orbit-Knoten zur Region. Nur ab lg sichtbar – darunter haben die
+              Knoten keine geometrische Position, zu der eine Linie führen
+              könnte. */}
+          <svg
+            className="pointer-events-none absolute inset-0 hidden h-full w-full lg:block"
+            viewBox="0 0 100 100"
+            preserveAspectRatio="none"
+            aria-hidden="true"
+          >
+            {activeFactor.regions.map((region) => (
+              <path
+                key={region}
+                d={factorPathwayD(ORBIT_POSITION[activeFactor.id], REGION_CENTROID[region])}
+                className="factor-path factor-path--on"
+                style={{ stroke: pulseColor }}
+                strokeWidth={2}
+                vectorEffect="non-scaling-stroke"
+              />
+            ))}
+          </svg>
+
+          {/* Orbit-Knoten: ab lg als Ring um die Bühne, darunter eine
+              umbrechende Reihe direkt unter dem Gehirn. */}
+          <div className="mt-7 flex flex-wrap justify-center gap-2.5 lg:absolute lg:inset-0 lg:mt-0 lg:block">
+            {NEURO_FACTORS.map((f) => (
+              <NeuroFactorOrb
+                key={f.id}
+                factor={f}
+                active={f.id === activeFactor.id}
+                onSelect={() => selectFactor(f.id)}
+              />
+            ))}
+          </div>
         </div>
 
         {/* Auswahl + Erklärung */}
         <div>
-          <div className="flex flex-wrap gap-2">
-            {brainTechniques.map((item) => {
-              const isActive = item.id === technique;
-              return (
-                <button
-                  key={item.id}
-                  type="button"
-                  onClick={() => onTechniqueChange(item.id)}
-                  aria-pressed={isActive}
-                  className={`flex items-center gap-2 rounded-full border px-4 py-2.5 text-sm font-semibold transition duration-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F26A21]/50 ${
-                    isActive
-                      ? "border-[#F26A21] bg-[#F26A21] text-white shadow-[0_14px_30px_rgba(242,106,33,0.26)]"
-                      : "border-[#8F3A1F]/18 bg-white text-[#3A1D12]/75 hover:border-[#8F3A1F]/35"
-                  }`}
-                >
-                  <span
-                    className={`text-[0.62rem] font-bold uppercase tracking-[0.16em] ${
-                      isActive ? "text-white/70" : "text-[#F26A21]/70"
-                    }`}
-                  >
-                    {item.marker}
-                  </span>
-                  {item.label}
-                </button>
-              );
-            })}
+          <div className="flex flex-wrap items-center gap-x-5 gap-y-2 text-xs font-semibold text-[#3A1D12]/65">
+            <span className="flex items-center gap-1.5">
+              <span aria-hidden="true" className="h-2.5 w-2.5 rounded-full bg-[#2F9E58]" />
+              fördert Neuroplastizität
+            </span>
+            <span className="flex items-center gap-1.5">
+              <span aria-hidden="true" className="h-2.5 w-2.5 rounded-full bg-[#D7352A]" />
+              belastet Neuroplastizität
+            </span>
           </div>
 
-          <p className="mt-7 text-base leading-8 text-[#6B3B24]">
-            {current.rationale}
+          <div className="mt-6 flex flex-wrap items-center gap-3">
+            <span
+              className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[0.65rem] font-bold uppercase tracking-[0.16em] ${
+                activeFactor.polarity === "positive"
+                  ? "bg-[#2F9E58]/12 text-[#227A44]"
+                  : "bg-[#D7352A]/12 text-[#B02A20]"
+              }`}
+            >
+              {activeFactor.polarity === "positive" ? "Positiver Einfluss" : "Negativer Einfluss"}
+            </span>
+            <span className="text-xs font-semibold uppercase tracking-[0.2em] text-[#F26A21]/55">
+              {activeFactor.marker}
+            </span>
+          </div>
+
+          <h3 className="mt-3 text-3xl font-semibold leading-[1.03] tracking-[-0.04em] text-[#1C120C] sm:text-4xl">
+            {activeFactor.label}
+          </h3>
+
+          <p className="mt-5 text-base font-semibold leading-8 text-[#1C120C]">
+            {activeFactor.mechanism}
           </p>
+          <p className="mt-3 text-base leading-8 text-[#6B3B24]">{activeFactor.detail}</p>
+
+          {/* Studie: die Legitimation, die eine reine Behauptung nicht hätte. */}
+          <div className="mt-6 flex items-start gap-3 rounded-2xl border border-[#8F3A1F]/14 bg-[#FFFBF4] p-4">
+            <svg
+              aria-hidden="true"
+              viewBox="0 0 24 24"
+              className="mt-0.5 h-5 w-5 shrink-0 text-[#8F3A1F]/50"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="1.7"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            >
+              <path d="M4 5.4c2.1-1 5-1 7 0v13.2c-2-1-4.9-1-7 0V5.4Z" />
+              <path d="M20 5.4c-2.1-1-5-1-7 0v13.2c2-1 4.9-1 7 0V5.4Z" />
+            </svg>
+            <p className="text-sm leading-6 text-[#3A1D12]/80">
+              <span className="font-semibold text-[#1C120C]">{activeFactor.study.citation}</span>
+              {" · "}
+              {activeFactor.study.source}
+            </p>
+          </div>
 
           <p className="mt-8 text-xs font-semibold uppercase tracking-[0.2em] text-[#F26A21]/60">
             Beteiligte Areale
@@ -2496,19 +2953,21 @@ function LenguiniBrain({
           <ul className="mt-4 space-y-2.5">
             {(Object.keys(brainRegions) as BrainRegionId[]).map((id) => {
               const on = isOn(id);
+              const dot =
+                activeFactor.polarity === "positive" ? "bg-[#2F9E58]" : "bg-[#D7352A]";
               return (
                 <li
                   key={id}
                   className={`flex items-start gap-3 rounded-xl border p-3 transition-all duration-400 ${
                     on
-                      ? "border-[#F26A21]/30 bg-white shadow-[0_12px_28px_rgba(86,34,18,0.08)]"
+                      ? "border-[#8F3A1F]/16 bg-white shadow-[0_12px_28px_rgba(86,34,18,0.08)]"
                       : "border-transparent bg-transparent opacity-45"
                   }`}
                 >
                   <span
                     aria-hidden="true"
                     className={`mt-1.5 h-2 w-2 shrink-0 rounded-full transition-colors duration-400 ${
-                      on ? "bg-[#F26A21]" : "bg-[#8F3A1F]/30"
+                      on ? dot : "bg-[#8F3A1F]/30"
                     }`}
                   />
                   <span>
@@ -2524,11 +2983,15 @@ function LenguiniBrain({
             })}
           </ul>
 
-          {/* Fachlich ehrlicher Vorbehalt: Lokalisation ist eine Vereinfachung. */}
+          {/* Fachlich ehrlicher Vorbehalt: Lokalisation ist eine Vereinfachung,
+              und bei Social Media ist die Studienlage ein Zusammenhang, kein
+              bewiesener Kausaleffekt. */}
           <p className="mt-7 border-l-2 border-[#8F3A1F]/20 pl-4 text-xs leading-6 text-[#3A1D12]/55">
-            Stark vereinfachte Darstellung. Sprache und Gedächtnis entstehen im
-            Zusammenspiel verteilter Netzwerke – die markierten Areale sind
-            daran beteiligt, nicht allein dafür zuständig.
+            Stark vereinfachte Darstellung. Lernen, Gedächtnis und Aufmerksamkeit
+            entstehen im Zusammenspiel verteilter Netzwerke – die markierten
+            Areale sind daran beteiligt, nicht allein dafür zuständig. Bei
+            Social Media zeigen Studien einen Zusammenhang mit schwächerer
+            Aufmerksamkeitskontrolle, keinen bewiesenen Kausaleffekt.
           </p>
         </div>
       </div>
@@ -3600,29 +4063,33 @@ export default function Home() {
             />
           </div>
 
-          {/* Neurowissenschaftliche Einordnung derselben drei Techniken. */}
+          {/* Neurowissenschaftliche Einordnung: von den drei Techniken zum
+              vollständigen Neuroplastizitäts-Modell. */}
           <div className="mt-24 border-t border-[#8F3A1F]/12 pt-16">
             <div className="max-w-2xl">
               <p className="text-sm font-semibold uppercase tracking-[0.2em] text-[#F26A21]/65">
-                Lenguini&apos;s Brain
+                Lenguini&apos;s Brain · Neuroplastizitäts-Modell
               </p>
 
               <h3 className="mt-5 text-4xl font-semibold leading-[0.98] tracking-[-0.045em] text-[#1C120C] sm:text-5xl">
-                Was dabei im{" "}
+                Was Gewohnheiten mit dem{" "}
                 <span className="bg-gradient-to-r from-[#D92F16] via-[#D7352A] to-[#F26A21] bg-clip-text text-transparent">
-                  Kopf
+                  Gehirn
                 </span>{" "}
-                passiert.
+                machen.
               </h3>
 
               <p className="mt-6 text-lg leading-8 text-[#6B3B24]">
-                Jede der drei Techniken beansprucht andere Teile des Gehirns.
-                Eine Technik wählen – Lenguini schaut nach, was sich dabei tut.
+                Manche Gewohnheiten stärken die Verbindungen im Gehirn, andere
+                schwächen sie – in unserem vereinfachten Beispiel unsere drei
+                Lerntechniken, Schlaf, Sport und Lesen gegen Social Media.
+                Einen Faktor anklicken: Lenguini zeigt, welches Areal
+                reagiert und was die Forschung dazu sagt.
               </p>
             </div>
 
             <div className="mt-12">
-              <LenguiniBrain
+              <NeuroplasticityModel
                 technique={brainTechnique}
                 onTechniqueChange={setBrainTechnique}
                 pulse={brainPulse}
@@ -3634,7 +4101,7 @@ export default function Home() {
 
       <section
   id="sprachen"
-  className="relative -mt-px overflow-hidden bg-[#F7F3EA] px-6 pb-32 pt-44"
+  className="relative -mt-px overflow-hidden bg-[#F7F3EA] px-6 pb-32 pt-24 sm:pt-32 lg:pt-44"
 >
   <div className="pointer-events-none absolute inset-0 bg-[linear-gradient(180deg,#EFE0CC_0%,#F6A160_48%,#F7F3EA_100%)]" />
 
@@ -3787,8 +4254,10 @@ export default function Home() {
           </h2>
 
           <p className="mt-7 max-w-2xl text-lg leading-8 text-[#6B3B24]">
-            Ein kurzer, exemplarischer Gesprächsausschnitt – Die Grammatikstruktur wird im Kopf des Lernenden rekonstruiert - nicht die Fehleranzahl ist entscheidend, sondern die Reflexion eigener Denkstrukturen. 
-            So wird aus wiederkehrenden Wissenslücken echtes Verständnis, das bleibt.
+            Ein kurzer, exemplarischer Gesprächsausschnitt: Die Grammatikstruktur
+            wird im Kopf des Lernenden rekonstruiert – nicht die Fehleranzahl
+            zählt, sondern die Reflexion eigener Denkstrukturen. So wird aus
+            wiederkehrenden Wissenslücken echtes Verständnis, das bleibt.
           </p>
 
           <TrialLessonDemo onBook={() => setBookingOpen(true)} />
@@ -3797,7 +4266,7 @@ export default function Home() {
 
       <section
   id="konditionen"
-  className="relative -mt-px overflow-hidden bg-[#EFE0CC] px-6 pb-32 pt-44"
+  className="relative -mt-px overflow-hidden bg-[#EFE0CC] px-6 pb-32 pt-24 sm:pt-32 lg:pt-44"
 >
   <div className="absolute inset-0 bg-[linear-gradient(180deg,#F7F3EA_0%,#FBF3E7_50%,#EFE0CC_100%)]" />
 
