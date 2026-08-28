@@ -304,12 +304,14 @@ function NeuroHeroVisual() {
 
   return (
     <div className="relative">
-      {/* Blutet über den Bildrand hinaus in den Hero-Hintergrund – bindet die
-          Illustration farblich an die Seite statt sie als separate Karte
-          davor schweben zu lassen. */}
+      {/* Freigestellt (public/hero-visual.png hat einen echten Alpha-Kanal,
+          kein Rechteck mehr) – die Illustration sitzt jetzt direkt auf dem
+          Hero-Hintergrund. Der Glow bleibt als sanfte Restwärme hinter dem
+          Gehirn, keine Maskierung mehr nötig: die "Karte auf der Seite"
+          gibt es ohne eigenes Bildrechteck gar nicht mehr. */}
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute -inset-x-10 -inset-y-10 rounded-[3rem] bg-[radial-gradient(ellipse_at_58%_48%,rgba(242,106,33,0.30)_0%,rgba(246,161,96,0.16)_45%,transparent_75%)] blur-2xl"
+        className="pointer-events-none absolute -inset-x-10 -inset-y-10 rounded-[3rem] bg-[radial-gradient(ellipse_at_58%_48%,rgba(242,106,33,0.22)_0%,rgba(246,161,96,0.12)_45%,transparent_75%)] blur-2xl"
       />
 
       <div
@@ -317,12 +319,6 @@ function NeuroHeroVisual() {
         onPointerMove={handlePointerMove}
         onPointerLeave={handlePointerLeave}
         className="relative"
-        style={{
-          maskImage:
-            "radial-gradient(ellipse 92% 96% at 50% 50%, black 70%, transparent 100%)",
-          WebkitMaskImage:
-            "radial-gradient(ellipse 92% 96% at 50% 50%, black 70%, transparent 100%)",
-        }}
       >
         <div
           className="relative w-full motion-safe:animate-hero-kenburns"
