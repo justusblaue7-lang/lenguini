@@ -3,7 +3,13 @@
 import Image from "next/image";
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
-import type { FormEvent, KeyboardEvent, ReactNode } from "react";
+import type {
+  FormEvent,
+  KeyboardEvent,
+  MouseEvent as ReactMouseEvent,
+  PointerEvent as ReactPointerEvent,
+  ReactNode,
+} from "react";
 import { GrainOverlay } from "@/components/GrainOverlay";
 import { Footer } from "@/components/Footer";
 import { LanguageSwitcher } from "@/components/LanguageSwitcher";
@@ -222,56 +228,131 @@ function ToolChip({ name }: { name: string }) {
   );
 }
 
-const flowPrinciples = [
-  { de: "Wissenschaftsorientierung", en: "Science-based" },
-  { de: "Transparenz", en: "Transparency" },
-  { de: "Problemlösung", en: "Problem-solving" },
-  { de: "Lernerfolg", en: "Progress" },
-] as const;
+function usePrefersReducedMotion() {
+  // Lazy-Initializer statt setState im Effekt (react-hooks/set-state-in-effect):
+  // der Effekt darunter abonniert nur noch Änderungen, den Anfangswert liefert
+  // die Initializer-Funktion direkt beim ersten Render.
+  const [reduced, setReduced] = useState(() =>
+    typeof window === "undefined"
+      ? false
+      : window.matchMedia("(prefers-reduced-motion: reduce)").matches,
+  );
+  useEffect(() => {
+    const mql = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const handleChange = () => setReduced(mql.matches);
+    mql.addEventListener("change", handleChange);
+    return () => mql.removeEventListener("change", handleChange);
+  }, []);
+  return reduced;
+}
 
-// TigerHeroVisual is left structurally untouched: the mascot PNGs are
-// absolute-positioned against this exact box model, so nothing here moves.
-function TigerHeroVisual() {
+const HERO_VISUAL_SRC = "/hero-visual.png";
+// Grobe %-Positionen auf der 1774×443-Illustration für die Glow-Overlays –
+// aus dem Bild abgelesen, keine Pixelgenauigkeit nötig, da rein ambient.
+const HERO_BRAIN_GLOW = { left: 63, top: 42 };
+const HERO_OUTCOME_DOTS: Array<{ left: number; top: number; delayMs: number }> = [
+  { left: 87.5, top: 15, delayMs: 0 },
+  { left: 95, top: 25, delayMs: 550 },
+  { left: 95, top: 63, delayMs: 1100 },
+  { left: 85.5, top: 73, delayMs: 1650 },
+];
+
+/**
+ * Ersetzt TigerHeroVisual: die Illustration aus dem Kundengespräch statt der
+ * Maskottchen-Komposition. Statt eines statischen Bilds "erwacht" sie beim
+ * Scrollen in den Viewport – vom entsättigten Ausgangszustand in volle
+ * Farbe, exakt die Bewegung, die die Illustration selbst erzählt (stumpfes
+ * Auswendiglernen am Fließband → Lenguini baut ein leuchtendes, vernetztes
+ * Wissensnetz → sichtbare Ergebnisse im echten Leben). Dazu ein Dauerglow
+ * über dem Gehirn, grün pulsierende Marker über den vier Ergebnis-Vignetten
+ * (Grün = positive Wirkung, dieselbe Farbsprache wie im
+ * Neuroplastizitäts-Modell weiter unten) und ein leises, per Pointer
+ * geführtes Parallax.
+ */
+function NeuroHeroVisual() {
   const t = useT();
-  return (
-    <div className="relative mx-auto flex w-full max-w-[560px] flex-col items-center justify-center lg:min-h-[520px]">
-      <div className="pointer-events-none absolute left-1/2 top-[40%] h-[68%] w-[68%] -translate-x-1/2 -translate-y-1/2 rounded-full bg-[#F26A21]/14 blur-[90px]" />
+  const [containerRef, visible] = useRevealOnScroll<HTMLDivElement>(0.2);
+  const reducedMotion = usePrefersReducedMotion();
+  const [tilt, setTilt] = useState({ x: 0, y: 0 });
 
-      <div className="relative h-[260px] w-[260px] sm:h-[320px] sm:w-[320px] lg:h-[360px] lg:w-[360px]">
+  function handlePointerMove(event: ReactPointerEvent<HTMLDivElement>) {
+    if (reducedMotion || event.pointerType !== "mouse") return;
+    const rect = event.currentTarget.getBoundingClientRect();
+    setTilt({
+      x: (event.clientX - rect.left) / rect.width - 0.5,
+      y: (event.clientY - rect.top) / rect.height - 0.5,
+    });
+  }
+
+  return (
+    <div
+      ref={containerRef}
+      onPointerMove={handlePointerMove}
+      onPointerLeave={() => setTilt({ x: 0, y: 0 })}
+      className="relative overflow-hidden rounded-[2rem] shadow-[0_44px_110px_rgba(80,45,24,0.30)]"
+    >
+      <div
+        className="relative w-full motion-safe:animate-hero-kenburns"
+        style={{ aspectRatio: "1774 / 443" }}
+      >
         <Image
-          src="/lenguini-drip2.png"
-          alt={t("Lenguini, das Tigermaskottchen von Lenguini", "Lenguini, the Lenguini tiger mascot")}
+          src={HERO_VISUAL_SRC}
+          alt={t(
+            "Illustration: Aus stumpfem Auswendiglernen am Fließband baut Lenguini ein leuchtendes, vernetztes Wissensnetz – mit sichtbaren Ergebnissen im echten Leben, vom Gespräch bis zum Tennisplatz.",
+            "Illustration: from dull, assembly-line rote memorization, Lenguini builds a glowing, connected web of knowledge – with visible results in real life, from conversation to the tennis court.",
+          )}
           fill
-          sizes="(min-width: 1024px) 360px, (min-width: 640px) 320px, 260px"
+          sizes="(min-width: 1024px) 1100px, 100vw"
           priority
-          className="object-cover object-top drop-shadow-[0_34px_60px_rgba(80,45,24,0.20)]"
+          className={`object-cover transition-[filter,opacity] duration-[1400ms] ease-out motion-reduce:transition-none ${
+            visible ? "opacity-100" : "opacity-0"
+          }`}
+          style={{
+            filter: visible ? "saturate(1) brightness(1)" : "saturate(0.12) brightness(0.78)",
+            transform: `scale(1.015) translate3d(${tilt.x * -14}px, ${tilt.y * -8}px, 0)`,
+            transition: "transform 400ms ease-out",
+          }}
         />
       </div>
 
-      <div className="relative -mt-2 inline-flex items-center gap-2 rounded-full border border-white/60 bg-white/38 px-4 py-1.5 shadow-[inset_0_1px_0_rgba(255,255,255,0.78)] backdrop-blur-xl">
-        <span className="font-serif text-base tracking-[-0.03em] text-[#C65220]">Lenguini</span>
-        <span className="text-xs font-medium text-[#3A1D12]/60">{t("dein Lernbegleiter", "your learning companion")}</span>
+      {/* Getrenntes Wrapper-Div für den Glow: die äußere Opacity blendet ihn
+          beim Scroll-Reveal ein, die innere `animate-hero-glow`-Keyframe
+          atmet unabhängig davon weiter – beide zusammen auf einem Element
+          würden sich um dieselbe CSS-Property (opacity) gegenseitig
+          überschreiben. */}
+      <div
+        aria-hidden="true"
+        className={`pointer-events-none absolute transition-opacity duration-[1400ms] ${
+          visible ? "opacity-100" : "opacity-0"
+        }`}
+        style={{
+          left: `${HERO_BRAIN_GLOW.left}%`,
+          top: `${HERO_BRAIN_GLOW.top}%`,
+          width: "20%",
+          height: "58%",
+          transform: "translate(-50%, -50%)",
+        }}
+      >
+        <div className="h-full w-full rounded-full bg-[#F6A160] mix-blend-screen blur-[46px] motion-safe:animate-hero-glow" />
       </div>
 
-      <div className="relative mt-8 flex flex-wrap items-center justify-center gap-2.5 sm:gap-3">
-        {flowPrinciples.map((principle) => (
-          <div
-            key={principle.de}
-            className="rounded-full border border-white/55 bg-white/28 px-4 py-2.5 text-center shadow-[inset_0_1px_0_rgba(255,255,255,0.75),0_10px_24px_rgba(80,45,24,0.06)] backdrop-blur-xl"
-          >
-            <span className="text-[0.72rem] font-medium leading-none tracking-[-0.015em] text-[#2A1A12]/85 sm:text-sm">
-              {t(principle.de, principle.en)}
-            </span>
-          </div>
-        ))}
-      </div>
+      {HERO_OUTCOME_DOTS.map((dot, index) => (
+        <span
+          key={index}
+          aria-hidden="true"
+          className={`pointer-events-none absolute h-2.5 w-2.5 -translate-x-1/2 -translate-y-1/2 rounded-full bg-[#4ADE80] transition-opacity duration-700 motion-safe:animate-hero-ping ${
+            visible ? "opacity-100" : "opacity-0"
+          }`}
+          style={{ left: `${dot.left}%`, top: `${dot.top}%`, animationDelay: `${dot.delayMs}ms` }}
+        />
+      ))}
     </div>
   );
 }
 
 const learningSequence = [
   { de: "Konzept", en: "Concept" },
-  { de: "Lernstrategien", en: "Learning strategies" },
+  { de: "Lerntechniken", en: "Learning techniques" },
   { de: "Lernwelten", en: "Learning worlds" },
   { de: "Konditionen", en: "Pricing" },
   { de: "Kontakt", en: "Contact" },
@@ -3729,6 +3810,168 @@ function RevealIn({
   );
 }
 
+// ---------------------------------------------------------------------------
+// SectionSidebar – ersetzt die horizontale Desktop-Nav in der Pill (Mobile
+// behält sein Hamburger-Menü, siehe navLinks in Home()). Fest stehende
+// Spalte statt Scroll-Overlay: `sticky` als Flex-Kind neben <main>, siehe
+// Home()'s Return – so bleiben alle bestehenden Section-Hintergründe
+// vollflächig, ohne dass jede Section einzeln um die Sidebar-Breite
+// eingerückt werden müsste.
+// ---------------------------------------------------------------------------
+
+/** Beobachtet die übergebenen Section-IDs und liefert die aktuell im
+ * Viewport dominante zurück – für die "hier bist du gerade"-Markierung in
+ * der Sidebar. `sectionIds.join("|")` als alleinige Dependency: die von
+ * Home() übergebene navLinks-Ableitung ist bei jedem Render ein neues
+ * Array, ein direkter Array-Dependency würde den Observer bei jedem Render
+ * neu aufsetzen. */
+function useActiveSection(sectionIds: string[]) {
+  const idsKey = sectionIds.join("|");
+  const [activeId, setActiveId] = useState(sectionIds[0] ?? "");
+
+  useEffect(() => {
+    const ids = idsKey.split("|").filter(Boolean);
+    const sections = ids
+      .map((id) => document.getElementById(id))
+      .filter((el): el is HTMLElement => Boolean(el));
+    if (sections.length === 0) return;
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        const visible = entries
+          .filter((entry) => entry.isIntersecting)
+          .sort((a, b) => b.intersectionRatio - a.intersectionRatio)[0];
+        if (!visible) return;
+        const id = sections.find((el) => el === visible.target)?.id;
+        if (id) setActiveId(id);
+      },
+      { threshold: [0.2, 0.4, 0.6], rootMargin: "-15% 0px -55% 0px" },
+    );
+
+    sections.forEach((section) => observer.observe(section));
+    return () => observer.disconnect();
+  }, [idsKey]);
+
+  return activeId;
+}
+
+function lerpChannel(from: number, to: number, t: number) {
+  return Math.round(from + (to - from) * t);
+}
+
+// Ruhezustand: helles Orange. Direkter Kontakt: sattes Rot – Maximalkontrast
+// zum cremefarbenen Hero-/Seiten-Hintergrund. Reines RGB-Lerp statt einer
+// CSS-Transition auf eine Custom Property: Farben lassen sich in CSS nicht
+// interpolieren, ohne @property zu registrieren.
+function sidebarHoverColor(proximity: number) {
+  const from: [number, number, number] = [201, 122, 63];
+  const to: [number, number, number] = [217, 47, 22];
+  const clamped = Math.max(0, Math.min(1, proximity));
+  return `rgb(${lerpChannel(from[0], to[0], clamped)}, ${lerpChannel(from[1], to[1], clamped)}, ${lerpChannel(from[2], to[2], clamped)})`;
+}
+
+// Müssen zu den entsprechenden Tailwind-Klassen unten passen (h-[50px],
+// gap-1.5 = 6px) – die Annäherungs-Berechnung bildet die Zeilenmitten rein
+// analytisch nach, ohne echte DOM-Messung (kein Ref-Read während des
+// Renders nötig, siehe react-hooks/refs).
+const SIDEBAR_ROW_HEIGHT = 50;
+const SIDEBAR_ROW_GAP = 6;
+const SIDEBAR_PROXIMITY_RADIUS = 150;
+
+/**
+ * "Glibschige" Sidebar: reagiert auf die Cursor-Nähe, nicht erst auf
+ * direkten Hover. Je näher der Pointer der Zeilenmitte kommt, desto mehr
+ * kippt die Farbe von hellem Orange Richtung Rot und desto mehr wächst das
+ * Label – erst bei Kontakt mit der Zeile selbst ist beides maximal (voll
+ * Rot, größte Skalierung).
+ */
+function SectionSidebar({ navLinks }: { navLinks: Array<[string, string]> }) {
+  const t = useT();
+  const sectionIds = navLinks.map(([href]) => href.slice(1));
+  const activeId = useActiveSection(sectionIds);
+  const [pointerY, setPointerY] = useState<number | null>(null);
+  const [hoveredIndex, setHoveredIndex] = useState<number | null>(null);
+
+  function handleMouseMove(event: ReactMouseEvent<HTMLDivElement>) {
+    const rect = event.currentTarget.getBoundingClientRect();
+    setPointerY(event.clientY - rect.top);
+  }
+
+  function handleMouseLeave() {
+    setPointerY(null);
+    setHoveredIndex(null);
+  }
+
+  return (
+    <nav
+      aria-label={t("Sektionen", "Sections")}
+      onMouseMove={handleMouseMove}
+      onMouseLeave={handleMouseLeave}
+      className="sticky top-0 hidden h-screen w-[196px] shrink-0 flex-col border-r border-white/55 bg-[#FFFBF4]/72 py-8 pl-7 pr-4 backdrop-blur-2xl md:flex"
+    >
+      <a
+        href="#top"
+        aria-label={t("Lenguini Startseite", "Lenguini home")}
+        className="group flex items-center gap-2.5"
+      >
+        <Image
+          src="/lenguini-logo-transparent.png"
+          alt=""
+          aria-hidden="true"
+          width={120}
+          height={144}
+          className="h-9 w-auto object-contain transition duration-300 group-hover:scale-105"
+        />
+        <span className="text-[0.95rem] font-semibold tracking-[-0.03em] text-[#1C120C]">
+          Lenguini
+        </span>
+      </a>
+
+      <div className="mt-12 flex flex-col gap-1.5">
+        {navLinks.map(([href, label], index) => {
+          const id = href.slice(1);
+          const isActive = activeId === id;
+          const isDirectHover = hoveredIndex === index;
+          const rowCenter =
+            index * (SIDEBAR_ROW_HEIGHT + SIDEBAR_ROW_GAP) + SIDEBAR_ROW_HEIGHT / 2;
+          const distance = pointerY === null ? Infinity : Math.abs(pointerY - rowCenter);
+          const proximity = isDirectHover
+            ? 1
+            : Math.max(0, 1 - distance / SIDEBAR_PROXIMITY_RADIUS);
+
+          return (
+            <a
+              key={href}
+              href={href}
+              onMouseEnter={() => setHoveredIndex(index)}
+              aria-current={isActive ? "true" : undefined}
+              style={{
+                color: sidebarHoverColor(proximity),
+                transform: `translateX(${proximity * 6}px) scale(${1 + proximity * 0.1})`,
+              }}
+              className={`relative flex h-[50px] items-center rounded-xl px-3 text-[0.92rem] font-semibold tracking-[-0.01em] transition-[transform,color,background-color] duration-[180ms] ease-out will-change-transform motion-reduce:transform-none ${
+                isActive ? "bg-white/60" : ""
+              }`}
+            >
+              {isActive && (
+                <span
+                  aria-hidden="true"
+                  className="absolute -left-3 top-1/2 h-5 w-[3px] -translate-y-1/2 rounded-full bg-[#D92F16]"
+                />
+              )}
+              {label}
+            </a>
+          );
+        })}
+      </div>
+
+      <div className="mt-auto pt-8">
+        <LanguageSwitcher />
+      </div>
+    </nav>
+  );
+}
+
 export default function Home() {
   const [bookingOpen, setBookingOpen] = useState(false);
   const [heroMounted, setHeroMounted] = useState(false);
@@ -3807,7 +4050,7 @@ export default function Home() {
   // leicht auseinander.
   const navLinks: Array<[string, string]> = [
     ["#warum", t("Konzept", "Concept")],
-    ["#konzept", t("Lernstrategien", "Learning strategies")],
+    ["#konzept", t("Lerntechniken", "Learning techniques")],
     ["#sprachen", t("Lernwelten", "Learning worlds")],
     ["#beispielstunde", t("Beispielstunde", "Example lesson")],
     ["#konditionen", t("Konditionen", "Pricing")],
@@ -3815,19 +4058,27 @@ export default function Home() {
   ];
 
   return (
-    <main id="top" className="relative min-h-screen bg-[#EFE0CC] text-[#1C120C]">
-      <GrainOverlay />
+    <div className="md:flex">
+      <SectionSidebar navLinks={navLinks} />
+
+      <main
+        id="top"
+        className="relative min-h-screen min-w-0 flex-1 bg-[#EFE0CC] text-[#1C120C]"
+      >
+        <GrainOverlay />
       <BookingModal isOpen={bookingOpen} onClose={() => setBookingOpen(false)} />
 
       <section className="relative min-h-screen overflow-hidden bg-[#F26A21]">
         <div className="absolute inset-0 bg-[linear-gradient(180deg,#FFF9F1_0%,#FBE9D6_38%,#F6A160_72%,#F26A21_100%)]" />
         <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_20%_8%,rgba(255,255,255,0.92)_0%,transparent_42%),radial-gradient(circle_at_76%_66%,rgba(255,255,255,0.14)_0%,transparent_48%)]" />
 
-        <nav className="relative z-20 mx-auto mt-5 flex max-w-7xl items-center justify-between rounded-[2rem] border border-white/70 bg-white/48 px-4 py-3 shadow-[0_24px_80px_rgba(80,45,24,0.10)] backdrop-blur-2xl">
+        <nav className="relative z-20 mx-auto mt-5 flex max-w-7xl items-center justify-between rounded-[2rem] border border-white/70 bg-white/48 px-4 py-3 shadow-[0_24px_80px_rgba(80,45,24,0.10)] backdrop-blur-2xl md:justify-end">
+          {/* Ab md trägt die Sidebar die Marke (siehe SectionSidebar) – hier
+              nur unterhalb davon, sonst stünde das Logo doppelt nebeneinander. */}
           <a
             href="#top"
             aria-label={t("Lenguini Startseite", "Lenguini home")}
-            className="group flex items-center gap-3"
+            className="group flex items-center gap-3 md:hidden"
           >
             <Image
               src="/lenguini-logo-transparent.png"
@@ -3848,20 +4099,13 @@ export default function Home() {
             </span>
           </a>
 
-          <div className="hidden items-center rounded-2xl border border-[#D9B08A]/50 bg-[#FFF8EF]/54 p-1.5 shadow-[inset_0_1px_0_rgba(255,255,255,0.78),0_14px_34px_rgba(80,45,24,0.06)] backdrop-blur-xl md:flex">
-            {navLinks.map(([href, label]) => (
-              <a
-                key={href}
-                href={href}
-                className="rounded-xl px-4 py-2.5 text-sm font-semibold tracking-[-0.015em] text-[#3A1D12]/68 transition duration-300 hover:-translate-y-0.5 hover:bg-white/68 hover:text-[#8F3A1F]"
-              >
-                {label}
-              </a>
-            ))}
-          </div>
-
           <div className="flex items-center gap-2 sm:gap-3">
-            <LanguageSwitcher />
+            {/* Ab md übernimmt die Sidebar den Sprachumschalter (siehe
+                SectionSidebar) – hier nur unterhalb davon sichtbar, sonst
+                gäbe es ihn doppelt. */}
+            <div className="md:hidden">
+              <LanguageSwitcher />
+            </div>
             <button
               type="button"
               onClick={() => setBookingOpen(true)}
@@ -3922,7 +4166,7 @@ export default function Home() {
           </div>
         )}
 
-        <div className="relative z-10 mx-auto grid min-h-[calc(100vh-96px)] max-w-7xl items-center gap-10 px-6 py-16 lg:grid-cols-[0.82fr_1.18fr] lg:gap-6 lg:py-20">
+        <div className="relative z-10 mx-auto max-w-7xl px-6 py-16 lg:py-20">
           <div className="relative z-20 max-w-[610px]">
             <RevealIn show={heroMounted}>
               <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[#C65220]/82 sm:text-sm">
@@ -3982,9 +4226,11 @@ export default function Home() {
             </RevealIn>
           </div>
 
-          <div className="relative z-10 mt-4 lg:mt-0 lg:-mr-10">
-            <TigerHeroVisual />
-          </div>
+          <RevealIn show={heroTypingDone} delayMs={300}>
+            <div className="relative z-10 mt-14 lg:mt-16">
+              <NeuroHeroVisual />
+            </div>
+          </RevealIn>
         </div>
       </section>
 
@@ -4456,6 +4702,7 @@ export default function Home() {
       </section>
 
       <Footer />
-    </main>
+      </main>
+    </div>
   );
 }

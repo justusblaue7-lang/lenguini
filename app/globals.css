@@ -26,6 +26,9 @@
   --animate-invite-pulse: invite-pulse 2.4s ease-in-out infinite;
   --animate-curve-draw: curve-draw 1100ms cubic-bezier(0.22, 1, 0.36, 1) both;
   --animate-curve-dot-in: curve-dot-in 300ms ease 950ms both;
+  --animate-hero-kenburns: hero-kenburns 18s ease-in-out infinite;
+  --animate-hero-glow: hero-glow-pulse 5s ease-in-out infinite;
+  --animate-hero-ping: hero-dot-ping 2.6s ease-out infinite;
 }
 
 @keyframes caret-blink {
@@ -91,5 +94,42 @@
   .animate-curve-dot-in {
     animation: none;
     opacity: 1;
+  }
+}
+
+/* Hero-Illustration (NeuroHeroVisual in app/page.tsx): sanfter Dauer-Zoom
+   über dem gesamten Bild, atmender Glow über dem Gehirn, pulsierende
+   Erfolgs-Marker über den vier Ergebnis-Vignetten. Alle drei laufen nur
+   über `motion-safe:`-Klassen am Aufrufort – kein separater
+   reduced-motion-Override nötig, die Variante deckt das bereits ab. */
+@keyframes hero-kenburns {
+  0%,
+  100% {
+    transform: scale(1);
+  }
+  50% {
+    transform: scale(1.045);
+  }
+}
+
+@keyframes hero-glow-pulse {
+  0%,
+  100% {
+    opacity: 0.35;
+  }
+  50% {
+    opacity: 0.78;
+  }
+}
+
+@keyframes hero-dot-ping {
+  0% {
+    box-shadow: 0 0 0 0 rgba(74, 222, 128, 0.55);
+  }
+  70% {
+    box-shadow: 0 0 0 10px rgba(74, 222, 128, 0);
+  }
+  100% {
+    box-shadow: 0 0 0 0 rgba(74, 222, 128, 0);
   }
 }
