@@ -414,14 +414,83 @@ function NeuroHeroVisual() {
   );
 }
 
-const learningSequence = [
-  { de: "Konzept", en: "Concept" },
-  { de: "Lerntechniken", en: "Learning techniques" },
-  { de: "Lernwelten", en: "Learning worlds" },
-  { de: "Beispielstunde", en: "Example lesson" },
-  { de: "Konditionen", en: "Pricing" },
-  { de: "Kontakt", en: "Contact" },
-] as const;
+type NavIconId = "concept" | "technique" | "world" | "lesson" | "pricing" | "contact";
+
+const learningSequence: Array<{ de: string; en: string; icon: NavIconId }> = [
+  { de: "Konzept", en: "Concept", icon: "concept" },
+  { de: "Lerntechniken", en: "Learning techniques", icon: "technique" },
+  { de: "Lernwelten", en: "Learning worlds", icon: "world" },
+  { de: "Beispielstunde", en: "Example lesson", icon: "lesson" },
+  { de: "Konditionen", en: "Pricing", icon: "pricing" },
+  { de: "Kontakt", en: "Contact", icon: "contact" },
+];
+
+/** Handgezeichnete Icons im selben Stil wie BigBenIcon/BrandenburgerTorIcon
+ *  weiter oben (reines Stroke, kein Fill) – eins pro Nav-Kategorie. */
+function NavCategoryIcon({ id, className }: { id: NavIconId; className?: string }) {
+  const shared = {
+    viewBox: "0 0 24 24",
+    fill: "none",
+    stroke: "currentColor",
+    strokeWidth: 1.7,
+    strokeLinecap: "round" as const,
+    strokeLinejoin: "round" as const,
+    className,
+    "aria-hidden": true,
+  };
+
+  switch (id) {
+    case "concept":
+      // Glühbirne – der Geistesblitz hinter dem Konzept.
+      return (
+        <svg {...shared}>
+          <path d="M12 3.5c-3.3 0-6 2.6-6 5.9 0 2.1 1.1 3.5 2.1 4.5.6.6.9 1.1.9 1.8v.8h6v-.8c0-.7.3-1.2.9-1.8 1-1 2.1-2.4 2.1-4.5 0-3.3-2.7-5.9-6-5.9Z" />
+          <path d="M9.5 19.3h5M10 21.3h4" />
+        </svg>
+      );
+    case "technique":
+      // Karteikarten-Stapel – Übung/Methode statt reiner Theorie.
+      return (
+        <svg {...shared}>
+          <rect x="5.5" y="8.2" width="13" height="9.3" rx="1.8" transform="rotate(-4 12 12.8)" />
+          <rect x="5.5" y="6.5" width="13" height="9.3" rx="1.8" fill="#FFFBF4" />
+          <path d="M8.3 11.1h7.4M8.3 13.7h4.6" />
+        </svg>
+      );
+    case "world":
+      // Globus – die vier Lernwelten/Sprachen.
+      return (
+        <svg {...shared}>
+          <circle cx="12" cy="12" r="8.3" />
+          <path d="M3.7 12h16.6M12 3.7c2.4 2.3 3.7 5.2 3.7 8.3s-1.3 6-3.7 8.3c-2.4-2.3-3.7-5.2-3.7-8.3s1.3-6 3.7-8.3Z" />
+        </svg>
+      );
+    case "lesson":
+      // Sprechblase mit Puls – ein echter Gesprächsausschnitt.
+      return (
+        <svg {...shared}>
+          <path d="M4 6.3c0-1.1.9-2 2-2h12c1.1 0 2 .9 2 2v8.2c0 1.1-.9 2-2 2H10l-4.2 3.3c-.5.4-1.2 0-1.2-.6v-2.7H6c-1.1 0-2-.9-2-2V6.3Z" />
+          <path d="M7.6 10.9l2-2.3 1.8 2.6 2.1-3.5 2.9 3.9" />
+        </svg>
+      );
+    case "pricing":
+      // Preisschild – Konditionen.
+      return (
+        <svg {...shared}>
+          <path d="M12.3 3.6h5.1c1.1 0 2 .9 2 2v5.1c0 .5-.2 1-.6 1.4l-7.6 7.6c-.8.8-2 .8-2.8 0l-5.5-5.5c-.8-.8-.8-2 0-2.8l7.6-7.6c.4-.4.9-.6 1.4-.6Z" />
+          <circle cx="16.3" cy="7.7" r="1.3" />
+        </svg>
+      );
+    case "contact":
+      // Papierflieger – die Nachricht ist unterwegs.
+      return (
+        <svg {...shared}>
+          <path d="M20.3 3.7 3 10.6c-.5.2-.5.9 0 1.1l6.6 2.5 2.5 6.6c.2.5.9.5 1.1 0l7-16.6c.2-.5-.3-1-.9-.5Z" />
+          <path d="M9.6 14.2 20.3 3.7" />
+        </svg>
+      );
+  }
+}
 
 // Reihenfolge deckt sich 1:1 mit learningSequence UND mit der tatsächlichen
 // Reihenfolge der Abschnitte auf der Seite – die Leiste führt damit
@@ -587,16 +656,31 @@ function LearningSequenceBar() {
   }, [activeIndex]);
 
   return (
-    <div className="sticky top-4 z-30 mx-auto -mt-10 w-full max-w-[1180px] px-4 pb-4 sm:-mt-12 sm:px-6 lg:-mt-14">
+    <div className="sticky top-4 z-30 mx-auto -mt-12 w-full max-w-[1180px] px-4 pb-6 sm:-mt-14 sm:px-6 lg:-mt-16">
       <div className="relative isolate overflow-hidden rounded-full border border-white/58 bg-white/70 p-1.5 shadow-[inset_0_1px_0_rgba(255,255,255,0.72),0_18px_52px_rgba(80,45,24,0.14)] backdrop-blur-2xl">
         <div className="pointer-events-none absolute inset-0 bg-[linear-gradient(115deg,rgba(255,255,255,0.30),rgba(255,255,255,0.05)_50%,rgba(242,106,33,0.06))]" />
 
         {indicator && (
           <div
             aria-hidden="true"
-            className="pointer-events-none absolute inset-y-1.5 z-0 rounded-full border border-white/22 bg-white/70 shadow-[inset_0_1px_0_rgba(255,255,255,0.86),0_10px_28px_rgba(198,82,32,0.09)] transition-[left,width] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none"
+            className="pointer-events-none absolute inset-y-1.5 z-0 rounded-[1.6rem] border border-white/22 bg-white/70 shadow-[inset_0_1px_0_rgba(255,255,255,0.86),0_10px_28px_rgba(198,82,32,0.09)] transition-[left,width] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none"
             style={{ left: indicator.left, width: indicator.width }}
-          />
+          >
+            {/* Der Tiger "reitet" auf dem Indikator mit – derselbe
+                left/width-Übergang trägt ihn automatisch mit, kein
+                zusätzliches Tracking nötig. Er markiert "hier bist du"
+                genauso wie die Pille selbst, nur greifbarer. */}
+            <div className="absolute -top-3 left-1/2 h-7 w-7 -translate-x-1/2 overflow-hidden rounded-full border-2 border-white shadow-[0_4px_10px_rgba(80,45,24,0.28)] sm:-top-3.5 sm:h-8 sm:w-8">
+              <Image
+                src="/lenguini-face.png"
+                alt=""
+                aria-hidden="true"
+                width={64}
+                height={64}
+                className="h-full w-full object-cover"
+              />
+            </div>
+          </div>
         )}
 
         <div
@@ -622,10 +706,25 @@ function LearningSequenceBar() {
                 tabIndex={isActive ? 0 : -1}
                 onClick={() => activateStep(index)}
                 onKeyDown={(event) => handleKeyDown(event, index)}
-                style={{ backgroundImage: spotlightGradient(isActive ? "#C65220" : "#8A5C46") }}
-                className="flex min-h-[50px] flex-none items-center justify-center whitespace-nowrap rounded-full bg-clip-text px-3.5 text-center text-xs font-semibold tracking-[-0.015em] text-transparent outline-none focus-visible:ring-2 focus-visible:ring-white/80 focus-visible:ring-offset-2 focus-visible:ring-offset-transparent sm:min-h-[58px] sm:px-4 sm:text-sm lg:min-h-[66px] lg:px-5 lg:text-base"
+                className="group flex min-h-[84px] flex-none flex-col items-center justify-center gap-1.5 whitespace-nowrap rounded-[1.4rem] px-4 pb-2.5 pt-3 outline-none focus-visible:ring-2 focus-visible:ring-white/80 focus-visible:ring-offset-2 focus-visible:ring-offset-transparent sm:min-h-[92px] sm:px-5 lg:min-h-[98px] lg:px-6"
               >
-                {t(step.de, step.en)}
+                <span
+                  aria-hidden="true"
+                  className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full border transition-all duration-300 sm:h-10 sm:w-10 lg:h-11 lg:w-11 ${
+                    isActive
+                      ? "border-transparent bg-gradient-to-br from-[#F26A21] to-[#D92F16] text-white shadow-[0_10px_22px_rgba(217,47,22,0.32)]"
+                      : "border-[#8F3A1F]/14 bg-[#FFFBF4] text-[#B0602E] group-hover:border-[#F26A21]/30"
+                  }`}
+                >
+                  <NavCategoryIcon id={step.icon} className="h-[18px] w-[18px] sm:h-5 sm:w-5" />
+                </span>
+
+                <span
+                  style={{ backgroundImage: spotlightGradient(isActive ? "#C65220" : "#8A5C46") }}
+                  className="bg-clip-text text-center text-[0.68rem] font-semibold tracking-[-0.01em] text-transparent sm:text-xs lg:text-sm"
+                >
+                  {t(step.de, step.en)}
+                </span>
               </button>
             );
           })}
@@ -2565,11 +2664,9 @@ function NeuroFactorOrb({
 
 function NeuroplasticityModel({
   technique,
-  onTechniqueChange,
   pulse,
 }: {
   technique: ConceptId;
-  onTechniqueChange: (id: ConceptId) => void;
   /** Einmaliger Ausschlag aus einer Live-Demo (Karte geflippt, Bewertung
    *  gewählt, …) – zusätzlich zum dauerhaften Glühen des aktiven Faktors. */
   pulse: { region: BrainRegionId; key: number } | null;
@@ -2577,12 +2674,11 @@ function NeuroplasticityModel({
   const [tilt, setTilt] = useState(BRAIN_BASE_TILT);
   const [sheen, setSheen] = useState({ x: 30, y: 22 });
   const [spiking, setSpiking] = useState<BrainRegionId | null>(null);
-  // Die drei Sprachtechniken treibt `technique` von außen (geteilt mit
-  // ConceptOrbit); Schlaf/Sport/Lesen/Social Media kennt nur dieses
-  // Bauteil. `null` heißt "zeig, was `technique` gerade sagt".
-  const [localFactor, setLocalFactor] = useState<Exclude<FactorId, ConceptId> | null>(
-    null,
-  );
+  // Alle sieben Habits laufen rein lokal, auch die drei Sprachtechniken
+  // (siehe selectFactor unten) – nur der Anfangszustand kommt von außen
+  // (`technique`, geteilt mit ConceptOrbit). `null` heißt "zeig, was
+  // `technique` gerade sagt".
+  const [localFactor, setLocalFactor] = useState<FactorId | null>(null);
   const stageRef = useRef<HTMLDivElement>(null);
   // Eine der drei Sprachdemos oben feuert ihre Pulse-Kaskade automatisch beim
   // Sichtbarwerden – bis zu drei Ausschläge über ~650ms verteilt, nicht ein
@@ -2633,13 +2729,20 @@ function NeuroplasticityModel({
     return () => window.clearTimeout(timeout);
   }, [pulse]);
 
+  // Rein lokal für alle sieben Habits, auch die drei Sprachtechniken: ein
+  // Klick hier darf NICHT `onTechniqueChange` nach oben melden. Das würde
+  // `brainTechnique` in Home() setzen und damit ConceptOrbit weiter oben
+  // (aktuell außerhalb des Viewports) neu rendern lassen – dessen
+  // Demo-Panel wechselt dabei je nach Technik spürbar die Höhe, wodurch
+  // sich der gesamte Seiteninhalt unterhalb (inklusive dieser Sektion, die
+  // man gerade ansieht) lautlos nach oben oder unten verschiebt. Ohne
+  // sichtbaren Auslöser wirkt das wie ein Sprung an eine andere Stelle der
+  // Seite. Die Sync-Richtung ConceptOrbit -> Gehirn (über die `technique`-
+  // Prop) bleibt bestehen: dort passiert der Klick sichtbar an Ort und
+  // Stelle, kein verstecktes Reflow-Risiko.
   function selectFactor(id: FactorId) {
-    if (id === "recall" || id === "situiert" || id === "feynman") {
-      onTechniqueChange(id);
-    } else {
-      setLocalFactor(id);
-      setSuppressPulse(true);
-    }
+    setLocalFactor(id);
+    setSuppressPulse(true);
   }
 
   // Klassen statt Inline-Opacity, damit dieselbe Regel die Puls-Animation
@@ -4204,7 +4307,7 @@ export default function Home() {
           mitscrollen, statt für den Rest der Seite fixiert zu bleiben. */}
       <section
         aria-hidden="true"
-        className="relative isolate -mt-px h-20 overflow-hidden bg-[#EFE0CC] sm:h-24 lg:h-28"
+        className="relative isolate -mt-px h-16 overflow-hidden bg-[#EFE0CC] sm:h-20 lg:h-24"
       >
         <div className="pointer-events-none absolute inset-0 bg-[linear-gradient(180deg,#F26A21_0%,#F7A968_46%,#EFE0CC_100%)]" />
         <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_18%_24%,rgba(255,255,255,0.16)_0%,transparent_42%),radial-gradient(ellipse_at_82%_58%,rgba(255,255,255,0.18)_0%,transparent_44%)]" />
@@ -4296,11 +4399,7 @@ export default function Home() {
             </div>
 
             <div className="mt-6">
-              <NeuroplasticityModel
-                technique={brainTechnique}
-                onTechniqueChange={setBrainTechnique}
-                pulse={brainPulse}
-              />
+              <NeuroplasticityModel technique={brainTechnique} pulse={brainPulse} />
             </div>
           </div>
         </div>
