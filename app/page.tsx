@@ -610,6 +610,17 @@ function LearningSequenceBar() {
     activateStep(nextIndex);
   };
 
+  // Bewusst kein IntersectionObserver mit Prozent-Threshold mehr: der
+  // brauchte z. B. 20% der SECTION-eigenen Höhe sichtbar innerhalb einer
+  // (durch rootMargin verkleinerten) Trigger-Zone. Auf kurzen Mobile-
+  // Viewports bei gleichzeitig sehr hohen Sections (Konzept/Beispielstunde
+  // deutlich über 1000px) ist dieses Verhältnis geometrisch unerfüllbar –
+  // der Indikator blieb dann auf der zuletzt erfolgreich getriggerten
+  // Section hängen, während man längst weitergescrollt war. Stattdessen:
+  // welche Section überdeckt gerade eine feste Referenzlinie knapp unter
+  // der oberen Kante (unter der sticky Bar)? Funktioniert unabhängig von
+  // Section- und Viewport-Höhe. rAF-throttled wie die übrigen
+  // scroll-getriebenen Messungen in dieser Datei.
   useEffect(() => {
     const sections = sequenceSectionIds
       .map((id) => document.getElementById(id))
@@ -617,21 +628,34 @@ function LearningSequenceBar() {
 
     if (sections.length !== sequenceSectionIds.length) return;
 
-    const observer = new IntersectionObserver(
-      (entries) => {
-        if (suppressObserver.current) return;
-        const visible = entries
-          .filter((entry) => entry.isIntersecting)
-          .sort((a, b) => b.intersectionRatio - a.intersectionRatio)[0];
-        if (!visible) return;
-        const index = sections.findIndex((el) => el === visible.target);
-        if (index !== -1) setActiveIndex(index);
-      },
-      { threshold: [0.2, 0.4, 0.6], rootMargin: "-25% 0px -40% 0px" },
-    );
+    let frame: number | null = null;
 
-    sections.forEach((section) => observer.observe(section));
-    return () => observer.disconnect();
+    function updateActive() {
+      frame = null;
+      if (suppressObserver.current) return;
+      const referenceY = Math.min(window.innerHeight * 0.3, 220);
+      let bestIndex = 0;
+      for (let i = 0; i < sections.length; i++) {
+        if (sections[i].getBoundingClientRect().top <= referenceY) {
+          bestIndex = i;
+        }
+      }
+      setActiveIndex(bestIndex);
+    }
+
+    function scheduleUpdate() {
+      if (frame !== null) return;
+      frame = requestAnimationFrame(updateActive);
+    }
+
+    updateActive();
+    window.addEventListener("scroll", scheduleUpdate, { passive: true });
+    window.addEventListener("resize", scheduleUpdate);
+    return () => {
+      if (frame !== null) cancelAnimationFrame(frame);
+      window.removeEventListener("scroll", scheduleUpdate);
+      window.removeEventListener("resize", scheduleUpdate);
+    };
   }, []);
 
   // Miss die tatsächliche Position/Breite des aktiven Buttons (siehe
@@ -2831,11 +2855,13 @@ function NeuroplasticityModel({
       `}</style>
 
       <div className="grid gap-8 lg:grid-cols-[1.05fr_0.95fr] lg:items-center">
-        {/* Gehirn + Maskottchen + Orbit-Ring */}
-        <div className="relative">
-          {/* Rand für den Orbit-Ring: nur ab lg reserviert, darunter bleibt
-              das Gehirn spaltenfüllend und die Bubbles wandern unter den
-              Stapel (siehe Orbit-Knoten unten). */}
+        {/* Gehirn + Maskottchen + Orbit-Ring. Unter lg bewusst nicht
+            spaltenfüllend: ein schmaleres, zentriertes Gehirn wirkt auf dem
+            Handy weniger wie ein aufgeblasenes Vollbild-Element und spart
+            nebenbei etwas Höhe (die Bubbles wandern als umbrechende Reihe
+            darunter, siehe Orbit-Knoten unten). */}
+        <div className="relative mx-auto max-w-[300px] sm:max-w-[360px] lg:mx-0 lg:max-w-none">
+          {/* Rand für den Orbit-Ring: nur ab lg reserviert. */}
           <div className="relative lg:mx-[9%] lg:my-[7%]">
           {/* `perspective` muss auf dem ELTERN der 3D-transformierten Bühne
               sitzen, nicht auf der Bühne selbst. */}
@@ -4347,12 +4373,12 @@ export default function Home() {
 
       <section
         id="konzept"
-        className="relative -mt-px overflow-hidden bg-[#EFE0CC] px-6 pb-32 pt-24 text-[#1C120C] sm:pt-28 lg:pt-32"
+        className="relative -mt-px overflow-hidden bg-[#EFE0CC] px-6 pb-20 pt-20 text-[#1C120C] sm:pb-24 sm:pt-24 lg:pb-32 lg:pt-28"
       >
         <div className="absolute inset-0 bg-[linear-gradient(180deg,#EFE0CC_0%,#F9C89A_52%,#EFE0CC_100%)]" />
         <div className="absolute inset-0 bg-[radial-gradient(circle_at_20%_12%,rgba(255,255,255,0.6)_0%,transparent_44%),radial-gradient(circle_at_76%_68%,rgba(198,82,32,0.16)_0%,transparent_48%)]" />
         <div className="relative mx-auto max-w-7xl">
-          <div className="grid gap-16 lg:grid-cols-[0.72fr_1.28fr] lg:items-center">
+          <div className="grid gap-10 lg:grid-cols-[0.72fr_1.28fr] lg:items-center lg:gap-16">
             <div>
               <p className="text-sm font-semibold uppercase tracking-[0.2em] text-[#F26A21]/65">
                 Konzept
@@ -4378,7 +4404,7 @@ export default function Home() {
               vollständigen Neuroplastizitäts-Modell. Zentriert statt
               linksbündig, und bewusst knapper als die Sektion oben – das
               Modell selbst trägt hier den Raum. */}
-          <div className="mt-12 border-t border-[#8F3A1F]/12 pt-8">
+          <div className="mt-8 border-t border-[#8F3A1F]/12 pt-6 sm:mt-12 sm:pt-8">
             <div className="mx-auto max-w-xl text-center">
               <h3 className="text-3xl font-semibold leading-[0.98] tracking-[-0.045em] text-[#1C120C] sm:text-4xl">
                 Lenguini&apos;s{" "}
@@ -4475,12 +4501,18 @@ export default function Home() {
               "CSS-Verlauf"-Aussehen; die Info-Pillen zeigen echten Inhalt der
               jeweiligen Lernwelt (Niveauspanne, Regionenzahl) statt reiner
               Deko. */}
-          <div className="mt-20 grid gap-8 md:grid-cols-4">
+          {/* Unter md: horizontal swipebare Reihe statt vier voller
+              Kartenhöhen übereinander – vier Sprachwelten hintereinander zu
+              scrollen ist auf dem Handy schneller erfasst als sie einzeln
+              durchzuscrollen, und bleibt näher an der Desktop-Erfahrung
+              (alle vier nebeneinander sichtbar/erreichbar). Ab md wieder das
+              normale 4er-Grid. */}
+          <div className="mt-14 flex snap-x snap-mandatory gap-5 overflow-x-auto pb-4 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden md:mt-20 md:grid md:snap-none md:grid-cols-4 md:gap-8 md:overflow-visible md:pb-0">
             {languages.map((language) => (
               <Link
                 key={language.name}
                 href={language.href}
-                className="group relative flex min-h-[460px] flex-col overflow-hidden rounded-[1.75rem] border border-[#8F3A1F]/12 bg-[#FFFBF4] shadow-[0_22px_50px_rgba(80,45,24,0.10)] transition duration-500 will-change-transform hover:-translate-y-2 hover:shadow-[0_32px_74px_rgba(80,45,24,0.18)]"
+                className="group relative flex min-h-[460px] w-[80vw] max-w-[300px] shrink-0 snap-start flex-col overflow-hidden rounded-[1.75rem] border border-[#8F3A1F]/12 bg-[#FFFBF4] shadow-[0_22px_50px_rgba(80,45,24,0.10)] transition duration-500 will-change-transform hover:-translate-y-2 hover:shadow-[0_32px_74px_rgba(80,45,24,0.18)] md:w-auto md:max-w-none"
               >
                 {/* Plakette */}
                 <div
