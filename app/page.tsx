@@ -1088,7 +1088,7 @@ function ActiveRecallDemo({ onPulse }: { onPulse?: (region: BrainRegionId) => vo
                 {r.label}
               </button>
             ))}
-          </div>https://www.tennis-club.net/images/dokumentenbox/7290_1762776791_8850690.pdf
+          </div>
 
           <div className="mt-4 min-h-[28px] text-center">
             {chosen ? (
