@@ -6,7 +6,6 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import type {
   FormEvent,
   KeyboardEvent,
-  MouseEvent as ReactMouseEvent,
   PointerEvent as ReactPointerEvent,
   ReactNode,
 } from "react";
@@ -289,11 +288,17 @@ function NeuroHeroVisual() {
   const [hoveredSpot, setHoveredSpot] = useState<number | null>(null);
 
   function handlePointerMove(event: ReactPointerEvent<HTMLDivElement>) {
+    // Nur Maus: Touch feuert pointermove auch bei einem simplen Tap (der
+    // Finger rutscht beim Aufsetzen minimal), aber nie ein zuverlässiges
+    // pointerleave beim Loslassen – das Spotlight bliebe sonst dauerhaft an
+    // der zuletzt berührten Stelle picture. Auf Touch übernehmen die
+    // Tap-Handler der Ergebnis-Punkte (siehe unten) die Rolle des Hovers.
+    if (event.pointerType !== "mouse") return;
     const rect = event.currentTarget.getBoundingClientRect();
     const px = (event.clientX - rect.left) / rect.width;
     const py = (event.clientY - rect.top) / rect.height;
     setSpot({ left: px * 100, top: py * 100 });
-    if (reducedMotion || event.pointerType !== "mouse") return;
+    if (reducedMotion) return;
     setTilt({ x: px - 0.5, y: py - 0.5 });
   }
 
@@ -318,6 +323,7 @@ function NeuroHeroVisual() {
         ref={containerRef}
         onPointerMove={handlePointerMove}
         onPointerLeave={handlePointerLeave}
+        onClick={() => setHoveredSpot(null)}
         className="relative"
       >
         <div
@@ -377,23 +383,34 @@ function NeuroHeroVisual() {
           </div>
 
           {HERO_OUTCOME_SPOTS.map((spotItem, index) => (
-            <div
+            <button
               key={index}
-              aria-hidden="true"
+              type="button"
+              aria-label={t(spotItem.label, spotItem.labelEn)}
               onMouseEnter={() => setHoveredSpot(index)}
               onMouseLeave={() => setHoveredSpot((current) => (current === index ? null : current))}
+              onClick={(event) => {
+                // Touch hat kein Hover: Tippen zeigt die Beschriftung genauso
+                // wie Maus-Hover auf dem Desktop. stopPropagation, damit der
+                // Klick-Handler auf dem Container (siehe unten, schließt bei
+                // Tippen daneben) sie nicht im selben Zug wieder schließt.
+                event.stopPropagation();
+                setHoveredSpot(index);
+              }}
               className={`absolute -translate-x-1/2 -translate-y-1/2 transition-opacity duration-700 ${
                 visible ? "opacity-100" : "opacity-0"
               }`}
               style={{ left: `${spotItem.left}%`, top: `${spotItem.top}%` }}
             >
               <span
+                aria-hidden="true"
                 className={`block h-2.5 w-2.5 rounded-full bg-[#4ADE80] transition-transform duration-300 motion-safe:animate-hero-ping ${
                   hoveredSpot === index ? "scale-150" : ""
                 }`}
                 style={{ animationDelay: `${spotItem.delayMs}ms` }}
               />
               <span
+                aria-hidden="true"
                 className={`pointer-events-none absolute left-1/2 top-full mt-2 -translate-x-1/2 whitespace-nowrap rounded-full bg-[#1C120C] px-3 py-1.5 text-xs font-semibold text-white shadow-[0_10px_24px_rgba(0,0,0,0.25)] transition-all duration-200 ${
                   hoveredSpot === index
                     ? "translate-y-0 opacity-100"
@@ -402,7 +419,7 @@ function NeuroHeroVisual() {
               >
                 {t(spotItem.label, spotItem.labelEn)}
               </span>
-            </div>
+            </button>
           ))}
         </div>
       </div>
@@ -535,8 +552,13 @@ function LearningSequenceBar() {
 
   // Direkte DOM-Mutation statt State: bei 6 Buttons und hochfrequenten
   // Pointermove-Events spart das ein Re-Render pro Bewegung. rAF-throttled,
-  // damit nicht mehr als einmal pro Frame gemessen/geschrieben wird.
-  const handlePointerMove = (event: ReactMouseEvent<HTMLDivElement>) => {
+  // damit nicht mehr als einmal pro Frame gemessen/geschrieben wird. Nur
+  // Maus: Touch feuert nie ein zuverlässiges pointerleave beim Loslassen,
+  // das Spotlight bliebe sonst nach einem Tap an der Stelle hängen – der
+  // aktive Zustand (Pille + gefülltes Icon) gibt auf Touch schon genug
+  // Feedback.
+  const handlePointerMove = (event: ReactPointerEvent<HTMLDivElement>) => {
+    if (event.pointerType !== "mouse") return;
     const clientX = event.clientX;
     const clientY = event.clientY;
     if (spotlightFrame.current !== null) return;
@@ -2777,8 +2799,11 @@ function NeuroplasticityModel({
   // Zeigerposition -> Neigung + Glanzlicht-Position. Reine State-Updates,
   // die CSS-Transition auf `.brain-stage` erledigt das Abfedern – keine
   // eigene Animationslogik, die mit React um das `transform` konkurrieren
-  // könnte.
+  // könnte. Nur Maus: Touch feuert nie ein zuverlässiges pointerleave beim
+  // Loslassen, das Gehirn bliebe sonst nach einem Tap dauerhaft schräg
+  // stehen statt in die Grundneigung zurückzufedern.
   function handlePointerMove(event: React.PointerEvent<HTMLDivElement>) {
+    if (event.pointerType !== "mouse") return;
     const rect = stageRef.current?.getBoundingClientRect();
     if (!rect) return;
     const px = (event.clientX - rect.left) / rect.width;
