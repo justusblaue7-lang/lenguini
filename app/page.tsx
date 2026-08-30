@@ -246,22 +246,10 @@ function usePrefersReducedMotion() {
 }
 
 const HERO_VISUAL_SRC = "/hero-visual.png";
-// Grobe %-Positionen auf der 1774×437-Illustration (obere Variante) für die
-// Glow-Overlays und Hotspots – aus dem Bild abgelesen, keine Pixelgenauigkeit
-// nötig, da rein ambient/dekorativ.
-const HERO_BRAIN_GLOW = { left: 60, top: 46 };
-const HERO_OUTCOME_SPOTS: Array<{
-  left: number;
-  top: number;
-  delayMs: number;
-  label: string;
-  labelEn: string;
-}> = [
-  { left: 89, top: 9, delayMs: 0, label: "Echte Verbindung", labelEn: "Real connection" },
-  { left: 97, top: 21, delayMs: 550, label: "Kultur erleben", labelEn: "Experience culture" },
-  { left: 97, top: 64, delayMs: 1100, label: "Wissen weitergeben", labelEn: "Share knowledge" },
-  { left: 87, top: 80, delayMs: 1650, label: "Sport & Ausgleich", labelEn: "Sport & balance" },
-];
+// Grobe %-Position des Gehirns auf der 1672×941-Illustration für den
+// Glow-Overlay – aus dem Bild abgelesen, keine Pixelgenauigkeit nötig, da
+// rein ambient/dekorativ.
+const HERO_BRAIN_GLOW = { left: 75, top: 51 };
 
 /**
  * Ersetzt TigerHeroVisual: die Illustration aus dem Kundengespräch statt der
@@ -269,15 +257,14 @@ const HERO_OUTCOME_SPOTS: Array<{
  * Scrollen in den Viewport – vom entsättigten Ausgangszustand in volle
  * Farbe, exakt die Bewegung, die die Illustration selbst erzählt (stumpfes
  * Auswendiglernen am Fließband → Lenguini baut ein leuchtendes, vernetztes
- * Wissensnetz → sichtbare Ergebnisse im echten Leben).
+ * Wissensnetz aus vier Lernprinzipien).
  *
- * Kein Bilderrahmen: statt einer harten Karte mit Schatten löst eine
- * Radial-Masken den Rand weich auf, ein farblich passender Blur-Schein
- * dahinter blutet in den Seitenhintergrund – die Illustration soll auf der
- * Seite "sitzen", nicht wie ein aufgeklebter Sticker wirken. Interaktiv statt
- * nur ambient: ein warmes, per Pointer geführtes Spotlight in Markenfarben
- * folgt dem Cursor über dem Bild, und die vier Ergebnis-Punkte sind echte
- * Hover-Hotspots mit Kurzbeschriftung statt reiner Dekoration.
+ * Kein Bilderrahmen: statt einer harten Karte mit Schatten blutet ein
+ * farblich passender Blur-Schein hinter der Illustration in den
+ * Seitenhintergrund – sie soll auf der Seite "sitzen", nicht wie ein
+ * aufgeklebter Sticker wirken. Interaktiv statt nur ambient: ein warmes, per
+ * Pointer geführtes Spotlight in Markenfarben folgt dem Cursor über dem
+ * Bild.
  */
 function NeuroHeroVisual() {
   const t = useT();
@@ -285,14 +272,12 @@ function NeuroHeroVisual() {
   const reducedMotion = usePrefersReducedMotion();
   const [tilt, setTilt] = useState({ x: 0, y: 0 });
   const [spot, setSpot] = useState<{ left: number; top: number } | null>(null);
-  const [hoveredSpot, setHoveredSpot] = useState<number | null>(null);
 
   function handlePointerMove(event: ReactPointerEvent<HTMLDivElement>) {
     // Nur Maus: Touch feuert pointermove auch bei einem simplen Tap (der
     // Finger rutscht beim Aufsetzen minimal), aber nie ein zuverlässiges
     // pointerleave beim Loslassen – das Spotlight bliebe sonst dauerhaft an
-    // der zuletzt berührten Stelle picture. Auf Touch übernehmen die
-    // Tap-Handler der Ergebnis-Punkte (siehe unten) die Rolle des Hovers.
+    // der zuletzt berührten Stelle hängen.
     if (event.pointerType !== "mouse") return;
     const rect = event.currentTarget.getBoundingClientRect();
     const px = (event.clientX - rect.left) / rect.width;
@@ -323,23 +308,23 @@ function NeuroHeroVisual() {
         ref={containerRef}
         onPointerMove={handlePointerMove}
         onPointerLeave={handlePointerLeave}
-        onClick={() => setHoveredSpot(null)}
         className="relative"
       >
+        {/* 1672×941 – volle Bildfläche, nichts angeschnitten. */}
         <div
           className="relative w-full motion-safe:animate-hero-kenburns"
-          style={{ aspectRatio: "1774 / 437" }}
+          style={{ aspectRatio: "1672 / 941" }}
         >
           <Image
             src={HERO_VISUAL_SRC}
             alt={t(
-              "Illustration: Aus stumpfem Auswendiglernen am Fließband baut Lenguini ein leuchtendes, vernetztes Wissensnetz – mit sichtbaren Ergebnissen im echten Leben, von echter Verbindung bis zum Tennisplatz.",
-              "Illustration: from dull, assembly-line rote memorization, Lenguini builds a glowing, connected web of knowledge – with visible results in real life, from real connection to the tennis court.",
+              "Illustration: Aus stumpfem Auswendiglernen am Fließband baut Lenguini ein leuchtendes, vernetztes Wissensnetz aus vier Lernprinzipien – Beschreiben, Anwenden, Hinterfragen, Ideen vernetzen.",
+              "Illustration: from dull, assembly-line rote memorization, Lenguini builds a glowing, connected web of knowledge from four learning principles – describe, apply, question, connect ideas.",
             )}
             fill
             sizes="(min-width: 1024px) 1100px, 100vw"
             priority
-            className={`object-cover transition-[filter,opacity] duration-[1400ms] ease-out motion-reduce:transition-none ${
+            className={`object-contain transition-[filter,opacity] duration-[1400ms] ease-out motion-reduce:transition-none ${
               visible ? "opacity-100" : "opacity-0"
             }`}
             style={{
@@ -374,53 +359,13 @@ function NeuroHeroVisual() {
             style={{
               left: `${HERO_BRAIN_GLOW.left}%`,
               top: `${HERO_BRAIN_GLOW.top}%`,
-              width: "24%",
-              height: "62%",
+              width: "34%",
+              height: "56%",
               transform: "translate(-50%, -50%)",
             }}
           >
             <div className="h-full w-full rounded-full bg-[#F6A160] mix-blend-screen blur-[46px] motion-safe:animate-hero-glow" />
           </div>
-
-          {HERO_OUTCOME_SPOTS.map((spotItem, index) => (
-            <button
-              key={index}
-              type="button"
-              aria-label={t(spotItem.label, spotItem.labelEn)}
-              onMouseEnter={() => setHoveredSpot(index)}
-              onMouseLeave={() => setHoveredSpot((current) => (current === index ? null : current))}
-              onClick={(event) => {
-                // Touch hat kein Hover: Tippen zeigt die Beschriftung genauso
-                // wie Maus-Hover auf dem Desktop. stopPropagation, damit der
-                // Klick-Handler auf dem Container (siehe unten, schließt bei
-                // Tippen daneben) sie nicht im selben Zug wieder schließt.
-                event.stopPropagation();
-                setHoveredSpot(index);
-              }}
-              className={`absolute -translate-x-1/2 -translate-y-1/2 transition-opacity duration-700 ${
-                visible ? "opacity-100" : "opacity-0"
-              }`}
-              style={{ left: `${spotItem.left}%`, top: `${spotItem.top}%` }}
-            >
-              <span
-                aria-hidden="true"
-                className={`block h-2.5 w-2.5 rounded-full bg-[#4ADE80] transition-transform duration-300 motion-safe:animate-hero-ping ${
-                  hoveredSpot === index ? "scale-150" : ""
-                }`}
-                style={{ animationDelay: `${spotItem.delayMs}ms` }}
-              />
-              <span
-                aria-hidden="true"
-                className={`pointer-events-none absolute left-1/2 top-full mt-2 -translate-x-1/2 whitespace-nowrap rounded-full bg-[#1C120C] px-3 py-1.5 text-xs font-semibold text-white shadow-[0_10px_24px_rgba(0,0,0,0.25)] transition-all duration-200 ${
-                  hoveredSpot === index
-                    ? "translate-y-0 opacity-100"
-                    : "-translate-y-1 opacity-0"
-                }`}
-              >
-                {t(spotItem.label, spotItem.labelEn)}
-              </span>
-            </button>
-          ))}
         </div>
       </div>
     </div>
