@@ -1148,110 +1148,141 @@ const meritocracyAudiences = [
     icon: "🎒",
     label: "Grundschüler",
     labelEn: "Primary schooler",
-    text: "Stell dir vor: Nicht wer die reichsten Eltern hat, bekommt die beste Note – sondern wer sich am meisten anstrengt. Genau das ist eine „Meritokratie“.",
-    textEn: "Imagine: it's not who has the richest parents who gets the best grade – it's who tries the hardest. That's exactly what a \"meritocracy\" is.",
+    text: "Nicht wer die reichsten Eltern hat gewinnt – sondern wer sich am meisten anstrengt.",
+    textEn: "It's not who has the richest parents who wins – it's who tries the hardest.",
   },
   {
     icon: "🎧",
     label: "Jugendlicher",
     labelEn: "Teenager",
-    text: "Bei einer Meritokratie zählt nicht deine Familie oder dein Geld – sondern deine Leistung. Klingt fair, oder? Kritiker sagen: Nicht jeder startet mit denselben Chancen.",
-    textEn: "In a meritocracy, it's not your family or your money that counts – it's your performance. Sounds fair, right? Critics say: not everyone starts with the same chances.",
+    text: "Leistung zählt, nicht Herkunft oder Geld. Klingt fair – ist es das wirklich?",
+    textEn: "Merit counts, not background or money. Sounds fair – is it, really?",
   },
   {
     icon: "🎓",
     label: "Politikwissenschaftlerin",
     labelEn: "Political scientist",
-    text: "Ein System, das gesellschaftlichen Status nach nachgewiesener Leistung statt nach ererbtem Stand vergibt – von lateinisch „meritum“ (Verdienst) und griechisch „-kratia“ (Herrschaft).",
-    textEn: "A system that allocates social status by demonstrated merit rather than inherited standing – from Latin \"meritum\" (merit) and Greek \"-kratia\" (rule).",
+    text: "Status nach Verdienst statt Erbe – lat. „meritum“, griech. „-kratia“.",
+    textEn: "Status by merit instead of inheritance – Latin \"meritum\", Greek \"-kratia\".",
   },
 ] as const;
 
+/**
+ * Feynman-Technik in vier kompakten, visuellen Schlägen statt fünf voller
+ * Textkarten: (1) frei Ideen sammeln – der Mindmapping-Teil, bevor daraus
+ * überhaupt ein Satz wird, (2) ein erster Erklärversuch mit der Lücke direkt
+ * im Fließtext markiert statt in einer separaten Liste, (3) die Kernidee als
+ * konkretes Bild statt als Definition – das "Malen"/Visualisieren, um das
+ * Konzept wirklich zu verinnerlichen, (4) an drei Zielgruppen weitergeben,
+ * jede Erklärung neu (und knapper) zugeschnitten. Jeder Schlag ist bewusst
+ * kurz gehalten – die Technik lebt vom Wiederholen/Verdichten, nicht von
+ * langen Absätzen.
+ */
 function FeynmanMeritocracyDemo({ onPulse }: { onPulse?: (region: BrainRegionId) => void }) {
   const t = useT();
   const [ref, visible] = useRevealOnScroll<HTMLDivElement>();
 
-  // Statt eines einzelnen Klicks kaskadieren hier vier Schritte automatisch
-  // beim Sichtbarwerden (siehe die `delayMs`-Werte unten). Die Gehirn-Pulse
-  // laufen an denselben drei Stellen mit statt an einer Nutzeraktion: Schritt
-  // 1 verlangt Sprachverständnis (Wernicke), Schritt 2 baut eigene Sätze
-  // (Broca), Schritt 4 organisiert die Erklärung strategisch für drei
-  // verschiedene Zielgruppen um (präfrontal).
+  // Drei Pulse statt vier Schritten 1:1 zu folgen: Schritt 1+2 verlangen
+  // Sprachverständnis (Wernicke) fürs Lesen des Fachbegriffs, Schritt 3 baut
+  // das Bild/die Analogie aktiv auf (Broca), Schritt 4 organisiert die
+  // Erklärung strategisch für drei Zielgruppen um (präfrontal).
   useEffect(() => {
     if (!visible || !onPulse) return;
     const timeouts = [
       window.setTimeout(() => onPulse("wernicke"), 160),
-      window.setTimeout(() => onPulse("broca"), 320),
-      window.setTimeout(() => onPulse("praefrontal"), 640),
+      window.setTimeout(() => onPulse("broca"), 420),
+      window.setTimeout(() => onPulse("praefrontal"), 680),
     ];
     return () => timeouts.forEach(window.clearTimeout);
   }, [visible, onPulse]);
 
   return (
     <div ref={ref} className="mt-6">
-      <RevealIn show={visible} className="flex flex-wrap items-center gap-3">
+      {/* 1 · Ideen sammeln (Mindmapping) – frei, vor dem ersten Satz */}
+      <RevealIn show={visible} className="flex flex-wrap items-center gap-2">
         <span className="rounded-full border border-[#8F3A1F]/14 bg-white px-4 py-2 font-serif text-lg text-[#1C120C] shadow-sm">
           {t("„Meritokratie“", "“Meritocracy”")}
         </span>
-        <span className="text-xs font-medium uppercase tracking-[0.16em] text-[#8F3A1F]/50">{t("Eingabe", "Input")}</span>
+        <span aria-hidden="true" className="text-[#8F3A1F]/30">
+          →
+        </span>
+        {[t("Leistung", "Merit"), t("keine Vererbung", "no inheritance"), t("fair?", "fair?")].map((chip) => (
+          <span
+            key={chip}
+            className="rounded-full border border-dashed border-[#F26A21]/35 bg-white px-3 py-1.5 text-xs font-semibold text-[#8F3A1F]"
+          >
+            {chip}
+          </span>
+        ))}
+      </RevealIn>
+      <RevealIn show={visible} delayMs={80}>
+        <p className="mt-1.5 text-xs font-medium text-[#8F3A1F]/50">
+          {t("Erst frei Ideen sammeln – dann erst ein Satz daraus bauen.", "Free-associate first – only then build it into a sentence.")}
+        </p>
       </RevealIn>
 
-      <RevealIn show={visible} delayMs={160} className="mt-4 rounded-2xl border border-[#8F3A1F]/10 bg-white p-4">
-        <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[#F26A21]/60">
-          {t("1 · Erklären (Anfangsschwierigkeit)", "1 · Explain (first attempt)")}
-        </p>
-        <p className="mt-2 text-sm leading-7 text-[#6B3B24]">
-          {t(
-            "„Eine Meritokratie ist ein soziopolitisches System, in dem Status auf Basis nachgewiesener Leistung statt ererbten Privilegs zugewiesen wird.“",
-            "“A meritocracy is a sociopolitical system in which status is allocated on the basis of demonstrated merit rather than inherited privilege.”",
-          )}
-        </p>
-      </RevealIn>
-
-      <RevealIn show={visible} delayMs={320} className="mt-4 rounded-2xl border border-[#8F3A1F]/10 bg-[#FFFBF4] p-4">
-        <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[#F26A21]/60">{t("2 · Individuell konstruieren", "2 · Reconstruct in your own words")}</p>
-        <div className="mt-3 flex flex-wrap items-center gap-2">
-          {[
-            t("Leistung zählt", "performance counts"),
-            t("keine Vererbung", "no inheritance"),
-            t("harte Arbeit → Belohnung", "hard work → reward"),
-            t("Chancengleichheit?", "equal opportunity?"),
-          ].map((chip, i) => (
-            <span key={chip} className="flex items-center gap-2">
-              {i > 0 ? (
-                <span aria-hidden="true" className="text-[#8F3A1F]/30">
-                  ＋
-                </span>
-              ) : null}
-              <span className="rounded-full border border-[#F26A21]/20 bg-white px-3 py-1.5 text-xs font-semibold text-[#8F3A1F]">
-                {chip}
-              </span>
+      {/* 2 · Erster Versuch mit sichtbarer Lücke  →  3 · als Bild */}
+      <div className="mt-5 grid gap-3 md:grid-cols-[1fr_auto_1fr] md:items-center">
+        <RevealIn show={visible} delayMs={220} className="rounded-2xl border border-[#D7352A]/18 bg-[#FBEAE6] p-4">
+          <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[#D7352A]/70">
+            {t("Erster Versuch", "First attempt")}
+          </p>
+          <p className="mt-2 text-sm leading-6 text-[#6B3B24]">
+            {t("Meritokratie ist ein System, in dem Status ", "A meritocracy is a system in which status is ")}
+            <span className="rounded bg-[#D7352A]/16 px-1 font-semibold text-[#D7352A] underline decoration-dotted decoration-2 underline-offset-2">
+              {t("nach Leistung zugewiesen wird", "allocated by merit")}
             </span>
-          ))}
-        </div>
-      </RevealIn>
+            {t(".", ".")}
+          </p>
+          <p className="mt-2 text-xs font-semibold text-[#D7352A]/70">
+            {t("↳ „zugewiesen“ erklärt selbst nichts – genau hier hakt's.", "↳ \"allocated\" doesn't explain anything itself – that's exactly the gap.")}
+          </p>
+        </RevealIn>
 
-      <RevealIn show={visible} delayMs={480} className="mt-4 rounded-2xl border border-[#D7352A]/18 bg-[#FBEAE6] p-4">
-        <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[#D7352A]/70">{t("3 · Schwierigkeiten identifizieren", "3 · Spot the gaps")}</p>
-        <ul className="mt-2 grid gap-1.5 text-sm leading-6 text-[#6B3B24]">
-          <li>{t("· „Zugewiesen“ ist selbst wieder abstrakt – erklärt nichts.", "· \"Allocated\" is itself abstract – it explains nothing.")}</li>
-          <li>{t("· Warum das Gegenteil (Vererbung) problematisch ist, bleibt unklar.", "· Why the opposite (inheritance) is a problem stays unclear.")}</li>
-        </ul>
-      </RevealIn>
+        <RevealIn show={visible} delayMs={300} className="flex items-center justify-center gap-2 md:flex-col">
+          <span aria-hidden="true" className="h-px w-8 bg-[#F26A21]/40 md:h-8 md:w-px" />
+          <span className="text-[0.6rem] font-semibold uppercase tracking-[0.18em] text-[#C65220]">
+            {t("als Bild", "as a picture")}
+          </span>
+          <span aria-hidden="true" className="h-px w-8 bg-[#F26A21]/40 md:h-8 md:w-px" />
+        </RevealIn>
 
-      <RevealIn show={visible} delayMs={640}>
-        <p className="mt-6 text-xs font-semibold uppercase tracking-[0.18em] text-[#F26A21]/60">
-          {t("4 · Simplifizieren – drei Zielgruppen", "4 · Simplify – three audiences")}
+        <RevealIn
+          show={visible}
+          delayMs={420}
+          className="rounded-2xl border border-[#F26A21]/20 bg-white p-4 text-center shadow-[0_14px_32px_rgba(86,34,18,0.07)]"
+        >
+          <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[#F26A21]/60">
+            {t("Die Kernidee sichtbar machen", "Make the core idea visible")}
+          </p>
+          <p className="mt-3 text-3xl" aria-hidden="true">
+            🏃💨 🆚 💰🚫
+          </p>
+          <p className="mt-2 text-sm leading-6 text-[#6B3B24]">
+            {t(
+              "Wer schneller läuft, gewinnt – nicht wer den teuersten Startplatz kauft.",
+              "Whoever runs faster wins – not whoever bought the priciest starting spot.",
+            )}
+          </p>
+        </RevealIn>
+      </div>
+
+      {/* 4 · Weitergeben – für jede Zielgruppe neu vereinfacht */}
+      <RevealIn show={visible} delayMs={560} className="mt-5">
+        <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[#F26A21]/60">
+          {t("Weitergeben – für jede Zielgruppe neu vereinfacht", "Pass it on – re-simplified for every audience")}
         </p>
-        <div className="mt-3 grid gap-3 sm:grid-cols-3">
+        <div className="mt-3 grid gap-2.5 sm:grid-cols-3">
           {meritocracyAudiences.map((a, i) => (
-            <RevealIn key={a.label} show={visible} delayMs={760 + i * 140} className="h-full">
-              <div className="flex h-full flex-col rounded-2xl border border-[#F26A21]/18 bg-white p-4 shadow-[0_14px_32px_rgba(86,34,18,0.07)]">
-                <span className="text-2xl" aria-hidden="true">
+            <RevealIn key={a.label} show={visible} delayMs={640 + i * 100} className="h-full">
+              <div className="flex h-full items-start gap-2 rounded-2xl border border-[#F26A21]/16 bg-white px-3.5 py-3">
+                <span className="text-lg" aria-hidden="true">
                   {a.icon}
                 </span>
-                <p className="mt-2 text-sm font-semibold tracking-[-0.02em] text-[#1C120C]">{t(a.label, a.labelEn)}</p>
-                <p className="mt-1.5 text-sm leading-6 text-[#6B3B24]">{t(a.text, a.textEn)}</p>
+                <p className="text-xs leading-5 text-[#6B3B24]">
+                  <span className="font-semibold text-[#1C120C]">{t(a.label, a.labelEn)}: </span>
+                  {t(a.text, a.textEn)}
+                </p>
               </div>
             </RevealIn>
           ))}
@@ -1674,8 +1705,8 @@ function ConceptOrbit({
 
             <TheoryAccordion>
               {t(
-                "Wer einen Begriff nur wiedergeben, aber nicht in einfachen Worten weitergeben kann, hat ihn noch nicht wirklich verstanden. Die Feynman-Technik macht diese Lücke sichtbar: erklären, die eigenen Erklärungslücken identifizieren, dann so lange vereinfachen, bis es auch ein Kind versteht.",
-                "If you can only repeat a term but not pass it on in simple words, you haven't really understood it yet. The Feynman Technique makes that gap visible: explain it, identify your own gaps in the explanation, then keep simplifying until even a child would understand.",
+                "Die Feynman-Technik hat vier Schritte: einen Begriff wählen, ihn in einfachen Worten erklären – als würde man ihn einem Kind beibringen –, die eigenen Erklärungslücken aufspüren (genau dort, wo man ins Stocken gerät oder auf Fachbegriffe ausweicht), und dann mit einem konkreten Bild oder einer Analogie so lange vereinfachen, bis nichts Abstraktes mehr übrig bleibt. Wer einen Begriff nur wiedergeben, aber nicht in einfachen Worten weitergeben kann, hat ihn noch nicht wirklich verstanden.",
+                "The Feynman Technique has four steps: choose a concept, explain it in plain language – as if teaching it to a child –, hunt down the gaps in your own explanation (exactly where you stall or reach for jargon), and then simplify with a concrete picture or analogy until nothing abstract is left. If you can only repeat a term but not pass it on in simple words, you haven't really understood it yet.",
               )}
             </TheoryAccordion>
           </div>
