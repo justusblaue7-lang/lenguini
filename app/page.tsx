@@ -633,20 +633,43 @@ function LearningSequenceBar() {
   }, []);
 
   // Miss die tatsächliche Position/Breite des aktiven Buttons (siehe
-  // SegmentedToggle) statt sie aus dem Index zu errechnen, und rück ihn im
-  // horizontal scrollbaren Container in Sicht – wichtig, sobald der aktive
-  // Schritt außerhalb des sichtbaren Ausschnitts liegt (schmale Screens).
+  // SegmentedToggle) statt sie aus dem Index zu errechnen – rein visuelle
+  // Positionierung der Indikator-Pille, kein Scrollen.
   useEffect(() => {
     function measure() {
       const list = listRef.current;
       const button = buttonRefs.current[activeIndex];
       if (!list || !button) return;
       setIndicator({ left: button.offsetLeft, width: button.offsetWidth });
-      button.scrollIntoView({ behavior: "smooth", block: "nearest", inline: "center" });
     }
     measure();
     window.addEventListener("resize", measure);
     return () => window.removeEventListener("resize", measure);
+  }, [activeIndex]);
+
+  // Rückt den aktiven Button im horizontal scrollbaren Container in Sicht –
+  // wichtig, sobald der aktive Schritt außerhalb des sichtbaren Ausschnitts
+  // liegt (schmale Screens). Bewusst NUR bei einer TATSÄCHLICHEN Änderung
+  // von activeIndex, nicht bei jedem Effect-Durchlauf: die Bar sitzt
+  // unterhalb des Hero-Bereichs und ist beim Laden der Seite noch gar nicht
+  // im Viewport – `scrollIntoView` würde dort die ganze Seite nach unten
+  // springen lassen, bevor der Tipp-Effekt der Hero-Headline überhaupt zu
+  // sehen war. Ein simples "beim ersten Mount überspringen"-Flag reicht
+  // NICHT aus: React (Strict Mode in Dev, aber auch reine Effect-Re-Runs)
+  // kann denselben Effect mehrfach feuern, ohne dass sich activeIndex
+  // wirklich geändert hat – ein Ref mit dem zuletzt gesehenen Wert erkennt
+  // eine echte Änderung zuverlässig, unabhängig davon, wie oft der Effect
+  // an sich läuft.
+  const previousActiveIndexRef = useRef(activeIndex);
+  useEffect(() => {
+    if (previousActiveIndexRef.current !== activeIndex) {
+      buttonRefs.current[activeIndex]?.scrollIntoView({
+        behavior: "smooth",
+        block: "nearest",
+        inline: "center",
+      });
+    }
+    previousActiveIndexRef.current = activeIndex;
   }, [activeIndex]);
 
   return (
