@@ -12,7 +12,8 @@ import type {
 import { GrainOverlay } from "@/components/GrainOverlay";
 import { Footer } from "@/components/Footer";
 import { LanguageSwitcher } from "@/components/LanguageSwitcher";
-import { useT } from "@/lib/i18n";
+import { useT, useLocale, LERNWELT_META_EN, type Locale } from "@/lib/i18n";
+import type { LangKey } from "@/lib/lernwelten-data";
 
 // ---------------------------------------------------------------------------
 // Hand-drawn landmark icons — untouched by design, only their container
@@ -210,6 +211,12 @@ const languages = [
     icon: EiffelTurmIcon,
   },
 ];
+
+/** DE/EN/ES/FR-Code der `languages`-Einträge auf den lowercase LangKey von
+ *  LERNWELT_META_EN gemappt – für die englischen Anzeigenamen/Claims. */
+function langKey(code: string): LangKey {
+  return code.toLowerCase() as LangKey;
+}
 
 const learningTools = {
   anki: { name: "Anki" },
@@ -765,6 +772,7 @@ function useRevealOnScroll<T extends HTMLElement>(threshold = 0) {
 
 /** Eingeklappte Theorie – der Praxisteil trägt die Sektion, die Erklärung bleibt einen Klick entfernt verfügbar statt den Raum zu dominieren. */
 function TheoryAccordion({ children }: { children: ReactNode }) {
+  const t = useT();
   const [open, setOpen] = useState(false);
 
   return (
@@ -775,7 +783,7 @@ function TheoryAccordion({ children }: { children: ReactNode }) {
         aria-expanded={open}
         className="flex w-full items-center justify-between gap-3 px-4 py-3 text-left text-xs font-semibold uppercase tracking-[0.18em] text-[#8F3A1F]/70 transition hover:text-[#8F3A1F]"
       >
-        Warum das wirkt
+        {t("Warum das wirkt", "Why this works")}
         <svg
           aria-hidden="true"
           viewBox="0 0 20 20"
@@ -819,17 +827,19 @@ type CardRating = "again" | "hard" | "good" | "easy";
 const recallRatings: {
   key: CardRating;
   label: string;
+  labelEn: string;
   next: string;
+  nextEn: string;
   color: string;
   reviewX: number;
   dipY: number;
   boostY: number;
   endY: number;
 }[] = [
-  { key: "again", label: "Nochmal", next: "in 10 Min.", color: "#C1432B", reviewX: 20, dipY: 55, boostY: 82, endY: 30 },
-  { key: "hard", label: "Schwer", next: "in 1 Tag", color: "#C65220", reviewX: 40, dipY: 48, boostY: 90, endY: 48 },
-  { key: "good", label: "Gut", next: "in 4 Tagen", color: "#3FA34D", reviewX: 65, dipY: 42, boostY: 96, endY: 68 },
-  { key: "easy", label: "Leicht", next: "in 9 Tagen", color: "#2E7D46", reviewX: 85, dipY: 52, boostY: 98, endY: 88 },
+  { key: "again", label: "Nochmal", labelEn: "Again", next: "in 10 Min.", nextEn: "in 10 min", color: "#C1432B", reviewX: 20, dipY: 55, boostY: 82, endY: 30 },
+  { key: "hard", label: "Schwer", labelEn: "Hard", next: "in 1 Tag", nextEn: "in 1 day", color: "#C65220", reviewX: 40, dipY: 48, boostY: 90, endY: 48 },
+  { key: "good", label: "Gut", labelEn: "Good", next: "in 4 Tagen", nextEn: "in 4 days", color: "#3FA34D", reviewX: 65, dipY: 42, boostY: 96, endY: 68 },
+  { key: "easy", label: "Leicht", labelEn: "Easy", next: "in 9 Tagen", nextEn: "in 9 days", color: "#2E7D46", reviewX: 85, dipY: 52, boostY: 98, endY: 88 },
 ];
 
 // --- Vergessenskurve: reagiert live auf die gewählte Bewertung -------------
@@ -871,6 +881,7 @@ function decaySegment(t0: number, r0: number, t1: number, r1: number) {
 const FORGETTING_BASELINE_PATH = `M ${curveX(0)} ${curveY(100)} ${decaySegment(0, 100, 100, 15)}`;
 
 function ForgettingCurve({ rating }: { rating: (typeof recallRatings)[number] }) {
+  const t = useT();
   const spacedPath =
     `M ${curveX(0)} ${curveY(100)} ${decaySegment(0, 100, rating.reviewX, rating.dipY)} ` +
     `L ${curveX(rating.reviewX)} ${curveY(rating.boostY)} ` +
@@ -880,21 +891,29 @@ function ForgettingCurve({ rating }: { rating: (typeof recallRatings)[number] })
     <div className="mt-5 rounded-2xl border border-[#8F3A1F]/10 bg-white/70 p-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[#8F3A1F]/55">
-          Deine Erinnerungskurve
+          {t("Deine Erinnerungskurve", "Your memory curve")}
         </p>
         <span className="flex items-center gap-3 text-[0.62rem] font-semibold uppercase tracking-[0.08em] text-[#8F3A1F]/50">
           <span className="flex items-center gap-1.5">
             <span aria-hidden="true" className="h-0.5 w-3 rounded-full bg-[#8F3A1F]/25" />
-            Ohne Wiederholung
+            {t("Ohne Wiederholung", "Without review")}
           </span>
           <span className="flex items-center gap-1.5">
             <span aria-hidden="true" className="h-0.5 w-3 rounded-full" style={{ backgroundColor: rating.color }} />
-            Mit Active Recall
+            {t("Mit Active Recall", "With Active Recall")}
           </span>
         </span>
       </div>
 
-      <svg viewBox="0 0 300 122" className="mt-3 h-28 w-full" role="img" aria-label={`Vergessenskurve: mit der Bewertung „${rating.label}“ wird die Karte ${rating.next} wiederholt und die Erinnerung dabei aufgefrischt.`}>
+      <svg
+        viewBox="0 0 300 122"
+        className="mt-3 h-28 w-full"
+        role="img"
+        aria-label={t(
+          `Vergessenskurve: mit der Bewertung „${rating.label}“ wird die Karte ${rating.next} wiederholt und die Erinnerung dabei aufgefrischt.`,
+          `Forgetting curve: with the "${rating.labelEn}" rating, the card is reviewed ${rating.nextEn}, refreshing the memory.`,
+        )}
+      >
         {/* Baseline: verblasst ohne jede Wiederholung */}
         <path d={FORGETTING_BASELINE_PATH} fill="none" stroke="#8F3A1F" strokeOpacity={0.28} strokeWidth={2} strokeDasharray="4 4" />
 
@@ -938,21 +957,25 @@ function ForgettingCurve({ rating }: { rating: (typeof recallRatings)[number] })
       </svg>
 
       <div className="mt-1 flex items-center justify-between text-[0.65rem] font-medium text-[#8F3A1F]/55">
-        <span>Jetzt</span>
+        <span>{t("Jetzt", "Now")}</span>
         <span className="font-semibold" style={{ color: rating.color }}>
-          Wiederholung {rating.next}
+          {t("Wiederholung", "Review")} {t(rating.next, rating.nextEn)}
         </span>
-        <span>Später</span>
+        <span>{t("Später", "Later")}</span>
       </div>
 
       <p className="mt-3 text-[0.68rem] leading-4 text-[#3A1D12]/45">
-        Schematisch: reale Vergessenskurven hängen auch von Vorwissen, Interferenz und Schlaf ab, nicht nur von der Bewertung.
+        {t(
+          "Schematisch: reale Vergessenskurven hängen auch von Vorwissen, Interferenz und Schlaf ab, nicht nur von der Bewertung.",
+          "Schematic: real forgetting curves also depend on prior knowledge, interference, and sleep, not just the rating.",
+        )}
       </p>
     </div>
   );
 }
 
 function ActiveRecallDemo({ onPulse }: { onPulse?: (region: BrainRegionId) => void }) {
+  const t = useT();
   const [ref, visible] = useRevealOnScroll<HTMLDivElement>();
   const [flipped, setFlipped] = useState(false);
   const [rating, setRating] = useState<CardRating | null>(null);
@@ -981,7 +1004,7 @@ function ActiveRecallDemo({ onPulse }: { onPulse?: (region: BrainRegionId) => vo
     <div ref={ref} className="mt-6">
       <RevealIn show={visible}>
         <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[#F26A21]/62">
-          Live-Demo · selbst ausprobieren
+          {t("Live-Demo · selbst ausprobieren", "Live demo · try it yourself")}
         </p>
       </RevealIn>
 
@@ -993,8 +1016,8 @@ function ActiveRecallDemo({ onPulse }: { onPulse?: (region: BrainRegionId) => vo
             disabled={flipped}
             aria-label={
               flipped
-                ? "„la ventaja“ bedeutet „der Vorteil“"
-                : "Karte aufdecken: Was bedeutet „la ventaja“?"
+                ? t("„la ventaja“ bedeutet „der Vorteil“", "“la ventaja” means “the advantage”")
+                : t("Karte aufdecken: Was bedeutet „la ventaja“?", "Flip the card: what does “la ventaja” mean?")
             }
             className="group relative block h-44 w-full transition-transform duration-300 hover:-translate-y-1 disabled:hover:translate-y-0"
             style={{ transformStyle: "preserve-3d" }}
@@ -1009,10 +1032,10 @@ function ActiveRecallDemo({ onPulse }: { onPulse?: (region: BrainRegionId) => vo
               }}
             >
               <span className="text-[0.65rem] font-semibold uppercase tracking-[0.18em] text-[#8F3A1F]/50">
-                Spanisch
+                {t("Spanisch", "Spanish")}
               </span>
               <span className="font-serif text-2xl text-[#1C120C]">la ventaja</span>
-              <span className="mt-1 text-xs text-[#8F3A1F]/60">Erst raten, dann aufdecken →</span>
+              <span className="mt-1 text-xs text-[#8F3A1F]/60">{t("Erst raten, dann aufdecken →", "Guess first, then flip →")}</span>
             </div>
 
             {/* Rückseite */}
@@ -1025,10 +1048,10 @@ function ActiveRecallDemo({ onPulse }: { onPulse?: (region: BrainRegionId) => vo
               }}
             >
               <span className="text-[0.65rem] font-semibold uppercase tracking-[0.18em] text-[#F26A21]/60">
-                Übersetzung
+                {t("Übersetzung", "Translation")}
               </span>
-              <span className="font-serif text-2xl text-[#1C120C]">der Vorteil</span>
-              <span className="mt-1 text-xs leading-5 text-[#6B3B24]">„Tener la ventaja“ – im Vorteil sein.</span>
+              <span className="font-serif text-2xl text-[#1C120C]">{t("der Vorteil", "the advantage")}</span>
+              <span className="mt-1 text-xs leading-5 text-[#6B3B24]">{t("„Tener la ventaja“ – im Vorteil sein.", "“Tener la ventaja” – to have the advantage.")}</span>
             </div>
 
             <TapHint hideWhenClass="group-disabled:hidden" />
@@ -1052,7 +1075,7 @@ function ActiveRecallDemo({ onPulse }: { onPulse?: (region: BrainRegionId) => vo
                     : { backgroundColor: "#FFFBF4", borderColor: "rgba(143,58,31,0.16)", color: "#1C120C" }
                 }
               >
-                {r.label}
+                {t(r.label, r.labelEn)}
               </button>
             ))}
           </div>
@@ -1060,15 +1083,16 @@ function ActiveRecallDemo({ onPulse }: { onPulse?: (region: BrainRegionId) => vo
           <div className="mt-4 min-h-[28px] text-center">
             {chosen ? (
               <p className="text-sm text-[#6B3B24]">
-                So planen Spaced-Repetition-Systeme wie <span className="font-semibold text-[#1C120C]">Anki</span> die
-                nächste Wiederholung:{" "}
+                {t("So planen Spaced-Repetition-Systeme wie", "This is how spaced-repetition systems like")}{" "}
+                <span className="font-semibold text-[#1C120C]">Anki</span>{" "}
+                {t("die nächste Wiederholung:", "schedule the next review:")}{" "}
                 <span className="font-semibold" style={{ color: chosen.color }}>
-                  {chosen.next}
+                  {t(chosen.next, chosen.nextEn)}
                 </span>
                 .
               </p>
             ) : (
-              <p className="text-sm text-[#8F3A1F]/55">Wie leicht fiel dir die Erinnerung?</p>
+              <p className="text-sm text-[#8F3A1F]/55">{t("Wie leicht fiel dir die Erinnerung?", "How easily did you remember it?")}</p>
             )}
           </div>
 
@@ -1080,7 +1104,7 @@ function ActiveRecallDemo({ onPulse }: { onPulse?: (region: BrainRegionId) => vo
               onClick={reset}
               className="mx-auto mt-2 block text-xs font-semibold uppercase tracking-[0.16em] text-[#8F3A1F]/50 transition hover:text-[#8F3A1F] hover:underline hover:underline-offset-4"
             >
-              Nochmal versuchen
+              {t("Nochmal versuchen", "Try again")}
             </button>
           ) : null}
         </RevealIn>
@@ -1100,21 +1124,28 @@ const meritocracyAudiences = [
   {
     icon: "🎒",
     label: "Grundschüler",
+    labelEn: "Primary schooler",
     text: "Stell dir vor: Nicht wer die reichsten Eltern hat, bekommt die beste Note – sondern wer sich am meisten anstrengt. Genau das ist eine „Meritokratie“.",
+    textEn: "Imagine: it's not who has the richest parents who gets the best grade – it's who tries the hardest. That's exactly what a \"meritocracy\" is.",
   },
   {
     icon: "🎧",
     label: "Jugendlicher",
+    labelEn: "Teenager",
     text: "Bei einer Meritokratie zählt nicht deine Familie oder dein Geld – sondern deine Leistung. Klingt fair, oder? Kritiker sagen: Nicht jeder startet mit denselben Chancen.",
+    textEn: "In a meritocracy, it's not your family or your money that counts – it's your performance. Sounds fair, right? Critics say: not everyone starts with the same chances.",
   },
   {
     icon: "🎓",
     label: "Politikwissenschaftlerin",
+    labelEn: "Political scientist",
     text: "Ein System, das gesellschaftlichen Status nach nachgewiesener Leistung statt nach ererbtem Stand vergibt – von lateinisch „meritum“ (Verdienst) und griechisch „-kratia“ (Herrschaft).",
+    textEn: "A system that allocates social status by demonstrated merit rather than inherited standing – from Latin \"meritum\" (merit) and Greek \"-kratia\" (rule).",
   },
 ] as const;
 
 function FeynmanMeritocracyDemo({ onPulse }: { onPulse?: (region: BrainRegionId) => void }) {
+  const t = useT();
   const [ref, visible] = useRevealOnScroll<HTMLDivElement>();
 
   // Statt eines einzelnen Klicks kaskadieren hier vier Schritte automatisch
@@ -1137,27 +1168,32 @@ function FeynmanMeritocracyDemo({ onPulse }: { onPulse?: (region: BrainRegionId)
     <div ref={ref} className="mt-6">
       <RevealIn show={visible} className="flex flex-wrap items-center gap-3">
         <span className="rounded-full border border-[#8F3A1F]/14 bg-white px-4 py-2 font-serif text-lg text-[#1C120C] shadow-sm">
-          „Meritokratie“
+          {t("„Meritokratie“", "“Meritocracy”")}
         </span>
-        <span className="text-xs font-medium uppercase tracking-[0.16em] text-[#8F3A1F]/50">Eingabe</span>
+        <span className="text-xs font-medium uppercase tracking-[0.16em] text-[#8F3A1F]/50">{t("Eingabe", "Input")}</span>
       </RevealIn>
 
       <RevealIn show={visible} delayMs={160} className="mt-4 rounded-2xl border border-[#8F3A1F]/10 bg-white p-4">
         <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[#F26A21]/60">
-          1 · Erklären (Anfangsschwierigkeit)
+          {t("1 · Erklären (Anfangsschwierigkeit)", "1 · Explain (first attempt)")}
         </p>
         <p className="mt-2 text-sm leading-7 text-[#6B3B24]">
-          „Eine Meritokratie ist ein{" "}
-          <span className="border-b-2 border-dashed border-[#D7352A]/50">soziopolitisches System</span>, in dem Status
-          auf Basis nachgewiesener Leistung statt ererbten Privilegs{" "}
-          <span className="border-b-2 border-dashed border-[#D7352A]/50">zugewiesen</span> wird.“
+          {t(
+            "„Eine Meritokratie ist ein soziopolitisches System, in dem Status auf Basis nachgewiesener Leistung statt ererbten Privilegs zugewiesen wird.“",
+            "“A meritocracy is a sociopolitical system in which status is allocated on the basis of demonstrated merit rather than inherited privilege.”",
+          )}
         </p>
       </RevealIn>
 
       <RevealIn show={visible} delayMs={320} className="mt-4 rounded-2xl border border-[#8F3A1F]/10 bg-[#FFFBF4] p-4">
-        <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[#F26A21]/60">2 · Individuell konstruieren</p>
+        <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[#F26A21]/60">{t("2 · Individuell konstruieren", "2 · Reconstruct in your own words")}</p>
         <div className="mt-3 flex flex-wrap items-center gap-2">
-          {["Leistung zählt", "keine Vererbung", "harte Arbeit → Belohnung", "Chancengleichheit?"].map((chip, i) => (
+          {[
+            t("Leistung zählt", "performance counts"),
+            t("keine Vererbung", "no inheritance"),
+            t("harte Arbeit → Belohnung", "hard work → reward"),
+            t("Chancengleichheit?", "equal opportunity?"),
+          ].map((chip, i) => (
             <span key={chip} className="flex items-center gap-2">
               {i > 0 ? (
                 <span aria-hidden="true" className="text-[#8F3A1F]/30">
@@ -1173,16 +1209,16 @@ function FeynmanMeritocracyDemo({ onPulse }: { onPulse?: (region: BrainRegionId)
       </RevealIn>
 
       <RevealIn show={visible} delayMs={480} className="mt-4 rounded-2xl border border-[#D7352A]/18 bg-[#FBEAE6] p-4">
-        <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[#D7352A]/70">3 · Schwierigkeiten identifizieren</p>
+        <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[#D7352A]/70">{t("3 · Schwierigkeiten identifizieren", "3 · Spot the gaps")}</p>
         <ul className="mt-2 grid gap-1.5 text-sm leading-6 text-[#6B3B24]">
-          <li>· „Zugewiesen“ ist selbst wieder abstrakt – erklärt nichts.</li>
-          <li>· Warum das Gegenteil (Vererbung) problematisch ist, bleibt unklar.</li>
+          <li>{t("· „Zugewiesen“ ist selbst wieder abstrakt – erklärt nichts.", "· \"Allocated\" is itself abstract – it explains nothing.")}</li>
+          <li>{t("· Warum das Gegenteil (Vererbung) problematisch ist, bleibt unklar.", "· Why the opposite (inheritance) is a problem stays unclear.")}</li>
         </ul>
       </RevealIn>
 
       <RevealIn show={visible} delayMs={640}>
         <p className="mt-6 text-xs font-semibold uppercase tracking-[0.18em] text-[#F26A21]/60">
-          4 · Simplifizieren – drei Zielgruppen
+          {t("4 · Simplifizieren – drei Zielgruppen", "4 · Simplify – three audiences")}
         </p>
         <div className="mt-3 grid gap-3 sm:grid-cols-3">
           {meritocracyAudiences.map((a, i) => (
@@ -1191,8 +1227,8 @@ function FeynmanMeritocracyDemo({ onPulse }: { onPulse?: (region: BrainRegionId)
                 <span className="text-2xl" aria-hidden="true">
                   {a.icon}
                 </span>
-                <p className="mt-2 text-sm font-semibold tracking-[-0.02em] text-[#1C120C]">{a.label}</p>
-                <p className="mt-1.5 text-sm leading-6 text-[#6B3B24]">{a.text}</p>
+                <p className="mt-2 text-sm font-semibold tracking-[-0.02em] text-[#1C120C]">{t(a.label, a.labelEn)}</p>
+                <p className="mt-1.5 text-sm leading-6 text-[#6B3B24]">{t(a.text, a.textEn)}</p>
               </div>
             </RevealIn>
           ))}
@@ -1205,6 +1241,7 @@ function FeynmanMeritocracyDemo({ onPulse }: { onPulse?: (region: BrainRegionId)
 // --- Situiertes Lernen: isolierte Vokabel vs. echter Chat-Kontext ----------
 
 function SituatedLearningDemo({ onPulse }: { onPulse?: (region: BrainRegionId) => void }) {
+  const t = useT();
   const [ref, visible] = useRevealOnScroll<HTMLDivElement>();
 
   // Der Chat-Ausschnitt (delayMs 300, siehe unten) ist der Moment, in dem
@@ -1225,21 +1262,21 @@ function SituatedLearningDemo({ onPulse }: { onPulse?: (region: BrainRegionId) =
   return (
     <div ref={ref} className="mt-7 grid gap-4 md:grid-cols-[0.85fr_auto_1.15fr] md:items-center">
       <RevealIn show={visible} className="rounded-2xl border border-[#8F3A1F]/10 bg-[#F3EAE0] p-5">
-        <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[#8F3A1F]/45">So nicht: isoliert</p>
+        <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[#8F3A1F]/45">{t("So nicht: isoliert", "Not like this: isolated")}</p>
         <p className="mt-3 font-serif text-lg text-[#7A5B4C]">would have liked to</p>
-        <p className="mt-1 text-sm text-[#7A5B4C]/75">= „hätte gerne“ (Vokabelliste, ohne Kontext)</p>
+        <p className="mt-1 text-sm text-[#7A5B4C]/75">{t("= „hätte gerne“ (Vokabelliste, ohne Kontext)", "= “hätte gerne” (word list, no context)")}</p>
       </RevealIn>
 
       <RevealIn show={visible} delayMs={150} className="flex items-center justify-center gap-2 md:flex-col">
         <span aria-hidden="true" className="h-px w-8 bg-[#F26A21]/40 md:h-8 md:w-px" />
-        <span className="text-[0.6rem] font-semibold uppercase tracking-[0.18em] text-[#C65220]">stattdessen</span>
+        <span className="text-[0.6rem] font-semibold uppercase tracking-[0.18em] text-[#C65220]">{t("stattdessen", "instead")}</span>
         <span aria-hidden="true" className="h-px w-8 bg-[#F26A21]/40 md:h-8 md:w-px" />
       </RevealIn>
 
       <RevealIn show={visible} delayMs={300}>
         <div className="mx-auto max-w-sm rounded-[1.5rem] border border-[#F26A21]/20 bg-white p-4 shadow-[0_18px_40px_rgba(86,34,18,0.10)]">
           <p className="mb-3 text-xs font-semibold uppercase tracking-[0.2em] text-[#F26A21]/60">
-            im Kontext · Chat mit einer Freundin
+            {t("im Kontext · Chat mit einer Freundin", "in context · chat with a friend")}
           </p>
           <div className="flex flex-col gap-2">
             <div className="max-w-[80%] self-start rounded-2xl rounded-bl-sm bg-[#F3EAE0] px-3.5 py-2 text-sm text-[#3A1D12]">
@@ -1294,6 +1331,7 @@ function JustusAvatar() {
 }
 
 function TrialLessonDemo({ onBook }: { onBook: () => void }) {
+  const t = useT();
   const [ref, visible] = useRevealOnScroll<HTMLDivElement>();
   const [guess, setGuess] = useState<"become" | "get" | null>(null);
 
@@ -1302,7 +1340,7 @@ function TrialLessonDemo({ onBook }: { onBook: () => void }) {
       {/* Der Gesprächsausschnitt */}
       <div className="rounded-[2rem] border border-white/70 bg-white/60 p-6 shadow-[inset_0_1px_0_rgba(255,255,255,0.85)] backdrop-blur-xl sm:p-8">
         <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[#8F3A1F]/55">
-          Ausschnitt · erste Stunde, Englisch
+          {t("Ausschnitt · erste Stunde, Englisch", "Excerpt · first lesson, English")}
         </p>
 
         <div className="mt-5 flex flex-col gap-2.5">
@@ -1344,8 +1382,10 @@ function TrialLessonDemo({ onBook }: { onBook: () => void }) {
             💬
           </span>
           <span>
-            Zweimal derselbe Fehler – das Gespräch läuft trotzdem einfach weiter. Erst das
-            wiederkehrende Muster ist interessant, nicht der einzelne Ausrutscher.
+            {t(
+              "Zweimal derselbe Fehler – das Gespräch läuft trotzdem einfach weiter. Erst das wiederkehrende Muster ist interessant, nicht der einzelne Ausrutscher.",
+              "The same mistake, twice – the conversation just keeps flowing regardless. It's the recurring pattern that matters, not the single slip.",
+            )}
           </span>
         </RevealIn>
       </div>
@@ -1357,7 +1397,7 @@ function TrialLessonDemo({ onBook }: { onBook: () => void }) {
         className="rounded-[2rem] border border-[#F26A21]/18 bg-[#FFFBF4] p-6 shadow-[0_26px_58px_rgba(86,34,18,0.10)] sm:p-8"
       >
         <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[#F26A21]/65">
-          Lass uns kurz gemeinsam draufschauen
+          {t("Lass uns kurz gemeinsam draufschauen", "Let's take a quick look at this together")}
         </p>
 
         <div className="mt-4 flex flex-wrap gap-2">
@@ -1378,8 +1418,10 @@ function TrialLessonDemo({ onBook }: { onBook: () => void }) {
         </div>
 
         <p className="mt-5 text-sm leading-7 text-[#6B3B24]">
-          Auf Deutsch sagst du „Ich <strong>bekomme</strong> ein Geschenk“. Was bedeutet
-          „bekommen“ wirklich?
+          {t(
+            "Auf Deutsch sagst du „Ich bekomme ein Geschenk“. Was bedeutet „bekommen“ wirklich?",
+            "In German you'd say „Ich bekomme ein Geschenk“ (I get a present). What does „bekommen“ actually mean?",
+          )}
         </p>
 
         {!guess ? (
@@ -1403,13 +1445,12 @@ function TrialLessonDemo({ onBook }: { onBook: () => void }) {
           <RevealIn show={Boolean(guess)} className="mt-4 rounded-2xl border border-[#8F3A1F]/12 bg-white p-5">
             <p className="text-sm leading-7 text-[#6B3B24]">
               {guess === "become"
-                ? "Nachvollziehbar – die Wörter sehen sich verblüffend ähnlich. "
-                : "Genau richtig erkannt. "}
-              „Bekommen“ ist ein falscher Freund: Es heißt „to get“ oder „to receive“ – nicht
-              „to become“. „Become“ bedeutet „werden“. Du sagst also: „I get a new phone.“
-              Genau dieses Muster erkennen – nicht
-              auswendig lernen, sondern verstehen, warum es passiert – ist der eigentliche
-              Fortschritt.
+                ? t("Nachvollziehbar – die Wörter sehen sich verblüffend ähnlich. ", "Understandable – the words look deceptively similar. ")
+                : t("Genau richtig erkannt. ", "Exactly right. ")}
+              {t(
+                "„Bekommen“ ist ein falscher Freund: Es heißt „to get“ oder „to receive“ – nicht „to become“. „Become“ bedeutet „werden“. Du sagst also: „I get a new phone.“ Genau dieses Muster erkennen – nicht auswendig lernen, sondern verstehen, warum es passiert – ist der eigentliche Fortschritt.",
+                "„Bekommen“ is a false friend: it means „to get“ or „to receive“ – not „to become“. „Become“ means „werden“. So you'd say: „I get a new phone.“ Spotting this exact pattern – not memorizing it, but understanding why it happens – is the real progress.",
+              )}
             </p>
 
             <button
@@ -1417,14 +1458,16 @@ function TrialLessonDemo({ onBook }: { onBook: () => void }) {
               onClick={() => setGuess(guess === "become" ? "get" : "become")}
               className="mt-3 text-xs font-semibold uppercase tracking-[0.16em] text-[#8F3A1F]/50 transition hover:text-[#8F3A1F] hover:underline hover:underline-offset-4"
             >
-              Andere Antwort ansehen
+              {t("Andere Antwort ansehen", "See the other answer")}
             </button>
           </RevealIn>
         )}
 
         <p className="mt-6 border-l-2 border-[#8F3A1F]/20 pl-4 text-xs leading-6 text-[#3A1D12]/55">
-          Nicht das Fehlerzählen bringt dich weiter – sondern Aufmerksamkeit für die eigenen
-          Muster. Genau daran arbeiten wir gemeinsam, live, in jeder Stunde.
+          {t(
+            "Nicht das Fehlerzählen bringt dich weiter – sondern Aufmerksamkeit für die eigenen Muster. Genau daran arbeiten wir gemeinsam, live, in jeder Stunde.",
+            "Counting mistakes isn't what moves you forward – noticing your own patterns is. That's exactly what we work on together, live, in every lesson.",
+          )}
         </p>
 
         <button
@@ -1432,7 +1475,7 @@ function TrialLessonDemo({ onBook }: { onBook: () => void }) {
           onClick={onBook}
           className="mt-6 rounded-full bg-[#8F3A1F] px-6 py-3 text-sm font-semibold text-white shadow-md transition hover:-translate-y-0.5 hover:bg-[#723018] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2"
         >
-          Kostenloses Erstgespräch buchen
+          {t("Kostenloses Erstgespräch buchen", "Book a free intro call")}
         </button>
       </RevealIn>
     </div>
@@ -1488,7 +1531,7 @@ function ConceptOrbit({
   return (
     <div>
       <p className="mx-auto max-w-[420px] text-center text-xs font-semibold uppercase tracking-[0.18em] text-[#8F3A1F]/55">
-        Tippe eine Technik an, um sie live zu erleben
+        {t("Tippe eine Technik an, um sie live zu erleben", "Tap a technique to experience it live")}
       </p>
 
       {/* Orbit-Auswahl: zwei Satelliten (Techniken), ein Kern (Prinzip) */}
@@ -1555,13 +1598,13 @@ function ConceptOrbit({
           style={{ left: "50%", top: "73.3%", transform: "translate(-50%, -50%)" }}
         >
           <span className="text-[0.55rem] font-semibold uppercase tracking-[0.18em] text-[#F26A21]/70">
-            Kernprinzip
+            {t("Kernprinzip", "Core principle")}
           </span>
           <span className="mt-1.5 font-serif text-lg leading-[1.05] tracking-[-0.03em] sm:text-2xl">
             <span className="bg-gradient-to-r from-[#D92F16] via-[#D7352A] to-[#F26A21] bg-clip-text text-transparent">
-              Situiertes
+              {t("Situiertes", "Situated")}
             </span>
-            <span className="block text-[#1C120C]">Lernen</span>
+            <span className="block text-[#1C120C]">{t("Lernen", "Learning")}</span>
           </span>
           <TapHint />
         </button>
@@ -1572,7 +1615,7 @@ function ConceptOrbit({
         {active === "recall" && (
           <div>
             <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[#F26A21]/62">
-              A · Aktives Testen
+              {t("A · Aktives Testen", "A · Active testing")}
             </p>
             <h3 className="mt-4 text-3xl font-semibold leading-[1.02] tracking-[-0.045em] text-[#1C120C]">
               Active{" "}
@@ -1584,10 +1627,10 @@ function ConceptOrbit({
             <ActiveRecallDemo onPulse={onPulse} />
 
             <TheoryAccordion>
-              Aktives Abrufen und gezielte Wiederholung machen Wissen langfristig verfügbar – der kurze
-              Moment des Sich-Erinnern-Müssens ist selbst schon der Lerneffekt, nicht nur die Kontrolle
-              danach. Spaced-Repetition-Software wie Anki setzt genau darauf: Je leichter dir eine
-              Karte fiel, desto später taucht sie wieder auf.
+              {t(
+                "Aktives Abrufen und gezielte Wiederholung machen Wissen langfristig verfügbar – der kurze Moment des Sich-Erinnern-Müssens ist selbst schon der Lerneffekt, nicht nur die Kontrolle danach. Spaced-Repetition-Software wie Anki setzt genau darauf: Je leichter dir eine Karte fiel, desto später taucht sie wieder auf.",
+                "Active recall and targeted repetition make knowledge available long-term – the brief moment of having to remember is itself the learning effect, not just the check afterward. Spaced-repetition software like Anki relies on exactly this: the easier a card felt, the later it comes back around.",
+              )}
             </TheoryAccordion>
           </div>
         )}
@@ -1595,7 +1638,7 @@ function ConceptOrbit({
         {active === "feynman" && (
           <div>
             <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[#F26A21]/62">
-              C · Kreatives Erklären
+              {t("C · Kreatives Erklären", "C · Creative explaining")}
             </p>
             <h3 className="mt-4 text-3xl font-semibold leading-[1.02] tracking-[-0.045em] text-[#1C120C]">
               <span className="bg-gradient-to-r from-[#D92F16] via-[#D7352A] to-[#F26A21] bg-clip-text text-transparent">
@@ -1607,10 +1650,10 @@ function ConceptOrbit({
             <FeynmanMeritocracyDemo onPulse={onPulse} />
 
             <TheoryAccordion>
-              Wer einen Begriff nur wiedergeben, aber nicht in einfachen Worten weitergeben kann, hat ihn
-              noch nicht wirklich verstanden. Die Feynman-Technik macht diese Lücke sichtbar: erklären,
-              die eigenen Erklärungslücken identifizieren, dann so lange vereinfachen, bis es auch ein
-              Kind versteht.
+              {t(
+                "Wer einen Begriff nur wiedergeben, aber nicht in einfachen Worten weitergeben kann, hat ihn noch nicht wirklich verstanden. Die Feynman-Technik macht diese Lücke sichtbar: erklären, die eigenen Erklärungslücken identifizieren, dann so lange vereinfachen, bis es auch ein Kind versteht.",
+                "If you can only repeat a term but not pass it on in simple words, you haven't really understood it yet. The Feynman Technique makes that gap visible: explain it, identify your own gaps in the explanation, then keep simplifying until even a child would understand.",
+              )}
             </TheoryAccordion>
           </div>
         )}
@@ -1620,27 +1663,27 @@ function ConceptOrbit({
             <div className="flex flex-col gap-5 md:flex-row md:items-start md:justify-between">
               <div>
                 <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[#F26A21]/70">
-                  B · Kernprinzip
+                  {t("B · Kernprinzip", "B · Core principle")}
                 </p>
                 <h3 className="mt-5 text-4xl font-semibold leading-[0.94] tracking-[-0.06em] text-[#1C120C] md:text-5xl">
                   <span className="bg-gradient-to-r from-[#D92F16] via-[#D7352A] to-[#F26A21] bg-clip-text text-transparent">
-                    Situiertes
+                    {t("Situiertes", "Situated")}
                   </span>
-                  <span className="block text-[#1C120C]">Lernen</span>
+                  <span className="block text-[#1C120C]">{t("Lernen", "Learning")}</span>
                 </h3>
               </div>
               <div className="rounded-2xl border border-[#F26A21]/18 bg-[#F26A21]/9 px-4 py-2 text-xs font-semibold uppercase tracking-[0.18em] text-[#8F3A1F]">
-                Zentrum
+                {t("Zentrum", "Core")}
               </div>
             </div>
 
             <SituatedLearningDemo onPulse={onPulse} />
 
             <TheoryAccordion>
-              Kontextbezogene Anwendung verbindet sprachliches Wissen mit konkreten Situationen, damit
-              Lernende nicht nur das Regelwerk einer Sprache kennen, sondern sie selbstbewusst und
-              flexibel anwenden können – Grammatik, die an echten Sätzen entsteht, bleibt eher hängen als
-              eine isolierte Vokabelliste.
+              {t(
+                "Kontextbezogene Anwendung verbindet sprachliches Wissen mit konkreten Situationen, damit Lernende nicht nur das Regelwerk einer Sprache kennen, sondern sie selbstbewusst und flexibel anwenden können – Grammatik, die an echten Sätzen entsteht, bleibt eher hängen als eine isolierte Vokabelliste.",
+                "Context-based application connects language knowledge to concrete situations, so learners don't just know a language's rules but can apply them confidently and flexibly – grammar that emerges from real sentences sticks better than an isolated vocabulary list.",
+              )}
             </TheoryAccordion>
 
             <div className="mt-6 flex flex-wrap gap-3">
@@ -1658,16 +1701,16 @@ function ConceptOrbit({
 type SessionDuration = 50 | 80;
 type SessionFrequency = "single" | "x4" | "x6" | "x8";
 
-const durationOptions: { value: SessionDuration; label: string }[] = [
-  { value: 50, label: "50 Min" },
-  { value: 80, label: "80 Min" },
+const durationOptions: { value: SessionDuration; label: string; labelEn: string }[] = [
+  { value: 50, label: "50 Min", labelEn: "50 min" },
+  { value: 80, label: "80 Min", labelEn: "80 min" },
 ];
 
-const frequencyOptions: { value: SessionFrequency; label: string }[] = [
-  { value: "single", label: "Einzeln" },
-  { value: "x4", label: "4×" },
-  { value: "x6", label: "6×" },
-  { value: "x8", label: "8×" },
+const frequencyOptions: { value: SessionFrequency; label: string; labelEn: string }[] = [
+  { value: "single", label: "Einzeln", labelEn: "Single" },
+  { value: "x4", label: "4×", labelEn: "4×" },
+  { value: "x6", label: "6×", labelEn: "6×" },
+  { value: "x8", label: "8×", labelEn: "8×" },
 ];
 
 // Deckt die vollständige Preisstaffel ab: 30 €/40 € einzeln, 99 €/139 € im
@@ -1744,10 +1787,13 @@ function SegmentedToggle<T extends string | number>({
 }
 
 function PricingCalculator() {
+  const t = useT();
   const [duration, setDuration] = useState<SessionDuration>(80);
   const [frequency, setFrequency] = useState<SessionFrequency>("x4");
 
   const price = pricingTable[frequency][duration];
+  const localizedDurationOptions = durationOptions.map((o) => ({ value: o.value, label: t(o.label, o.labelEn) }));
+  const localizedFrequencyOptions = frequencyOptions.map((o) => ({ value: o.value, label: t(o.label, o.labelEn) }));
 
   return (
     <div
@@ -1761,28 +1807,28 @@ function PricingCalculator() {
       <div className="relative flex h-full flex-col justify-between gap-8">
         <div>
           <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[#F0997B]">
-            Klare Konditionen, live berechnet
+            {t("Klare Konditionen, live berechnet", "Clear pricing, calculated live")}
           </p>
 
           <div className="mt-6 flex flex-col gap-2 sm:flex-row sm:items-center sm:gap-4">
             <span className="w-20 shrink-0 text-xs font-semibold uppercase tracking-[0.16em] text-white/50">
-              Dauer
+              {t("Dauer", "Duration")}
             </span>
             <div className="max-w-[220px]">
-              <SegmentedToggle options={durationOptions} value={duration} onChange={setDuration} />
+              <SegmentedToggle options={localizedDurationOptions} value={duration} onChange={setDuration} />
             </div>
           </div>
 
           <div className="mt-3 flex flex-col gap-2 sm:flex-row sm:items-center sm:gap-4">
             <span className="w-20 shrink-0 text-xs font-semibold uppercase tracking-[0.16em] text-white/50">
-              Frequenz
+              {t("Frequenz", "Frequency")}
             </span>
             <div className="max-w-[280px]">
-              <SegmentedToggle options={frequencyOptions} value={frequency} onChange={setFrequency} />
+              <SegmentedToggle options={localizedFrequencyOptions} value={frequency} onChange={setFrequency} />
             </div>
           </div>
           <p className="mt-2 text-xs text-white/40">
-            4×, 6× oder 8× im Monat – du wählst die Taktung.
+            {t("4×, 6× oder 8× im Monat – du wählst die Taktung.", "4×, 6×, or 8× a month – you choose the cadence.")}
           </p>
         </div>
 
@@ -1790,7 +1836,7 @@ function PricingCalculator() {
           <p className="font-serif text-5xl text-white sm:text-6xl">
             {price} €
             <span className="ml-2 font-sans text-sm font-medium text-[#F0997B]">
-              {frequency === "single" ? "einmalig" : "/ Monat"}
+              {frequency === "single" ? t("einmalig", "one-time") : t("/ Monat", "/ month")}
             </span>
           </p>
         </div>
@@ -1820,6 +1866,17 @@ const TOPIC_OPTIONS = [
   "Reise & Alltag",
 ] as const;
 
+const TOPIC_OPTIONS_EN = [
+  "Grammar",
+  "Vocabulary",
+  "Pronunciation & speaking",
+  "Listening comprehension",
+  "Writing",
+  "Exam preparation",
+  "Business language",
+  "Travel & everyday life",
+] as const;
+
 const GOAL_OPTIONS = [
   "Note verbessern",
   "Flüssiger sprechen",
@@ -1828,6 +1885,16 @@ const GOAL_OPTIONS = [
   "Fit werden für Auslandsaufenthalt",
   "Nach längerer Pause wieder einsteigen",
   "Grundlagen von null aufbauen",
+] as const;
+
+const GOAL_OPTIONS_EN = [
+  "Improve my grade",
+  "Speak more fluently",
+  "Pass an exam (e.g. Abitur, language certificate)",
+  "Communicate more confidently at work",
+  "Get ready for time abroad",
+  "Get back into it after a long break",
+  "Build the basics from zero",
 ] as const;
 
 const TIME_SLOTS = ["09:00", "11:00", "14:00", "16:00", "18:00"] as const;
@@ -1848,15 +1915,17 @@ function buildUpcomingDays(count: number): Date[] {
   return days;
 }
 
-function formatDayShort(date: Date) {
+function formatDayShort(date: Date, locale: Locale = "de") {
+  const intlLocale = locale === "de" ? "de-DE" : "en-GB";
   return {
-    weekday: date.toLocaleDateString("de-DE", { weekday: "short" }),
-    day: date.toLocaleDateString("de-DE", { day: "2-digit", month: "2-digit" }),
+    weekday: date.toLocaleDateString(intlLocale, { weekday: "short" }),
+    day: date.toLocaleDateString(intlLocale, { day: "2-digit", month: "2-digit" }),
   };
 }
 
-function formatDayLong(date: Date) {
-  return date.toLocaleDateString("de-DE", {
+function formatDayLong(date: Date, locale: Locale = "de") {
+  const intlLocale = locale === "de" ? "de-DE" : "en-GB";
+  return date.toLocaleDateString(intlLocale, {
     weekday: "long",
     day: "2-digit",
     month: "2-digit",
@@ -1915,6 +1984,8 @@ function BookingModal({
   isOpen: boolean;
   onClose: () => void;
 }) {
+  const t = useT();
+  const { locale } = useLocale();
   const [step, setStep] = useState<"form" | "success">("form");
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
@@ -2018,16 +2089,16 @@ function BookingModal({
           <button
             type="button"
             onClick={onClose}
-            aria-label="Schließen"
+            aria-label={t("Schließen", "Close")}
             className="absolute right-4 top-4 flex h-9 w-9 items-center justify-center rounded-xl bg-white/18 text-white transition hover:bg-white/28"
           >
             ✕
           </button>
           <p className="text-xs font-semibold uppercase tracking-[0.2em] text-white/75">
-            Kostenlos · 25 Minuten
+            {t("Kostenlos · 25 Minuten", "Free · 25 minutes")}
           </p>
           <h3 id="booking-modal-title" className="mt-2 text-2xl font-semibold tracking-[-0.03em] text-white">
-            Erstgespräch anfragen
+            {t("Erstgespräch anfragen", "Request an intro call")}
           </h3>
         </div>
 
@@ -2036,7 +2107,7 @@ function BookingModal({
             <div className="grid gap-4 sm:grid-cols-2">
               <div>
                 <label htmlFor="booking-name" className="text-xs font-semibold uppercase tracking-[0.14em] text-[#8F3A1F]/70">
-                  Name *
+                  {t("Name", "Name")} *
                 </label>
                 <input
                   ref={firstFieldRef}
@@ -2045,14 +2116,14 @@ function BookingModal({
                   required
                   value={name}
                   onChange={(event) => setName(event.target.value)}
-                  placeholder="Dein Name"
+                  placeholder={t("Dein Name", "Your name")}
                   className="mt-2 w-full rounded-xl border border-[#8F3A1F]/18 bg-white px-4 py-2.5 text-[#1C120C] outline-none transition focus:border-[#F26A21] focus:ring-2 focus:ring-[#F26A21]/25"
                 />
               </div>
 
               <div>
                 <label htmlFor="booking-email" className="text-xs font-semibold uppercase tracking-[0.14em] text-[#8F3A1F]/70">
-                  E-Mail *
+                  {t("E-Mail", "Email")} *
                 </label>
                 <input
                   id="booking-email"
@@ -2060,18 +2131,18 @@ function BookingModal({
                   required
                   value={email}
                   onChange={(event) => setEmail(event.target.value)}
-                  placeholder="du@beispiel.de"
+                  placeholder={t("du@beispiel.de", "you@example.com")}
                   className="mt-2 w-full rounded-xl border border-[#8F3A1F]/18 bg-white px-4 py-2.5 text-[#1C120C] outline-none transition focus:border-[#F26A21] focus:ring-2 focus:ring-[#F26A21]/25"
                 />
               </div>
             </div>
 
-            <FormSection label="Zielsprache(n) *" hint="Mehrfachauswahl möglich.">
+            <FormSection label={`${t("Zielsprache(n)", "Target language(s)")} *`} hint={t("Mehrfachauswahl möglich.", "Multiple selection possible.")}>
               <div className="flex flex-wrap gap-2">
                 {languages.map((lang) => (
                   <ToggleChip
                     key={lang.code}
-                    label={lang.name}
+                    label={t(lang.name, LERNWELT_META_EN[langKey(lang.code)].name)}
                     selected={selectedLanguages.includes(lang.name)}
                     onToggle={() =>
                       toggleInArray(lang.name, selectedLanguages, setSelectedLanguages)
@@ -2082,14 +2153,14 @@ function BookingModal({
             </FormSection>
 
             <FormSection
-              label="Kurze Beschreibung zum Schüler"
-              hint="Themen, Klick-Reihenfolge = Priorität."
+              label={t("Kurze Beschreibung zum Schüler", "Brief description of the student")}
+              hint={t("Themen, Klick-Reihenfolge = Priorität.", "Topics, click order = priority.")}
             >
               <div className="flex flex-wrap gap-2">
-                {TOPIC_OPTIONS.map((topic) => (
+                {TOPIC_OPTIONS.map((topic, index) => (
                   <ToggleChip
                     key={topic}
-                    label={topic}
+                    label={t(topic, TOPIC_OPTIONS_EN[index])}
                     selected={selectedTopics.includes(topic)}
                     onToggle={() => toggleInArray(topic, selectedTopics, setSelectedTopics)}
                   />
@@ -2097,18 +2168,21 @@ function BookingModal({
               </div>
               {selectedTopics.length > 0 && (
                 <p className="mt-3 text-xs leading-5 text-[#8F3A1F]/70">
-                  Priorität: {selectedTopics.map((topic, index) => `${index + 1}. ${topic}`).join("  ·  ")}
+                  {t("Priorität:", "Priority:")}{" "}
+                  {selectedTopics
+                    .map((topic, index) => `${index + 1}. ${t(topic, TOPIC_OPTIONS_EN[TOPIC_OPTIONS.indexOf(topic as (typeof TOPIC_OPTIONS)[number])])}`)
+                    .join("  ·  ")}
                 </p>
               )}
 
               <p className="mt-5 text-xs font-semibold uppercase tracking-[0.14em] text-[#8F3A1F]/70">
-                Ziel
+                {t("Ziel", "Goal")}
               </p>
               <div className="mt-3 flex flex-wrap gap-2">
-                {GOAL_OPTIONS.map((goal) => (
+                {GOAL_OPTIONS.map((goal, index) => (
                   <ToggleChip
                     key={goal}
-                    label={goal}
+                    label={t(goal, GOAL_OPTIONS_EN[index])}
                     selected={selectedGoals.includes(goal)}
                     onToggle={() => toggleInArray(goal, selectedGoals, setSelectedGoals)}
                   />
@@ -2117,31 +2191,31 @@ function BookingModal({
 
               <div className="mt-5">
                 <label htmlFor="booking-message" className="text-xs font-semibold uppercase tracking-[0.14em] text-[#8F3A1F]/70">
-                  Eigene Nachricht
+                  {t("Eigene Nachricht", "Your own message")}
                 </label>
                 <p className="mt-1 text-xs text-[#3A1D12]/50">
-                  Passt nichts von oben? Kurz frei beschreiben.
+                  {t("Passt nichts von oben? Kurz frei beschreiben.", "Nothing above quite fits? Describe it freely.")}
                 </p>
                 <textarea
                   id="booking-message"
                   rows={3}
                   value={freeMessage}
                   onChange={(event) => setFreeMessage(event.target.value)}
-                  placeholder="Worum geht's genau?"
+                  placeholder={t("Worum geht's genau?", "What's it about exactly?")}
                   className="mt-2 w-full resize-none rounded-xl border border-[#8F3A1F]/18 bg-white px-4 py-2.5 text-[#1C120C] outline-none transition focus:border-[#F26A21] focus:ring-2 focus:ring-[#F26A21]/25"
                 />
               </div>
             </FormSection>
 
-            <FormSection label="Lernschwächen">
+            <FormSection label={t("Lernschwächen", "Learning difficulties")}>
               <div className="flex gap-2">
                 <ToggleChip
-                  label="Nein"
+                  label={t("Nein", "No")}
                   selected={hasLearningDifficulty === "no"}
                   onToggle={() => setHasLearningDifficulty("no")}
                 />
                 <ToggleChip
-                  label="Ja"
+                  label={t("Ja", "Yes")}
                   selected={hasLearningDifficulty === "yes"}
                   onToggle={() => setHasLearningDifficulty("yes")}
                 />
@@ -2151,15 +2225,15 @@ function BookingModal({
                   rows={2}
                   value={learningDifficultyDetails}
                   onChange={(event) => setLearningDifficultyDetails(event.target.value)}
-                  placeholder="Welche? z. B. LRS, ADHS, Konzentrationsschwierigkeiten …"
+                  placeholder={t("Welche? z. B. LRS, ADHS, Konzentrationsschwierigkeiten …", "Which one(s)? e.g. dyslexia, ADHD, difficulty concentrating …")}
                   className="mt-3 w-full resize-none rounded-xl border border-[#8F3A1F]/18 bg-white px-4 py-2.5 text-[#1C120C] outline-none transition focus:border-[#F26A21] focus:ring-2 focus:ring-[#F26A21]/25"
                 />
               )}
             </FormSection>
 
             <FormSection
-              label="Wunschtermin für den Kennenlerncall"
-              hint="Vorschlag, keine feste Buchung — wir bestätigen per Mail."
+              label={t("Wunschtermin für den Kennenlerncall", "Preferred time for the intro call")}
+              hint={t("Vorschlag, keine feste Buchung — wir bestätigen per Mail.", "A suggestion, not a fixed booking — we'll confirm by email.")}
             >
               {/* 12 Tage, aber nur ~4–5 passen auf einen Mobile-Screen. Die
                   Kante rechts fadet bewusst statt hart abzuschneiden – das
@@ -2175,7 +2249,7 @@ function BookingModal({
                 }}
               >
                 {days.map((day, index) => {
-                  const { weekday, day: dayLabel } = formatDayShort(day);
+                  const { weekday, day: dayLabel } = formatDayShort(day, locale);
                   const isSelected = selectedDayIndex === index;
                   return (
                     <button
@@ -2206,7 +2280,7 @@ function BookingModal({
                   {TIME_SLOTS.map((slot) => (
                     <ToggleChip
                       key={slot}
-                      label={`${slot} Uhr`}
+                      label={t(`${slot} Uhr`, slot)}
                       selected={selectedSlot === slot}
                       onToggle={() => setSelectedSlot(slot)}
                     />
@@ -2216,7 +2290,7 @@ function BookingModal({
 
               {selectedDayIndex !== null && selectedSlot && (
                 <p className="mt-3 text-xs font-semibold text-[#8F3A1F]">
-                  Wunschtermin: {formatDayLong(days[selectedDayIndex])} um {selectedSlot} Uhr
+                  {t("Wunschtermin:", "Preferred time:")} {formatDayLong(days[selectedDayIndex], locale)} {t(`um ${selectedSlot} Uhr`, `at ${selectedSlot}`)}
                 </p>
               )}
             </FormSection>
@@ -2227,11 +2301,11 @@ function BookingModal({
                 disabled={!canSubmit}
                 className="w-full rounded-xl bg-[#1C120C] px-5 py-3.5 text-sm font-semibold text-white transition duration-300 hover:-translate-y-0.5 hover:bg-[#2A1A12] disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:translate-y-0"
               >
-                Anfrage per Mail senden
+                {t("Anfrage per Mail senden", "Send request by email")}
               </button>
 
               <p className="mt-3 text-center text-xs text-[#3A1D12]/55">
-                * Pflichtfelder · öffnet dein Mail-Programm, adressiert an lenguini_edu@icloud.com
+                {t("* Pflichtfelder · öffnet dein Mail-Programm, adressiert an lenguini_edu@icloud.com", "* Required fields · opens your email app, addressed to lenguini_edu@icloud.com")}
               </p>
             </div>
           </form>
@@ -2241,11 +2315,10 @@ function BookingModal({
               ✓
             </div>
             <h4 className="mt-4 text-xl font-semibold tracking-[-0.02em] text-[#1C120C]">
-              Fast geschafft.
+              {t("Fast geschafft.", "Almost done.")}
             </h4>
             <p className="mt-2 text-sm leading-6 text-[#3A1D12]/70">
-              Dein Mail-Programm sollte sich gerade geöffnet haben. Falls nicht, schreib uns
-              direkt an{" "}
+              {t("Dein Mail-Programm sollte sich gerade geöffnet haben. Falls nicht, schreib uns direkt an", "Your email app should have just opened. If not, write to us directly at")}{" "}
               <a
                 href="mailto:lenguini_edu@icloud.com"
                 className="font-semibold text-[#8F3A1F] underline underline-offset-2"
@@ -2259,7 +2332,7 @@ function BookingModal({
               onClick={onClose}
               className="mt-6 rounded-xl border border-[#8F3A1F]/20 px-5 py-2.5 text-sm font-semibold text-[#8F3A1F] transition hover:bg-[#8F3A1F]/6"
             >
-              Schließen
+              {t("Schließen", "Close")}
             </button>
           </div>
         )}
@@ -2290,34 +2363,48 @@ type BrainRegionId =
   | "hippocampus"
   | "cerebellum";
 
-const brainRegions: Record<BrainRegionId, { label: string; note: string }> = {
+const brainRegions: Record<BrainRegionId, { label: string; labelEn: string; note: string; noteEn: string }> = {
   praefrontal: {
     label: "Präfrontaler Cortex",
+    labelEn: "Prefrontal cortex",
     note: "Steuert die Suchstrategie und hält die Aufmerksamkeit beim Abruf.",
+    noteEn: "Directs the search strategy and holds attention during recall.",
   },
   motor: {
     label: "Sensomotorischer Cortex",
+    labelEn: "Sensorimotor cortex",
     note: "Koppelt Sprache an Aussprache, Gestik und Handlung.",
+    noteEn: "Couples language to pronunciation, gesture, and action.",
   },
   broca: {
     label: "Broca-Areal",
+    labelEn: "Broca's area",
     note: "Formt Gedachtes in gesprochene Sätze.",
+    noteEn: "Shapes thoughts into spoken sentences.",
   },
   wernicke: {
     label: "Wernicke-Areal",
+    labelEn: "Wernicke's area",
     note: "Ordnet Wortbedeutung und Satzverständnis.",
+    noteEn: "Organizes word meaning and sentence comprehension.",
   },
   temporal: {
     label: "Temporallappen",
+    labelEn: "Temporal lobe",
     note: "Hält Wortschatz und Bedeutungswissen.",
+    noteEn: "Holds vocabulary and semantic knowledge.",
   },
   hippocampus: {
     label: "Hippocampus",
+    labelEn: "Hippocampus",
     note: "Überführt Erlebtes in dauerhaftes Gedächtnis.",
+    noteEn: "Converts experience into lasting memory.",
   },
   cerebellum: {
     label: "Kleinhirn",
+    labelEn: "Cerebellum",
     note: "Feinabstimmung von Bewegungsabläufen – Technik-Training und Aussprache.",
+    noteEn: "Fine-tunes movement sequences – technique training and pronunciation.",
   },
 };
 
@@ -2338,13 +2425,17 @@ interface NeuroFactor {
   marker: string;
   /** Kurzform für die Orbit-Bubble – die volle Bezeichnung steht im Panel. */
   short: string;
+  shortEn: string;
   label: string;
+  labelEn: string;
   regions: BrainRegionId[];
   /** Ein Satz: was der Gewohnheit auf neuronaler Ebene passiert. */
   mechanism: string;
+  mechanismEn: string;
   /** Ausführlicherer Absatz für das Detail-Panel. */
   detail: string;
-  study: { citation: string; source: string };
+  detailEn: string;
+  study: { citation: string; source: string; sourceEn: string };
 }
 
 const NEURO_FACTORS: NeuroFactor[] = [
@@ -2353,14 +2444,20 @@ const NEURO_FACTORS: NeuroFactor[] = [
     polarity: "positive",
     marker: "A",
     short: "Recall",
+    shortEn: "Recall",
     label: "Active Recall",
+    labelEn: "Active Recall",
     regions: ["praefrontal", "hippocampus"],
     mechanism: "Stärkt die Abrufbahn zwischen Hippocampus und präfrontalem Cortex.",
+    mechanismEn: "Strengthens the retrieval pathway between the hippocampus and prefrontal cortex.",
     detail:
       "Beim aktiven Abruf sucht der präfrontale Cortex gezielt nach der Spur, die der Hippocampus angelegt hat. Diese Suche festigt die Verbindung – das bloße Wiederlesen tut das nicht.",
+    detailEn:
+      "During active recall, the prefrontal cortex deliberately searches for the trace the hippocampus laid down. That search consolidates the connection – simply re-reading doesn't.",
     study: {
       citation: "Roediger & Karpicke, 2006",
       source: "Psychological Science – aktiver Abruf verbessert Behalten stärker als wiederholtes Lesen.",
+      sourceEn: "Psychological Science – active recall improves retention more than repeated reading.",
     },
   },
   {
@@ -2368,14 +2465,20 @@ const NEURO_FACTORS: NeuroFactor[] = [
     polarity: "positive",
     marker: "B",
     short: "Situationslernen",
+    shortEn: "Situated learning",
     label: "Situiertes Lernen",
+    labelEn: "Situated Learning",
     regions: ["temporal", "hippocampus", "motor"],
     mechanism: "Verknüpft Sprache mit Ort, Handlung und Sinneseindruck – mehrere Abrufwege statt einem.",
+    mechanismEn: "Links language to place, action, and sensory impression – multiple retrieval paths instead of one.",
     detail:
       "Wird Sprache in einer konkreten Situation benutzt, verknüpft der Hippocampus sie mit Ort, Handlung und Sinneseindruck. Der Abruf hat danach mehr als einen Weg.",
+    detailEn:
+      "When language is used in a concrete situation, the hippocampus links it to place, action, and sensory impression. Retrieval then has more than one path.",
     study: {
       citation: "Godden & Baddeley, 1975",
       source: "British Journal of Psychology – kontextabhängiges Gedächtnis.",
+      sourceEn: "British Journal of Psychology – context-dependent memory.",
     },
   },
   {
@@ -2383,14 +2486,20 @@ const NEURO_FACTORS: NeuroFactor[] = [
     polarity: "positive",
     marker: "C",
     short: "Feynman",
+    shortEn: "Feynman",
     label: "Feynman Technique",
+    labelEn: "Feynman Technique",
     regions: ["wernicke", "broca", "praefrontal"],
     mechanism: "Erklären zwingt zur Neuordnung von Bedeutung – Lücken fallen dort auf, wo die Sprache stockt.",
+    mechanismEn: "Explaining forces you to reorganize meaning – gaps show up exactly where the words falter.",
     detail:
       "Erklären zwingt dazu, Bedeutung neu zu ordnen und in eigene Sätze zu bringen. Lücken fallen genau dort auf, wo die Formulierung stockt.",
+    detailEn:
+      "Explaining forces you to reorganize meaning and put it into your own words. Gaps show up exactly where the phrasing falters.",
     study: {
       citation: "Fiorella & Mayer, 2013",
       source: "Contemporary Educational Psychology – Lernen durchs Erklären (\"Protégé-Effekt\").",
+      sourceEn: "Contemporary Educational Psychology – learning by explaining (the \"protégé effect\").",
     },
   },
   {
@@ -2398,14 +2507,20 @@ const NEURO_FACTORS: NeuroFactor[] = [
     polarity: "positive",
     marker: "D",
     short: "Schlaf",
+    shortEn: "Sleep",
     label: "Schlaf",
+    labelEn: "Sleep",
     regions: ["hippocampus", "praefrontal"],
     mechanism: "Im Tiefschlaf verschiebt der Hippocampus Tagesinhalte Stück für Stück in die Großhirnrinde.",
+    mechanismEn: "During deep sleep, the hippocampus shifts the day's contents piece by piece into the neocortex.",
     detail:
       "Im Tiefschlaf spielt der Hippocampus die Erlebnisse des Tages noch einmal ab und schiebt sie in die Großhirnrinde – das macht das Gelernte dauerhaft abrufbar.",
+    detailEn:
+      "During deep sleep, the hippocampus replays the day's experiences and pushes them into the neocortex – making what you learned reliably retrievable long-term.",
     study: {
       citation: "Diekelmann & Born, 2010",
       source: "Nature Reviews Neuroscience – Gedächtnisfunktion des Schlafs.",
+      sourceEn: "Nature Reviews Neuroscience – the memory function of sleep.",
     },
   },
   {
@@ -2413,14 +2528,20 @@ const NEURO_FACTORS: NeuroFactor[] = [
     polarity: "positive",
     marker: "E",
     short: "Tennis",
+    shortEn: "Tennis",
     label: "Sport (z. B. Tennis)",
+    labelEn: "Exercise (e.g. tennis)",
     regions: ["hippocampus", "cerebellum", "motor"],
     mechanism: "Ausdauerbewegung fördert neue Zellen im Hippocampus, Technik-Training schult das Kleinhirn.",
+    mechanismEn: "Endurance exercise promotes new cells in the hippocampus; technique training trains the cerebellum.",
     detail:
       "Ausdauerbewegung erhöht die Ausschüttung von BDNF, einem Wachstumsfaktor, der im Hippocampus neue Nervenzellen fördert – Tennis trainiert zusätzlich das Kleinhirn.",
+    detailEn:
+      "Endurance exercise increases the release of BDNF, a growth factor that promotes new nerve cells in the hippocampus – tennis additionally trains the cerebellum.",
     study: {
       citation: "Erickson et al., 2011",
       source: "PNAS – Ausdauertraining vergrößert den Hippocampus messbar.",
+      sourceEn: "PNAS – endurance training measurably enlarges the hippocampus.",
     },
   },
   {
@@ -2428,14 +2549,20 @@ const NEURO_FACTORS: NeuroFactor[] = [
     polarity: "positive",
     marker: "F",
     short: "Lesen",
+    shortEn: "Reading",
     label: "Lesen",
+    labelEn: "Reading",
     regions: ["wernicke", "temporal"],
     mechanism: "Jeder gelesene Satz übt Wortverständnis und baut Wortschatz auf.",
+    mechanismEn: "Every sentence you read trains word comprehension and builds vocabulary.",
     detail:
       "Lesen trainiert das Wernicke-Areal beim Verstehen von Bedeutung und baut im Temporallappen Wortschatz auf – wer viel liest, liest dadurch leichter.",
+    detailEn:
+      "Reading trains Wernicke's area in understanding meaning and builds vocabulary in the temporal lobe – the more you read, the easier reading gets.",
     study: {
       citation: "Stanovich, 1986",
       source: "Reading Research Quarterly – „Matthäus-Effekt“: Lesemenge sagt späteren Wortschatz vorher.",
+      sourceEn: "Reading Research Quarterly – the \"Matthew effect\": reading volume predicts later vocabulary.",
     },
   },
   {
@@ -2443,14 +2570,20 @@ const NEURO_FACTORS: NeuroFactor[] = [
     polarity: "negative",
     marker: "!",
     short: "Social Media",
+    shortEn: "Social media",
     label: "Social Media",
+    labelEn: "Social Media",
     regions: ["praefrontal"],
     mechanism: "Ständiges Wechseln zwischen Kurzreizen erschwert dem präfrontalen Cortex, bei einer Sache zu bleiben.",
+    mechanismEn: "Constantly switching between short stimuli makes it harder for the prefrontal cortex to stay on one thing.",
     detail:
       "Kurztaktige Inhalte belohnen das Gehirn im Sekundentakt – der präfrontale Cortex bekommt kaum Gelegenheit, Aufmerksamkeit auf ein Ziel zu üben.",
+    detailEn:
+      "Short-cycle content rewards the brain every few seconds – the prefrontal cortex gets little chance to practice sustaining attention on one goal.",
     study: {
       citation: "Ophir, Nass & Wagner, 2009",
       source: "PNAS – vieles Medien-Multitasking hängt mit schwächerer Aufmerksamkeitskontrolle zusammen (Zusammenhang, kein Beweis für Ursache).",
+      sourceEn: "PNAS – heavy media multitasking is associated with weaker attentional control (correlation, not proof of causation).",
     },
   },
 ];
@@ -2609,6 +2742,7 @@ function NeuroFactorOrb({
   active: boolean;
   onSelect: () => void;
 }) {
+  const t = useT();
   const positive = factor.polarity === "positive";
   const pos = ORBIT_POSITION[factor.id];
   return (
@@ -2616,7 +2750,10 @@ function NeuroFactorOrb({
       type="button"
       onClick={onSelect}
       aria-pressed={active}
-      aria-label={`${factor.label} – ${positive ? "fördert" : "belastet"} die Neuroplastizität`}
+      aria-label={t(
+        `${factor.label} – ${positive ? "fördert" : "belastet"} die Neuroplastizität`,
+        `${factor.labelEn} – ${positive ? "supports" : "impairs"} neuroplasticity`,
+      )}
       className={`group relative flex h-16 w-16 shrink-0 flex-col items-center justify-center rounded-full border-2 bg-[#FFFBF4] text-center shadow-[0_14px_30px_rgba(86,34,18,0.10)] transition-all duration-300 hover:-translate-y-0.5 hover:shadow-[0_20px_40px_rgba(86,34,18,0.16)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-[#F26A21]/50 lg:absolute lg:left-[var(--orbit-left)] lg:top-[var(--orbit-top)] lg:h-[72px] lg:w-[72px] lg:-translate-x-1/2 lg:-translate-y-1/2 lg:hover:-translate-x-1/2 lg:hover:-translate-y-[calc(50%+2px)] ${
         active
           ? positive
@@ -2637,7 +2774,7 @@ function NeuroFactorOrb({
         className={`h-5 w-5 ${active ? (positive ? "text-[#227A44]" : "text-[#B02A20]") : "text-[#8F3A1F]/70"}`}
       />
       <span className="mt-1 break-words px-1 text-[0.5rem] font-semibold leading-tight text-[#3A1D12]/75 lg:text-[0.55rem]">
-        {factor.short}
+        {t(factor.short, factor.shortEn)}
       </span>
       <span
         aria-hidden="true"
@@ -2658,6 +2795,7 @@ function NeuroplasticityModel({
    *  gewählt, …) – zusätzlich zum dauerhaften Glühen des aktiven Faktors. */
   pulse: { region: BrainRegionId; key: number } | null;
 }) {
+  const t = useT();
   const [tilt, setTilt] = useState(BRAIN_BASE_TILT);
   const [sheen, setSheen] = useState({ x: 30, y: 22 });
   const [spiking, setSpiking] = useState<BrainRegionId | null>(null);
@@ -2839,9 +2977,14 @@ function NeuroplasticityModel({
             className="relative w-full"
             style={{ perspective: "1400px" }}
             role="img"
-            aria-label={`Schematische Seitenansicht des Gehirns, dreidimensional geschichtet. ${
-              activeFactor.polarity === "positive" ? "Positiv beeinflusst" : "Negativ beeinflusst"
-            }: ${activeFactor.regions.map((r) => brainRegions[r].label).join(", ")}.`}
+            aria-label={t(
+              `Schematische Seitenansicht des Gehirns, dreidimensional geschichtet. ${
+                activeFactor.polarity === "positive" ? "Positiv beeinflusst" : "Negativ beeinflusst"
+              }: ${activeFactor.regions.map((r) => brainRegions[r].label).join(", ")}.`,
+              `Schematic side view of the brain, layered in 3D. ${
+                activeFactor.polarity === "positive" ? "Positively affects" : "Negatively affects"
+              }: ${activeFactor.regions.map((r) => brainRegions[r].labelEn).join(", ")}.`,
+            )}
           >
             <div
               ref={stageRef}
@@ -3137,7 +3280,7 @@ function NeuroplasticityModel({
                 spiking ? "-translate-y-[130%] opacity-100" : "-translate-y-1/2 opacity-0"
               }`}
             >
-              {brainRegions[pulse.region].label} aktiv
+              {t(`${brainRegions[pulse.region].label} aktiv`, `${brainRegions[pulse.region].labelEn} active`)}
             </div>
           ) : null}
 
@@ -3197,11 +3340,11 @@ function NeuroplasticityModel({
           <div className="flex flex-wrap items-center gap-x-5 gap-y-2 text-xs font-semibold text-[#3A1D12]/65">
             <span className="flex items-center gap-1.5">
               <span aria-hidden="true" className="h-2.5 w-2.5 rounded-full bg-[#2F9E58]" />
-              fördert Neuroplastizität
+              {t("fördert Neuroplastizität", "supports neuroplasticity")}
             </span>
             <span className="flex items-center gap-1.5">
               <span aria-hidden="true" className="h-2.5 w-2.5 rounded-full bg-[#D7352A]" />
-              belastet Neuroplastizität
+              {t("belastet Neuroplastizität", "impairs neuroplasticity")}
             </span>
           </div>
 
@@ -3213,7 +3356,7 @@ function NeuroplasticityModel({
                   : "bg-[#D7352A]/12 text-[#B02A20]"
               }`}
             >
-              {activeFactor.polarity === "positive" ? "Positiver Einfluss" : "Negativer Einfluss"}
+              {activeFactor.polarity === "positive" ? t("Positiver Einfluss", "Positive impact") : t("Negativer Einfluss", "Negative impact")}
             </span>
             <span className="text-xs font-semibold uppercase tracking-[0.2em] text-[#F26A21]/55">
               {activeFactor.marker}
@@ -3221,13 +3364,13 @@ function NeuroplasticityModel({
           </div>
 
           <h3 className="mt-2.5 text-3xl font-semibold leading-[1.03] tracking-[-0.04em] text-[#1C120C] sm:text-4xl">
-            {activeFactor.label}
+            {t(activeFactor.label, activeFactor.labelEn)}
           </h3>
 
           <p className="mt-4 text-base font-semibold leading-7 text-[#1C120C]">
-            {activeFactor.mechanism}
+            {t(activeFactor.mechanism, activeFactor.mechanismEn)}
           </p>
-          <p className="mt-2 text-base leading-7 text-[#6B3B24]">{activeFactor.detail}</p>
+          <p className="mt-2 text-base leading-7 text-[#6B3B24]">{t(activeFactor.detail, activeFactor.detailEn)}</p>
 
           {/* Studie: die Legitimation, die eine reine Behauptung nicht hätte. */}
           <div className="mt-4 flex items-start gap-3 rounded-2xl border border-[#8F3A1F]/14 bg-[#FFFBF4] p-3.5">
@@ -3247,7 +3390,7 @@ function NeuroplasticityModel({
             <p className="text-sm leading-6 text-[#3A1D12]/80">
               <span className="font-semibold text-[#1C120C]">{activeFactor.study.citation}</span>
               {" · "}
-              {activeFactor.study.source}
+              {t(activeFactor.study.source, activeFactor.study.sourceEn)}
             </p>
           </div>
 
@@ -3256,7 +3399,7 @@ function NeuroplasticityModel({
               keine eigene Zeile mehr – Platzeffizienz, damit Gehirn und Text
               auf einem Screen sichtbar bleiben. */}
           <p className="mt-6 text-xs font-semibold uppercase tracking-[0.2em] text-[#F26A21]/60">
-            Beteiligte Areale
+            {t("Beteiligte Areale", "Regions involved")}
           </p>
 
           <div className="mt-3 flex flex-wrap gap-2">
@@ -3267,7 +3410,7 @@ function NeuroplasticityModel({
               return (
                 <span
                   key={id}
-                  title={brainRegions[id].note}
+                  title={t(brainRegions[id].note, brainRegions[id].noteEn)}
                   className={`inline-flex cursor-default items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-semibold tracking-[-0.01em] transition-all duration-300 ${
                     on
                       ? "border-[#8F3A1F]/16 bg-white text-[#1C120C] shadow-[0_8px_18px_rgba(86,34,18,0.08)]"
@@ -3280,7 +3423,7 @@ function NeuroplasticityModel({
                       on ? dot : "bg-[#8F3A1F]/30"
                     }`}
                   />
-                  {brainRegions[id].label}
+                  {t(brainRegions[id].label, brainRegions[id].labelEn)}
                 </span>
               );
             })}
@@ -3290,9 +3433,10 @@ function NeuroplasticityModel({
               und bei Social Media ist die Studienlage ein Zusammenhang, kein
               bewiesener Kausaleffekt. */}
           <p className="mt-5 border-l-2 border-[#8F3A1F]/20 pl-4 text-xs leading-6 text-[#3A1D12]/55">
-            Vereinfachte Darstellung: Lernen entsteht im Zusammenspiel
-            verteilter Netzwerke. Bei Social Media zeigen Studien einen
-            Zusammenhang, keinen bewiesenen Kausaleffekt.
+            {t(
+              "Vereinfachte Darstellung: Lernen entsteht im Zusammenspiel verteilter Netzwerke. Bei Social Media zeigen Studien einen Zusammenhang, keinen bewiesenen Kausaleffekt.",
+              "Simplified illustration: learning arises from the interplay of distributed networks. For social media, studies show a correlation, not a proven causal effect.",
+            )}
           </p>
         </div>
       </div>
@@ -3318,47 +3462,78 @@ function NeuroplasticityModel({
 type KonzeptLane = {
   id: string;
   cause: string;
+  causeEn: string;
   causeDetail: string;
+  causeDetailEn: string;
   school: string;
+  schoolEn: string;
   schoolDetail: string;
+  schoolDetailEn: string;
   lenguini: string;
+  lenguiniEn: string;
   lenguiniDetail: string;
+  lenguiniDetailEn: string;
   result: string;
+  resultEn: string;
 };
 
 const konzeptLanes: KonzeptLane[] = [
   {
     id: "fehlerkultur",
     cause: "Fehlerkultur",
+    causeEn: "Culture around mistakes",
     causeDetail: "Wer einen Fehler fürchtet, sagt lieber gar nichts.",
+    causeDetailEn: "If you fear making a mistake, you'd rather say nothing at all.",
     school: "Architektur der Beschämung",
+    schoolEn: "An architecture of shame",
     schoolDetail: "Korrektur vor der Klasse, rot markiert, benotet.",
+    schoolDetailEn: "Corrected in front of the class, marked in red, graded.",
     lenguini: "Redefluss vor Genauigkeit",
+    lenguiniEn: "Flow before accuracy",
     lenguiniDetail:
       "Erst sprechen, dann feilen. Die Korrektur folgt der Äußerung – nicht umgekehrt.",
+    lenguiniDetailEn:
+      "Speak first, refine after. Correction follows the utterance – not the other way around.",
     result: "Vom Sicherheitsmodus in den Entdeckermodus",
+    resultEn: "From safety mode to discovery mode",
   },
   {
     id: "motivation",
     cause: "Motivationsverlust",
+    causeEn: "Loss of motivation",
     causeDetail: "Gelernt wird für die Note, nicht für die Sache.",
+    causeDetailEn: "Learning happens for the grade, not for the subject itself.",
     school: "Extrinsischer Fokus",
+    schoolEn: "Extrinsic focus",
     schoolDetail: "Punkte und Ranglisten ersetzen den Grund zu lernen.",
+    schoolDetailEn: "Points and leaderboards replace the reason to learn.",
     lenguini: "Projektbasiertes situiertes Lernen",
+    lenguiniEn: "Project-based, situated learning",
     lenguiniDetail:
       "Sprache entsteht an einer Aufgabe, die ein sichtbares Ergebnis hat.",
+    lenguiniDetailEn:
+      "Language emerges from a task that has a visible outcome.",
     result: "Anhaltender Lernerfolg, der motiviert",
+    resultEn: "Lasting progress that keeps you motivated",
   },
   {
     id: "alltagsbezug",
     cause: "Mangelnder Alltagsbezug",
+    causeEn: "Disconnected from everyday life",
     causeDetail: "Das Gelernte kommt außerhalb des Klassenraums nicht vor.",
+    causeDetailEn: "What's learned never comes up outside the classroom.",
     school: "Unzeitgemäße Lehrpläne",
+    schoolEn: "Outdated curricula",
     schoolDetail: "Themen und Texte, die an der Lebensrealität vorbeigehen.",
+    schoolDetailEn: "Topics and texts that miss learners' actual lives.",
     lenguini: "Individueller Bezug zur Lebenswelt",
+    lenguiniEn: "Individual connection to real life",
     lenguiniDetail:
       "Inhalte kommen aus dem Alltag der Lernenden – und gehen dorthin zurück.",
+    lenguiniDetailEn:
+      "Content comes from learners' everyday lives – and goes back into it.",
     result: "Handlungskompetenz",
+    resultEn: "The ability to actually use it",
   },
 ];
 
@@ -3431,7 +3606,15 @@ const mobileStationLabels = [
   "Ergebnis",
 ] as const;
 
+const mobileStationLabelsEn = [
+  "Starting point",
+  "School practice",
+  "The Lenguini approach",
+  "Result",
+] as const;
+
 const mobileRailLabels = ["Ursache", "Schule", "Lenguini", "Ergebnis"] as const;
+const mobileRailLabelsEn = ["Cause", "School", "Lenguini", "Result"] as const;
 
 /**
  * Mobile Darstellung einer Bahn: eine kompakte Kettenleiste hält alle vier
@@ -3442,6 +3625,7 @@ const mobileRailLabels = ["Ursache", "Schule", "Lenguini", "Ergebnis"] as const;
  * anders als vier volle Karten pro Bahn untereinander.
  */
 function MobileKonzeptLane({ lane }: { lane: KonzeptLane }) {
+  const t = useT();
   const [activeStation, setActiveStation] = useState(0);
   const buttonRefs = useRef<Array<HTMLButtonElement | null>>([]);
 
@@ -3486,7 +3670,7 @@ function MobileKonzeptLane({ lane }: { lane: KonzeptLane }) {
 
         <div
           role="tablist"
-          aria-label={`Ablauf: ${lane.cause}`}
+          aria-label={t(`Ablauf: ${lane.cause}`, `Flow: ${lane.causeEn}`)}
           className="relative z-10 grid grid-cols-4"
         >
           {mobileRailLabels.map((label, index) => {
@@ -3500,7 +3684,7 @@ function MobileKonzeptLane({ lane }: { lane: KonzeptLane }) {
                 type="button"
                 role="tab"
                 aria-selected={isActive}
-                aria-label={mobileStationLabels[index]}
+                aria-label={t(mobileStationLabels[index], mobileStationLabelsEn[index])}
                 tabIndex={isActive ? 0 : -1}
                 onClick={() => activateStation(index)}
                 onKeyDown={(event) => handleKeyDown(event, index)}
@@ -3508,7 +3692,7 @@ function MobileKonzeptLane({ lane }: { lane: KonzeptLane }) {
                   isActive ? "text-[#C65220]" : "text-[#8F3A1F]/55"
                 }`}
               >
-                {label}
+                {t(label, mobileRailLabelsEn[index])}
               </button>
             );
           })}
@@ -3519,7 +3703,7 @@ function MobileKonzeptLane({ lane }: { lane: KonzeptLane }) {
         <div className="ml-6 flex items-center gap-2 py-2">
           <span aria-hidden="true" className="h-5 w-px bg-[#F26A21]/45" />
           <span className="text-[0.6rem] font-semibold uppercase tracking-[0.18em] text-[#C65220]">
-            stattdessen
+            {t("stattdessen", "instead")}
           </span>
         </div>
       ) : (
@@ -3529,13 +3713,13 @@ function MobileKonzeptLane({ lane }: { lane: KonzeptLane }) {
       {activeStation === 0 ? (
         <div className="rounded-2xl border border-[#8F3A1F]/12 bg-[#FFFBF4] p-5 shadow-[0_10px_26px_rgba(86,34,18,0.06)]">
           <p className="text-[0.62rem] font-semibold uppercase tracking-[0.2em] text-[#8F3A1F]/55">
-            {mobileStationLabels[0]}
+            {t(mobileStationLabels[0], mobileStationLabelsEn[0])}
           </p>
           <p className="mt-2 text-lg font-semibold tracking-[-0.03em] text-[#1C120C]">
-            {lane.cause}
+            {t(lane.cause, lane.causeEn)}
           </p>
           <p className="mt-1.5 text-sm leading-6 text-[#6B3B24]/85">
-            {lane.causeDetail}
+            {t(lane.causeDetail, lane.causeDetailEn)}
           </p>
         </div>
       ) : null}
@@ -3543,13 +3727,13 @@ function MobileKonzeptLane({ lane }: { lane: KonzeptLane }) {
       {activeStation === 1 ? (
         <div className="rounded-2xl border border-dashed border-[#8F3A1F]/16 bg-[#F3EAE0] p-5">
           <p className="text-[0.62rem] font-semibold uppercase tracking-[0.2em] text-[#7A5B4C]/60">
-            {mobileStationLabels[1]}
+            {t(mobileStationLabels[1], mobileStationLabelsEn[1])}
           </p>
           <p className="mt-2 text-base font-semibold leading-snug tracking-[-0.025em] text-[#7A5B4C]">
-            {lane.school}
+            {t(lane.school, lane.schoolEn)}
           </p>
           <p className="mt-1.5 text-sm leading-6 text-[#7A5B4C]/75">
-            {lane.schoolDetail}
+            {t(lane.schoolDetail, lane.schoolDetailEn)}
           </p>
         </div>
       ) : null}
@@ -3558,13 +3742,13 @@ function MobileKonzeptLane({ lane }: { lane: KonzeptLane }) {
         <div className="relative overflow-hidden rounded-2xl border border-[#F26A21]/20 bg-white p-5 shadow-[0_14px_34px_rgba(86,34,18,0.08)]">
           <span aria-hidden="true" className="absolute inset-y-0 left-0 w-1 bg-[#F26A21]" />
           <p className="pl-2 text-[0.62rem] font-semibold uppercase tracking-[0.2em] text-[#F26A21]/70">
-            {mobileStationLabels[2]}
+            {t(mobileStationLabels[2], mobileStationLabelsEn[2])}
           </p>
           <p className="mt-2 pl-2 text-base font-semibold leading-snug tracking-[-0.025em] text-[#1C120C]">
-            {lane.lenguini}
+            {t(lane.lenguini, lane.lenguiniEn)}
           </p>
           <p className="mt-1.5 pl-2 text-sm leading-6 text-[#6B3B24]">
-            {lane.lenguiniDetail}
+            {t(lane.lenguiniDetail, lane.lenguiniDetailEn)}
           </p>
         </div>
       ) : null}
@@ -3573,7 +3757,7 @@ function MobileKonzeptLane({ lane }: { lane: KonzeptLane }) {
         <div className="flex items-start gap-3 rounded-2xl border border-[#8F3A1F]/10 bg-[#FFF3EA] p-4">
           <span aria-hidden="true" className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-[#F26A21]" />
           <p className="text-sm font-semibold leading-6 tracking-[-0.02em] text-[#1C120C]">
-            {lane.result}
+            {t(lane.result, lane.resultEn)}
           </p>
         </div>
       ) : null}
@@ -3582,6 +3766,7 @@ function MobileKonzeptLane({ lane }: { lane: KonzeptLane }) {
 }
 
 function KonzeptFlow() {
+  const t = useT();
   const [active, setActive] = useState<number | null>(null);
 
   const laneState = (index: number) => ({
@@ -3601,13 +3786,13 @@ function KonzeptFlow() {
       {/* ------------------------------------------------------------------ */}
       <div className="hidden lg:block">
         <div className="grid grid-cols-[minmax(0,1fr)_2.5rem_minmax(0,1fr)_3.5rem_minmax(0,1.05fr)_4rem_minmax(0,0.95fr)] gap-x-0">
-          <StationLabel>Ausgangslage</StationLabel>
+          <StationLabel>{t("Ausgangslage", "Starting point")}</StationLabel>
           <div />
-          <StationLabel>Schulische Praxis</StationLabel>
+          <StationLabel>{t("Schulische Praxis", "School practice")}</StationLabel>
           <div />
-          <StationLabel>Der Lenguini-Ansatz</StationLabel>
+          <StationLabel>{t("Der Lenguini-Ansatz", "The Lenguini approach")}</StationLabel>
           <div />
-          <StationLabel>Ergebnis</StationLabel>
+          <StationLabel>{t("Ergebnis", "Result")}</StationLabel>
         </div>
 
         <div className="grid grid-cols-[minmax(0,1fr)_2.5rem_minmax(0,1fr)_3.5rem_minmax(0,1.05fr)_4rem_minmax(0,0.95fr)] grid-rows-3">
@@ -3636,10 +3821,10 @@ function KonzeptFlow() {
                     isActive ? "text-[#D7352A]" : "text-[#1C120C]"
                   }`}
                 >
-                  {lane.cause}
+                  {t(lane.cause, lane.causeEn)}
                 </p>
                 <p className="mt-2 text-sm leading-6 text-[#6B3B24]/85">
-                  {lane.causeDetail}
+                  {t(lane.causeDetail, lane.causeDetailEn)}
                 </p>
               </button>
             );
@@ -3665,10 +3850,10 @@ function KonzeptFlow() {
                 } ${isDimmed ? "opacity-40" : "opacity-100"}`}
               >
                 <p className="text-base font-semibold leading-snug tracking-[-0.025em] text-[#7A5B4C]">
-                  {lane.school}
+                  {t(lane.school, lane.schoolEn)}
                 </p>
                 <p className="mt-2 text-sm leading-6 text-[#7A5B4C]/75">
-                  {lane.schoolDetail}
+                  {t(lane.schoolDetail, lane.schoolDetailEn)}
                 </p>
               </div>
             );
@@ -3682,7 +3867,7 @@ function KonzeptFlow() {
           >
             <LaneConnectors active={active} />
             <span className="pointer-events-none absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 -rotate-90 whitespace-nowrap rounded-full bg-[#FFFBF4] px-2.5 py-1 text-[0.6rem] font-semibold uppercase tracking-[0.18em] text-[#C65220] shadow-[0_6px_16px_rgba(86,34,18,0.10)]">
-              stattdessen
+              {t("stattdessen", "instead")}
             </span>
           </div>
 
@@ -3707,10 +3892,10 @@ function KonzeptFlow() {
                   }`}
                 />
                 <p className="pl-2 text-base font-semibold leading-snug tracking-[-0.025em] text-[#1C120C]">
-                  {lane.lenguini}
+                  {t(lane.lenguini, lane.lenguiniEn)}
                 </p>
                 <p className="mt-2 pl-2 text-sm leading-6 text-[#6B3B24]">
-                  {lane.lenguiniDetail}
+                  {t(lane.lenguiniDetail, lane.lenguiniDetailEn)}
                 </p>
               </div>
             );
@@ -3725,7 +3910,7 @@ function KonzeptFlow() {
           <div
             style={{ gridColumn: "7", gridRow: "1 / span 3" }}
             className="relative my-2 overflow-hidden rounded-[1.75rem] border border-black/10 p-6 shadow-[0_30px_70px_rgba(20,16,13,0.24)]"
-            aria-label="Ergebnisse"
+            aria-label={t("Ergebnisse", "Results")}
             role="group"
           >
             <div
@@ -3759,7 +3944,7 @@ function KonzeptFlow() {
                         isActive ? "text-white" : "text-white/78"
                       }`}
                     >
-                      {lane.result}
+                      {t(lane.result, lane.resultEn)}
                     </p>
                   </div>
                 );
@@ -3792,28 +3977,40 @@ function KonzeptFlow() {
 
 type TimelineStation = {
   period: string;
+  periodEn: string;
   title: string;
+  titleEn: string;
   place: string;
+  placeEn: string;
   icon: "study" | "work";
 };
 
 const tutorTimeline: TimelineStation[] = [
   {
     period: "2021 – 2025",
+    periodEn: "2021 – 2025",
     title: "Bachelor Wirtschaftswissenschaften & Englisch",
+    titleEn: "Bachelor's in Economics & English",
     place: "Universität Lüneburg · Universität Zaragoza",
+    placeEn: "Leuphana University Lüneburg · University of Zaragoza",
     icon: "study",
   },
   {
     period: "2025",
+    periodEn: "2025",
     title: "Praktikant, Bundesministerium für Bildung und Forschung (BMBF)",
+    titleEn: "Intern, Federal Ministry of Education and Research (BMBF)",
     place: "Berlin",
+    placeEn: "Berlin",
     icon: "work",
   },
   {
     period: "seit 2026",
+    periodEn: "since 2026",
     title: "Master Bildungswissenschaften, Schwerpunkt kognitive Neurowissenschaften",
+    titleEn: "Master's in Educational Science, focus on cognitive neuroscience",
     place: "Universität Bielefeld",
+    placeEn: "Bielefeld University",
     icon: "study",
   },
 ];
@@ -3856,6 +4053,7 @@ function TimelineIcon({ type, className }: { type: "study" | "work"; className?:
 }
 
 function TutorTimeline({ stations }: { stations: TimelineStation[] }) {
+  const t = useT();
   return (
     <ol className="mt-9">
       {stations.map((station, index) => {
@@ -3887,12 +4085,14 @@ function TutorTimeline({ stations }: { stations: TimelineStation[] }) {
                   isCurrent ? "text-[#D7352A]/85" : "text-[#C65220]/70"
                 }`}
               >
-                {station.period}
+                {t(station.period, station.periodEn)}
               </p>
               <p className="mt-1.5 text-base font-semibold leading-6 text-[#1C120C] sm:text-lg">
-                {station.title}
+                {t(station.title, station.titleEn)}
               </p>
-              <p className="mt-1 text-sm leading-6 text-[#3A1D12]/58">{station.place}</p>
+              <p className="mt-1 text-sm leading-6 text-[#3A1D12]/58">
+                {t(station.place, station.placeEn)}
+              </p>
             </div>
           </li>
         );
@@ -4316,23 +4516,28 @@ export default function Home() {
 
         <div className="relative mx-auto max-w-7xl">
           <p className="text-sm font-semibold uppercase tracking-[0.2em] text-[#8F3A1F]/60">
-            Warum Lenguini
+            {t("Warum Lenguini", "Why Lenguini")}
           </p>
 
           <h2 className="mt-6 max-w-4xl text-4xl font-semibold leading-[0.98] tracking-[-0.045em] text-[#1C120C] sm:text-5xl lg:text-6xl">
-            Drei Ursachen. Zwei Antworten.{" "}
+            {t("Drei Ursachen. Zwei Antworten.", "Three causes. Two answers.")}{" "}
             <span className="bg-gradient-to-r from-[#D92F16] via-[#D7352A] to-[#F26A21] bg-clip-text text-transparent">
-              Ein Ergebnis.
+              {t("Ein Ergebnis.", "One result.")}
             </span>
           </h2>
 
           <p className="mt-7 max-w-2xl text-lg leading-8 text-[#6B3B24]">
-            Hinter fast jeder Lernblockade stehen dieselben drei Ursachen.
-            Entscheidend ist nicht, sie zu benennen – sondern was darauf folgt.
+            {t(
+              "Hinter fast jeder Lernblockade stehen dieselben drei Ursachen. Entscheidend ist nicht, sie zu benennen – sondern was darauf folgt.",
+              "Almost every learning block comes down to the same three causes. Naming them isn't what matters — what follows is.",
+            )}
           </p>
 
           <p className="mt-4 max-w-2xl text-sm leading-6 text-[#3A1D12]/55">
-            Eine Ursache anklicken, um ihren Weg bis zum Ergebnis zu verfolgen.
+            {t(
+              "Eine Ursache anklicken, um ihren Weg bis zum Ergebnis zu verfolgen.",
+              "Click a cause to trace its path through to the result.",
+            )}
           </p>
 
           <div className="mt-14">
@@ -4351,15 +4556,18 @@ export default function Home() {
           <div className="grid gap-10 lg:grid-cols-[0.72fr_1.28fr] lg:items-center lg:gap-16">
             <div>
               <p className="text-sm font-semibold uppercase tracking-[0.2em] text-[#F26A21]/65">
-                Konzept
+                {t("Konzept", "Concept")}
               </p>
 
               <h2 className="mt-6 max-w-4xl text-5xl font-semibold leading-[0.95] tracking-[-0.04em] text-[#1C120C] sm:text-6xl">
-                Individuelle Lernstrategie statt zufälliger Nachhilfe.
+                {t(
+                  "Individuelle Lernstrategie statt zufälliger Nachhilfe.",
+                  "An individual learning strategy instead of random tutoring.",
+                )}
               </h2>
 
               <div className="mt-10 inline-flex rounded-2xl border border-[#F26A21]/16 bg-white px-5 py-3 text-sm font-semibold text-[#8F3A1F] shadow-[0_18px_44px_rgba(239,65,53,0.10)]">
-                Science-based learning strategies
+                {t("Science-based learning strategies", "Science-based learning strategies")}
               </div>
             </div>
 
@@ -4384,9 +4592,10 @@ export default function Home() {
               </h3>
 
               <p className="mt-3 text-base leading-7 text-[#6B3B24]">
-                Manche Gewohnheiten stärken die Verbindungen im Gehirn, andere
-                schwächen sie. Einen Faktor anklicken und sehen, welches Areal
-                reagiert.
+                {t(
+                  "Manche Gewohnheiten stärken die Verbindungen im Gehirn, andere schwächen sie. Einen Faktor anklicken und sehen, welches Areal reagiert.",
+                  "Some habits strengthen the brain's connections, others weaken them. Click a factor to see which region responds.",
+                )}
               </p>
             </div>
 
@@ -4407,18 +4616,18 @@ export default function Home() {
 
   <div className="relative mx-auto max-w-7xl">
           <p className="text-sm font-semibold uppercase tracking-[0.2em] text-[#8F3A1F]/60">
-            Sprachen
+            {t("Sprachen", "Languages")}
           </p>
 
           <div className="mt-6 grid gap-10 md:grid-cols-[1.25fr_0.75fr] md:items-end">
   <div className="relative">
     <h2 className="relative max-w-6xl font-semibold tracking-[-0.075em]">
       <span className="block text-5xl leading-[0.95] text-[#C96A33] md:text-6xl">
-        Vier
+        {t("Vier", "Four")}
       </span>
 
       <span className="relative mt-2 block text-6xl leading-[0.86] text-[#1C120C] md:text-8xl lg:text-[7.6rem]">
-        Lern
+        {t("Lern", "Learn")}
         <span className="relative isolate inline-block overflow-visible">
           {/* BACK-LAYER: Tiger hinter dem Wortteil, weiter oben positioniert */}
           <Image
@@ -4431,7 +4640,7 @@ export default function Home() {
           />
 
           {/* TEXT-LAYER: Buchstaben liegen vor dem Körper */}
-          <span className="relative z-10">welt</span>
+          <span className="relative z-10">{t("welt", "ing")}</span>
 
           {/* FRONT-LAYER: Pfoten liegen auf den Buchstaben auf */}
           <Image
@@ -4444,17 +4653,17 @@ export default function Home() {
             className="pointer-events-none absolute left-1/2 bottom-[61%] z-20 h-auto w-[62px] -translate-x-[54%] drop-shadow-[0_8px_12px_rgba(42,26,18,0.12)] transition duration-500 md:w-[95px] lg:w-[120px]"
           />
         </span>
-        en.
+        {t("en.", " worlds.")}
       </span>
     </h2>
 
     <div className="mt-9 max-w-xl">
   <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[#C65220]/70">
-    Individuelle Förderung
+    {t("Individuelle Förderung", "Individual support")}
   </p>
 
   <p className="mt-3 text-2xl font-medium leading-tight tracking-[-0.035em] text-[#1C120C] md:text-3xl">
-    Auf jeden Lernenden individuell abgestimmt.
+    {t("Auf jeden Lernenden individuell abgestimmt.", "Tailored individually to every learner.")}
   </p>
 
   <div className="mt-5 h-px w-24 bg-gradient-to-r from-[#C65220]/55 to-transparent" />
@@ -4508,11 +4717,11 @@ export default function Home() {
 
                 <div className="relative flex flex-1 flex-col px-7 pb-7 pt-4">
                   <h3 className="text-3xl font-semibold tracking-tight text-[#1C120C]">
-                    {language.name}
+                    {t(language.name, LERNWELT_META_EN[langKey(language.code)].name)}
                   </h3>
 
                   <p className="mt-3 max-w-xs leading-7 text-[#1C120C]/62">
-                    {language.subtitle}
+                    {t(language.subtitle, LERNWELT_META_EN[langKey(language.code)].subtitle)}
                   </p>
 
                   <div className="mt-5 flex flex-wrap gap-2">
@@ -4520,13 +4729,13 @@ export default function Home() {
                       A1 – C2
                     </span>
                     <span className="rounded-full border border-[#8F3A1F]/14 bg-white px-3 py-1 text-[0.65rem] font-semibold uppercase tracking-[0.1em] text-[#8F3A1F]/75">
-                      4 Regionen
+                      {t("4 Regionen", "4 regions")}
                     </span>
                   </div>
 
                   <div className="relative mt-auto flex items-center justify-between border-t border-[#8F3A1F]/10 pt-5">
                     <span className="text-sm font-semibold text-[#8F3A1F]/65">
-                      Lernwelt öffnen
+                      {t("Lernwelt öffnen", "Open learning world")}
                     </span>
 
                     <span
@@ -4550,18 +4759,18 @@ export default function Home() {
 
         <div className="relative mx-auto max-w-6xl">
           <p className="text-sm font-semibold uppercase tracking-[0.2em] text-[#8F3A1F]/60">
-            Beispielstunde
+            {t("Beispielstunde", "Sample lesson")}
           </p>
 
           <h2 className="mt-6 max-w-3xl text-4xl font-semibold leading-[0.98] tracking-[-0.045em] text-[#1C120C] sm:text-5xl">
-            So klingt eine echte erste Stunde.
+            {t("So klingt eine echte erste Stunde.", "This is what a real first lesson sounds like.")}
           </h2>
 
           <p className="mt-7 max-w-2xl text-lg leading-8 text-[#6B3B24]">
-            Ein kurzer, exemplarischer Gesprächsausschnitt: Die Grammatikstruktur
-            wird im Kopf des Lernenden rekonstruiert – nicht die Fehleranzahl
-            zählt, sondern die Reflexion eigener Denkstrukturen. So wird aus
-            wiederkehrenden Wissenslücken echtes Verständnis, das bleibt.
+            {t(
+              "Ein kurzer, exemplarischer Gesprächsausschnitt: Die Grammatikstruktur wird im Kopf des Lernenden rekonstruiert – nicht die Fehleranzahl zählt, sondern die Reflexion eigener Denkstrukturen. So wird aus wiederkehrenden Wissenslücken echtes Verständnis, das bleibt.",
+              "A short, representative excerpt from a conversation: the grammar structure is reconstructed inside the learner's own mind — what counts isn't the number of mistakes, but the reflection on their own thought patterns. That's how recurring knowledge gaps turn into real understanding that sticks.",
+            )}
           </p>
 
           <TrialLessonDemo onBook={() => setBookingOpen(true)} />
@@ -4578,16 +4787,18 @@ export default function Home() {
 
         <div className="relative mx-auto max-w-7xl">
           <p className="text-sm font-semibold uppercase tracking-[0.2em] text-[#F26A21]/70">
-            Transparente Konditionen
+            {t("Transparente Konditionen", "Transparent terms")}
           </p>
 
           <h2 className="mt-6 max-w-4xl text-5xl font-semibold leading-[0.95] tracking-[-0.04em] text-[#1C120C] sm:text-6xl">
-            Klare Konditionen. Ohne Kleingedrucktes.
+            {t("Klare Konditionen. Ohne Kleingedrucktes.", "Clear terms. No fine print.")}
           </h2>
 
           <p className="mt-8 max-w-2xl text-xl leading-9 text-[#6B3B24]">
-            Dauer und Frequenz wählen – der Preis rechnet live mit, ganz ohne
-            versteckte Staffelungen.
+            {t(
+              "Dauer und Frequenz wählen – der Preis rechnet live mit, ganz ohne versteckte Staffelungen.",
+              "Choose duration and frequency — the price updates live, with no hidden tiers.",
+            )}
           </p>
 
           <div className="mt-14 grid gap-6 lg:grid-cols-[1.6fr_1fr] lg:items-stretch">
@@ -4596,16 +4807,18 @@ export default function Home() {
             <div className="relative flex flex-col justify-between overflow-hidden rounded-[2rem] border-2 border-dashed border-[#F26A21]/45 bg-[#FFFBF4] p-8">
               <div className="relative">
                 <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[#F26A21]/75">
-                  Start hier
+                  {t("Start hier", "Start here")}
                 </p>
 
                 <h3 className="mt-4 text-3xl font-semibold tracking-[-0.04em] text-[#1C120C]">
-                  Kostenloses Erstgespräch.
+                  {t("Kostenloses Erstgespräch.", "Free intro call.")}
                 </h3>
 
                 <p className="mt-3 text-base leading-7 text-[#6B3B24]">
-                  25 Minuten Kennenlernen und erste Einschätzung des
-                  Lernstands und der Lernziele.
+                  {t(
+                    "25 Minuten Kennenlernen und erste Einschätzung des Lernstands und der Lernziele.",
+                    "25 minutes to get acquainted and take a first look at your level and goals.",
+                  )}
                 </p>
               </div>
 
@@ -4619,14 +4832,18 @@ export default function Home() {
                   onClick={() => setBookingOpen(true)}
                   className="rounded-xl bg-[#F26A21] px-5 py-3 text-sm font-semibold text-white shadow-[0_18px_44px_rgba(242,106,33,0.28)] transition duration-300 hover:-translate-y-0.5 hover:bg-[#D85A21]"
                 >
-                  Buchen
+                  {t("Buchen", "Book")}
                 </button>
               </div>
             </div>
           </div>
 
           <div className="mt-6 grid gap-3 sm:grid-cols-3">
-            {["Planbar", "Transparent", "Fortschrittsorientiert"].map((item) => (
+            {[
+              t("Planbar", "Predictable"),
+              t("Transparent", "Transparent"),
+              t("Fortschrittsorientiert", "Progress-focused"),
+            ].map((item) => (
               <div
                 key={item}
                 className="rounded-2xl border border-black/10 bg-white/60 px-4 py-3 text-center text-sm font-semibold text-[#8F3A1F] shadow-[0_12px_26px_rgba(80,45,24,0.07)]"
@@ -4648,7 +4865,7 @@ export default function Home() {
         <div className="relative mx-auto max-w-7xl">
           <div className="mx-auto max-w-4xl text-center">
             <h2 className="text-4xl font-semibold tracking-[-0.04em] text-[#1C120C] sm:text-5xl">
-              Kostenloses Erstgespräch vereinbaren.
+              {t("Kostenloses Erstgespräch vereinbaren.", "Schedule a free intro call.")}
             </h2>
 
             <button
@@ -4656,16 +4873,18 @@ export default function Home() {
               onClick={() => setBookingOpen(true)}
               className="mt-7 rounded-xl bg-[#8F3A1F] px-8 py-4 font-semibold text-white shadow-[0_18px_42px_rgba(143,58,31,0.22)] transition duration-300 hover:-translate-y-0.5 hover:bg-[#723018]"
             >
-              Erstgespräch vereinbaren
+              {t("Erstgespräch vereinbaren", "Schedule intro call")}
             </button>
 
             <p className="mt-6 text-lg leading-8 text-[#1C120C]/65">
-              Starte mit einem kostenlosen 25-minütigen Kennenlernen und einer
-              ersten Einschätzung des Lernstands.
+              {t(
+                "Starte mit einem kostenlosen 25-minütigen Kennenlernen und einer ersten Einschätzung des Lernstands.",
+                "Start with a free 25-minute get-to-know-you call and a first assessment of your level.",
+              )}
             </p>
 
             <p className="mt-2 text-sm text-[#3A1D12]/55">
-              oder direkt per Mail:{" "}
+              {t("oder direkt per Mail:", "or directly by email:")}{" "}
               <a
                 href="mailto:lenguini_edu@icloud.com"
                 className="font-semibold text-[#8F3A1F] underline underline-offset-2 hover:text-[#723018]"
@@ -4681,9 +4900,9 @@ export default function Home() {
             <div className="mt-5 inline-flex items-center gap-2.5 rounded-full border border-[#8F3A1F]/14 bg-white/70 px-4 py-2 text-sm text-[#3A1D12]/75 shadow-[0_10px_24px_rgba(80,45,24,0.06)] backdrop-blur-xl">
               <GoogleMeetIcon className="h-5 w-5 shrink-0" />
               <span>
-                Der Unterricht findet über{" "}
+                {t("Der Unterricht findet über", "Lessons take place over")}{" "}
                 <span className="font-semibold text-[#1C120C]">Google Meet</span>{" "}
-                statt – kein Download nötig.
+                {t("statt – kein Download nötig.", "— no download required.")}
               </span>
             </div>
           </div>
@@ -4715,7 +4934,7 @@ export default function Home() {
 
               <div className="border-[#8F3A1F]/14 lg:border-x lg:px-10">
                 <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[#8F3A1F]/60">
-                  Dein Tutor
+                  {t("Dein Tutor", "Your tutor")}
                 </p>
 
                 <h3 className="mt-3 text-4xl font-semibold tracking-[-0.045em] text-[#1C120C]">
@@ -4723,7 +4942,7 @@ export default function Home() {
                 </h3>
 
                 <p className="mt-3 text-xl font-medium tracking-[-0.025em] text-[#3A1D12]/76">
-                  Persönliche Sprachbildung auf Augenhöhe.
+                  {t("Persönliche Sprachbildung auf Augenhöhe.", "Personal language teaching, at eye level.")}
                 </p>
 
                 <TutorTimeline stations={tutorTimeline} />
@@ -4731,7 +4950,7 @@ export default function Home() {
 
               <div className="text-center">
                 <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[#8F3A1F]/60">
-                  Unterrichtssprachen
+                  {t("Unterrichtssprachen", "Languages taught")}
                 </p>
 
                 <div className="mt-7 flex items-start justify-center gap-5 sm:gap-7 lg:gap-5">
@@ -4748,7 +4967,7 @@ export default function Home() {
                         </div>
 
                         <p className="mt-3 text-sm font-medium text-[#1C120C]/68">
-                          {language.name}
+                          {t(language.name, LERNWELT_META_EN[langKey(language.code)].name)}
                         </p>
                       </div>
                     ))}

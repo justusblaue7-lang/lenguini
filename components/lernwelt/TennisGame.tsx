@@ -570,7 +570,7 @@ export function TennisGame({ lang, accentColor }: TennisGameProps) {
                   className="rounded-2xl border-2 bg-white/95 px-5 py-2 text-center font-serif text-2xl leading-tight text-[#1C120C] shadow-lg sm:text-3xl"
                   style={{ borderColor: accentColor }}
                 >
-                  {rally.prompt.de}
+                  {t(rally.prompt.de, rally.prompt.deEn)}
                 </span>
               </div>
             ) : null}

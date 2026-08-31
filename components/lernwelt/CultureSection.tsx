@@ -123,6 +123,7 @@ function CityPanorama({
   lenguiniSrc?: string;
   accentColor: string;
 }) {
+  const t = useT();
   const [loaded, setLoaded] = useState(false);
 
   // Beim Städtewechsel zurücksetzen, sonst poppt das nächste Bild hart rein.
@@ -135,7 +136,7 @@ function CityPanorama({
       <Image
         key={src}
         src={src}
-        alt={`Panorama von ${cityName}`}
+        alt={t(`Panorama von ${cityName}`, `Panorama of ${cityName}`)}
         fill
         sizes="(min-width: 1024px) 900px, 100vw"
         onLoad={() => setLoaded(true)}
@@ -226,7 +227,7 @@ export function CultureSection({ regions, accentColor, languageKey }: CultureSec
         <p className="sr-only">
           {t(
             `Karte mit den Regionen ${regions.map((r) => r.name).join(", ")}`,
-            `Map with the regions ${regions.map((r) => r.name).join(", ")}`,
+            `Map with the regions ${regions.map((r) => r.nameEn).join(", ")}`,
           )}
         </p>
 
@@ -256,7 +257,7 @@ export function CultureSection({ regions, accentColor, languageKey }: CultureSec
                     type="button"
                     onClick={() => setSelectedId(region.id)}
                     aria-pressed={isActive}
-                    aria-label={region.name}
+                    aria-label={t(region.name, region.nameEn)}
                     className="cursor-pointer border-none bg-transparent p-0"
                   >
                     <PawPin active={isActive} color={isActive ? accentColor : "#8A6A4A"} />
@@ -283,7 +284,7 @@ export function CultureSection({ regions, accentColor, languageKey }: CultureSec
                     : { backgroundColor: "transparent", borderColor: "rgba(0,0,0,0.12)", color: "#6B3B24" }
                 }
               >
-                {region.name}
+                {t(region.name, region.nameEn)}
               </button>
             );
           })}
@@ -294,17 +295,17 @@ export function CultureSection({ regions, accentColor, languageKey }: CultureSec
             {panoramaSrc ? (
               <CityPanorama
                 src={panoramaSrc}
-                cityName={selectedRegion.name}
+                cityName={t(selectedRegion.name, selectedRegion.nameEn)}
                 lenguiniSrc={lenguiniSrc}
                 accentColor={accentColor}
               />
             ) : null}
 
             <div className="rounded-[1.5rem] border border-white/70 bg-white/60 p-5 shadow-[inset_0_1px_0_rgba(255,255,255,0.8)] backdrop-blur-xl">
-              <p className="font-serif text-xl text-[#1C120C]">{selectedRegion.name}</p>
-              <p className="mt-1 text-sm font-medium text-[#6B3B24]/80">{selectedRegion.teaser}</p>
+              <p className="font-serif text-xl text-[#1C120C]">{t(selectedRegion.name, selectedRegion.nameEn)}</p>
+              <p className="mt-1 text-sm font-medium text-[#6B3B24]/80">{t(selectedRegion.teaser, selectedRegion.teaserEn)}</p>
               <p className="mt-3 text-sm leading-relaxed text-[#6B3B24] sm:text-base">
-                {selectedRegion.detail}
+                {t(selectedRegion.detail, selectedRegion.detailEn)}
               </p>
             </div>
           </div>

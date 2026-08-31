@@ -101,12 +101,14 @@ export function PlacementTest({ lang, accentColor }: PlacementTestProps) {
         >
           {t("Dein Niveau", "Your level")}: {result.level}
         </span>
-        <h3 className="mt-4 font-serif text-2xl text-[#1C120C] sm:text-3xl">{result.report.headline}</h3>
+        <h3 className="mt-4 font-serif text-2xl text-[#1C120C] sm:text-3xl">
+          {t(result.report.headline, result.report.headlineEn)}
+        </h3>
         <p className="mt-3 max-w-2xl text-sm leading-relaxed text-[#6B3B24] sm:text-base">
-          {result.report.summary}
+          {t(result.report.summary, result.report.summaryEn)}
         </p>
         <p className="mt-3 max-w-2xl text-sm leading-relaxed text-[#6B3B24] sm:text-base">
-          {result.report.gap}
+          {t(result.report.gap, result.report.gapEn)}
         </p>
 
         <div className="mt-6 grid gap-4 sm:grid-cols-2">
@@ -116,8 +118,8 @@ export function PlacementTest({ lang, accentColor }: PlacementTestProps) {
                 {t("Das sehen wir uns zuerst an", "This is what we'll look at first")}
               </p>
               <ul className="mt-2 grid gap-1.5 text-sm text-[#6B3B24]">
-                {result.weakFocuses.map((focus) => (
-                  <li key={focus}>· {focus}</li>
+                {result.weakFocuses.map((focus, i) => (
+                  <li key={focus}>· {t(focus, result.weakFocusesEn[i])}</li>
                 ))}
               </ul>
             </div>
@@ -128,8 +130,8 @@ export function PlacementTest({ lang, accentColor }: PlacementTestProps) {
               {t("Nächste Bausteine", "Next building blocks")}
             </p>
             <ul className="mt-2 grid gap-1.5 text-sm text-[#6B3B24]">
-              {result.nextFocus.map((focus) => (
-                <li key={focus}>· {focus}</li>
+              {result.nextFocus.map((focus, i) => (
+                <li key={focus}>· {t(focus, result.nextFocusEn[i])}</li>
               ))}
             </ul>
           </div>
@@ -140,7 +142,7 @@ export function PlacementTest({ lang, accentColor }: PlacementTestProps) {
             `${result.correctCount} von ${result.itemsAnswered} richtig · Verlässlichkeit: ${result.confidence}.`,
             `${result.correctCount} of ${result.itemsAnswered} correct · Confidence: ${result.confidence}.`,
           )}{" "}
-          {result.confidenceNote}
+          {t(result.confidenceNote, result.confidenceNoteEn)}
         </p>
 
         <div className="mt-6 flex flex-wrap gap-3">
@@ -190,7 +192,7 @@ export function PlacementTest({ lang, accentColor }: PlacementTestProps) {
       </div>
 
       <div key={item.id} className="mt-6">
-        <p className="text-sm font-medium text-[#6B3B24]">{item.prompt}</p>
+        <p className="text-sm font-medium text-[#6B3B24]">{t(item.prompt, item.promptEn)}</p>
 
         {item.sentence ? (
           <p className="mt-3 font-serif text-xl leading-relaxed text-[#1C120C] sm:text-2xl">

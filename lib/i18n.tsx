@@ -74,9 +74,11 @@ export function useT() {
  * Englische Anzeigenamen der vier Lernwelten (Sprachname, Kurzclaim,
  * Hero-Badge). Bewusst getrennt von lernwelten-data.ts gehalten: dort liegt
  * ausschließlich Original-Lehrinhalt (Regionstexte, Einstufungstest-Items),
- * der laut Dateikopf mit Bedacht konstruiert ist und vorerst Deutsch bleibt.
- * Diese Handvoll UI-Labels ist davon unabhängig – Verwendung z. B. über
- * `t(meta.name, LERNWELT_META_EN[lang].name)`.
+ * der laut Dateikopf mit Bedacht konstruiert ist. Dieser Lehrinhalt ist
+ * inzwischen ebenfalls zweisprachig (eigene `...En`-Felder auf Region- und
+ * PlacementItem-Ebene) – nur `meta.name` / `meta.subtitle` / `meta.heroKicker`
+ * bleiben dort unübersetzt, weil genau diese Handvoll UI-Labels hier separat
+ * gepflegt wird. Verwendung z. B. über `t(meta.name, LERNWELT_META_EN[lang].name)`.
  */
 export const LERNWELT_META_EN: Record<
   LangKey,

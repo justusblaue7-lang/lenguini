@@ -5,10 +5,18 @@ import type { LangKey } from "./lernwelten-data";
  * Übersetzungsoptionen, von denen genau eine korrekt ist. Die Reihenfolge der
  * Optionen wird beim Servieren zufällig auf die drei Spielfeld-Zonen verteilt
  * (siehe TennisGame) – hier steht nur, welche Option stimmt.
+ *
+ * `deEn` ist die englische Fassung des Hinweisworts. Anders als bei
+ * `TypingPrompt` unten ist das Zielspiel hier Spanisch, nicht Deutsch oder
+ * Englisch – der Hinweis ist also reines Gerüst (irgendeine dem Spielenden
+ * verständliche Sprache), keine feste Übungsrichtung. Bei EN-Sprachwahl der
+ * Seite kann er deshalb gefahrlos übersetzt werden, ohne die Übung zu
+ * verändern; die spanischen `options` bleiben davon unberührt.
  */
 export interface TennisPrompt {
   id: string;
   de: string;
+  deEn: string;
   options: string[];
   correctIndex: number;
 }
@@ -21,30 +29,30 @@ export interface TennisPrompt {
  * befüllen – TennisGame liest die Daten sprachabhängig.
  */
 const ES: TennisPrompt[] = [
-  { id: "es-1", de: "der Hund", options: ["el perro", "el gato", "el pájaro"], correctIndex: 0 },
-  { id: "es-2", de: "die Katze", options: ["el pato", "el gato", "el oso"], correctIndex: 1 },
-  { id: "es-3", de: "das Wasser", options: ["el pan", "el fuego", "el agua"], correctIndex: 2 },
-  { id: "es-4", de: "das Brot", options: ["el pan", "la leche", "el huevo"], correctIndex: 0 },
-  { id: "es-5", de: "die Sonne", options: ["la luna", "el sol", "la estrella"], correctIndex: 1 },
-  { id: "es-6", de: "das Haus", options: ["la casa", "la calle", "la ciudad"], correctIndex: 0 },
-  { id: "es-7", de: "essen", options: ["beber", "dormir", "comer"], correctIndex: 2 },
-  { id: "es-8", de: "trinken", options: ["beber", "correr", "hablar"], correctIndex: 0 },
-  { id: "es-9", de: "sprechen", options: ["escuchar", "hablar", "escribir"], correctIndex: 1 },
-  { id: "es-10", de: "der Freund", options: ["el amigo", "el hermano", "el vecino"], correctIndex: 0 },
-  { id: "es-11", de: "die Familie", options: ["el trabajo", "la familia", "la escuela"], correctIndex: 1 },
-  { id: "es-12", de: "gut", options: ["malo", "bueno", "grande"], correctIndex: 1 },
-  { id: "es-13", de: "groß", options: ["pequeño", "rápido", "grande"], correctIndex: 2 },
-  { id: "es-14", de: "schnell", options: ["rápido", "lento", "fuerte"], correctIndex: 0 },
-  { id: "es-15", de: "die Stadt", options: ["el pueblo", "la ciudad", "el país"], correctIndex: 1 },
-  { id: "es-16", de: "das Meer", options: ["el mar", "el río", "el lago"], correctIndex: 0 },
-  { id: "es-17", de: "der Apfel", options: ["la naranja", "la manzana", "la uva"], correctIndex: 1 },
-  { id: "es-18", de: "heute", options: ["mañana", "ayer", "hoy"], correctIndex: 2 },
-  { id: "es-19", de: "morgen", options: ["mañana", "hoy", "ayer"], correctIndex: 0 },
-  { id: "es-20", de: "die Zeit", options: ["el tiempo", "la hora", "el momento"], correctIndex: 0 },
-  { id: "es-21", de: "arbeiten", options: ["jugar", "trabajar", "descansar"], correctIndex: 1 },
-  { id: "es-22", de: "spielen", options: ["jugar", "ganar", "perder"], correctIndex: 0 },
-  { id: "es-23", de: "die Schule", options: ["la escuela", "la oficina", "la tienda"], correctIndex: 0 },
-  { id: "es-24", de: "das Buch", options: ["la revista", "el libro", "el periódico"], correctIndex: 1 },
+  { id: "es-1", de: "der Hund", deEn: "dog", options: ["el perro", "el gato", "el pájaro"], correctIndex: 0 },
+  { id: "es-2", de: "die Katze", deEn: "cat", options: ["el pato", "el gato", "el oso"], correctIndex: 1 },
+  { id: "es-3", de: "das Wasser", deEn: "water", options: ["el pan", "el fuego", "el agua"], correctIndex: 2 },
+  { id: "es-4", de: "das Brot", deEn: "bread", options: ["el pan", "la leche", "el huevo"], correctIndex: 0 },
+  { id: "es-5", de: "die Sonne", deEn: "sun", options: ["la luna", "el sol", "la estrella"], correctIndex: 1 },
+  { id: "es-6", de: "das Haus", deEn: "house", options: ["la casa", "la calle", "la ciudad"], correctIndex: 0 },
+  { id: "es-7", de: "essen", deEn: "to eat", options: ["beber", "dormir", "comer"], correctIndex: 2 },
+  { id: "es-8", de: "trinken", deEn: "to drink", options: ["beber", "correr", "hablar"], correctIndex: 0 },
+  { id: "es-9", de: "sprechen", deEn: "to speak", options: ["escuchar", "hablar", "escribir"], correctIndex: 1 },
+  { id: "es-10", de: "der Freund", deEn: "friend", options: ["el amigo", "el hermano", "el vecino"], correctIndex: 0 },
+  { id: "es-11", de: "die Familie", deEn: "family", options: ["el trabajo", "la familia", "la escuela"], correctIndex: 1 },
+  { id: "es-12", de: "gut", deEn: "good", options: ["malo", "bueno", "grande"], correctIndex: 1 },
+  { id: "es-13", de: "groß", deEn: "big", options: ["pequeño", "rápido", "grande"], correctIndex: 2 },
+  { id: "es-14", de: "schnell", deEn: "fast", options: ["rápido", "lento", "fuerte"], correctIndex: 0 },
+  { id: "es-15", de: "die Stadt", deEn: "city", options: ["el pueblo", "la ciudad", "el país"], correctIndex: 1 },
+  { id: "es-16", de: "das Meer", deEn: "sea", options: ["el mar", "el río", "el lago"], correctIndex: 0 },
+  { id: "es-17", de: "der Apfel", deEn: "apple", options: ["la naranja", "la manzana", "la uva"], correctIndex: 1 },
+  { id: "es-18", de: "heute", deEn: "today", options: ["mañana", "ayer", "hoy"], correctIndex: 2 },
+  { id: "es-19", de: "morgen", deEn: "tomorrow", options: ["mañana", "hoy", "ayer"], correctIndex: 0 },
+  { id: "es-20", de: "die Zeit", deEn: "time", options: ["el tiempo", "la hora", "el momento"], correctIndex: 0 },
+  { id: "es-21", de: "arbeiten", deEn: "to work", options: ["jugar", "trabajar", "descansar"], correctIndex: 1 },
+  { id: "es-22", de: "spielen", deEn: "to play", options: ["jugar", "ganar", "perder"], correctIndex: 0 },
+  { id: "es-23", de: "die Schule", deEn: "school", options: ["la escuela", "la oficina", "la tienda"], correctIndex: 0 },
+  { id: "es-24", de: "das Buch", deEn: "book", options: ["la revista", "el libro", "el periódico"], correctIndex: 1 },
 ];
 
 export const tennisVocab: Partial<Record<LangKey, TennisPrompt[]>> = {
@@ -73,6 +81,14 @@ export type TypingLevel = "A1" | "A2B1" | "B2" | "C1C2";
 
 export const TYPING_LEVELS: TypingLevel[] = ["A1", "A2B1", "B2", "C1C2"];
 
+// `de` bleibt hier bewusst UNÜBERSETZT, unabhängig von der Seitensprache:
+// anders als bei `TennisPrompt` oben ist dieses Deck Englisch-spezifisch –
+// die Übung IST "Deutsch -> Englisch übersetzen". Würde der Hinweis bei
+// EN-Sprachwahl ebenfalls ins Englische wechseln, verschwände der
+// Übersetzungsanlass komplett (Hinweis und gesuchte Antwort wären dieselbe
+// Sprache). Die feste Zielsprache liegt hier am Deck selbst, nicht an der
+// UI-Sprache – vergleichbar mit dem "bekommen"/"become"-Beispiel oben auf
+// der Startseite, das ebenfalls sprachunabhängig Deutsch bleibt.
 export interface TypingPrompt {
   id: string;
   de: string;
