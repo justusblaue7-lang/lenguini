@@ -1168,6 +1168,68 @@ const meritocracyAudiences = [
 ] as const;
 
 /**
+ * Ersetzt das ursprüngliche Emoji-Duo + Erklärsatz: eine kleine, selbst
+ * gezeichnete Renngrafik statt "komischer Items" – die Idee muss sich aus
+ * dem Bild erschließen, nicht aus einem Fließtext darunter. Zwei Läufer auf
+ * derselben Ziellinie, unterschiedlich weit vorn gestartet: Der hintere
+ * (Leistung) läuft die volle Strecke und gewinnt – der vordere (Kopfstart)
+ * bleibt trotz Vorsprungs zurück. Reiner Linien-Look in der Markenpalette,
+ * passend zu den übrigen handgezeichneten Icons der Seite (siehe
+ * TimelineIcon) statt Foto-/Emoji-Realismus.
+ */
+function MeritRaceVisual({ leadingLabel, aheadLabel }: { leadingLabel: string; aheadLabel: string }) {
+  return (
+    <div className="mt-4">
+      <svg viewBox="0 0 220 64" className="w-full" aria-hidden="true">
+        <defs>
+          <linearGradient id="meritRaceGradient" x1="0" y1="0" x2="1" y2="0">
+            <stop offset="0%" stopColor="#D92F16" />
+            <stop offset="100%" stopColor="#F26A21" />
+          </linearGradient>
+        </defs>
+
+        {/* Bahn */}
+        <line x1="14" y1="34" x2="200" y2="34" stroke="#8F3A1F" strokeOpacity="0.14" strokeWidth="1.5" strokeDasharray="1 5" strokeLinecap="round" />
+
+        {/* Ziellinie */}
+        <line x1="200" y1="14" x2="200" y2="54" stroke="#1C120C" strokeOpacity="0.35" strokeWidth="2" strokeLinecap="round" />
+
+        {/* Kopfstart: kurze, blasse Strecke, endet vor dem Ziel */}
+        <line x1="122" y1="34" x2="168" y2="34" stroke="#8F3A1F" strokeOpacity="0.32" strokeWidth="2.5" strokeDasharray="4 4" strokeLinecap="round" />
+        <circle cx="122" cy="34" r="4.5" fill="#FFFBF4" stroke="#8F3A1F" strokeOpacity="0.45" strokeWidth="2" />
+
+        {/* Leistung: lange, kräftige Strecke bis zur Ziellinie */}
+        <line x1="26" y1="34" x2="200" y2="34" stroke="url(#meritRaceGradient)" strokeWidth="3" strokeLinecap="round" />
+        <circle cx="26" cy="34" r="5" fill="#D7352A" />
+        <path
+          d="M191 34 l6 -6 M197 28 l6 6 M197 28 l-3 9"
+          stroke="#F26A21"
+          strokeWidth="2.4"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          fill="none"
+        />
+      </svg>
+
+      <div className="relative mt-1.5 h-8 text-[0.62rem] font-semibold uppercase tracking-[0.1em]">
+        <span
+          className="absolute -translate-x-1/2 text-[#D7352A]"
+          style={{ left: `${(26 / 220) * 100}%` }}
+        >
+          {leadingLabel}
+        </span>
+        <span
+          className="absolute -translate-x-1/2 text-[#8F3A1F]/55"
+          style={{ left: `${(122 / 220) * 100}%` }}
+        >
+          {aheadLabel}
+        </span>
+      </div>
+    </div>
+  );
+}
+
+/**
  * Feynman-Technik in vier kompakten, visuellen Schlägen statt fünf voller
  * Textkarten: (1) frei Ideen sammeln – der Mindmapping-Teil, bevor daraus
  * überhaupt ein Satz wird, (2) ein erster Erklärversuch mit der Lücke direkt
@@ -1250,20 +1312,15 @@ function FeynmanMeritocracyDemo({ onPulse }: { onPulse?: (region: BrainRegionId)
         <RevealIn
           show={visible}
           delayMs={420}
-          className="rounded-2xl border border-[#F26A21]/20 bg-white p-4 text-center shadow-[0_14px_32px_rgba(86,34,18,0.07)]"
+          className="rounded-2xl border border-[#F26A21]/20 bg-white p-4 shadow-[0_14px_32px_rgba(86,34,18,0.07)]"
         >
-          <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[#F26A21]/60">
+          <p className="text-center text-xs font-semibold uppercase tracking-[0.18em] text-[#F26A21]/60">
             {t("Die Kernidee sichtbar machen", "Make the core idea visible")}
           </p>
-          <p className="mt-3 text-3xl" aria-hidden="true">
-            🏃💨 🆚 💰🚫
-          </p>
-          <p className="mt-2 text-sm leading-6 text-[#6B3B24]">
-            {t(
-              "Wer schneller läuft, gewinnt – nicht wer den teuersten Startplatz kauft.",
-              "Whoever runs faster wins – not whoever bought the priciest starting spot.",
-            )}
-          </p>
+          <MeritRaceVisual
+            leadingLabel={t("Leistung", "Merit")}
+            aheadLabel={t("Kopfstart", "Head start")}
+          />
         </RevealIn>
       </div>
 
