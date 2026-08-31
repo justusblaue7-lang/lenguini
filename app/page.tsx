@@ -1897,9 +1897,42 @@ const GOAL_OPTIONS_EN = [
   "Build the basics from zero",
 ] as const;
 
-const TIME_SLOTS = ["09:00", "11:00", "14:00", "16:00", "18:00"] as const;
+// Sprechstunden für den kostenlosen Kennenlerncall: Wochentag (JS-Index,
+// 0 = Sonntag) → Start-/Endstunde des Buchungsfensters. Einziger Ort, an dem
+// sich die Verfügbarkeit ändert – Tage und Zeitraster unten leiten sich
+// ausschließlich hieraus ab.
+const BOOKING_AVAILABILITY: Partial<Record<number, { startHour: number; endHour: number }>> = {
+  0: { startHour: 10, endHour: 20 }, // Sonntag
+  2: { startHour: 15, endHour: 20 }, // Dienstag
+  3: { startHour: 15, endHour: 20 }, // Mittwoch
+  5: { startHour: 15, endHour: 20 }, // Freitag
+};
 
-// Nächste 12 Werktage ab morgen, Sonntag wird übersprungen (kein Unterricht).
+interface BookingSlot {
+  start: string;
+  end: string;
+}
+
+/**
+ * 25-Minuten-Termine im Halbstundentakt für einen Wochentag: xx:00–xx:25,
+ * dann xx:30–xx:55, dann die nächste volle Stunde – 5 Minuten Puffer nach
+ * jedem Termin, deckungsgleich mit der Dauer des Erstgesprächs selbst. Leer,
+ * falls an diesem Wochentag keine Sprechstunde stattfindet.
+ */
+function buildDaySlots(weekday: number): BookingSlot[] {
+  const window = BOOKING_AVAILABILITY[weekday];
+  if (!window) return [];
+  const slots: BookingSlot[] = [];
+  for (let hour = window.startHour; hour < window.endHour; hour += 1) {
+    const h = String(hour).padStart(2, "0");
+    slots.push({ start: `${h}:00`, end: `${h}:25` });
+    slots.push({ start: `${h}:30`, end: `${h}:55` });
+  }
+  return slots;
+}
+
+// Nächste `count` Tage ab morgen, an denen laut BOOKING_AVAILABILITY
+// überhaupt eine Sprechstunde stattfindet.
 function buildUpcomingDays(count: number): Date[] {
   const days: Date[] = [];
   const cursor = new Date();
@@ -1907,7 +1940,7 @@ function buildUpcomingDays(count: number): Date[] {
   cursor.setDate(cursor.getDate() + 1);
 
   while (days.length < count) {
-    if (cursor.getDay() !== 0) {
+    if (cursor.getDay() in BOOKING_AVAILABILITY) {
       days.push(new Date(cursor));
     }
     cursor.setDate(cursor.getDate() + 1);
@@ -1996,7 +2029,7 @@ function BookingModal({
   const [learningDifficultyDetails, setLearningDifficultyDetails] = useState("");
   const [freeMessage, setFreeMessage] = useState("");
   const [selectedDayIndex, setSelectedDayIndex] = useState<number | null>(null);
-  const [selectedSlot, setSelectedSlot] = useState<string | null>(null);
+  const [selectedSlot, setSelectedSlot] = useState<BookingSlot | null>(null);
   const [days] = useState(() => buildUpcomingDays(12));
   const firstFieldRef = useRef<HTMLInputElement | null>(null);
 
@@ -2038,7 +2071,7 @@ function BookingModal({
 
     const terminLine =
       selectedDayIndex !== null && selectedSlot
-        ? `${formatDayLong(days[selectedDayIndex])} um ${selectedSlot} Uhr`
+        ? `${formatDayLong(days[selectedDayIndex])}, ${selectedSlot.start}–${selectedSlot.end} Uhr`
         : "kein Wunschtermin ausgewählt";
 
     const learningDifficultyLine =
@@ -2235,62 +2268,104 @@ function BookingModal({
               label={t("Wunschtermin für den Kennenlerncall", "Preferred time for the intro call")}
               hint={t("Vorschlag, keine feste Buchung — wir bestätigen per Mail.", "A suggestion, not a fixed booking — we'll confirm by email.")}
             >
-              {/* 12 Tage, aber nur ~4–5 passen auf einen Mobile-Screen. Die
-                  Kante rechts fadet bewusst statt hart abzuschneiden – das
-                  signalisiert "hier geht's horizontal weiter", ohne extra
-                  Scroll-Pfeile oder JS-Scroll-Tracking zu brauchen. */}
-              <div
-                className="flex gap-2 overflow-x-auto pb-1"
-                style={{
-                  WebkitMaskImage:
-                    "linear-gradient(to right, black calc(100% - 28px), transparent)",
-                  maskImage:
-                    "linear-gradient(to right, black calc(100% - 28px), transparent)",
-                }}
-              >
-                {days.map((day, index) => {
-                  const { weekday, day: dayLabel } = formatDayShort(day, locale);
-                  const isSelected = selectedDayIndex === index;
-                  return (
-                    <button
-                      key={day.toISOString()}
-                      type="button"
-                      onClick={() => {
-                        setSelectedDayIndex(index);
-                        setSelectedSlot(null);
-                      }}
-                      aria-pressed={isSelected}
-                      className={`flex shrink-0 flex-col items-center rounded-xl border px-3 py-2 transition duration-200 ${
-                        isSelected
-                          ? "border-[#F26A21] bg-[#F26A21] text-white shadow-[0_10px_22px_rgba(242,106,33,0.25)]"
-                          : "border-[#8F3A1F]/18 bg-white text-[#3A1D12]/75 hover:border-[#8F3A1F]/35"
-                      }`}
-                    >
-                      <span className="text-[0.65rem] font-semibold uppercase tracking-[0.1em] opacity-75">
-                        {weekday}
-                      </span>
-                      <span className="text-sm font-semibold">{dayLabel}</span>
-                    </button>
-                  );
-                })}
-              </div>
-
-              {selectedDayIndex !== null && (
-                <div className="mt-3 flex flex-wrap gap-2">
-                  {TIME_SLOTS.map((slot) => (
-                    <ToggleChip
-                      key={slot}
-                      label={t(`${slot} Uhr`, slot)}
-                      selected={selectedSlot === slot}
-                      onToggle={() => setSelectedSlot(slot)}
-                    />
-                  ))}
+              {/* Kalender-Karte im Lenguini-Look: Tage in einem horizontal
+                  scrollbaren Streifen (12 Tage, ~4–5 passen auf einen
+                  Mobile-Screen – die rechte Kante fadet bewusst statt hart
+                  abzuschneiden, das signalisiert "geht weiter" ohne
+                  Scroll-Pfeile), darunter das Zeitraster des gewählten Tages.
+                  Beide Ebenen teilen sich denselben Verlaufshintergrund und
+                  dieselbe Gradient-Sprache wie der Rest der Seite. */}
+              <div className="rounded-2xl border border-[#8F3A1F]/14 bg-gradient-to-br from-white to-[#FBEEDD]/70 p-4 shadow-[inset_0_1px_0_rgba(255,255,255,0.8)]">
+                <div
+                  className="flex gap-2.5 overflow-x-auto pb-1"
+                  style={{
+                    WebkitMaskImage:
+                      "linear-gradient(to right, black calc(100% - 28px), transparent)",
+                    maskImage:
+                      "linear-gradient(to right, black calc(100% - 28px), transparent)",
+                  }}
+                >
+                  {days.map((day, index) => {
+                    const { weekday, day: dayLabel } = formatDayShort(day, locale);
+                    const isSelected = selectedDayIndex === index;
+                    return (
+                      <button
+                        key={day.toISOString()}
+                        type="button"
+                        onClick={() => {
+                          setSelectedDayIndex(index);
+                          setSelectedSlot(null);
+                        }}
+                        aria-pressed={isSelected}
+                        className={`relative flex shrink-0 flex-col items-center gap-0.5 rounded-2xl border px-4 py-3 transition-all duration-300 active:scale-95 ${
+                          isSelected
+                            ? "-translate-y-0.5 border-transparent bg-gradient-to-br from-[#D92F16] via-[#D7352A] to-[#F26A21] text-white shadow-[0_16px_32px_rgba(215,53,42,0.32)]"
+                            : "border-[#8F3A1F]/16 bg-white text-[#3A1D12]/80 hover:-translate-y-0.5 hover:border-[#F26A21]/45 hover:shadow-[0_10px_22px_rgba(143,58,31,0.14)]"
+                        }`}
+                      >
+                        <span
+                          className={`text-[0.62rem] font-bold uppercase tracking-[0.12em] ${
+                            isSelected ? "text-white/80" : "text-[#8F3A1F]/55"
+                          }`}
+                        >
+                          {weekday}
+                        </span>
+                        <span className="text-base font-bold leading-none">{dayLabel}</span>
+                        {isSelected && (
+                          <span
+                            aria-hidden="true"
+                            className="mt-1 h-1.5 w-1.5 rounded-full bg-white"
+                          />
+                        )}
+                      </button>
+                    );
+                  })}
                 </div>
-              )}
+
+                {selectedDayIndex !== null && (
+                  <div className="mt-4 border-t border-[#8F3A1F]/10 pt-4">
+                    <div
+                      className="max-h-[13rem] overflow-y-auto pr-1"
+                      style={{
+                        WebkitMaskImage:
+                          "linear-gradient(to bottom, black calc(100% - 20px), transparent)",
+                        maskImage:
+                          "linear-gradient(to bottom, black calc(100% - 20px), transparent)",
+                      }}
+                    >
+                      <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+                        {buildDaySlots(days[selectedDayIndex].getDay()).map((slot) => {
+                          const isSelected = selectedSlot?.start === slot.start;
+                          return (
+                            <button
+                              key={slot.start}
+                              type="button"
+                              onClick={() => setSelectedSlot(slot)}
+                              aria-pressed={isSelected}
+                              className={`flex items-center justify-center gap-1.5 rounded-xl border px-3 py-2.5 text-sm font-semibold tabular-nums transition-all duration-200 active:scale-95 ${
+                                isSelected
+                                  ? "border-transparent bg-gradient-to-r from-[#F26A21] to-[#D7352A] text-white shadow-[0_10px_22px_rgba(242,106,33,0.3)]"
+                                  : "border-[#8F3A1F]/16 bg-white text-[#3A1D12]/78 hover:-translate-y-0.5 hover:border-[#F26A21]/45"
+                              }`}
+                            >
+                              {isSelected && <span aria-hidden="true">✓</span>}
+                              {slot.start}–{slot.end}
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  </div>
+                )}
+              </div>
 
               {selectedDayIndex !== null && selectedSlot && (
                 <p className="mt-3 text-xs font-semibold text-[#8F3A1F]">
-                  {t("Wunschtermin:", "Preferred time:")} {formatDayLong(days[selectedDayIndex], locale)} {t(`um ${selectedSlot} Uhr`, `at ${selectedSlot}`)}
+                  ✓{" "}
+                  {t(
+                    `Wunschtermin: ${formatDayLong(days[selectedDayIndex])}, ${selectedSlot.start}–${selectedSlot.end} Uhr`,
+                    `Preferred time: ${formatDayLong(days[selectedDayIndex], locale)}, ${selectedSlot.start}–${selectedSlot.end}`,
+                  )}
                 </p>
               )}
             </FormSection>
