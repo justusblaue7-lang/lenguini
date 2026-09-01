@@ -1168,18 +1168,190 @@ const meritocracyAudiences = [
 ] as const;
 
 /**
- * Ersetzt das ursprüngliche Emoji-Duo + Erklärsatz: eine kleine, selbst
- * gezeichnete Renngrafik statt "komischer Items" – die Idee muss sich aus
- * dem Bild erschließen, nicht aus einem Fließtext darunter. Zwei Läufer auf
- * derselben Ziellinie, unterschiedlich weit vorn gestartet: Der hintere
- * (Leistung) läuft die volle Strecke und gewinnt – der vordere (Kopfstart)
- * bleibt trotz Vorsprungs zurück. Reiner Linien-Look in der Markenpalette,
- * passend zu den übrigen handgezeichneten Icons der Seite (siehe
- * TimelineIcon) statt Foto-/Emoji-Realismus.
+ * Getippte Suchzeile, die den Fachbegriff selbst eintippt statt ihn fertig
+ * hinzustellen – der Auftakt der neuen Feynman-Sequenz. Eigene, kleinere
+ * Variante von TypewriterHeadline (siehe dort): gleiche Grundmechanik
+ * (Zeichen für Zeichen per verschachtelten setTimeouts, blinkender Caret aus
+ * `animate-caret-blink`), aber mit einer bewusst eingebauten Zäsur nach den
+ * ersten zwei Silben ("Meri…") statt gleichmäßigem Jitter – genau das macht
+ * den Unterschied zwischen "getippt wirkend" und "wirklich überlegend
+ * wirkend". `key={text}` am Aufrufort sorgt für einen sauberen Neustart bei
+ * Sprachwechsel, exakt wie beim Hero-Pendant.
  */
-function MeritRaceVisual({ leadingLabel, aheadLabel }: { leadingLabel: string; aheadLabel: string }) {
+function TypingConceptInput({ text, onDone }: { text: string; onDone?: () => void }) {
+  const [revealed, setRevealed] = useState(0);
+  const [caretSettled, setCaretSettled] = useState(false);
+  const onDoneRef = useRef(onDone);
+
+  useEffect(() => {
+    onDoneRef.current = onDone;
+  });
+
+  useEffect(() => {
+    let cancelled = false;
+    let timeoutId: ReturnType<typeof setTimeout>;
+    let settleTimeoutId: ReturnType<typeof setTimeout>;
+    let index = 0;
+
+    // Zäsur nach 4 Zeichen: "Meri" ist im Deutschen wie im Englischen exakt
+    // die ersten zwei Silben von Meritokratie/Meritocracy – danach eine
+    // kurze, deutliche Pause, als würde man kurz überlegen, wie das Wort
+    // weitergeht, bevor man zügig fertigschreibt.
+    const HESITATE_AFTER_CHAR = 4;
+    const HESITATION_MS = 560;
+
+    function scheduleNext(delay: number) {
+      timeoutId = setTimeout(tick, delay);
+    }
+
+    function tick() {
+      if (cancelled) return;
+      index += 1;
+      setRevealed(index);
+
+      if (index >= text.length) {
+        onDoneRef.current?.();
+        settleTimeoutId = setTimeout(() => {
+          if (!cancelled) setCaretSettled(true);
+        }, 500);
+        return;
+      }
+
+      const delay = index === HESITATE_AFTER_CHAR ? HESITATION_MS : 42 + Math.random() * 58;
+      scheduleNext(delay);
+    }
+
+    scheduleNext(280);
+
+    return () => {
+      cancelled = true;
+      clearTimeout(timeoutId);
+      clearTimeout(settleTimeoutId);
+    };
+  }, [text]);
+
   return (
-    <div className="mt-4">
+    <div className="inline-flex items-center gap-2.5 rounded-full border border-[#8F3A1F]/16 bg-white px-4 py-2.5 shadow-[0_10px_26px_rgba(86,34,18,0.08)]">
+      <svg viewBox="0 0 24 24" aria-hidden="true" className="h-4 w-4 shrink-0 text-[#8F3A1F]/40">
+        <circle cx="10.5" cy="10.5" r="6.5" fill="none" stroke="currentColor" strokeWidth="1.8" />
+        <path d="M15.5 15.5 21 21" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
+      </svg>
+      <span className="min-h-[1.6em] font-serif text-lg text-[#1C120C]">
+        {text.slice(0, revealed)}
+        <span
+          aria-hidden="true"
+          className={`ml-0.5 inline-block h-[0.85em] w-[2px] translate-y-[0.1em] rounded-full bg-[#F26A21] align-middle transition-opacity duration-500 ${
+            caretSettled ? "opacity-0" : "animate-caret-blink"
+          }`}
+        />
+      </span>
+    </div>
+  );
+}
+
+/**
+ * Vertikale Verbindungslinie zwischen zwei Mindmap-Ebenen. Animiert per
+ * `height` statt `transform: scaleY` – ein Transform würde den Layout-Raum
+ * sofort in voller Höhe reservieren (sichtbare Lücke, bevor die Linie
+ * "wächst"), eine wachsende Höhe nimmt ihren Platz erst während der
+ * Animation tatsächlich ein.
+ */
+function MindConnector({ show, delayMs = 0 }: { show: boolean; delayMs?: number }) {
+  return (
+    <div
+      aria-hidden="true"
+      className="w-px bg-gradient-to-b from-[#F26A21]/55 to-[#F26A21]/15 transition-[height] duration-500 ease-out"
+      style={{ height: show ? "20px" : "0px", transitionDelay: show ? `${delayMs}ms` : "0ms" }}
+    />
+  );
+}
+
+/**
+ * Eine Verzweigung der Mindmap: ein horizontaler Ast wächst aus der Mitte,
+ * darunter poppen die einzelnen Knoten nacheinander auf (leichtes
+ * Überschwingen per cubic-bezier statt linearem ease-out – wirkt organischer,
+ * eher "hingesetzt" als "eingeblendet"). Trägt beliebige Node-Inhalte
+ * (schmale Chips für die freien Assoziationen, breitere Karten für die
+ * Zielgruppen), die Ast-Mechanik bleibt identisch.
+ */
+function MindBranchRow({
+  show,
+  items,
+  branchWidthPx = 260,
+}: {
+  show: boolean;
+  items: { key: string; node: ReactNode }[];
+  branchWidthPx?: number;
+}) {
+  return (
+    <div className="flex flex-col items-center">
+      <div
+        aria-hidden="true"
+        className="h-px bg-[#F26A21]/35 transition-[width] duration-500 ease-out"
+        style={{ width: show ? `${branchWidthPx}px` : "0px", maxWidth: "92%" }}
+      />
+      <div className="mt-0 flex flex-wrap justify-center gap-x-3 gap-y-3">
+        {items.map((item, i) => (
+          <div key={item.key} className="flex flex-col items-center">
+            <div
+              aria-hidden="true"
+              className="w-px bg-[#F26A21]/35 transition-[height] duration-300 ease-out"
+              style={{ height: show ? "10px" : "0px", transitionDelay: show ? `${260 + i * 100}ms` : "0ms" }}
+            />
+            <div
+              className="transition-all duration-500"
+              style={{
+                transitionTimingFunction: "cubic-bezier(0.34, 1.56, 0.64, 1)",
+                transitionDelay: show ? `${320 + i * 100}ms` : "0ms",
+                opacity: show ? 1 : 0,
+                transform: show ? "scale(1) translateY(0)" : "scale(0.65) translateY(-8px)",
+              }}
+            >
+              {item.node}
+            </div>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+/**
+ * Renngrafik, jetzt WIRKLICH animiert statt statisch: Beide Linien/Punkte
+ * starten am jeweiligen Startpunkt und laufen erst los, wenn `start` true
+ * wird (ausgelöst vom Aufrufort, sobald diese Stufe der Sequenz dran ist).
+ * Bewegt wird ausschließlich per `transform` (scaleX für die Linien,
+ * translateX für die Punkte) statt der rohen SVG-Attribute x2/cx – Browser
+ * unterstützen CSS-Transitions auf Transforms zuverlässig, auf rohen
+ * Linien-Attributen dagegen nicht einheitlich. `transformBox: fill-box`
+ * verankert den Ursprung am Element selbst statt am viewBox-Ursprung (siehe
+ * dieselbe Notwendigkeit bei den curve-*-Keyframes in globals.css).
+ */
+function MeritRaceVisual({
+  visible,
+  start,
+  leadingLabel,
+  aheadLabel,
+}: {
+  /** Card selbst sichtbar (Fade/Slide-in) – unabhängig davon, ob die Läufer
+   *  bereits losgelaufen sind. Getrennt von `start`, damit die Karte erst in
+   *  Ruhe ankommt, bevor irgendetwas darin sich bewegt. */
+  visible: boolean;
+  start: boolean;
+  leadingLabel: string;
+  aheadLabel: string;
+}) {
+  const TRACK_Y = 34;
+  const MERIT_START_X = 26;
+  const MERIT_END_X = 200;
+  const HEAD_START_X = 122;
+  const HEAD_END_X = 168;
+
+  return (
+    <div
+      className="mt-4 transition-all duration-500 ease-out"
+      style={{ opacity: visible ? 1 : 0, transform: visible ? "translateY(0)" : "translateY(10px)" }}
+    >
       <svg viewBox="0 0 220 64" className="w-full" aria-hidden="true">
         <defs>
           <linearGradient id="meritRaceGradient" x1="0" y1="0" x2="1" y2="0">
@@ -1189,18 +1361,76 @@ function MeritRaceVisual({ leadingLabel, aheadLabel }: { leadingLabel: string; a
         </defs>
 
         {/* Bahn */}
-        <line x1="14" y1="34" x2="200" y2="34" stroke="#8F3A1F" strokeOpacity="0.14" strokeWidth="1.5" strokeDasharray="1 5" strokeLinecap="round" />
+        <line x1="14" y1={TRACK_Y} x2="200" y2={TRACK_Y} stroke="#8F3A1F" strokeOpacity="0.14" strokeWidth="1.5" strokeDasharray="1 5" strokeLinecap="round" />
 
         {/* Ziellinie */}
         <line x1="200" y1="14" x2="200" y2="54" stroke="#1C120C" strokeOpacity="0.35" strokeWidth="2" strokeLinecap="round" />
 
-        {/* Kopfstart: kurze, blasse Strecke, endet vor dem Ziel */}
-        <line x1="122" y1="34" x2="168" y2="34" stroke="#8F3A1F" strokeOpacity="0.32" strokeWidth="2.5" strokeDasharray="4 4" strokeLinecap="round" />
-        <circle cx="122" cy="34" r="4.5" fill="#FFFBF4" stroke="#8F3A1F" strokeOpacity="0.45" strokeWidth="2" />
+        {/* Kopfstart: startet fast am Ziel, kommt aber nie ganz an */}
+        <line
+          x1={HEAD_START_X}
+          y1={TRACK_Y}
+          x2={HEAD_END_X}
+          y2={TRACK_Y}
+          stroke="#8F3A1F"
+          strokeOpacity="0.32"
+          strokeWidth="2.5"
+          strokeDasharray="4 4"
+          strokeLinecap="round"
+          style={{
+            transform: start ? "scaleX(1)" : "scaleX(0)",
+            transformOrigin: "0% 50%",
+            transformBox: "fill-box",
+            transition: "transform 900ms ease-out",
+          }}
+        />
+        <circle
+          cx={HEAD_START_X}
+          cy={TRACK_Y}
+          r="4.5"
+          fill="#FFFBF4"
+          stroke="#8F3A1F"
+          strokeOpacity="0.45"
+          strokeWidth="2"
+          style={{
+            transform: start ? `translateX(${HEAD_END_X - HEAD_START_X}px)` : "translateX(0px)",
+            transformBox: "fill-box",
+            transition: "transform 900ms ease-out",
+          }}
+        />
 
-        {/* Leistung: lange, kräftige Strecke bis zur Ziellinie */}
-        <line x1="26" y1="34" x2="200" y2="34" stroke="url(#meritRaceGradient)" strokeWidth="3" strokeLinecap="round" />
-        <circle cx="26" cy="34" r="5" fill="#D7352A" />
+        {/* Leistung: startet weit hinten, läuft die volle Strecke – mit
+            kurzem Vorlauf-Delay, "reagiert" also sichtbar auf den Kopfstart */}
+        <line
+          x1={MERIT_START_X}
+          y1={TRACK_Y}
+          x2={MERIT_END_X}
+          y2={TRACK_Y}
+          stroke="url(#meritRaceGradient)"
+          strokeWidth="3"
+          strokeLinecap="round"
+          style={{
+            transform: start ? "scaleX(1)" : "scaleX(0)",
+            transformOrigin: "0% 50%",
+            transformBox: "fill-box",
+            transition: "transform 1300ms cubic-bezier(0.22,1,0.36,1)",
+            transitionDelay: start ? "260ms" : "0ms",
+          }}
+        />
+        <circle
+          cx={MERIT_START_X}
+          cy={TRACK_Y}
+          r="5"
+          fill="#D7352A"
+          style={{
+            transform: start ? `translateX(${MERIT_END_X - MERIT_START_X}px)` : "translateX(0px)",
+            transformBox: "fill-box",
+            transition: "transform 1300ms cubic-bezier(0.22,1,0.36,1)",
+            transitionDelay: start ? "260ms" : "0ms",
+          }}
+        />
+
+        {/* Zielhaken – blendet erst ein, sobald Leistung wirklich ankommt */}
         <path
           d="M191 34 l6 -6 M197 28 l6 6 M197 28 l-3 9"
           stroke="#F26A21"
@@ -1208,20 +1438,19 @@ function MeritRaceVisual({ leadingLabel, aheadLabel }: { leadingLabel: string; a
           strokeLinecap="round"
           strokeLinejoin="round"
           fill="none"
+          style={{
+            opacity: start ? 1 : 0,
+            transition: "opacity 300ms ease-out",
+            transitionDelay: start ? "1550ms" : "0ms",
+          }}
         />
       </svg>
 
       <div className="relative mt-1.5 h-8 text-[0.62rem] font-semibold uppercase tracking-[0.1em]">
-        <span
-          className="absolute -translate-x-1/2 text-[#D7352A]"
-          style={{ left: `${(26 / 220) * 100}%` }}
-        >
+        <span className="absolute -translate-x-1/2 text-[#D7352A]" style={{ left: `${(MERIT_START_X / 220) * 100}%` }}>
           {leadingLabel}
         </span>
-        <span
-          className="absolute -translate-x-1/2 text-[#8F3A1F]/55"
-          style={{ left: `${(122 / 220) * 100}%` }}
-        >
+        <span className="absolute -translate-x-1/2 text-[#8F3A1F]/55" style={{ left: `${(HEAD_START_X / 220) * 100}%` }}>
           {aheadLabel}
         </span>
       </div>
@@ -1230,121 +1459,101 @@ function MeritRaceVisual({ leadingLabel, aheadLabel }: { leadingLabel: string; a
 }
 
 /**
- * Feynman-Technik in vier kompakten, visuellen Schlägen statt fünf voller
- * Textkarten: (1) frei Ideen sammeln – der Mindmapping-Teil, bevor daraus
- * überhaupt ein Satz wird, (2) ein erster Erklärversuch mit der Lücke direkt
- * im Fließtext markiert statt in einer separaten Liste, (3) die Kernidee als
- * konkretes Bild statt als Definition – das "Malen"/Visualisieren, um das
- * Konzept wirklich zu verinnerlichen, (4) an drei Zielgruppen weitergeben,
- * jede Erklärung neu (und knapper) zugeschnitten. Jeder Schlag ist bewusst
- * kurz gehalten – die Technik lebt vom Wiederholen/Verdichten, nicht von
- * langen Absätzen.
+ * Feynman-Technik als eine einzige, durchgehend animierte Mindmap statt
+ * separater Textkarten: Alles hängt an EINEM Stamm, der sich Stufe für Stufe
+ * aufbaut – exakt in der Reihenfolge, in der man die Technik auch wirklich
+ * anwendet. Jede Stufe steuert GENAU EIN Element; keine verschachtelten,
+ * zusätzlich verzögerten Wrapper-Divs, deren eigene Verzögerung sich mit der
+ * internen Verzögerung des Kindelements überlagern könnte (führte in einer
+ * Zwischenversion dazu, dass die Rennlinien schon fertig gewachsen waren,
+ * bevor ihr Container überhaupt sichtbar wurde) – jede Stufe schaltet ihr
+ * Element stattdessen erst GENAU DANN frei, wenn es an der Reihe ist.
+ *
+ *   0 → 1  Begriff eingetippt (TypingConceptInput, wartet auf echtes Ende).
+ *   1 → 2  Ideen-Ast (3 freie Assoziationen) fertig aufgeblüht.
+ *   2 → 3  Verbindungslinie zum Bild fertig gewachsen.
+ *   3 → 4  Renngrafik fertig gelaufen.
+ *   4 → 5  Verbindungslinie zur Zielgruppen-Verzweigung fertig gewachsen.
+ *   5      Zielgruppen-Ast (3 Karten) blüht auf.
  */
 function FeynmanMeritocracyDemo({ onPulse }: { onPulse?: (region: BrainRegionId) => void }) {
   const t = useT();
+  const { locale } = useLocale();
   const [ref, visible] = useRevealOnScroll<HTMLDivElement>();
+  const [stage, setStage] = useState(0);
 
-  // Drei Pulse statt vier Schritten 1:1 zu folgen: Schritt 1+2 verlangen
-  // Sprachverständnis (Wernicke) fürs Lesen des Fachbegriffs, Schritt 3 baut
-  // das Bild/die Analogie aktiv auf (Broca), Schritt 4 organisiert die
-  // Erklärung strategisch für drei Zielgruppen um (präfrontal).
   useEffect(() => {
-    if (!visible || !onPulse) return;
-    const timeouts = [
-      window.setTimeout(() => onPulse("wernicke"), 160),
-      window.setTimeout(() => onPulse("broca"), 420),
-      window.setTimeout(() => onPulse("praefrontal"), 680),
-    ];
-    return () => timeouts.forEach(window.clearTimeout);
-  }, [visible, onPulse]);
+    if (!visible) return undefined;
+
+    const ADVANCE_AFTER: Partial<Record<number, number>> = {
+      1: 900, // Ideen-Ast braucht bis ~ (260+2*100+500)ms zum vollen Aufblühen
+      2: 500, // Verbindungslinie zum Bild
+      3: 1900, // volle Renn-Animation inkl. 260ms Vorlauf + Zielhaken
+      4: 500, // Verbindungslinie zur Zielgruppen-Verzweigung
+    };
+    const delay = ADVANCE_AFTER[stage];
+    if (delay === undefined) return undefined;
+
+    const id = window.setTimeout(() => {
+      setStage((s) => s + 1);
+      if (stage === 2) onPulse?.("broca");
+      if (stage === 4) onPulse?.("praefrontal");
+    }, delay);
+    return () => window.clearTimeout(id);
+  }, [stage, visible, onPulse]);
+
+  const ideaItems = [t("Leistung", "Merit"), t("keine Vererbung", "no inheritance"), t("fair?", "fair?")].map(
+    (label) => ({
+      key: label,
+      node: (
+        <span className="rounded-full border border-dashed border-[#F26A21]/40 bg-white px-3.5 py-1.5 text-xs font-semibold text-[#8F3A1F]">
+          {label}
+        </span>
+      ),
+    }),
+  );
+
+  const audienceItems = meritocracyAudiences.map((a) => ({
+    key: a.label,
+    node: (
+      <div className="flex h-full w-[13.5rem] max-w-[80vw] items-start gap-2 rounded-2xl border border-[#F26A21]/16 bg-white px-3.5 py-3 text-left shadow-[0_10px_24px_rgba(86,34,18,0.06)]">
+        <span className="text-lg" aria-hidden="true">
+          {a.icon}
+        </span>
+        <p className="text-xs leading-5 text-[#6B3B24]">
+          <span className="font-semibold text-[#1C120C]">{t(a.label, a.labelEn)}: </span>
+          {t(a.text, a.textEn)}
+        </p>
+      </div>
+    ),
+  }));
 
   return (
-    <div ref={ref} className="mt-6">
-      {/* 1 · Ideen sammeln (Mindmapping) – frei, vor dem ersten Satz */}
-      <RevealIn show={visible} className="flex flex-wrap items-center gap-2">
-        <span className="rounded-full border border-[#8F3A1F]/14 bg-white px-4 py-2 font-serif text-lg text-[#1C120C] shadow-sm">
-          {t("„Meritokratie“", "“Meritocracy”")}
-        </span>
-        <span aria-hidden="true" className="text-[#8F3A1F]/30">
-          →
-        </span>
-        {[t("Leistung", "Merit"), t("keine Vererbung", "no inheritance"), t("fair?", "fair?")].map((chip) => (
-          <span
-            key={chip}
-            className="rounded-full border border-dashed border-[#F26A21]/35 bg-white px-3 py-1.5 text-xs font-semibold text-[#8F3A1F]"
-          >
-            {chip}
-          </span>
-        ))}
-      </RevealIn>
-      <RevealIn show={visible} delayMs={80}>
-        <p className="mt-1.5 text-xs font-medium text-[#8F3A1F]/50">
-          {t("Erst frei Ideen sammeln – dann erst ein Satz daraus bauen.", "Free-associate first – only then build it into a sentence.")}
-        </p>
-      </RevealIn>
+    <div ref={ref} className="mt-6 flex flex-col items-center">
+      <TypingConceptInput
+        key={locale}
+        text={t("Meritokratie", "Meritocracy")}
+        onDone={() => {
+          setStage(1);
+          onPulse?.("wernicke");
+        }}
+      />
 
-      {/* 2 · Erster Versuch mit sichtbarer Lücke  →  3 · als Bild */}
-      <div className="mt-5 grid gap-3 md:grid-cols-[1fr_auto_1fr] md:items-center">
-        <RevealIn show={visible} delayMs={220} className="rounded-2xl border border-[#D7352A]/18 bg-[#FBEAE6] p-4">
-          <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[#D7352A]/70">
-            {t("Erster Versuch", "First attempt")}
-          </p>
-          <p className="mt-2 text-sm leading-6 text-[#6B3B24]">
-            {t("Meritokratie ist ein System, in dem Status ", "A meritocracy is a system in which status is ")}
-            <span className="rounded bg-[#D7352A]/16 px-1 font-semibold text-[#D7352A] underline decoration-dotted decoration-2 underline-offset-2">
-              {t("nach Leistung zugewiesen wird", "allocated by merit")}
-            </span>
-            {t(".", ".")}
-          </p>
-          <p className="mt-2 text-xs font-semibold text-[#D7352A]/70">
-            {t("↳ „zugewiesen“ erklärt selbst nichts – genau hier hakt's.", "↳ \"allocated\" doesn't explain anything itself – that's exactly the gap.")}
-          </p>
-        </RevealIn>
+      <MindConnector show={stage >= 1} />
+      <MindBranchRow show={stage >= 1} items={ideaItems} branchWidthPx={200} />
 
-        <RevealIn show={visible} delayMs={300} className="flex items-center justify-center gap-2 md:flex-col">
-          <span aria-hidden="true" className="h-px w-8 bg-[#F26A21]/40 md:h-8 md:w-px" />
-          <span className="text-[0.6rem] font-semibold uppercase tracking-[0.18em] text-[#C65220]">
-            {t("als Bild", "as a picture")}
-          </span>
-          <span aria-hidden="true" className="h-px w-8 bg-[#F26A21]/40 md:h-8 md:w-px" />
-        </RevealIn>
-
-        <RevealIn
-          show={visible}
-          delayMs={420}
-          className="rounded-2xl border border-[#F26A21]/20 bg-white p-4 shadow-[0_14px_32px_rgba(86,34,18,0.07)]"
-        >
-          <p className="text-center text-xs font-semibold uppercase tracking-[0.18em] text-[#F26A21]/60">
-            {t("Die Kernidee sichtbar machen", "Make the core idea visible")}
-          </p>
-          <MeritRaceVisual
-            leadingLabel={t("Leistung", "Merit")}
-            aheadLabel={t("Kopfstart", "Head start")}
-          />
-        </RevealIn>
+      <MindConnector show={stage >= 2} />
+      <div className="w-full max-w-xs">
+        <MeritRaceVisual
+          visible={stage >= 2}
+          start={stage >= 3}
+          leadingLabel={t("Leistung", "Merit")}
+          aheadLabel={t("Kopfstart", "Head start")}
+        />
       </div>
 
-      {/* 4 · Weitergeben – für jede Zielgruppe neu vereinfacht */}
-      <RevealIn show={visible} delayMs={560} className="mt-5">
-        <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[#F26A21]/60">
-          {t("Weitergeben – für jede Zielgruppe neu vereinfacht", "Pass it on – re-simplified for every audience")}
-        </p>
-        <div className="mt-3 grid gap-2.5 sm:grid-cols-3">
-          {meritocracyAudiences.map((a, i) => (
-            <RevealIn key={a.label} show={visible} delayMs={640 + i * 100} className="h-full">
-              <div className="flex h-full items-start gap-2 rounded-2xl border border-[#F26A21]/16 bg-white px-3.5 py-3">
-                <span className="text-lg" aria-hidden="true">
-                  {a.icon}
-                </span>
-                <p className="text-xs leading-5 text-[#6B3B24]">
-                  <span className="font-semibold text-[#1C120C]">{t(a.label, a.labelEn)}: </span>
-                  {t(a.text, a.textEn)}
-                </p>
-              </div>
-            </RevealIn>
-          ))}
-        </div>
-      </RevealIn>
+      <MindConnector show={stage >= 4} />
+      <MindBranchRow show={stage >= 5} items={audienceItems} branchWidthPx={340} />
     </div>
   );
 }
