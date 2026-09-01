@@ -5,11 +5,9 @@ import Link from "next/link";
 import { GrainOverlay } from "../GrainOverlay";
 import { Footer } from "../Footer";
 import { getLernwelt, lernweltList, type LangKey } from "../../lib/lernwelten-data";
-import { tennisVocab, typingVocab } from "../../lib/tennis-game-data";
 import { LERNWELT_META_EN, useT } from "../../lib/i18n";
 import { CultureSection } from "./CultureSection";
 import { PlacementTest } from "./PlacementTest";
-import { TennisGame } from "./TennisGame";
 import { TennisTypingGame } from "./TennisTypingGame";
 import { WorldNav } from "./WorldNav";
 
@@ -23,20 +21,11 @@ export function LernweltPage({ lang }: LernweltPageProps) {
   const { meta } = content;
   const metaEn = LERNWELT_META_EN[lang];
   const accentColor = meta.accent.via;
-  // Zwei verschiedene Spielmechaniken teilen sich die "Spiel"-Sektion, je
-  // nachdem, für welche Sprache gerade ein Deck existiert: Englisch bekommt
-  // das Tipp-Spiel (aktiver Abruf + Verteidigungs-Rally), Spanisch vorerst
-  // weiterhin das ursprüngliche Zonen-Zielspiel. Beide Decks können nie für
-  // dieselbe Sprache gleichzeitig existieren, daher schließen sich die Zweige
-  // gegenseitig aus.
-  const hasTypingGame = Boolean(typingVocab[lang]);
-  const hasZoneGame = !hasTypingGame && Boolean(tennisVocab[lang]);
-  const hasTennisGame = hasTypingGame || hasZoneGame;
 
   const SECTIONS = [
     { id: "kultur", label: t("Kultur", "Culture") },
     { id: "einstufung", label: t("Einstufungstest", "Placement test") },
-    ...(hasTennisGame ? [{ id: "spiel", label: t("Tennis-Spiel", "Tennis game") }] : []),
+    { id: "spiel", label: t("Tennis-Spiel", "Tennis game") },
   ];
 
   return (
@@ -117,15 +106,32 @@ export function LernweltPage({ lang }: LernweltPageProps) {
             <PlacementTest lang={lang} accentColor={accentColor} />
           </div>
 
-          {hasTennisGame ? (
-            <div id="spiel" className="scroll-mt-28">
-              {hasTypingGame ? (
-                <TennisTypingGame lang={lang} accentColor={accentColor} />
-              ) : (
-                <TennisGame lang={lang} accentColor={accentColor} />
-              )}
+          <div id="spiel" className="scroll-mt-28">
+            {/* Tennis-Illustration: alle vier Sprachwelten im selben Bild
+                (Wortkarten + Bälle in den jeweiligen Landesfarben) – ein
+                visueller Auftakt vor dem Spiel, keine reine Dekoration
+                daneben. Die PNG bringt bereits einen weichen Alpha-Verlauf
+                an den Rändern mit (siehe Datei), löst sich also von selbst
+                in den Cremehintergrund der Sektion auf – kein zusätzlicher
+                Rahmen oder Kartenhintergrund nötig. Der negative Abstand
+                darunter zieht das Spiel dichter heran, weil das Bild selbst
+                schon einen ausgeblendeten Rand mitbringt.  */}
+            <div className="relative mx-auto aspect-[3/2] w-full max-w-2xl">
+              <Image
+                src="/tennis lw1.png"
+                alt={t(
+                  "Lenguini beim Tennis gegen sich selbst – mit Vokabelkarten in allen vier Sprachen",
+                  "Lenguini playing tennis against himself – with vocab cards in all four languages",
+                )}
+                fill
+                sizes="(min-width: 640px) 640px, 92vw"
+                className="object-contain"
+              />
             </div>
-          ) : null}
+            <div className="-mt-8 sm:-mt-14">
+              <TennisTypingGame lang={lang} accentColor={accentColor} />
+            </div>
+          </div>
         </div>
       </section>
 

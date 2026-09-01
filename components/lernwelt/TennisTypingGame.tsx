@@ -1,13 +1,13 @@
 "use client";
 
 import Image from "next/image";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import type { LangKey } from "../../lib/lernwelten-data";
 import {
   isTypingAnswerCorrect,
   seededShuffle,
   typingVocab,
-  TYPING_LEVELS,
+  TYPING_LEVELS_BY_LANG,
   type TypingLevel,
   type TypingPrompt,
 } from "../../lib/tennis-game-data";
@@ -23,6 +23,42 @@ const LEVEL_META: Record<TypingLevel, { label: string; hintDe: string; hintEn: s
   A2B1: { label: "A2–B1", hintDe: "Alltagssprache", hintEn: "Everyday language" },
   B2: { label: "B2", hintDe: "Abstrakter Wortschatz", hintEn: "Abstract vocabulary" },
   C1C2: { label: "C1–C2", hintDe: "Anspruchsvoll & nuanciert", hintEn: "Advanced & nuanced" },
+  S1: { label: "5.–7. Klasse", hintDe: "Grammatik & Grundlagen", hintEn: "Grammar & basics" },
+  S2: { label: "8.–10. Klasse", hintDe: "Drama, Epochen & Stilmittel", hintEn: "Drama, eras & devices" },
+  S3: { label: "11.–13. Klasse", hintDe: "Abitur: Lyrik, Prosa & Rhetorik", hintEn: "Abitur level: poetry, prose & rhetoric" },
+};
+
+/**
+ * Alles, was das Spiel pro Lernwelt einheitlich braucht: Fähnchen, Sprachname
+ * (für "Übersetze ins X" bzw. "die x-e Übersetzung") und das Seitenverhältnis
+ * des jeweiligen Lenguini-Trikots (siehe SPRITE_RATIO – die vier PNGs sind
+ * sich ähnlich, aber nicht pixelgleich, deshalb keine gemeinsame feste
+ * Konstante mehr wie in der ursprünglichen, nur-englischen Fassung).
+ */
+const KIT_META: Record<
+  LangKey,
+  { flag: string; name: string; nameEn: string; adjDe: string; intoDe: string; intoEn: string }
+> = {
+  de: { flag: "🇩🇪", name: "Deutsch", nameEn: "German", adjDe: "deutsche", intoDe: "ins Deutsche", intoEn: "into German" },
+  en: { flag: "🇬🇧", name: "Englisch", nameEn: "English", adjDe: "englische", intoDe: "ins Englische", intoEn: "into English" },
+  es: { flag: "🇪🇸", name: "Spanisch", nameEn: "Spanish", adjDe: "spanische", intoDe: "ins Spanische", intoEn: "into Spanish" },
+  fr: { flag: "🇫🇷", name: "Französisch", nameEn: "French", adjDe: "französische", intoDe: "ins Französische", intoEn: "into French" },
+};
+
+/**
+ * Der Gegner ist immer ein Lenguini im Trikot einer ANDEREN Lernwelt – eine
+ * feste Ringfolge (en schlägt es gegen es, es gegen fr, fr gegen de, de
+ * gegen en), damit jede Lernwelt einen eigenen, aber immer denselben Rivalen
+ * hat, statt eine beliebige Kombination bei jedem Aufruf neu zu würfeln.
+ */
+const OPPONENT_KIT: Record<LangKey, LangKey> = { en: "es", es: "fr", fr: "de", de: "en" };
+
+/** Höhe/Breite-Verhältnis der vier Trikot-PNGs unter /public/lenguini/ (echte Pixelmaße). */
+const SPRITE_RATIO: Record<LangKey, number> = {
+  de: 1311 / 754,
+  en: 1268 / 761,
+  es: 1327 / 759,
+  fr: 1303 / 755,
 };
 
 // ---------------------------------------------------------------------------
@@ -31,24 +67,25 @@ const LEVEL_META: Record<TypingLevel, { label: string; hintDe: string; hintEn: s
 //
 // Zwei Modi wechseln sich ab:
 //
-//   1. FLASHCARD  – ein deutsches Wort/eine Wendung im vor Spielstart
-//      gewählten Niveau (A1 / A2–B1 / B2 / C1–C2) erscheint, die englische
-//      Übersetzung wird getippt statt erkannt (aktiver Abruf statt Multiple
-//      Choice – siehe Kommentar bei `typingVocab`). Richtig = Punkt.
+//   1. FLASHCARD  – ein Prompt im vor Spielstart gewählten Niveau/in der
+//      gewählten Klassenstufe erscheint, die Antwort wird getippt statt
+//      erkannt (aktiver Abruf statt Multiple Choice). Drei richtige
+//      Antworten in Folge lösen einen POWER-PUNKT aus (2 statt 1 Punkt) –
+//      ein Anreiz, tatsächlich am Stück dranzubleiben statt nur zu raten.
 //
 //   2. RALLY      – ein einzelner, entscheidender Ballwechsel auf einem
-//      echten Tennis-Court: Lenguini im England-Trikot (Spieler:in) gegen
-//      Lenguini im Spanien-Trikot (KI). Ausgelöst durch (a) eine falsche
-//      Übersetzung – dann verteidigt die Rally den bisherigen Punktestand –
-//      oder (b) den 10. richtigen Punkt – dann entscheidet die Rally den
-//      Matchgewinn. Verloren wird eine Rally immer komplett: der Punktestand
-//      fällt auf null zurück, ganz gleich aus welchem Anlass sie gespielt
-//      wurde. Gewonnen wird nur, wer 10 Punkte UND den abschließenden
-//      Matchball gewinnt.
+//      echten Tennis-Court: der eigene Lenguini (Trikot der aktuellen
+//      Lernwelt) gegen den Rivalen (siehe OPPONENT_KIT). Ausgelöst durch
+//      (a) eine falsche Antwort – dann verteidigt die Rally den bisherigen
+//      Punktestand – oder (b) den 10. Punkt – dann entscheidet die Rally
+//      den Matchgewinn. Verloren wird eine Rally immer komplett: Punktestand
+//      UND Serie fallen auf null zurück. Gewonnen wird nur, wer 10 Punkte
+//      UND den abschließenden Matchball gewinnt.
 //
 // Die KI wird über eine Sitzung hinweg schrittweise stärker (siehe
-// `confirmedWinsRef`) – "adaptiv", aber nach oben gedeckelt, damit das Spiel
-// nie unfair wird.
+// `confirmedWinsRef`), startet aber bereits deutlich robuster als eine reine
+// Einsteiger-KI und wird bei mehreren Siegen in Folge beinahe fehlerfrei –
+// "adaptiv", aber nach oben gedeckelt, damit das Spiel nie unfair wird.
 // ---------------------------------------------------------------------------
 
 type Stage = "intro" | "flashcard" | "rally" | "victory";
@@ -56,6 +93,7 @@ type RallyReason = "save" | "matchpoint";
 type RallyOutcome = "won" | "lost";
 
 const WIN_POINTS = 10;
+const STREAK_FOR_POWER = 3;
 
 // Court-Geometrie – Seitenverhältnis von /public/tennis-lenguini.png (echtes
 // Court-Foto, bereits im Zonen-Tennisspiel bewährt).
@@ -63,46 +101,6 @@ const COURT_W = 480;
 const COURT_H = Math.round(COURT_W * (500 / 274));
 const NET_Y = COURT_H / 2;
 const BALL_R = 9;
-
-// Spieler-Sprite (Lenguini im England-Trikot) – Seitenverhältnis von
-// /public/lenguini/lenguini-en.png (761 × 1268).
-const P_SPRITE_W = 112;
-const P_SPRITE_H = Math.round(P_SPRITE_W * (1268 / 761));
-const P_BOTTOM_MARGIN = 4;
-const P_SPRITE_Y = COURT_H - P_BOTTOM_MARGIN - P_SPRITE_H;
-const P_BASE_Y = P_SPRITE_Y + P_SPRITE_H * 0.34;
-const P_REACH_Y = 34;
-const P_REACH_X = 62;
-
-// Gegner-Sprite (Lenguini im Spanien-Trikot) – kleiner und weiter oben, für
-// einen Tiefeneindruck ("weiter weg auf dem Court"). Seitenverhältnis von
-// /public/lenguini/lenguini-es.png (759 × 1327).
-const O_SCALE = 0.64;
-const O_SPRITE_W = Math.round(P_SPRITE_W * O_SCALE);
-const O_SPRITE_H = Math.round(O_SPRITE_W * (1327 / 759));
-const O_TOP_MARGIN = 8;
-const O_SPRITE_Y = O_TOP_MARGIN;
-const O_BASE_Y = O_SPRITE_Y + O_SPRITE_H * 0.34;
-const O_REACH_Y = 30;
-const O_REACH_X = 52;
-
-// Schlägerform (gemeinsam für beide Seiten, siehe `drawRacket`).
-const P_RACKET_DIR = normalizeDir(-0.3, -1);
-const O_RACKET_DIR = normalizeDir(0.35, 1);
-const P_GRIP = { x: P_SPRITE_W * 0.185, y: P_SPRITE_H * 0.3 };
-const O_GRIP = { x: O_SPRITE_W * 0.68, y: O_SPRITE_H * 0.51 };
-const P_RACKET = {
-  shaft: P_SPRITE_W * 0.34,
-  head: P_SPRITE_W * 0.3,
-  headW: P_SPRITE_W * 0.19,
-  handle: P_SPRITE_W * 0.16,
-};
-const O_RACKET = {
-  shaft: O_SPRITE_W * 0.34,
-  head: O_SPRITE_W * 0.3,
-  headW: O_SPRITE_W * 0.19,
-  handle: O_SPRITE_W * 0.16,
-};
 
 // Ballphysik – zügig von der ersten Sekunde an, damit sich der Ballwechsel
 // wie echtes Tennis anfühlt statt wie eine gemütliche Übung. Tempo steigt
@@ -125,6 +123,62 @@ function lerp(a: number, b: number, t: number) {
 function clamp(v: number, lo: number, hi: number) {
   return Math.max(lo, Math.min(hi, v));
 }
+
+const P_RACKET_DIR = normalizeDir(-0.3, -1);
+const O_RACKET_DIR = normalizeDir(0.35, 1);
+
+/**
+ * Alle vom Trikot-Seitenverhältnis abhängigen Maße an einem Ort statt als
+ * verstreute Modul-Konstanten: seit Spieler UND Gegner jetzt pro Lernwelt
+ * wechseln (siehe SPRITE_RATIO), können diese Werte nicht mehr fix sein –
+ * sie werden einmal pro Sprachpaar berechnet (siehe `useMemo` im Aufrufort)
+ * statt bei jedem Frame neu.
+ */
+function computeGeometry(playerRatio: number, opponentRatio: number) {
+  const P_SPRITE_W = 112;
+  const P_SPRITE_H = Math.round(P_SPRITE_W * playerRatio);
+  const P_BOTTOM_MARGIN = 4;
+  const P_SPRITE_Y = COURT_H - P_BOTTOM_MARGIN - P_SPRITE_H;
+  const P_BASE_Y = P_SPRITE_Y + P_SPRITE_H * 0.34;
+  const P_REACH_Y = 34;
+  const P_REACH_X = 62;
+
+  // Gegner kleiner und weiter oben, für einen Tiefeneindruck ("weiter weg auf dem Court").
+  const O_SCALE = 0.64;
+  const O_SPRITE_W = Math.round(P_SPRITE_W * O_SCALE);
+  const O_SPRITE_H = Math.round(O_SPRITE_W * opponentRatio);
+  const O_TOP_MARGIN = 8;
+  const O_SPRITE_Y = O_TOP_MARGIN;
+  const O_BASE_Y = O_SPRITE_Y + O_SPRITE_H * 0.34;
+  const O_REACH_Y = 30;
+  const O_REACH_X = 52;
+
+  const P_GRIP = { x: P_SPRITE_W * 0.185, y: P_SPRITE_H * 0.3 };
+  const O_GRIP = { x: O_SPRITE_W * 0.68, y: O_SPRITE_H * 0.51 };
+  const P_RACKET = { shaft: P_SPRITE_W * 0.34, head: P_SPRITE_W * 0.3, headW: P_SPRITE_W * 0.19, handle: P_SPRITE_W * 0.16 };
+  const O_RACKET = { shaft: O_SPRITE_W * 0.34, head: O_SPRITE_W * 0.3, headW: O_SPRITE_W * 0.19, handle: O_SPRITE_W * 0.16 };
+
+  return {
+    P_SPRITE_W,
+    P_SPRITE_H,
+    P_SPRITE_Y,
+    P_BASE_Y,
+    P_REACH_Y,
+    P_REACH_X,
+    O_SPRITE_W,
+    O_SPRITE_H,
+    O_SPRITE_Y,
+    O_BASE_Y,
+    O_REACH_Y,
+    O_REACH_X,
+    P_GRIP,
+    O_GRIP,
+    P_RACKET,
+    O_RACKET,
+  };
+}
+
+type Geometry = ReturnType<typeof computeGeometry>;
 
 /**
  * Zeichnet einen einfachen Tennisschläger: Griff+Schaft als Linie, Kopf als
@@ -201,12 +255,29 @@ interface BallState {
 
 export function TennisTypingGame({ lang, accentColor }: TennisTypingGameProps) {
   const t = useT();
+  const opponentLang = OPPONENT_KIT[lang];
+  const geo = useMemo<Geometry>(
+    () => computeGeometry(SPRITE_RATIO[lang], SPRITE_RATIO[opponentLang]),
+    [lang, opponentLang],
+  );
+  const playerKitSrc = `/lenguini/lenguini-${lang}.png`;
+  const opponentKitSrc = `/lenguini/lenguini-${opponentLang}.png`;
+
+  // Deutsch prüft Schulstoff (Grammatik, Dramentheorie, Epochen, Stilmittel)
+  // statt Vokabeln – die Übung ist dort "Frage beantworten", nicht
+  // "übersetzen". Alle übrige Rahmen-Copy bleibt sprachneutral formuliert
+  // ("richtige Antwort" statt "richtige Übersetzung"), nur diese eine
+  // Anleitungszeile unterscheidet sich wirklich.
+  const mode: "translate" | "answer" = lang === "de" ? "answer" : "translate";
+
+  const levels = TYPING_LEVELS_BY_LANG[lang];
   const levelDecks = typingVocab[lang];
 
   const [stage, setStage] = useState<Stage>("intro");
-  const [level, setLevel] = useState<TypingLevel>("B2");
+  const [level, setLevel] = useState<TypingLevel>(levels[0]);
   const prompts = levelDecks?.[level];
   const [points, setPoints] = useState(0);
+  const [streak, setStreak] = useState(0);
   const [rallyReason, setRallyReason] = useState<RallyReason>("save");
   const [rallyOutcome, setRallyOutcome] = useState<RallyOutcome | null>(null);
   const [prompt, setPrompt] = useState<TypingPrompt | null>(null);
@@ -226,12 +297,13 @@ export function TennisTypingGame({ lang, accentColor }: TennisTypingGameProps) {
   const dueSoonRef = useRef<Array<{ id: string; dueAtDraw: number }>>([]);
   const drawCountRef = useRef(0);
 
+  const streakRef = useRef(0);
   const confirmedWinsRef = useRef(0);
   const resolvingRef = useRef(false);
 
   const ballRef = useRef<BallState>({
     x: COURT_W / 2,
-    y: P_BASE_Y,
+    y: geo.P_BASE_Y,
     vx: 0,
     vy: 0,
     flightElapsed: 0,
@@ -258,18 +330,21 @@ export function TennisTypingGame({ lang, accentColor }: TennisTypingGameProps) {
     allPromptsRef.current = prompts ?? [];
   }, [prompts]);
 
-  // Assets einmal vorladen, unabhängig vom Spielstart.
+  // Assets einmal vorladen, unabhängig vom Spielstart. Reagiert auf
+  // playerKitSrc/opponentKitSrc, falls sich lang/opponentLang je ändern
+  // sollte (praktisch fix pro Seitenaufruf, aber korrekt statt zufällig
+  // richtig).
   useEffect(() => {
     const court = new window.Image();
     court.src = "/tennis-lenguini.png";
     courtImgRef.current = court;
     const player = new window.Image();
-    player.src = "/lenguini/lenguini-en.png";
+    player.src = playerKitSrc;
     playerImgRef.current = player;
     const opp = new window.Image();
-    opp.src = "/lenguini/lenguini-es.png";
+    opp.src = opponentKitSrc;
     oppImgRef.current = opp;
-  }, []);
+  }, [playerKitSrc, opponentKitSrc]);
 
   function nextFlashcard() {
     const all = allPromptsRef.current;
@@ -308,6 +383,8 @@ export function TennisTypingGame({ lang, accentColor }: TennisTypingGameProps) {
     deckIndexRef.current = 0;
     dueSoonRef.current = [];
     drawCountRef.current = 0;
+    streakRef.current = 0;
+    setStreak(0);
     setPoints(0);
     setStage("flashcard");
     nextFlashcard();
@@ -320,8 +397,15 @@ export function TennisTypingGame({ lang, accentColor }: TennisTypingGameProps) {
 
     if (correct) {
       setInputLocked(true);
-      setFeedback({ kind: "correct", text: t("Richtig! ✓", "Correct! ✓") });
-      const nextPoints = points + 1;
+      streakRef.current += 1;
+      setStreak(streakRef.current);
+      const isPower = streakRef.current > 0 && streakRef.current % STREAK_FOR_POWER === 0;
+      const gained = isPower ? 2 : 1;
+      setFeedback({
+        kind: "correct",
+        text: isPower ? t("Power-Punkt! +2 ✓", "Power point! +2 ✓") : t("Richtig! ✓", "Correct! ✓"),
+      });
+      const nextPoints = points + gained;
       setPoints(nextPoints);
 
       window.setTimeout(() => {
@@ -334,6 +418,8 @@ export function TennisTypingGame({ lang, accentColor }: TennisTypingGameProps) {
       }, 650);
     } else {
       setInputLocked(true);
+      streakRef.current = 0;
+      setStreak(0);
       dueSoonRef.current.push({ id: prompt.id, dueAtDraw: drawCountRef.current + 3 });
       setFeedback({
         kind: "wrong",
@@ -351,7 +437,7 @@ export function TennisTypingGame({ lang, accentColor }: TennisTypingGameProps) {
 
     ballRef.current = {
       x: COURT_W / 2,
-      y: P_BASE_Y - 6,
+      y: geo.P_BASE_Y - 6,
       vx: 0,
       vy: 0,
       flightElapsed: 0,
@@ -374,7 +460,7 @@ export function TennisTypingGame({ lang, accentColor }: TennisTypingGameProps) {
       b.vx = (Math.random() - 0.5) * 1.6;
       b.vy = -speedRef.current;
       b.flightElapsed = 0;
-      b.flightDuration = Math.max(1, (b.y - O_BASE_Y) / speedRef.current);
+      b.flightDuration = Math.max(1, (b.y - geo.O_BASE_Y) / speedRef.current);
     }, 620);
   }
 
@@ -397,6 +483,8 @@ export function TennisTypingGame({ lang, accentColor }: TennisTypingGameProps) {
       nextFlashcard();
     } else {
       setPoints(0);
+      streakRef.current = 0;
+      setStreak(0);
       dueSoonRef.current = [];
       drawCountRef.current = 0;
       deckIndexRef.current = deckRef.current.length; // erzwingt frischen Shuffle
@@ -448,7 +536,7 @@ export function TennisTypingGame({ lang, accentColor }: TennisTypingGameProps) {
       const rect = c.getBoundingClientRect();
       const ratio = COURT_W / rect.width;
       const x = (e.clientX - rect.left) * ratio;
-      playerXRef.current = clamp(x, P_REACH_X / 2, COURT_W - P_REACH_X / 2);
+      playerXRef.current = clamp(x, geo.P_REACH_X / 2, COURT_W - geo.P_REACH_X / 2);
     }
     canvas.addEventListener("pointermove", onPointerMove);
 
@@ -456,33 +544,37 @@ export function TennisTypingGame({ lang, accentColor }: TennisTypingGameProps) {
       rafRef.current = requestAnimationFrame(tick);
       if (!ctx || rallyOverRef.current) return;
 
-      if (keysRef.current.left) playerXRef.current = Math.max(P_REACH_X / 2, playerXRef.current - 10.5);
+      if (keysRef.current.left) playerXRef.current = Math.max(geo.P_REACH_X / 2, playerXRef.current - 10.5);
       if (keysRef.current.right)
-        playerXRef.current = Math.min(COURT_W - P_REACH_X / 2, playerXRef.current + 10.5);
+        playerXRef.current = Math.min(COURT_W - geo.P_REACH_X / 2, playerXRef.current + 10.5);
 
       const b = ballRef.current;
-      const skillNow = clamp(0.3 + confirmedWinsRef.current * 0.06, 0.3, 0.82);
+      // KI-Stärke: startet bereits robust (0.42 statt eines Anfänger-Werts),
+      // wächst pro gewonnener Rally schneller (+0.09) und deckelt spät
+      // (0.95) – bei mehreren Siegen in Folge kaum noch zu schlagen, aber
+      // nie absolut perfekt.
+      const skillNow = clamp(0.42 + confirmedWinsRef.current * 0.09, 0.42, 0.95);
 
       // KI: reagiert erst, sobald der Ball tief genug in ihre Hälfte fliegt
       // (Reaktionsverzögerung), zielt danach mit Vorhersage + Zufallsfehler.
       if (b.vy < 0) {
-        const reactY = lerp(O_BASE_Y + (NET_Y - O_BASE_Y) * 0.22, NET_Y * 0.94, skillNow);
+        const reactY = lerp(geo.O_BASE_Y + (NET_Y - geo.O_BASE_Y) * 0.2, NET_Y * 0.97, skillNow);
         if (!aiReactedRef.current && b.y <= reactY) {
           aiReactedRef.current = true;
-          const tRemain = Math.max(1, (b.y - O_BASE_Y) / Math.max(0.4, -b.vy));
+          const tRemain = Math.max(1, (b.y - geo.O_BASE_Y) / Math.max(0.4, -b.vy));
           const predicted = b.x + b.vx * tRemain;
-          const error = lerp(90, 18, skillNow);
+          const error = lerp(64, 5, skillNow);
           aiTargetXRef.current = clamp(
             predicted + (Math.random() - 0.5) * 2 * error,
-            O_REACH_X / 2,
-            COURT_W - O_REACH_X / 2,
+            geo.O_REACH_X / 2,
+            COURT_W - geo.O_REACH_X / 2,
           );
         }
       } else {
         aiReactedRef.current = false;
         aiTargetXRef.current = COURT_W / 2;
       }
-      const aiMaxSpeed = lerp(3.6, 7.8, skillNow);
+      const aiMaxSpeed = lerp(4.6, 9.0, skillNow);
       const aiDelta = clamp(aiTargetXRef.current - aiXRef.current, -aiMaxSpeed, aiMaxSpeed);
       aiXRef.current += aiDelta;
 
@@ -501,39 +593,39 @@ export function TennisTypingGame({ lang, accentColor }: TennisTypingGameProps) {
       // Spieler-Kollision (Ball fliegt zu ihr/ihm herunter, vy > 0)
       if (
         b.vy > 0 &&
-        b.y >= P_BASE_Y - P_REACH_Y &&
-        b.y <= P_BASE_Y + P_REACH_Y &&
-        Math.abs(b.x - playerXRef.current) <= P_REACH_X / 2 + BALL_R
+        b.y >= geo.P_BASE_Y - geo.P_REACH_Y &&
+        b.y <= geo.P_BASE_Y + geo.P_REACH_Y &&
+        Math.abs(b.x - playerXRef.current) <= geo.P_REACH_X / 2 + BALL_R
       ) {
-        const offset = clamp((b.x - playerXRef.current) / (P_REACH_X / 2), -1, 1);
+        const offset = clamp((b.x - playerXRef.current) / (geo.P_REACH_X / 2), -1, 1);
         speedRef.current = Math.min(speedRef.current * SPEED_RAMP, MAX_SPEED);
         b.vy = -speedRef.current;
         b.vx = offset * MAX_VX;
-        b.y = P_BASE_Y;
+        b.y = geo.P_BASE_Y;
         b.flightElapsed = 0;
-        b.flightDuration = Math.max(1, (b.y - O_BASE_Y) / speedRef.current);
+        b.flightDuration = Math.max(1, (b.y - geo.O_BASE_Y) / speedRef.current);
         playerSwingRef.current = performance.now();
-      } else if (b.vy > 0 && b.y - BALL_R > P_BASE_Y + P_REACH_Y) {
+      } else if (b.vy > 0 && b.y - BALL_R > geo.P_BASE_Y + geo.P_REACH_Y) {
         resolveRally("lost");
       }
 
       // KI-Kollision (Ball fliegt zu ihr hinauf, vy < 0)
       if (
         b.vy < 0 &&
-        b.y <= O_BASE_Y + O_REACH_Y &&
-        b.y >= O_BASE_Y - O_REACH_Y &&
-        Math.abs(b.x - aiXRef.current) <= O_REACH_X / 2 + BALL_R
+        b.y <= geo.O_BASE_Y + geo.O_REACH_Y &&
+        b.y >= geo.O_BASE_Y - geo.O_REACH_Y &&
+        Math.abs(b.x - aiXRef.current) <= geo.O_REACH_X / 2 + BALL_R
       ) {
-        const offset = clamp((b.x - aiXRef.current) / (O_REACH_X / 2), -1, 1);
+        const offset = clamp((b.x - aiXRef.current) / (geo.O_REACH_X / 2), -1, 1);
         speedRef.current = Math.min(speedRef.current * SPEED_RAMP, MAX_SPEED);
         b.vy = speedRef.current;
         b.vx = offset * MAX_VX;
-        b.y = O_BASE_Y;
+        b.y = geo.O_BASE_Y;
         b.flightElapsed = 0;
-        b.flightDuration = Math.max(1, (P_BASE_Y - b.y) / speedRef.current);
+        b.flightDuration = Math.max(1, (geo.P_BASE_Y - b.y) / speedRef.current);
         aiSwingRef.current = performance.now();
         aiReactedRef.current = false;
-      } else if (b.vy < 0 && b.y + BALL_R < O_BASE_Y - O_REACH_Y) {
+      } else if (b.vy < 0 && b.y + BALL_R < geo.O_BASE_Y - geo.O_REACH_Y) {
         resolveRally("won");
       }
 
@@ -558,7 +650,7 @@ export function TennisTypingGame({ lang, accentColor }: TennisTypingGameProps) {
       ctx.save();
       ctx.strokeStyle = "rgba(255,255,255,0.35)";
       ctx.lineWidth = 2;
-      ctx.strokeRect(10, O_BASE_Y - 14, COURT_W - 20, P_BASE_Y - O_BASE_Y + 28);
+      ctx.strokeRect(10, geo.O_BASE_Y - 14, COURT_W - 20, geo.P_BASE_Y - geo.O_BASE_Y + 28);
       ctx.restore();
 
       // Grundlinien
@@ -567,10 +659,10 @@ export function TennisTypingGame({ lang, accentColor }: TennisTypingGameProps) {
       ctx.globalAlpha = 0.6;
       ctx.lineWidth = 2.5;
       ctx.beginPath();
-      ctx.moveTo(0, P_BASE_Y);
-      ctx.lineTo(COURT_W, P_BASE_Y);
-      ctx.moveTo(0, O_BASE_Y);
-      ctx.lineTo(COURT_W, O_BASE_Y);
+      ctx.moveTo(0, geo.P_BASE_Y);
+      ctx.lineTo(COURT_W, geo.P_BASE_Y);
+      ctx.moveTo(0, geo.O_BASE_Y);
+      ctx.lineTo(COURT_W, geo.O_BASE_Y);
       ctx.stroke();
       ctx.globalAlpha = 1;
       ctx.restore();
@@ -601,7 +693,7 @@ export function TennisTypingGame({ lang, accentColor }: TennisTypingGameProps) {
 
       // Gegner (oben, kleiner)
       const opp = oppImgRef.current;
-      const oX = aiXRef.current - O_SPRITE_W / 2;
+      const oX = aiXRef.current - geo.O_SPRITE_W / 2;
       const aiSwingT = clamp((performance.now() - aiSwingRef.current) / 220, 0, 1);
       const aiKick = aiSwingT < 1 ? Math.sin(aiSwingT * Math.PI) * 0.85 : 0;
       const aiPulse = aiSwingT < 1 ? 1 + Math.sin(aiSwingT * Math.PI) * 0.05 : 1;
@@ -610,17 +702,17 @@ export function TennisTypingGame({ lang, accentColor }: TennisTypingGameProps) {
         ctx.shadowColor = "rgba(0,0,0,0.3)";
         ctx.shadowBlur = 5;
         ctx.shadowOffsetY = 2;
-        ctx.translate(oX + O_SPRITE_W / 2, O_SPRITE_Y + O_SPRITE_H / 2);
+        ctx.translate(oX + geo.O_SPRITE_W / 2, geo.O_SPRITE_Y + geo.O_SPRITE_H / 2);
         ctx.scale(aiPulse, aiPulse);
-        ctx.translate(-(oX + O_SPRITE_W / 2), -(O_SPRITE_Y + O_SPRITE_H / 2));
-        ctx.drawImage(opp, oX, O_SPRITE_Y, O_SPRITE_W, O_SPRITE_H);
+        ctx.translate(-(oX + geo.O_SPRITE_W / 2), -(geo.O_SPRITE_Y + geo.O_SPRITE_H / 2));
+        ctx.drawImage(opp, oX, geo.O_SPRITE_Y, geo.O_SPRITE_W, geo.O_SPRITE_H);
         ctx.restore();
-        drawRacket(ctx, oX + O_GRIP.x, O_SPRITE_Y + O_GRIP.y, O_RACKET_DIR, O_RACKET, aiKick, "#012169");
+        drawRacket(ctx, oX + geo.O_GRIP.x, geo.O_SPRITE_Y + geo.O_GRIP.y, O_RACKET_DIR, geo.O_RACKET, aiKick, "#012169");
       }
 
       // Spieler (unten)
       const player = playerImgRef.current;
-      const pX = playerXRef.current - P_SPRITE_W / 2;
+      const pX = playerXRef.current - geo.P_SPRITE_W / 2;
       const pSwingT = clamp((performance.now() - playerSwingRef.current) / 220, 0, 1);
       const pKick = pSwingT < 1 ? -Math.sin(pSwingT * Math.PI) * 0.85 : 0;
       const pPulse = pSwingT < 1 ? 1 + Math.sin(pSwingT * Math.PI) * 0.05 : 1;
@@ -629,16 +721,16 @@ export function TennisTypingGame({ lang, accentColor }: TennisTypingGameProps) {
         ctx.shadowColor = "rgba(0,0,0,0.35)";
         ctx.shadowBlur = 8;
         ctx.shadowOffsetY = 3;
-        ctx.translate(pX + P_SPRITE_W / 2, P_SPRITE_Y + P_SPRITE_H / 2);
+        ctx.translate(pX + geo.P_SPRITE_W / 2, geo.P_SPRITE_Y + geo.P_SPRITE_H / 2);
         ctx.scale(pPulse, pPulse);
-        ctx.translate(-(pX + P_SPRITE_W / 2), -(P_SPRITE_Y + P_SPRITE_H / 2));
-        ctx.drawImage(player, pX, P_SPRITE_Y, P_SPRITE_W, P_SPRITE_H);
+        ctx.translate(-(pX + geo.P_SPRITE_W / 2), -(geo.P_SPRITE_Y + geo.P_SPRITE_H / 2));
+        ctx.drawImage(player, pX, geo.P_SPRITE_Y, geo.P_SPRITE_W, geo.P_SPRITE_H);
         ctx.restore();
-        drawRacket(ctx, pX + P_GRIP.x, P_SPRITE_Y + P_GRIP.y, P_RACKET_DIR, P_RACKET, pKick, "#C8102E");
+        drawRacket(ctx, pX + geo.P_GRIP.x, geo.P_SPRITE_Y + geo.P_GRIP.y, P_RACKET_DIR, geo.P_RACKET, pKick, "#C8102E");
       } else {
         ctx.fillStyle = accentColor;
         ctx.beginPath();
-        ctx.roundRect(playerXRef.current - P_REACH_X / 2, P_BASE_Y - 6, P_REACH_X, 12, 6);
+        ctx.roundRect(playerXRef.current - geo.P_REACH_X / 2, geo.P_BASE_Y - 6, geo.P_REACH_X, 12, 6);
         ctx.fill();
       }
 
@@ -693,25 +785,20 @@ export function TennisTypingGame({ lang, accentColor }: TennisTypingGameProps) {
       canvas.removeEventListener("pointermove", onPointerMove);
       if (serveTimeoutRef.current) window.clearTimeout(serveTimeoutRef.current);
     };
-  }, [stage, accentColor]);
+  }, [stage, accentColor, geo]);
 
-  if (!levelDecks) {
+  if (!levelDecks || !prompts) {
     return null;
   }
 
   const pips = Array.from({ length: WIN_POINTS }, (_, i) => i < points);
+  const gridColsClass = levels.length === 3 ? "sm:grid-cols-3" : "sm:grid-cols-4";
 
   return (
     <div className="rounded-[2rem] border border-white/70 bg-white/60 p-6 shadow-[inset_0_1px_0_rgba(255,255,255,0.85)] backdrop-blur-xl sm:p-10">
       <div className="flex items-start gap-4 sm:items-center">
         <div className="relative h-14 w-14 shrink-0 overflow-hidden rounded-full border-2 border-white shadow-md">
-          <Image
-            src="/lenguini/lenguini-en.png"
-            alt="Lenguini"
-            fill
-            sizes="56px"
-            className="object-cover object-top"
-          />
+          <Image src={playerKitSrc} alt="Lenguini" fill sizes="56px" className="object-cover object-top" />
         </div>
         <div>
           <div className="flex flex-wrap items-center gap-2.5">
@@ -724,10 +811,15 @@ export function TennisTypingGame({ lang, accentColor }: TennisTypingGameProps) {
             </span>
           </div>
           <p className="mt-1 max-w-xl text-sm leading-relaxed text-[#6B3B24] sm:text-base">
-            {t(
-              "Tippe die englische Übersetzung – jede falsche Antwort musst du in einem echten Ballwechsel verteidigen.",
-              "Type the English translation – every wrong answer has to be defended in a real rally.",
-            )}
+            {mode === "translate"
+              ? t(
+                  `Tippe die ${KIT_META[lang].adjDe} Übersetzung – jede falsche Antwort musst du in einem echten Ballwechsel verteidigen.`,
+                  `Type the ${KIT_META[lang].nameEn} translation – every wrong answer has to be defended in a real rally.`,
+                )
+              : t(
+                  "Beantworte die Frage – jede falsche Antwort musst du in einem echten Ballwechsel verteidigen.",
+                  "Answer the question – every wrong answer has to be defended in a real rally.",
+                )}
           </p>
         </div>
       </div>
@@ -737,20 +829,20 @@ export function TennisTypingGame({ lang, accentColor }: TennisTypingGameProps) {
           <ul className="grid gap-2.5 text-sm text-[#3A1D12]/80 sm:grid-cols-2">
             {[
               t(
-                "Richtige Übersetzung tippen = 1 Punkt. Aktiver Abruf statt Multiple Choice.",
-                "Type the correct translation = 1 point. Active recall, not multiple choice.",
+                "Richtige Antwort tippen = 1 Punkt. Aktiver Abruf statt Multiple Choice.",
+                "Type the correct answer = 1 point. Active recall, not multiple choice.",
               ),
               t(
-                "Falsche Antwort? Du verteidigst deinen Punktestand gegen Lenguini in spanischem Trikot.",
-                "Wrong answer? You defend your score against Lenguini in the Spanish kit.",
+                `Drei richtige Antworten in Folge = Power-Punkt (2 statt 1). Ein Fehler setzt die Serie zurück.`,
+                `Three correct answers in a row = a power point (2 instead of 1). One mistake resets the streak.`,
               ),
               t(
-                "Bei 10 Punkten entscheidet ein letzter Ballwechsel über den Matchgewinn.",
-                "At 10 points, one final rally decides the match.",
+                `Falsche Antwort? Du verteidigst deinen Punktestand gegen Lenguini im ${KIT_META[opponentLang].adjDe}n Trikot.`,
+                `Wrong answer? You defend your score against Lenguini in the ${KIT_META[opponentLang].nameEn} kit.`,
               ),
               t(
-                "Ballwechsel verloren = zurück auf null. Also: gut zielen.",
-                "Lose a rally and it's back to zero. So aim well.",
+                "Bei 10 Punkten entscheidet ein letzter Ballwechsel über den Matchgewinn. Verloren = zurück auf null.",
+                "At 10 points, one final rally decides the match. Lose it and it's back to zero.",
               ),
             ].map((line) => (
               <li
@@ -766,10 +858,10 @@ export function TennisTypingGame({ lang, accentColor }: TennisTypingGameProps) {
           </ul>
 
           <p className="mt-6 text-xs font-semibold uppercase tracking-[0.18em] text-[#8F3A1F]/60">
-            {t("Niveau wählen", "Choose your level")}
+            {lang === "de" ? t("Klassenstufe wählen", "Choose your grade level") : t("Niveau wählen", "Choose your level")}
           </p>
-          <div className="mt-2.5 grid grid-cols-2 gap-2 sm:grid-cols-4">
-            {TYPING_LEVELS.map((key) => {
+          <div className={`mt-2.5 grid grid-cols-2 gap-2 ${gridColsClass}`}>
+            {levels.map((key) => {
               const meta = LEVEL_META[key];
               const isSelected = level === key;
               return (
@@ -812,7 +904,7 @@ export function TennisTypingGame({ lang, accentColor }: TennisTypingGameProps) {
 
       {stage === "flashcard" && prompt ? (
         <div className="mt-6">
-          <ScoreBar points={points} pips={pips} accentColor={accentColor} t={t} />
+          <ScoreBar points={points} pips={pips} streak={streak} accentColor={accentColor} t={t} />
 
           <form
             onSubmit={(e) => {
@@ -822,9 +914,11 @@ export function TennisTypingGame({ lang, accentColor }: TennisTypingGameProps) {
             className="mt-5 rounded-[1.75rem] border border-[#8F3A1F]/12 bg-[#FFFBF4] p-6 text-center sm:p-8"
           >
             <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[#8F3A1F]/55">
-              {t("Übersetze ins Englische", "Translate into English")}
+              {mode === "translate"
+                ? t(`Übersetze ${KIT_META[lang].intoDe}`, `Translate ${KIT_META[lang].intoEn}`)
+                : t("Beantworte die Frage", "Answer the question")}
             </p>
-            <p className="mt-3 font-serif text-3xl text-[#1C120C] sm:text-4xl">{prompt.de}</p>
+            <p className="mt-3 font-serif text-2xl text-[#1C120C] sm:text-3xl">{prompt.de}</p>
 
             <input
               ref={inputRef}
@@ -882,7 +976,8 @@ export function TennisTypingGame({ lang, accentColor }: TennisTypingGameProps) {
                 : t("🛡️ Verteidige deinen Punktestand!", "🛡️ Defend your score!")}
             </span>
             <span>
-              Lenguini 🇬🇧 <span className="mx-1 text-[#3A1D12]/40">vs</span> Lenguini 🇪🇸
+              Lenguini {KIT_META[lang].flag} <span className="mx-1 text-[#3A1D12]/40">vs</span> Lenguini{" "}
+              {KIT_META[opponentLang].flag}
             </span>
           </div>
 
@@ -953,8 +1048,8 @@ export function TennisTypingGame({ lang, accentColor }: TennisTypingGameProps) {
           </h4>
           <p className="relative mx-auto mt-2 max-w-sm text-sm text-[#6B3B24] sm:text-base">
             {t(
-              `10 von 10 Übersetzungen gesichert – inklusive Matchball gegen Lenguini España.`,
-              `10 out of 10 translations secured – including the match point against Lenguini España.`,
+              `10 von 10 richtige Antworten gesichert – inklusive Matchball gegen Lenguini im ${KIT_META[opponentLang].adjDe}n Trikot.`,
+              `10 out of 10 correct answers secured – including the match point against Lenguini in the ${KIT_META[opponentLang].nameEn} kit.`,
             )}
           </p>
           <button
@@ -974,11 +1069,13 @@ export function TennisTypingGame({ lang, accentColor }: TennisTypingGameProps) {
 function ScoreBar({
   points,
   pips,
+  streak,
   accentColor,
   t,
 }: {
   points: number;
   pips: boolean[];
+  streak: number;
   accentColor: string;
   t: (de: string, en: string) => string;
 }) {
@@ -987,6 +1084,11 @@ function ScoreBar({
       <span className="text-xs font-semibold uppercase tracking-[0.18em] text-[#6B3B24]/80">
         {t("Punkte", "Points")} {points} / 10
       </span>
+      {streak >= 2 ? (
+        <span className="text-xs font-semibold uppercase tracking-[0.16em] text-[#F26A21]">
+          {"🔥".repeat(Math.min(streak, 5))} {t("Serie", "Streak")}: {streak}
+        </span>
+      ) : null}
       <div className="flex items-center gap-1.5">
         {pips.map((filled, i) => (
           <span
