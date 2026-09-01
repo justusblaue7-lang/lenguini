@@ -3013,6 +3013,69 @@ const REGION_CENTROID: Record<BrainRegionId, { left: number; top: number }> = {
 const POSITIVE_COLOR = "#2F9E58";
 const NEGATIVE_COLOR = "#D7352A";
 
+// ---------------------------------------------------------------------------
+// Synapsen-Netz: Neuroplastizität heißt "neue Verbindungen", nicht "ein
+// Areal leuchtet". Die Areal-Glut oben (Ebene 6.5) zeigt WO etwas passiert,
+// dieses Netz zeigt DASS gerade etwas verknüpft wird – eine wachsende Bahn
+// zwischen den beteiligten Arealen plus ein Funke, der zwischen ihnen pendelt.
+// Bei einem belastenden Faktor kehrt sich das Bild um: der Funke schafft es
+// nur bis zur Hälfte und fällt zurück, statt eine Bahn aufzubauen.
+//
+// Die Koordinaten hier MÜSSEN mit den Ellipsen-Mittelpunkten aus Ebene 5/6.5
+// übereinstimmen (dieselbe viewBox 640×470) – sonst setzt der Funke nicht
+// mittig auf dem Areal auf.
+// ---------------------------------------------------------------------------
+const REGION_SVG_CENTROID: Record<BrainRegionId, { x: number; y: number }> = {
+  praefrontal: { x: 176, y: 188 },
+  motor: { x: 338, y: 178 },
+  broca: { x: 288, y: 252 },
+  wernicke: { x: 396, y: 292 },
+  temporal: { x: 344, y: 324 },
+  // Absichtlich nicht der geometrische Mittelpunkt (der läge fast auf dem
+  // Temporallappen-Mittelpunkt, beide Areale überlappen sich anatomisch in
+  // dieser Ansicht) – sondern ein Punkt am oberen linken Rand der Hippocampus-
+  // Form, damit eine Bahn zum Temporallappen überhaupt sichtbare Länge hat.
+  hippocampus: { x: 314, y: 309 },
+  cerebellum: { x: 501, y: 360 },
+};
+
+/** Verbindet ein Areal mit dem nächsten in der Liste (Kette statt vollem
+ *  Graph) – bei drei Arealen also zwei Bahnen, bei einem keine. */
+function regionChainPairs(
+  regions: BrainRegionId[],
+): [BrainRegionId, BrainRegionId][] {
+  const pairs: [BrainRegionId, BrainRegionId][] = [];
+  for (let i = 0; i < regions.length - 1; i++) {
+    pairs.push([regions[i], regions[i + 1]]);
+  }
+  return pairs;
+}
+
+/** Sanft gebogene Bahn zwischen zwei Arealmittelpunkten statt einer
+ *  Geraden – der seitliche Versatz steht senkrecht zur Verbindungslinie,
+ *  damit die Bahn organisch wirkt statt wie eine technische Zeichnung. */
+function synapseLinkD(a: { x: number; y: number }, b: { x: number; y: number }) {
+  const mx = (a.x + b.x) / 2;
+  const my = (a.y + b.y) / 2;
+  const dx = b.x - a.x;
+  const dy = b.y - a.y;
+  const len = Math.hypot(dx, dy) || 1;
+  const bow = 16;
+  const cx = mx + (-dy / len) * bow;
+  const cy = my + (dx / len) * bow;
+  return `M ${a.x} ${a.y} Q ${cx} ${cy} ${b.x} ${b.y}`;
+}
+
+/** Drei feste Versatzpunkte um einen Arealmittelpunkt – stellvertretend für
+ *  neue dendritische Dornfortsätze. Bewusst keine Zufallszahlen: dieselben
+ *  drei Punkte bei jedem Render, sonst "springen" die Knoten bei jedem
+ *  State-Update. */
+const SYNAPSE_NODE_OFFSETS = [
+  { dx: -13, dy: -9 },
+  { dx: 11, dy: 7 },
+  { dx: -4, dy: 13 },
+];
+
 // Gemeinsamer Umriss aller Ebenen: die Silhouette bleibt exakt die des
 // ursprünglichen Profils, damit Lenguinis Blick nach oben rechts weiterhin
 // an derselben Stelle "in" das Gehirn trifft. Die Tiefenwirkung entsteht
@@ -3236,7 +3299,9 @@ function NeuroplasticityModel({
   const activeFactor =
     NEURO_FACTORS.find((f) => f.id === activeFactorId) ?? NEURO_FACTORS[0];
   const isOn = (region: BrainRegionId) => activeFactor.regions.includes(region);
-  const pulseColor = activeFactor.polarity === "positive" ? POSITIVE_COLOR : NEGATIVE_COLOR;
+  const isPositiveFactor = activeFactor.polarity === "positive";
+  const pulseColor = isPositiveFactor ? POSITIVE_COLOR : NEGATIVE_COLOR;
+  const synapsePairs = regionChainPairs(activeFactor.regions);
 
   // Der eigentliche Seiteneffekt hier ist nur der Timer: er räumt den
   // Ausschlag 900ms nach dem jeweils letzten Pulse wieder ab. `pulse` selbst
@@ -3349,11 +3414,64 @@ function NeuroplasticityModel({
         @keyframes factorDash {
           to { stroke-dashoffset: -26; }
         }
+        /* Synapsen-Bahn: wächst einmal von Areal zu Areal (pathLength=1
+           macht "0 -> 1" unabhängig von der tatsächlichen Pfadlänge),
+           bleibt danach als gedämpfte Dauerverbindung sichtbar – "wired
+           together" statt eines einmaligen Aufblitzens. */
+        .synapse-link--positive {
+          fill: none;
+          stroke-dasharray: 1 1;
+          animation: synapseGrow 950ms cubic-bezier(0.16,1,0.3,1) both;
+        }
+        @keyframes synapseGrow {
+          0%   { stroke-dashoffset: 1; opacity: 0; }
+          40%  { opacity: 0.9; }
+          100% { stroke-dashoffset: 0; opacity: 0.55; }
+        }
+        /* Belastender Faktor: keine Bahn baut sich auf, die Linie flackert
+           gedämpft statt zu wachsen – ein gestörtes statt ein neues Signal. */
+        .synapse-link--negative {
+          fill: none;
+          stroke-dasharray: 3 5;
+          animation: synapseFlicker 1.7s ease-in-out infinite;
+        }
+        @keyframes synapseFlicker {
+          0%, 100% { opacity: 0.12; }
+          45%      { opacity: 0.5; }
+          55%      { opacity: 0.08; }
+          80%      { opacity: 0.34; }
+        }
+        /* Dendritische Dornfortsätze: kleine Knoten, die je Areal versetzt
+           auf- und abschwellen – "neue Synapsen entstehen", nicht nur "das
+           Areal ist an". Bei belastenden Faktoren dieselbe Unruhe, aber
+           kleiner und dumpfer statt wachsend. */
+        .synapse-node--positive {
+          transform-origin: center;
+          transform-box: fill-box;
+          animation: synapseNodeGrow 2.2s ease-in-out infinite;
+        }
+        @keyframes synapseNodeGrow {
+          0%, 100% { opacity: 0.3; transform: scale(0.7); }
+          50%      { opacity: 0.95; transform: scale(1.2); }
+        }
+        .synapse-node--negative {
+          transform-origin: center;
+          transform-box: fill-box;
+          animation: synapseNodeFlicker 1.3s ease-in-out infinite;
+        }
+        @keyframes synapseNodeFlicker {
+          0%, 100% { opacity: 0.45; transform: scale(0.85); }
+          50%      { opacity: 0.1; transform: scale(0.6); }
+        }
         @media (prefers-reduced-motion: reduce) {
           .factor-overlay--on { animation: none; fill-opacity: 0.45; }
           .factor-overlay--spike { animation: none; fill-opacity: 0.7; }
           .factor-path--on { animation: none; }
           .brain-stage, .brain-sheen, .brain-caption { transition: none; }
+          .synapse-link--positive { animation: none; stroke-dasharray: none; opacity: 0.55; }
+          .synapse-link--negative { animation: none; opacity: 0.25; }
+          .synapse-node--positive, .synapse-node--negative { animation: none; opacity: 0.5; transform: none; }
+          .synapse-spark { display: none; }
         }
       `}</style>
 
@@ -3629,6 +3747,88 @@ function NeuroplasticityModel({
                 </g>
               </svg>
 
+              {/* Ebene 6.6 – Synapsen-Netz. Das eigentliche "Neuroplastizität
+                  sichtbar machen": statt nur zu zeigen, WELCHES Areal
+                  reagiert, zeigt diese Ebene, DASS sich gerade eine
+                  Verbindung zwischen den beteiligten Arealen bildet – eine
+                  wachsende Bahn plus ein Funke, der zwischen ihnen pendelt,
+                  dazu kleine Knoten je Areal für neue Dornfortsätze. Bei
+                  einem belastenden Faktor kehrt sich das Bild um: die Bahn
+                  flackert statt zu wachsen, der Funke schafft nur die
+                  halbe Strecke. `key={activeFactor.id}` erzwingt einen
+                  Remount bei jedem Faktorwechsel, damit die "both"-Animation
+                  jedes Mal frisch von vorn abläuft statt eingefroren zu
+                  bleiben. */}
+              <svg
+                viewBox="0 0 640 470"
+                aria-hidden="true"
+                focusable="false"
+                className="absolute inset-0 h-full w-full"
+                style={{ transform: "translateZ(26px)" }}
+              >
+                <g key={activeFactor.id} clipPath="url(#brainClipRegions)">
+                  {synapsePairs.map(([from, to]) => {
+                    const a = REGION_SVG_CENTROID[from];
+                    const b = REGION_SVG_CENTROID[to];
+                    const d = synapseLinkD(a, b);
+                    return (
+                      <g key={`${from}-${to}`}>
+                        <path
+                          d={d}
+                          pathLength={1}
+                          stroke={pulseColor}
+                          strokeWidth={2}
+                          strokeLinecap="round"
+                          className={isPositiveFactor ? "synapse-link--positive" : "synapse-link--negative"}
+                        />
+                        <circle r={3.4} fill={pulseColor} className="synapse-spark">
+                          {isPositiveFactor ? (
+                            <animateMotion
+                              path={d}
+                              dur="2.2s"
+                              repeatCount="indefinite"
+                              calcMode="linear"
+                              keyPoints="0;1;0"
+                              keyTimes="0;0.5;1"
+                            />
+                          ) : (
+                            <animateMotion
+                              path={d}
+                              dur="1.5s"
+                              repeatCount="indefinite"
+                              calcMode="linear"
+                              keyPoints="0;0.42;0"
+                              keyTimes="0;0.5;1"
+                            />
+                          )}
+                        </circle>
+                      </g>
+                    );
+                  })}
+
+                  {activeFactor.regions.map((region) => {
+                    const c = REGION_SVG_CENTROID[region];
+                    return (
+                      <g key={region}>
+                        {SYNAPSE_NODE_OFFSETS.map((offset, i) => (
+                          <circle
+                            key={i}
+                            cx={c.x + offset.dx}
+                            cy={c.y + offset.dy}
+                            r={2.2}
+                            fill={pulseColor}
+                            stroke="#FFFBF4"
+                            strokeWidth={0.6}
+                            className={isPositiveFactor ? "synapse-node--positive" : "synapse-node--negative"}
+                            style={{ animationDelay: `${i * 260}ms` }}
+                          />
+                        ))}
+                      </g>
+                    );
+                  })}
+                </g>
+              </svg>
+
               {/* Ebene 7 – Gedankenblasen-Spur zum Maskottchen, ganz vorn. */}
               <svg
                 viewBox="0 0 640 470"
@@ -3767,26 +3967,64 @@ function NeuroplasticityModel({
           </p>
           <p className="mt-2 text-base leading-7 text-[#6B3B24]">{t(activeFactor.detail, activeFactor.detailEn)}</p>
 
-          {/* Studie: die Legitimation, die eine reine Behauptung nicht hätte. */}
-          <div className="mt-4 flex items-start gap-3 rounded-2xl border border-[#8F3A1F]/14 bg-[#FFFBF4] p-3.5">
-            <svg
-              aria-hidden="true"
-              viewBox="0 0 24 24"
-              className="mt-0.5 h-5 w-5 shrink-0 text-[#8F3A1F]/50"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="1.7"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-            >
-              <path d="M4 5.4c2.1-1 5-1 7 0v13.2c-2-1-4.9-1-7 0V5.4Z" />
-              <path d="M20 5.4c-2.1-1-5-1-7 0v13.2c2-1 4.9-1 7 0V5.4Z" />
-            </svg>
-            <p className="text-sm leading-6 text-[#3A1D12]/80">
-              <span className="font-semibold text-[#1C120C]">{activeFactor.study.citation}</span>
-              {" · "}
-              {t(activeFactor.study.source, activeFactor.study.sourceEn)}
-            </p>
+          {/* Studie: die Legitimation, die eine reine Behauptung nicht hätte.
+              Zwei Quellen in einer Karte, sauber getrennt: oben die konkrete
+              Studie zu genau diesem Faktor (ändert sich mit der Auswahl),
+              darunter – mit dem echten Buchcover statt eines generischen
+              Icons – die neuroanatomische Grundlage, auf der die Areal-
+              Zuordnung im ganzen Modell beruht (bleibt konstant, dieselbe
+              Quelle trägt alle sieben Faktoren). */}
+          <div className="mt-4 rounded-2xl border border-[#8F3A1F]/14 bg-[#FFFBF4] p-3.5">
+            <div className="flex items-start gap-3">
+              <svg
+                aria-hidden="true"
+                viewBox="0 0 24 24"
+                className="mt-0.5 h-5 w-5 shrink-0 text-[#8F3A1F]/50"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="1.7"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              >
+                <path d="M4 5.4c2.1-1 5-1 7 0v13.2c-2-1-4.9-1-7 0V5.4Z" />
+                <path d="M20 5.4c-2.1-1-5-1-7 0v13.2c2-1 4.9-1 7 0V5.4Z" />
+              </svg>
+              <p className="text-sm leading-6 text-[#3A1D12]/80">
+                <span className="font-semibold text-[#1C120C]">{activeFactor.study.citation}</span>
+                {" · "}
+                {t(activeFactor.study.source, activeFactor.study.sourceEn)}
+              </p>
+            </div>
+
+            <div className="mt-3.5 flex items-center gap-3 border-t border-[#8F3A1F]/10 pt-3.5">
+              {/* Echtes Buchcover statt Icon: leicht angeschrägt und mit
+                  weichem Schatten, wie ein Buch, das gegen die Karte lehnt –
+                  das einzige Element in der ganzen Sektion, das nicht
+                  gezeichnet, sondern fotografisch echt ist. Genau das soll
+                  aus der Masse der Vektor-Icons herausstechen. */}
+              <div
+                className="relative h-14 w-10 shrink-0 overflow-hidden rounded-[3px] shadow-[0_8px_16px_rgba(58,29,18,0.28)] ring-1 ring-black/10"
+                style={{ transform: "rotate(-4deg)" }}
+              >
+                <Image
+                  src="/kandel1.png"
+                  alt=""
+                  aria-hidden="true"
+                  fill
+                  sizes="40px"
+                  className="scale-[1.06] object-cover"
+                />
+              </div>
+              <p className="text-xs leading-5 text-[#3A1D12]/60">
+                <span className="font-semibold text-[#8F3A1F]/80">
+                  {t("Neuroanatomische Grundlage:", "Neuroanatomical basis:")}
+                </span>{" "}
+                {t(
+                  "Kandel, Schwartz, Jessell, Siegelbaum & Hudspeth – Principles of Neural Science, 5. Auflage (2013).",
+                  "Kandel, Schwartz, Jessell, Siegelbaum & Hudspeth – Principles of Neural Science, 5th edition (2013).",
+                )}
+              </p>
+            </div>
           </div>
 
           {/* Kompakte Pillen statt Titel+Beschreibung pro Areal: die
