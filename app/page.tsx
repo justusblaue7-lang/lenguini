@@ -1341,6 +1341,7 @@ function MeritRaceVisual({
   leadingLabel: string;
   aheadLabel: string;
 }) {
+  const t = useT();
   const TRACK_Y = 34;
   const MERIT_START_X = 26;
   const MERIT_END_X = 200;
@@ -1366,7 +1367,7 @@ function MeritRaceVisual({
         {/* Ziellinie */}
         <line x1="200" y1="14" x2="200" y2="54" stroke="#1C120C" strokeOpacity="0.35" strokeWidth="2" strokeLinecap="round" />
 
-        {/* Kopfstart: startet fast am Ziel, kommt aber nie ganz an */}
+        {/* Vorsprung: startet fast am Ziel, kommt aber nie ganz an */}
         <line
           x1={HEAD_START_X}
           y1={TRACK_Y}
@@ -1400,7 +1401,7 @@ function MeritRaceVisual({
         />
 
         {/* Leistung: startet weit hinten, läuft die volle Strecke – mit
-            kurzem Vorlauf-Delay, "reagiert" also sichtbar auf den Kopfstart */}
+            kurzem Vorlauf-Delay, "reagiert" also sichtbar auf den Vorsprung */}
         <line
           x1={MERIT_START_X}
           y1={TRACK_Y}
@@ -1454,6 +1455,31 @@ function MeritRaceVisual({
           {aheadLabel}
         </span>
       </div>
+
+      {/* Kurze Einordnung statt der gestrichenen Fließtext-Erklärung: zwei
+          knappe Stichpunkte, die exakt benennen, was die Grafik zeigt –
+          nicht mehr. Gleiche Farbsprache wie die Läufer selbst (gedämpftes
+          Braun für den Vorsprung, Markenrot für Leistung). */}
+      <ul className="mt-3 grid gap-1 text-xs leading-5 text-[#6B3B24]">
+        <li>
+          <span aria-hidden="true" className="text-[#8F3A1F]/45">
+            ·{" "}
+          </span>
+          {t(
+            "Vorsprung durch Herkunft – reicht nicht bis ins Ziel.",
+            "A head start from privilege – doesn't reach the finish.",
+          )}
+        </li>
+        <li>
+          <span aria-hidden="true" className="font-semibold text-[#D7352A]">
+            ·{" "}
+          </span>
+          {t(
+            "Leistung läuft die volle Strecke – und gewinnt das Rennen.",
+            "Merit runs the full distance – and wins the race.",
+          )}
+        </li>
+      </ul>
     </div>
   );
 }
@@ -1548,7 +1574,7 @@ function FeynmanMeritocracyDemo({ onPulse }: { onPulse?: (region: BrainRegionId)
           visible={stage >= 2}
           start={stage >= 3}
           leadingLabel={t("Leistung", "Merit")}
-          aheadLabel={t("Kopfstart", "Head start")}
+          aheadLabel={t("Vorsprung", "Head start")}
         />
       </div>
 
