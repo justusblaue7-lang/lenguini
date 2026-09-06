@@ -1616,19 +1616,6 @@ function SituatedLearningDemo({ onPulse }: { onPulse?: (region: BrainRegionId) =
   );
 }
 
-// ---------------------------------------------------------------------------
-// Beispielstunde: ein echter Gesprächsausschnitt statt einer erfundenen
-// Marketing-Szene.
-//
-// Zeigt Justus' tatsächliche Herangehensweise an Fehler: Er unterbricht beim
-// ersten Mal nicht – das Gespräch trägt mehr als die Korrektur. Erst wenn
-// sich ein Fehler wiederholt (also ein Muster ist, kein Ausrutscher), hält
-// das Gespräch kurz inne, und die beiden erschließen gemeinsam, warum er
-// passiert. Genau dieser Moment ist der einzige echte Klick in der Vignette:
-// die Besucherin reflektiert selbst mit, statt eine Regel vorgesetzt zu
-// bekommen ("bekommen" ist hier kein Zufall – siehe unten).
-// ---------------------------------------------------------------------------
-
 /** Winziger Rund-Avatar neben den Antwort-Bubbles im Gesprächsausschnitt –
  *  Lenguinis Kopf, nicht Justus' Foto: In der Vignette antwortet die
  *  Maskottchen-Figur, kein echtes Gesicht. Die Bildquelle ist hochformatig
@@ -1650,140 +1637,1009 @@ function JustusAvatar() {
   );
 }
 
-function TrialLessonDemo({ onBook }: { onBook: () => void }) {
+// ---------------------------------------------------------------------------
+// Drei echte Stunden statt einer erfundenen Marketing-Szene: Deutsch
+// (Grundpfeiler einer Dramenanalyse), Englisch (Demokratie vs. Autokratie)
+// und Spanisch (Kolonialismus & Sprache in Südamerika). In jeder Stunde
+// wenden dieselben drei Techniken (A Active Recall, B Situiertes Lernen,
+// C Feynman-Technik) sich auf GENAU DEN gleichen Sachverhalt an, statt drei
+// beliebig zusammengewürfelte Beispiele zu zeigen. `ExampleLessonId` ist
+// bewusst von `Locale` (der UI-Sprache der Seite) getrennt: Kartentext,
+// Chat-Zeilen und getippter Fachbegriff bleiben fest in ihrer eigenen
+// Stunden-Sprache, unabhängig vom DE/EN-Schalter – nur die erklärenden
+// Bildunterschriften folgen weiter `t()`.
+// ---------------------------------------------------------------------------
+
+type ExampleLessonId = "de" | "en" | "es";
+
+interface ExampleLessonMeta {
+  id: ExampleLessonId;
+  icon: (props: { className?: string }) => ReactNode;
+  gradient: string;
+  name: string;
+  nameEn: string;
+  subject: string;
+  subjectEn: string;
+}
+
+const EXAMPLE_LESSONS: ExampleLessonMeta[] = [
+  {
+    id: "de",
+    icon: BrandenburgerTorIcon,
+    gradient: "from-[#1C120C] via-[#723018] to-[#F26A21]",
+    name: "Deutsch",
+    nameEn: "German",
+    subject: "Grundpfeiler einer Dramenanalyse",
+    subjectEn: "Foundations of drama analysis",
+  },
+  {
+    id: "en",
+    icon: BigBenIcon,
+    gradient: "from-[#8F3A1F] via-[#D85A21] to-[#F6A160]",
+    name: "Englisch",
+    nameEn: "English",
+    subject: "Demokratie vs. Autokratie",
+    subjectEn: "Democracy vs. autocracy",
+  },
+  {
+    id: "es",
+    icon: SagradaFamiliaIcon,
+    gradient: "from-[#D92F16] via-[#F26A21] to-[#FBCBA0]",
+    name: "Spanisch",
+    nameEn: "Spanish",
+    subject: "Kolonialismus & Sprache in Südamerika",
+    subjectEn: "Colonialism & language in South America",
+  },
+];
+
+// --- A) Active Recall: Flip-Karte + Spaced-Repetition-Bewertung, je Stunde -
+// --- ein anderer Fachbegriff, dieselbe Mechanik wie bei jeder Anki-Karte ---
+
+interface ExampleRecallContent {
+  kicker: string;
+  kickerEn: string;
+  front: string;
+  frontCaption: string;
+  frontCaptionEn: string;
+  backLabel: string;
+  backLabelEn: string;
+  backTitle: string;
+  backTitleEn: string;
+  backDetail: string;
+  backDetailEn: string;
+  ariaQuestion: string;
+  ariaQuestionEn: string;
+  ariaAnswer: string;
+  ariaAnswerEn: string;
+}
+
+const EXAMPLE_RECALL_CONTENT: Record<ExampleLessonId, ExampleRecallContent> = {
+  de: {
+    kicker: "Fachbegriff",
+    kickerEn: "Literary term",
+    front: "Antagonist",
+    frontCaption: "Erst überlegen, dann aufdecken →",
+    frontCaptionEn: "Think first, then flip →",
+    backLabel: "Bedeutung",
+    backLabelEn: "Meaning",
+    backTitle: "Der Gegenspieler der Hauptfigur",
+    backTitleEn: "The protagonist's opposing force",
+    backDetail:
+      "In einem bürgerlichen Trauerspiel wie „Kabale und Liebe“ ist das z. B. der Vater, der die Verbindung der Liebenden aus Standesgründen verhindern will – aus genau diesem Widerstand entsteht der Konflikt.",
+    backDetailEn:
+      "In a domestic tragedy like Schiller's “Kabale und Liebe,” it's the father who blocks the lovers' match on grounds of social class – the conflict grows directly out of that resistance.",
+    ariaQuestion: "Karte aufdecken: Was ist ein Antagonist?",
+    ariaQuestionEn: "Flip the card: what is an antagonist?",
+    ariaAnswer: "Ein Antagonist ist der Gegenspieler der Hauptfigur.",
+    ariaAnswerEn: "An antagonist is the protagonist's opposing force.",
+  },
+  en: {
+    kicker: "Begriff",
+    kickerEn: "Concept",
+    front: "checks and balances",
+    frontCaption: "Erst überlegen, dann aufdecken →",
+    frontCaptionEn: "Think first, then flip →",
+    backLabel: "Bedeutung",
+    backLabelEn: "Meaning",
+    backTitle: "Macht ist verteilt, nicht konzentriert",
+    backTitleEn: "Power is distributed, not concentrated",
+    backDetail:
+      "Exekutive, Legislative und Judikative begrenzen sich gegenseitig. Wird die Unabhängigkeit der Gerichte angetastet, kippt genau diese Kontrolle zuerst – oft der erste Schritt auf dem Weg zur Autokratie.",
+    backDetailEn:
+      "The executive, legislature, and judiciary each limit the others. Undermine the courts' independence and that check usually falls first – often the opening move on the road to autocracy.",
+    ariaQuestion: "Karte aufdecken: Was bedeutet „checks and balances“?",
+    ariaQuestionEn: "Flip the card: what does “checks and balances” mean?",
+    ariaAnswer: "„Checks and balances“ bedeutet, dass sich die drei Gewalten gegenseitig kontrollieren.",
+    ariaAnswerEn: "“Checks and balances” means the three branches of power keep each other in check.",
+  },
+  es: {
+    kicker: "Vokabel",
+    kickerEn: "Vocabulary",
+    front: "el mestizaje",
+    frontCaption: "Erst überlegen, dann aufdecken →",
+    frontCaptionEn: "Think first, then flip →",
+    backLabel: "Bedeutung",
+    backLabelEn: "Meaning",
+    backTitle: "Die Vermischung von Kulturen und Ethnien",
+    backTitleEn: "The blending of cultures and ethnicities",
+    backDetail:
+      "Entstanden in der Kolonialzeit, als sich indigene und spanische Bevölkerung vermischten – bis heute prägt „el mestizaje“ die Identität weiter Teile Lateinamerikas, während dabei viele indigene Sprachen an den Rand gedrängt wurden.",
+    backDetailEn:
+      "Born of the colonial era, when Indigenous and Spanish populations intermixed – “el mestizaje” still shapes identity across much of Latin America today, even as many Indigenous languages were pushed to the margins in the process.",
+    ariaQuestion: "Karte aufdecken: Was bedeutet „el mestizaje“?",
+    ariaQuestionEn: "Flip the card: what does “el mestizaje” mean?",
+    ariaAnswer: "„El mestizaje“ bezeichnet die Vermischung von Kulturen und Ethnien.",
+    ariaAnswerEn: "“El mestizaje” refers to the blending of cultures and ethnicities.",
+  },
+};
+
+function LessonRecallDemo({ lesson }: { lesson: ExampleLessonId }) {
   const t = useT();
   const [ref, visible] = useRevealOnScroll<HTMLDivElement>();
-  const [guess, setGuess] = useState<"become" | "get" | null>(null);
+  const [flipped, setFlipped] = useState(false);
+  const [rating, setRating] = useState<CardRating | null>(null);
+  const content = EXAMPLE_RECALL_CONTENT[lesson];
+  const chosen = recallRatings.find((r) => r.key === rating) ?? null;
 
   return (
-    <div ref={ref} className="mt-10 grid gap-6 lg:grid-cols-[1.05fr_0.95fr] lg:items-start">
-      {/* Der Gesprächsausschnitt */}
-      <div className="rounded-[2rem] border border-white/70 bg-white/60 p-6 shadow-[inset_0_1px_0_rgba(255,255,255,0.85)] backdrop-blur-xl sm:p-8">
-        <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[#8F3A1F]/55">
-          {t("Ausschnitt · erste Stunde, Englisch", "Excerpt · first lesson, English")}
+    <div ref={ref} className="mt-6">
+      <RevealIn show={visible}>
+        <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[#F26A21]/62">
+          {t("Live-Demo · selbst ausprobieren", "Live demo · try it yourself")}
         </p>
+      </RevealIn>
 
-        <div className="mt-5 flex flex-col gap-2.5">
-          <RevealIn show={visible} className="self-end">
-            <div className="ml-auto max-w-[82%] rounded-2xl rounded-br-sm bg-[#F26A21] px-4 py-2.5 text-sm text-white">
-              Guess what — I wanted to become a new phone this weekend, so I went to three
-              different shops!
+      <RevealIn show={visible} delayMs={140} className="mx-auto mt-4 w-full max-w-xs">
+        <div style={{ perspective: "1400px" }}>
+          <button
+            type="button"
+            onClick={() => setFlipped(true)}
+            disabled={flipped}
+            aria-label={flipped ? t(content.ariaAnswer, content.ariaAnswerEn) : t(content.ariaQuestion, content.ariaQuestionEn)}
+            className="group relative block h-44 w-full transition-transform duration-300 hover:-translate-y-1 disabled:hover:translate-y-0"
+            style={{ transformStyle: "preserve-3d" }}
+          >
+            {/* Vorderseite */}
+            <div
+              className="absolute inset-0 flex flex-col items-center justify-center gap-2 rounded-2xl border border-[#8F3A1F]/14 bg-white p-6 text-center shadow-[0_18px_40px_rgba(86,34,18,0.12)] transition-shadow duration-300 group-hover:border-[#F26A21]/30 group-hover:shadow-[0_26px_54px_rgba(86,34,18,0.18)]"
+              style={{
+                backfaceVisibility: "hidden",
+                transform: flipped ? "rotateY(180deg)" : "rotateY(0deg)",
+                transition: "transform 0.6s cubic-bezier(0.22,1,0.36,1)",
+              }}
+            >
+              <span className="text-[0.65rem] font-semibold uppercase tracking-[0.18em] text-[#8F3A1F]/50">
+                {t(content.kicker, content.kickerEn)}
+              </span>
+              <span className="font-serif text-2xl text-[#1C120C]">{content.front}</span>
+              <span className="mt-1 text-xs text-[#8F3A1F]/60">{t(content.frontCaption, content.frontCaptionEn)}</span>
             </div>
-          </RevealIn>
 
-          <RevealIn show={visible} delayMs={220} className="flex items-end gap-2 self-start">
-            <JustusAvatar />
-            <div className="max-w-[78%] rounded-2xl rounded-bl-sm bg-[#F3EAE0] px-4 py-2.5 text-sm text-[#3A1D12]">
-              Three shops?! That&apos;s dedication. Did you find one you liked?
+            {/* Rückseite */}
+            <div
+              className="absolute inset-0 flex flex-col items-center justify-center gap-2 rounded-2xl border border-[#F26A21]/30 bg-[#FFF3EA] p-6 text-center shadow-[0_18px_40px_rgba(86,34,18,0.12)]"
+              style={{
+                backfaceVisibility: "hidden",
+                transform: flipped ? "rotateY(0deg)" : "rotateY(-180deg)",
+                transition: "transform 0.6s cubic-bezier(0.22,1,0.36,1)",
+              }}
+            >
+              <span className="text-[0.65rem] font-semibold uppercase tracking-[0.18em] text-[#F26A21]/60">
+                {t(content.backLabel, content.backLabelEn)}
+              </span>
+              <span className="font-serif text-2xl text-[#1C120C]">{t(content.backTitle, content.backTitleEn)}</span>
+              <span className="mt-1 text-xs leading-5 text-[#6B3B24]">{t(content.backDetail, content.backDetailEn)}</span>
             </div>
-          </RevealIn>
 
-          <RevealIn show={visible} delayMs={440} className="self-end">
-            <div className="ml-auto max-w-[82%] rounded-2xl rounded-br-sm bg-[#F26A21] px-4 py-2.5 text-sm text-white">
-              Yes! And my mum even said I&apos;ll become a new laptop for my birthday next
-              month.
-            </div>
-          </RevealIn>
-
-          <RevealIn show={visible} delayMs={660} className="flex items-end gap-2 self-start">
-            <JustusAvatar />
-            <div className="max-w-[78%] rounded-2xl rounded-bl-sm bg-[#F3EAE0] px-4 py-2.5 text-sm text-[#3A1D12]">
-              Nice — sounds like a good birthday. When exactly is it?
-            </div>
-          </RevealIn>
+            <TapHint hideWhenClass="group-disabled:hidden" />
+          </button>
         </div>
+      </RevealIn>
+
+      {flipped ? (
+        <RevealIn show={flipped} className="mx-auto mt-5 w-full max-w-md">
+          <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+            {recallRatings.map((r) => (
+              <button
+                key={r.key}
+                type="button"
+                onClick={() => setRating(r.key)}
+                aria-pressed={rating === r.key}
+                className="rounded-xl border px-3 py-2.5 text-sm font-semibold transition hover:-translate-y-0.5"
+                style={
+                  rating === r.key
+                    ? { backgroundColor: r.color, borderColor: r.color, color: "#fff" }
+                    : { backgroundColor: "#FFFBF4", borderColor: "rgba(143,58,31,0.16)", color: "#1C120C" }
+                }
+              >
+                {t(r.label, r.labelEn)}
+              </button>
+            ))}
+          </div>
+
+          <div className="mt-4 min-h-[28px] text-center">
+            {chosen ? (
+              <p className="text-sm text-[#6B3B24]">
+                {t("So planen Spaced-Repetition-Systeme wie", "This is how spaced-repetition systems like")}{" "}
+                <span className="font-semibold text-[#1C120C]">Anki</span>{" "}
+                {t("die nächste Wiederholung:", "schedule the next review:")}{" "}
+                <span className="font-semibold" style={{ color: chosen.color }}>
+                  {t(chosen.next, chosen.nextEn)}
+                </span>
+                .
+              </p>
+            ) : (
+              <p className="text-sm text-[#8F3A1F]/55">{t("Wie leicht fiel dir die Erinnerung?", "How easily did you remember it?")}</p>
+            )}
+          </div>
+
+          {chosen ? <ForgettingCurve rating={chosen} /> : null}
+
+          {rating ? (
+            <button
+              type="button"
+              onClick={() => {
+                setFlipped(false);
+                setRating(null);
+              }}
+              className="mx-auto mt-2 block text-xs font-semibold uppercase tracking-[0.16em] text-[#8F3A1F]/50 transition hover:text-[#8F3A1F] hover:underline hover:underline-offset-4"
+            >
+              {t("Nochmal versuchen", "Try again")}
+            </button>
+          ) : null}
+        </RevealIn>
+      ) : null}
+
+      <RevealIn show={visible} delayMs={200} className="mt-6 flex flex-wrap justify-center gap-3">
+        <ToolChip name={learningTools.anki.name} />
+      </RevealIn>
+    </div>
+  );
+}
+
+// --- C) Feynman-Technik: getippter Begriff → Assoziationen → ein Bild, das -
+// --- zum jeweiligen Sachverhalt passt → adressatengerechte Erklärungen -----
+
+interface ExampleFeynmanAudience {
+  icon: string;
+  label: string;
+  labelEn: string;
+  text: string;
+  textEn: string;
+}
+
+interface ExampleFeynmanContent {
+  /** Fest in der Stundensprache, unabhängig vom DE/EN-Schalter – wie der
+   *  Flip-Karten-Begriff in LessonRecallDemo. */
+  term: string;
+  /** Drei kurze Assoziations-Chips, ebenfalls fest in der Stundensprache. */
+  ideas: string[];
+  audiences: ExampleFeynmanAudience[];
+}
+
+const EXAMPLE_FEYNMAN_CONTENT: Record<ExampleLessonId, ExampleFeynmanContent> = {
+  de: {
+    term: "Peripetie",
+    ideas: ["Wendepunkt", "kein Zurück mehr", "Höhepunkt?"],
+    audiences: [
+      {
+        icon: "🎒",
+        label: "Grundschüler",
+        labelEn: "Primary schooler",
+        text: "Das ist der Moment in der Geschichte, an dem sich plötzlich alles ändert – wie eine Achterbahn kurz vor dem großen Sturz.",
+        textEn: "It's the moment in the story where everything suddenly flips – like a rollercoaster right before the big drop.",
+      },
+      {
+        icon: "🎧",
+        label: "Mitschülerin",
+        labelEn: "Classmate",
+        text: "Der Punkt, an dem es kein Zurück mehr gibt – ab da steuert die Handlung nur noch auf die Katastrophe oder die Lösung zu.",
+        textEn: "The point of no return – from here the plot only drives toward the catastrophe or the resolution.",
+      },
+      {
+        icon: "🎓",
+        label: "Deutschlehrerin",
+        labelEn: "German teacher",
+        text: "Der Umschlagpunkt nach Freytags Pyramide, an dem sich das Handlungsglück der Hauptfigur unwiderruflich wendet – von altgr. „peripéteia“, Umschwung.",
+        textEn: "The turning point in Freytag's pyramid where the protagonist's fortune irreversibly reverses – from Ancient Greek “peripéteia,” reversal.",
+      },
+    ],
+  },
+  en: {
+    term: "Autocracy",
+    ideas: ["one person decides", "no checks?", "elections?"],
+    audiences: [
+      {
+        icon: "🎒",
+        label: "Grundschüler",
+        labelEn: "Primary schooler",
+        text: "Eine einzige Person trifft alle wichtigen Entscheidungen, und niemand kann sie wirklich abwählen.",
+        textEn: "One single person makes all the big decisions, and nobody can really vote them out.",
+      },
+      {
+        icon: "🎧",
+        label: "Jugendlicher",
+        labelEn: "Teenager",
+        text: "Klingt effizient – keine endlosen Debatten. Aber was passiert, sobald genau diese eine Person sich irrt?",
+        textEn: "Sounds efficient – no endless debates. But what happens the moment that one person gets it wrong?",
+      },
+      {
+        icon: "🎓",
+        label: "Politikwissenschaftlerin",
+        labelEn: "Political scientist",
+        text: "Macht konzentriert sich in einem Amt oder einer Partei, bei schwacher oder fehlender Gewaltenteilung – von griech. „autokrateia“, Selbstherrschaft.",
+        textEn: "Power concentrated in one office or party, with weak or absent checks and balances – from Greek “autokrateia,” rule by oneself.",
+      },
+    ],
+  },
+  es: {
+    term: "la colonización lingüística",
+    ideas: ["lengua impuesta", "identidad", "resistencia"],
+    audiences: [
+      {
+        icon: "🎒",
+        label: "Grundschüler",
+        labelEn: "Primary schooler",
+        text: "Als die Spanier kamen, mussten viele Menschen plötzlich eine ganz neue Sprache lernen, statt ihrer eigenen.",
+        textEn: "When the Spanish arrived, lots of people suddenly had to learn a whole new language instead of their own.",
+      },
+      {
+        icon: "🎧",
+        label: "Jugendlicher",
+        labelEn: "Teenager",
+        text: "Heute ist Spanisch fast überall in Südamerika die Amtssprache – aber Hunderte indigene Sprachen sind dadurch bedroht oder schon verschwunden.",
+        textEn: "Today Spanish is the official language almost everywhere in South America – but hundreds of Indigenous languages became endangered or disappeared because of it.",
+      },
+      {
+        icon: "🎓",
+        label: "Linguistin",
+        labelEn: "Linguist",
+        text: "Sprachverschiebung als Herrschaftsinstrument: Kolonialverwaltung und Kirche institutionalisierten Spanisch systematisch – mit Folgen für Identität und Bildungszugang bis heute.",
+        textEn: "Language shift as an instrument of rule: colonial administration and the Church systematically institutionalized Spanish – with consequences for identity and access to education that persist today.",
+      },
+    ],
+  },
+};
+
+/**
+ * Drei fachlich unterschiedliche Zwischenbilder statt eines universellen
+ * Diagramms – ein Spannungsbogen passt zur Dramenanalyse, ein Spektrum zu
+ * Demokratie/Autokratie, ein Zeitstrahl zur Sprachverdrängung. Reine
+ * CSS-Transitions auf `stroke-dashoffset`/`transform`/`height`, ausgelöst
+ * durch den Wechsel von `start` (kein Keyframe-Remount nötig), damit sie
+ * sich exakt einmal aufbauen, sobald diese Stufe der Feynman-Sequenz dran
+ * ist.
+ */
+function DramaArcVisual({ visible, start }: { visible: boolean; start: boolean }) {
+  const t = useT();
+  return (
+    <div
+      className="mt-4 transition-all duration-500 ease-out"
+      style={{ opacity: visible ? 1 : 0, transform: visible ? "translateY(0)" : "translateY(10px)" }}
+    >
+      <svg viewBox="0 0 220 70" className="w-full" aria-hidden="true">
+        <defs>
+          <linearGradient id="dramaArcGradient" x1="0" y1="0" x2="1" y2="0">
+            <stop offset="0%" stopColor="#D92F16" />
+            <stop offset="100%" stopColor="#F26A21" />
+          </linearGradient>
+        </defs>
+
+        <line x1="10" y1="58" x2="210" y2="58" stroke="#8F3A1F" strokeOpacity="0.14" strokeWidth="1.5" strokeDasharray="1 5" strokeLinecap="round" />
+
+        <path
+          d="M14 54 C 46 54, 55 16, 92 14 C 118 12, 150 30, 206 54"
+          fill="none"
+          stroke="url(#dramaArcGradient)"
+          strokeWidth="3"
+          strokeLinecap="round"
+          pathLength={100}
+          strokeDasharray={100}
+          style={{
+            strokeDashoffset: start ? 0 : 100,
+            transition: "stroke-dashoffset 1400ms cubic-bezier(0.22,1,0.36,1)",
+          }}
+        />
+
+        <circle
+          cx="92"
+          cy="14"
+          r="9"
+          fill="none"
+          stroke="#F26A21"
+          strokeWidth="1.5"
+          style={{ opacity: start ? 0.5 : 0, transition: "opacity 300ms ease-out", transitionDelay: start ? "1250ms" : "0ms" }}
+        />
+        <circle
+          cx="92"
+          cy="14"
+          r="5"
+          fill="#F26A21"
+          style={{ opacity: start ? 1 : 0, transition: "opacity 300ms ease-out", transitionDelay: start ? "1250ms" : "0ms" }}
+        />
+      </svg>
+
+      <div className="relative mt-1 h-8 text-[0.6rem] font-semibold uppercase tracking-[0.08em] text-[#8F3A1F]/55">
+        <span className="absolute left-0">{t("Exposition", "Exposition")}</span>
+        <span className="absolute -translate-x-1/2 text-[#F26A21]" style={{ left: "42%" }}>
+          {t("Peripetie", "Peripeteia")}
+        </span>
+        <span className="absolute right-0">{t("Lösung", "Resolution")}</span>
+      </div>
+    </div>
+  );
+}
+
+function DemocracySpectrumVisual({ visible, start }: { visible: boolean; start: boolean }) {
+  const t = useT();
+  const checkpoints = [
+    { x: 46, delay: 0 },
+    { x: 92, delay: 220 },
+    { x: 138, delay: 440 },
+    { x: 184, delay: 660 },
+  ];
+
+  return (
+    <div
+      className="mt-4 transition-all duration-500 ease-out"
+      style={{ opacity: visible ? 1 : 0, transform: visible ? "translateY(0)" : "translateY(10px)" }}
+    >
+      <svg viewBox="0 0 220 60" className="w-full" aria-hidden="true">
+        <line x1="16" y1="34" x2="204" y2="34" stroke="#8F3A1F" strokeOpacity="0.18" strokeWidth="2" strokeLinecap="round" />
+
+        <path
+          d="M20 48 l7 9 -14 0 z"
+          fill="#D7352A"
+          style={{
+            transform: start ? "translateX(184px)" : "translateX(0px)",
+            transformBox: "fill-box",
+            transition: "transform 1500ms cubic-bezier(0.22,1,0.36,1)",
+            transitionDelay: start ? "260ms" : "0ms",
+          }}
+        />
+
+        {checkpoints.map((c) => (
+          <circle
+            key={c.x}
+            cx={c.x}
+            cy="34"
+            r="5"
+            fill={start ? "#2F9E58" : "#FFFFFF"}
+            stroke="#8F3A1F"
+            strokeOpacity="0.35"
+            strokeWidth="1.5"
+            style={{
+              transform: start ? "scale(1)" : "scale(0.4)",
+              transformOrigin: `${c.x}px 34px`,
+              transformBox: "fill-box",
+              transition: "transform 420ms cubic-bezier(0.34,1.56,0.64,1)",
+              transitionDelay: start ? `${300 + c.delay}ms` : "0ms",
+            }}
+          />
+        ))}
+      </svg>
+
+      <div className="mt-1 flex items-center justify-between text-[0.62rem] font-semibold uppercase tracking-[0.1em] text-[#8F3A1F]/55">
+        <span>{t("Autokratie", "Autocracy")}</span>
+        <span>{t("Demokratie", "Democracy")}</span>
+      </div>
+      <p className="mt-2 flex flex-wrap justify-center gap-x-3 gap-y-1 text-[0.6rem] leading-4 text-[#8F3A1F]/50">
+        <span>{t("freie Wahlen", "free elections")}</span>
+        <span>{t("unabhängige Gerichte", "independent courts")}</span>
+        <span>{t("freie Presse", "free press")}</span>
+        <span>{t("friedliche Machtübergabe", "peaceful transfer of power")}</span>
+      </p>
+    </div>
+  );
+}
+
+function LanguageShiftVisual({ visible, start }: { visible: boolean; start: boolean }) {
+  const t = useT();
+  const eras: { key: string; label: string; labelEn: string; indigenous: number; spanish: number; delay: number }[] = [
+    { key: "before", label: "vor 1492", labelEn: "before 1492", indigenous: 100, spanish: 0, delay: 0 },
+    { key: "colonial", label: "Kolonialzeit", labelEn: "colonial era", indigenous: 55, spanish: 45, delay: 220 },
+    { key: "today", label: "heute", labelEn: "today", indigenous: 15, spanish: 85, delay: 440 },
+  ];
+
+  return (
+    <div
+      className="mt-4 w-full transition-all duration-500 ease-out"
+      style={{ opacity: visible ? 1 : 0, transform: visible ? "translateY(0)" : "translateY(10px)" }}
+    >
+      <div className="flex items-end justify-between gap-4">
+        {eras.map((era) => (
+          <div key={era.key} className="flex flex-1 flex-col items-center gap-1">
+            {/* Feste Pixelhöhe statt `h-full`: Ein Prozent-`height` auf einem
+                Kind greift nur, wenn der Elternknoten selbst eine definierte
+                Höhe hat – ein `flex-col`-Container ohne eigene Höhenangabe
+                bleibt "auto" und lässt die Balken sonst unsichtbar
+                kollabieren, egal welcher Prozentwert gesetzt ist. */}
+            <div className="flex h-16 w-full items-end gap-1">
+              <div
+                className="flex-1 rounded-t-md bg-[#8F3A1F]/55"
+                style={{
+                  height: start ? `${(era.indigenous / 100) * 64}px` : "0px",
+                  transition: "height 900ms cubic-bezier(0.22,1,0.36,1)",
+                  transitionDelay: start ? `${era.delay}ms` : "0ms",
+                }}
+              />
+              <div
+                className="flex-1 rounded-t-md bg-gradient-to-t from-[#D92F16] to-[#F26A21]"
+                style={{
+                  height: start ? `${(era.spanish / 100) * 64}px` : "0px",
+                  transition: "height 900ms cubic-bezier(0.22,1,0.36,1)",
+                  transitionDelay: start ? `${era.delay + 80}ms` : "0ms",
+                }}
+              />
+            </div>
+            <span className="text-[0.55rem] font-semibold uppercase tracking-[0.06em] text-[#8F3A1F]/55">
+              {t(era.label, era.labelEn)}
+            </span>
+          </div>
+        ))}
+      </div>
+
+      <div className="mt-2 flex items-center justify-center gap-3 text-[0.6rem] font-semibold uppercase tracking-[0.08em] text-[#8F3A1F]/50">
+        <span className="flex items-center gap-1.5">
+          <span aria-hidden="true" className="h-2 w-2 rounded-sm bg-[#8F3A1F]/55" />
+          {t("indigene Sprachen", "Indigenous languages")}
+        </span>
+        <span className="flex items-center gap-1.5">
+          <span aria-hidden="true" className="h-2 w-2 rounded-sm bg-[#F26A21]" />
+          {t("Spanisch", "Spanish")}
+        </span>
+      </div>
+      <p className="mt-2 text-center text-[0.62rem] leading-4 text-[#3A1D12]/45">
+        {t(
+          "Illustrativ vereinfacht – der reale Sprachrückgang unterscheidet sich stark je nach Region.",
+          "Simplified for illustration – the real decline varies sharply by region.",
+        )}
+      </p>
+    </div>
+  );
+}
+
+function LessonFeynmanDemo({ lesson }: { lesson: ExampleLessonId }) {
+  const t = useT();
+  const [ref, visible] = useRevealOnScroll<HTMLDivElement>();
+  const [stage, setStage] = useState(0);
+  const content = EXAMPLE_FEYNMAN_CONTENT[lesson];
+
+  useEffect(() => {
+    if (!visible) return undefined;
+
+    const ADVANCE_AFTER: Partial<Record<number, number>> = {
+      1: 900, // Ideen-Ast braucht bis ~ (260+2*100+500)ms zum vollen Aufblühen
+      2: 500, // Verbindungslinie zum Bild
+      3: 2000, // volle Visual-Animation aller drei Stunden-Varianten
+      4: 500, // Verbindungslinie zur Zielgruppen-Verzweigung
+    };
+    const delay = ADVANCE_AFTER[stage];
+    if (delay === undefined) return undefined;
+
+    const id = window.setTimeout(() => setStage((s) => s + 1), delay);
+    return () => window.clearTimeout(id);
+  }, [stage, visible]);
+
+  const ideaItems = content.ideas.map((label) => ({
+    key: label,
+    node: (
+      <span className="rounded-full border border-dashed border-[#F26A21]/40 bg-white px-3.5 py-1.5 text-xs font-semibold text-[#8F3A1F]">
+        {label}
+      </span>
+    ),
+  }));
+
+  const audienceItems = content.audiences.map((a) => ({
+    key: a.label,
+    node: (
+      <div className="flex h-full w-[13.5rem] max-w-[80vw] items-start gap-2 rounded-2xl border border-[#F26A21]/16 bg-white px-3.5 py-3 text-left shadow-[0_10px_24px_rgba(86,34,18,0.06)]">
+        <span className="text-lg" aria-hidden="true">
+          {a.icon}
+        </span>
+        <p className="text-xs leading-5 text-[#6B3B24]">
+          <span className="font-semibold text-[#1C120C]">{t(a.label, a.labelEn)}: </span>
+          {t(a.text, a.textEn)}
+        </p>
+      </div>
+    ),
+  }));
+
+  return (
+    <div ref={ref} className="mt-6 flex flex-col items-center">
+      <TypingConceptInput
+        text={content.term}
+        onDone={() => setStage(1)}
+      />
+
+      <MindConnector show={stage >= 1} />
+      <MindBranchRow show={stage >= 1} items={ideaItems} branchWidthPx={200} />
+
+      <MindConnector show={stage >= 2} />
+      <div className="w-full max-w-xs">
+        {lesson === "de" && <DramaArcVisual visible={stage >= 2} start={stage >= 3} />}
+        {lesson === "en" && <DemocracySpectrumVisual visible={stage >= 2} start={stage >= 3} />}
+        {lesson === "es" && <LanguageShiftVisual visible={stage >= 2} start={stage >= 3} />}
+      </div>
+
+      <MindConnector show={stage >= 4} />
+      <MindBranchRow show={stage >= 5} items={audienceItems} branchWidthPx={340} />
+    </div>
+  );
+}
+
+// --- B) Situiertes Lernen: isolierte Definition, dann derselbe Begriff live
+// --- in einem Gespräch mit Justus – und ein Guess-and-Reveal-Moment, in dem
+// --- die Besucherin selbst mitdenkt statt eine Regel vorgesetzt zu bekommen,
+// --- genau wie in Justus' echten Stunden. ----------------------------------
+
+interface ExampleSituatedContent {
+  isolatedTerm: string;
+  isolatedGloss: string;
+  isolatedGlossEn: string;
+  contextLabel: string;
+  contextLabelEn: string;
+  /** Fest in der Stundensprache: die beiden Gesprächszeilen. */
+  youLine: string;
+  justusLine: string;
+  /** Zitat aus `justusLine`, im Reflexions-Panel erneut hervorgehoben. */
+  highlightBefore: string;
+  highlightPhrase: string;
+  highlightAfter: string;
+  question: string;
+  questionEn: string;
+  optionA: string;
+  optionAEn: string;
+  optionB: string;
+  optionBEn: string;
+  /** B ist in allen drei Stunden die pädagogisch richtige Lesart. */
+  leadInIfWrong: string;
+  leadInIfWrongEn: string;
+  leadInIfCorrect: string;
+  leadInIfCorrectEn: string;
+  explanation: string;
+  explanationEn: string;
+}
+
+const EXAMPLE_SITUATED_CONTENT: Record<ExampleLessonId, ExampleSituatedContent> = {
+  de: {
+    isolatedTerm: "Subtext",
+    isolatedGloss: "= das Gemeinte hinter dem Gesagten (Definition, ohne Text)",
+    isolatedGlossEn: "= what's meant beneath what's said (a definition, no text)",
+    contextLabel: "Ausschnitt · Gespräch mit Justus über eine Szene",
+    contextLabelEn: "Excerpt · conversation with Justus about a scene",
+    youLine: "Ich glaube, der Vater in der Szene ist einfach nur streng, oder?",
+    justusLine: "Lies noch mal genau, was Luise antwortet: „Gewiss, Vater. Ich werde tun, was sich gehört.“ Fällt dir etwas auf?",
+    highlightBefore: "Ich werde tun, ",
+    highlightPhrase: "was sich gehört",
+    highlightAfter: ".",
+    question: "Was drückt Luise mit diesem Satz wirklich aus?",
+    questionEn: "What is Luise really expressing with this line?",
+    optionA: "Sie stimmt ihrem Vater vorbehaltlos zu.",
+    optionAEn: "She agrees with her father without reservation.",
+    optionB: "Sie fügt sich äußerlich, meint aber etwas anderes.",
+    optionBEn: "She outwardly complies, but means something else.",
+    leadInIfWrong: "Nachvollziehbar – die Worte klingen gehorsam. ",
+    leadInIfWrongEn: "Understandable – the words sound obedient. ",
+    leadInIfCorrect: "Genau richtig erkannt. ",
+    leadInIfCorrectEn: "Exactly right. ",
+    explanation:
+      "„Was sich gehört“ ist Subtext: Luise sagt äußerlich Zustimmung, meint aber etwas anderes – ihre Ruhe ist kein Einverständnis, sondern leiser Widerstand. Genau dieses Zwischen-den-Zeilen-Lesen macht eine Dramenanalyse aus, nicht das bloße Nacherzählen der Handlung.",
+    explanationEn:
+      "“What's proper” is subtext: Luise voices agreement on the surface but means something else – her calm isn't consent, it's quiet resistance. Reading exactly this kind of thing between the lines is what drama analysis is about, not just retelling the plot.",
+  },
+  en: {
+    isolatedTerm: "separation of powers",
+    isolatedGloss: "= Gewaltenteilung (Lehrbuchdefinition, ohne Beispiel)",
+    isolatedGlossEn: "= power split across institutions (textbook definition, no example)",
+    contextLabel: "Ausschnitt · Gespräch mit Justus",
+    contextLabelEn: "Excerpt · conversation with Justus",
+    youLine: "Did you hear the government wants to replace the judges who just blocked their new law?",
+    justusLine: "Yeah, I saw that. Quick question: what happens to the separation of powers if that actually goes through?",
+    highlightBefore: "replace the ",
+    highlightPhrase: "judges who just blocked their new law",
+    highlightAfter: "",
+    question: "If courts can be swapped out the moment they rule against those in power, what happens to the separation of powers?",
+    questionEn: "If courts can be swapped out the moment they rule against those in power, what happens to the separation of powers?",
+    optionA: "Nothing really changes — courts should support the government anyway.",
+    optionAEn: "Nothing really changes — courts should support the government anyway.",
+    optionB: "It collapses — the courts stop being an independent check at all.",
+    optionBEn: "It collapses — the courts stop being an independent check at all.",
+    leadInIfWrong: "Understandable thought – but not quite. ",
+    leadInIfWrongEn: "Understandable thought – but not quite. ",
+    leadInIfCorrect: "Exactly. ",
+    leadInIfCorrectEn: "Exactly. ",
+    explanation:
+      "The moment courts can be replaced for ruling the \"wrong\" way, they stop being independent — separation of powers only works as long as no single branch can control the others.",
+    explanationEn:
+      "The moment courts can be replaced for ruling the \"wrong\" way, they stop being independent — separation of powers only works as long as no single branch can control the others.",
+  },
+  es: {
+    isolatedTerm: "desplazada",
+    isolatedGloss: "= verdrängt, ersetzt (Vokabelliste, ohne Kontext)",
+    isolatedGlossEn: "= displaced, replaced (word list, no context)",
+    contextLabel: "Ausschnitt · Gespräch mit Justus",
+    contextLabelEn: "Excerpt · conversation with Justus",
+    youLine: "¿Sabías que en Paraguay casi todo el mundo habla guaraní, no solo español?",
+    justusLine:
+      "Sí — es una excepción enorme. En casi todo el resto del continente, las lenguas indígenas quedaron desplazadas por el español. ¿Por qué crees que pasó eso?",
+    highlightBefore: "las lenguas indígenas quedaron ",
+    highlightPhrase: "desplazadas",
+    highlightAfter: " por el español",
+    question: "Warum blieb Guaraní in Paraguay so lebendig, während anderswo indigene Sprachen verdrängt wurden?",
+    questionEn: "Why did Guaraní stay so alive in Paraguay, while Indigenous languages elsewhere were displaced?",
+    optionA: "Weil in Paraguay nie spanische Kolonisatoren angekommen sind.",
+    optionAEn: "Because Spanish colonizers never actually reached Paraguay.",
+    optionB:
+      "Weil es dort von Anfang an im Alltag der ganzen Bevölkerung gesprochen wurde und heute offiziell gleichgestellt ist.",
+    optionBEn:
+      "Because it was spoken in everyday life by the whole population there from early on, and is officially recognized as equal today.",
+    leadInIfWrong: "Eine verständliche Vermutung – aber ",
+    leadInIfWrongEn: "An understandable guess – but ",
+    leadInIfCorrect: "Genau richtig. ",
+    leadInIfCorrectEn: "Exactly right. ",
+    explanation:
+      "Paraguay wurde natürlich kolonialisiert – der Unterschied ist, dass Guaraní dort nie auf eine reine Minderheitensprache reduziert wurde, sondern im Alltag aller Bevölkerungsgruppen lebendig blieb, bis es 1992 offiziell gleichgestellt wurde. In fast allen anderen Ländern Südamerikas wurden indigene Sprachen dagegen durch das in der Kolonialzeit auferlegte Spanisch weitgehend verdrängt.",
+    explanationEn:
+      "Paraguay was of course colonized – the difference is that Guaraní there was never reduced to a minority language; it stayed alive in everyday use across the whole population until becoming officially co-equal in 1992. In almost every other South American country, by contrast, Indigenous languages were largely displaced by the Spanish imposed during the colonial era.",
+  },
+};
+
+function LessonSituatedDemo({ lesson }: { lesson: ExampleLessonId }) {
+  const t = useT();
+  const [ref, visible] = useRevealOnScroll<HTMLDivElement>();
+  const [guess, setGuess] = useState<"a" | "b" | null>(null);
+  const content = EXAMPLE_SITUATED_CONTENT[lesson];
+  const correct = guess === "b";
+
+  return (
+    <div ref={ref} className="mt-6 grid gap-6 lg:grid-cols-[1.05fr_0.95fr] lg:items-start">
+      <div>
+        <RevealIn show={visible} className="rounded-2xl border border-[#8F3A1F]/10 bg-[#F3EAE0] p-4">
+          <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[#8F3A1F]/45">{t("So nicht: isoliert", "Not like this: isolated")}</p>
+          <p className="mt-2 font-serif text-lg text-[#7A5B4C]">{content.isolatedTerm}</p>
+          <p className="mt-1 text-sm text-[#7A5B4C]/75">{t(content.isolatedGloss, content.isolatedGlossEn)}</p>
+        </RevealIn>
 
         <RevealIn
           show={visible}
-          delayMs={860}
-          className="mt-5 flex items-start gap-2.5 rounded-xl border border-[#8F3A1F]/10 bg-[#FFFBF4] px-3.5 py-2.5 text-xs leading-5 text-[#8F3A1F]/70"
+          delayMs={150}
+          className="mt-4 rounded-[2rem] border border-white/70 bg-white/60 p-6 shadow-[inset_0_1px_0_rgba(255,255,255,0.85)] backdrop-blur-xl sm:p-7"
         >
-          <span aria-hidden="true" className="mt-0.5">
-            💬
-          </span>
-          <span>
-            {t(
-              "Zweimal derselbe Fehler – das Gespräch läuft trotzdem einfach weiter. Erst das wiederkehrende Muster ist interessant, nicht der einzelne Ausrutscher.",
-              "The same mistake, twice – the conversation just keeps flowing regardless. It's the recurring pattern that matters, not the single slip.",
-            )}
-          </span>
+          <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[#8F3A1F]/55">
+            {t(content.contextLabel, content.contextLabelEn)}
+          </p>
+
+          <div className="mt-5 flex flex-col gap-2.5">
+            <RevealIn show={visible} delayMs={220} className="self-end">
+              <div className="ml-auto max-w-[85%] rounded-2xl rounded-br-sm bg-[#F26A21] px-4 py-2.5 text-sm text-white">
+                {content.youLine}
+              </div>
+            </RevealIn>
+
+            <RevealIn show={visible} delayMs={440} className="flex items-end gap-2 self-start">
+              <JustusAvatar />
+              <div className="max-w-[85%] rounded-2xl rounded-bl-sm bg-[#F3EAE0] px-4 py-2.5 text-sm text-[#3A1D12]">
+                {content.justusLine}
+              </div>
+            </RevealIn>
+          </div>
         </RevealIn>
       </div>
 
-      {/* Der gemeinsame Blick auf das Muster – der einzige echte Klick hier */}
+      {/* Der gemeinsame Blick auf den Satz – der einzige echte Klick hier */}
       <RevealIn
         show={visible}
-        delayMs={1020}
+        delayMs={660}
         className="rounded-[2rem] border border-[#F26A21]/18 bg-[#FFFBF4] p-6 shadow-[0_26px_58px_rgba(86,34,18,0.10)] sm:p-8"
       >
         <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[#F26A21]/65">
           {t("Lass uns kurz gemeinsam draufschauen", "Let's take a quick look at this together")}
         </p>
 
-        <div className="mt-4 flex flex-wrap gap-2">
-          <span className="rounded-full border border-[#D7352A]/22 bg-white px-3 py-1.5 text-xs font-medium text-[#6B3B24]">
-            I wanted to{" "}
-            <span className="border-b-2 border-dashed border-[#D7352A]/60 font-semibold">
-              become
-            </span>{" "}
-            a new phone
-          </span>
-          <span className="rounded-full border border-[#D7352A]/22 bg-white px-3 py-1.5 text-xs font-medium text-[#6B3B24]">
-            I&apos;ll{" "}
-            <span className="border-b-2 border-dashed border-[#D7352A]/60 font-semibold">
-              become
-            </span>{" "}
-            a new laptop
-          </span>
-        </div>
-
-        <p className="mt-5 text-sm leading-7 text-[#6B3B24]">
-          {t(
-            "Auf Deutsch sagst du „Ich bekomme ein Geschenk“. Was bedeutet „bekommen“ wirklich?",
-            "In German you'd say „Ich bekomme ein Geschenk“ (I get a present). What does „bekommen“ actually mean?",
-          )}
+        <p className="mt-4 rounded-full border border-[#D7352A]/22 bg-white px-3.5 py-2 text-xs font-medium leading-5 text-[#6B3B24]">
+          {content.highlightBefore}
+          <span className="border-b-2 border-dashed border-[#D7352A]/60 font-semibold">{content.highlightPhrase}</span>
+          {content.highlightAfter}
         </p>
 
+        <p className="mt-5 text-sm leading-7 text-[#6B3B24]">{t(content.question, content.questionEn)}</p>
+
         {!guess ? (
-          <div className="mt-4 grid gap-2.5 sm:grid-cols-2">
+          <div className="mt-4 grid gap-2.5">
             <button
               type="button"
-              onClick={() => setGuess("become")}
+              onClick={() => setGuess("a")}
               className="rounded-xl border border-[#8F3A1F]/16 bg-white px-4 py-3 text-left text-sm font-semibold text-[#1C120C] transition hover:-translate-y-0.5 hover:border-[#8F3A1F]/35"
             >
-              bekommen = become
+              {t(content.optionA, content.optionAEn)}
             </button>
             <button
               type="button"
-              onClick={() => setGuess("get")}
+              onClick={() => setGuess("b")}
               className="rounded-xl border border-[#8F3A1F]/16 bg-white px-4 py-3 text-left text-sm font-semibold text-[#1C120C] transition hover:-translate-y-0.5 hover:border-[#8F3A1F]/35"
             >
-              bekommen = get / receive
+              {t(content.optionB, content.optionBEn)}
             </button>
           </div>
         ) : (
           <RevealIn show={Boolean(guess)} className="mt-4 rounded-2xl border border-[#8F3A1F]/12 bg-white p-5">
             <p className="text-sm leading-7 text-[#6B3B24]">
-              {guess === "become"
-                ? t("Nachvollziehbar – die Wörter sehen sich verblüffend ähnlich. ", "Understandable – the words look deceptively similar. ")
-                : t("Genau richtig erkannt. ", "Exactly right. ")}
-              {t(
-                "„Bekommen“ ist ein falscher Freund: Es heißt „to get“ oder „to receive“ – nicht „to become“. „Become“ bedeutet „werden“. Du sagst also: „I get a new phone.“ Genau dieses Muster erkennen – nicht auswendig lernen, sondern verstehen, warum es passiert – ist der eigentliche Fortschritt.",
-                "„Bekommen“ is a false friend: it means „to get“ or „to receive“ – not „to become“. „Become“ means „werden“. So you'd say: „I get a new phone.“ Spotting this exact pattern – not memorizing it, but understanding why it happens – is the real progress.",
-              )}
+              {correct
+                ? t(content.leadInIfCorrect, content.leadInIfCorrectEn)
+                : t(content.leadInIfWrong, content.leadInIfWrongEn)}
+              {t(content.explanation, content.explanationEn)}
             </p>
 
             <button
               type="button"
-              onClick={() => setGuess(guess === "become" ? "get" : "become")}
+              onClick={() => setGuess(guess === "a" ? "b" : "a")}
               className="mt-3 text-xs font-semibold uppercase tracking-[0.16em] text-[#8F3A1F]/50 transition hover:text-[#8F3A1F] hover:underline hover:underline-offset-4"
             >
               {t("Andere Antwort ansehen", "See the other answer")}
             </button>
           </RevealIn>
         )}
+      </RevealIn>
+    </div>
+  );
+}
 
-        <p className="mt-6 border-l-2 border-[#8F3A1F]/20 pl-4 text-xs leading-6 text-[#3A1D12]/55">
+/**
+ * Trägt die ganze Sektion: oben die Sprachauswahl (Deutsch/Englisch/Spanisch,
+ * dieselben Icons/Gradients wie bei den Lernwelt-Karten), darunter die
+ * Technik-Auswahl (A/B/C) – bewusst als schlichte Pill-Reihe statt der
+ * kreisförmigen Orbit-Grafik aus der Konzept-Sektion weiter oben, damit die
+ * Seite dieselbe Grafik nicht zweimal zeigt. CTA und Abschlusssatz bleiben
+ * unabhängig von der gewählten Technik immer sichtbar – das Buchen soll
+ * nicht hinter einem Tab-Klick verschwinden.
+ */
+function ExampleLessonShowcase({ onBook }: { onBook: () => void }) {
+  const t = useT();
+  const [lessonId, setLessonId] = useState<ExampleLessonId>("de");
+  const [technique, setTechnique] = useState<ConceptId>("situiert");
+  const activeLesson = EXAMPLE_LESSONS.find((l) => l.id === lessonId) ?? EXAMPLE_LESSONS[0];
+
+  const techniqueTabs: { id: ConceptId; marker: string; label: string; labelEn: string }[] = [
+    { id: "recall", marker: "A", label: "Active Recall", labelEn: "Active Recall" },
+    { id: "situiert", marker: "B", label: "Situiertes Lernen", labelEn: "Situated Learning" },
+    { id: "feynman", marker: "C", label: "Feynman-Technik", labelEn: "Feynman Technique" },
+  ];
+
+  return (
+    <div className="mt-10">
+      <div className="flex flex-wrap justify-center gap-2.5">
+        {EXAMPLE_LESSONS.map((lesson) => {
+          const isActive = lesson.id === lessonId;
+          return (
+            <button
+              key={lesson.id}
+              type="button"
+              onClick={() => setLessonId(lesson.id)}
+              aria-pressed={isActive}
+              aria-label={`${t("Exemplarische Stunde", "Example lesson")} – ${t(lesson.name, lesson.nameEn)}`}
+              className={`flex items-center gap-2 rounded-full border px-3.5 py-2 transition duration-300 ${
+                isActive
+                  ? "border-[#F26A21]/40 bg-white shadow-[0_14px_30px_rgba(86,34,18,0.14)]"
+                  : "border-[#8F3A1F]/14 bg-white/60 hover:-translate-y-0.5 hover:bg-white"
+              }`}
+            >
+              <span className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-gradient-to-br ${lesson.gradient}`}>
+                <lesson.icon className="h-4 w-4 text-white" />
+              </span>
+              <span className={`text-sm font-semibold ${isActive ? "text-[#1C120C]" : "text-[#8F3A1F]/70"}`}>
+                {t(lesson.name, lesson.nameEn)}
+              </span>
+            </button>
+          );
+        })}
+      </div>
+
+      <p className="mx-auto mt-4 max-w-xl text-center font-serif text-xl text-[#1C120C] sm:text-2xl">
+        {t(activeLesson.subject, activeLesson.subjectEn)}
+      </p>
+
+      <div className="mx-auto mt-6 flex max-w-xl flex-wrap justify-center gap-2">
+        {techniqueTabs.map((tech) => {
+          const isActive = tech.id === technique;
+          return (
+            <button
+              key={tech.id}
+              type="button"
+              onClick={() => setTechnique(tech.id)}
+              aria-pressed={isActive}
+              className={`rounded-full border px-4 py-2 text-xs font-semibold uppercase tracking-[0.1em] transition ${
+                isActive
+                  ? "border-[#1C120C] bg-[#1C120C] text-white"
+                  : "border-[#8F3A1F]/16 bg-white/50 text-[#8F3A1F]/70 hover:bg-white"
+              }`}
+            >
+              <span className={isActive ? "text-[#F6A160]" : "text-[#F26A21]/70"}>{tech.marker}</span>{" "}
+              {t(tech.label, tech.labelEn)}
+            </button>
+          );
+        })}
+      </div>
+
+      <div className="relative z-10 mt-8 rounded-[2rem] border border-[#8F3A1F]/12 bg-[#FFFBF4] p-6 shadow-[0_34px_78px_rgba(86,34,18,0.14)] sm:p-8">
+        {technique === "recall" && (
+          <div>
+            <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[#F26A21]/62">
+              {t("A · Aktives Testen", "A · Active testing")}
+            </p>
+            <h3 className="mt-4 text-3xl font-semibold leading-[1.02] tracking-[-0.045em] text-[#1C120C]">
+              Active{" "}
+              <span className="bg-gradient-to-r from-[#D92F16] via-[#D7352A] to-[#F26A21] bg-clip-text text-transparent">
+                Recall
+              </span>
+            </h3>
+
+            <LessonRecallDemo key={lessonId} lesson={lessonId} />
+
+            <TheoryAccordion>
+              {t(
+                "Aktives Abrufen und gezielte Wiederholung machen Wissen langfristig verfügbar – der kurze Moment des Sich-Erinnern-Müssens ist selbst schon der Lerneffekt, nicht nur die Kontrolle danach. Spaced-Repetition-Software wie Anki setzt genau darauf: Je leichter dir eine Karte fiel, desto später taucht sie wieder auf.",
+                "Active recall and targeted repetition make knowledge available long-term – the brief moment of having to remember is itself the learning effect, not just the check afterward. Spaced-repetition software like Anki relies on exactly this: the easier a card felt, the later it comes back around.",
+              )}
+            </TheoryAccordion>
+          </div>
+        )}
+
+        {technique === "feynman" && (
+          <div>
+            <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[#F26A21]/62">
+              {t("C · Kreatives Erklären", "C · Creative explaining")}
+            </p>
+            <h3 className="mt-4 text-3xl font-semibold leading-[1.02] tracking-[-0.045em] text-[#1C120C]">
+              <span className="bg-gradient-to-r from-[#D92F16] via-[#D7352A] to-[#F26A21] bg-clip-text text-transparent">
+                Feynman
+              </span>{" "}
+              Technique
+            </h3>
+
+            <LessonFeynmanDemo key={lessonId} lesson={lessonId} />
+
+            <TheoryAccordion>
+              {t(
+                "Die Feynman-Technik hat vier Schritte: einen Begriff wählen, ihn in einfachen Worten erklären – als würde man ihn einem Kind beibringen –, die eigenen Erklärungslücken aufspüren (genau dort, wo man ins Stocken gerät oder auf Fachbegriffe ausweicht), und dann mit einem konkreten Bild oder einer Analogie so lange vereinfachen, bis nichts Abstraktes mehr übrig bleibt. Wer einen Begriff nur wiedergeben, aber nicht in einfachen Worten weitergeben kann, hat ihn noch nicht wirklich verstanden.",
+                "The Feynman Technique has four steps: choose a concept, explain it in plain language – as if teaching it to a child –, hunt down the gaps in your own explanation (exactly where you stall or reach for jargon), and then simplify with a concrete picture or analogy until nothing abstract is left. If you can only repeat a term but not pass it on in simple words, you haven't really understood it yet.",
+              )}
+            </TheoryAccordion>
+          </div>
+        )}
+
+        {technique === "situiert" && (
+          <div>
+            <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[#F26A21]/70">
+              {t("B · Kernprinzip", "B · Core principle")}
+            </p>
+            <h3 className="mt-4 text-3xl font-semibold leading-[1.02] tracking-[-0.045em] text-[#1C120C]">
+              <span className="bg-gradient-to-r from-[#D92F16] via-[#D7352A] to-[#F26A21] bg-clip-text text-transparent">
+                {t("Situiertes", "Situated")}
+              </span>{" "}
+              {t("Lernen", "Learning")}
+            </h3>
+
+            <LessonSituatedDemo key={lessonId} lesson={lessonId} />
+
+            <TheoryAccordion>
+              {t(
+                "Kontextbezogene Anwendung verbindet sprachliches Wissen mit konkreten Situationen, damit Lernende nicht nur das Regelwerk einer Sprache kennen, sondern sie selbstbewusst und flexibel anwenden können – Grammatik, die an echten Sätzen entsteht, bleibt eher hängen als eine isolierte Vokabelliste.",
+                "Context-based application connects language knowledge to concrete situations, so learners don't just know a language's rules but can apply them confidently and flexibly – grammar that emerges from real sentences sticks better than an isolated vocabulary list.",
+              )}
+            </TheoryAccordion>
+
+            <div className="mt-6 flex flex-wrap gap-3">
+              <ToolChip name={learningTools.sudowrite.name} />
+              <ToolChip name={learningTools.chatgpt.name} />
+              <ToolChip name={learningTools.deepl.name} />
+            </div>
+          </div>
+        )}
+      </div>
+
+      <div className="mx-auto mt-8 max-w-2xl text-center">
+        <p className="border-l-2 border-[#8F3A1F]/20 pl-4 text-left text-sm leading-7 text-[#3A1D12]/60">
           {t(
             "Nicht das Fehlerzählen bringt dich weiter – sondern Aufmerksamkeit für die eigenen Muster. Genau daran arbeiten wir gemeinsam, live, in jeder Stunde.",
             "Counting mistakes isn't what moves you forward – noticing your own patterns is. That's exactly what we work on together, live, in every lesson.",
@@ -1797,7 +2653,7 @@ function TrialLessonDemo({ onBook }: { onBook: () => void }) {
         >
           {t("Kostenloses Erstgespräch buchen", "Book a free intro call")}
         </button>
-      </RevealIn>
+      </div>
     </div>
   );
 }
@@ -5392,21 +6248,21 @@ export default function Home() {
 
         <div className="relative mx-auto max-w-6xl">
           <p className="text-sm font-semibold uppercase tracking-[0.2em] text-[#8F3A1F]/60">
-            {t("Beispielstunde", "Sample lesson")}
+            {t("Exemplarische Stunde", "Example lesson")}
           </p>
 
           <h2 className="mt-6 max-w-3xl text-4xl font-semibold leading-[0.98] tracking-[-0.045em] text-[#1C120C] sm:text-5xl">
-            {t("So klingt eine echte erste Stunde.", "This is what a real first lesson sounds like.")}
+            {t("So klingt eine echte Stunde.", "This is what a real lesson sounds like.")}
           </h2>
 
           <p className="mt-7 max-w-2xl text-lg leading-8 text-[#6B3B24]">
             {t(
-              "Ein kurzer, exemplarischer Gesprächsausschnitt: Die Grammatikstruktur wird im Kopf des Lernenden rekonstruiert – nicht die Fehleranzahl zählt, sondern die Reflexion eigener Denkstrukturen. So wird aus wiederkehrenden Wissenslücken echtes Verständnis, das bleibt.",
-              "A short, representative excerpt from a conversation: the grammar structure is reconstructed inside the learner's own mind — what counts isn't the number of mistakes, but the reflection on their own thought patterns. That's how recurring knowledge gaps turn into real understanding that sticks.",
+              "Drei echte Themen, dieselben drei Lernmethoden: Wähle eine Sprache und probiere Active Recall, Feynman-Technik und situiertes Lernen direkt an einem echten Unterrichtsinhalt aus – nicht an einer erfundenen Marketing-Szene.",
+              "Three real subjects, the same three learning methods: pick a language and try Active Recall, the Feynman Technique, and Situated Learning directly on real lesson content — not on an invented marketing scene.",
             )}
           </p>
 
-          <TrialLessonDemo onBook={() => setBookingOpen(true)} />
+          <ExampleLessonShowcase onBook={() => setBookingOpen(true)} />
         </div>
       </section>
 
