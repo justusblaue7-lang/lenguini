@@ -5445,7 +5445,7 @@ function KonzeptFlow() {
       {/* drei Bahnen zusammenlaufen. Kein Hover/Klick nötig: auf schmalen  */}
       {/* Displays ist die ganze Bahn ohnehin auf einen Blick sichtbar.     */}
       {/* ------------------------------------------------------------------ */}
-      <div className="space-y-5 lg:hidden">
+      <div className="space-y-9 lg:hidden">
         {konzeptLanes.map((lane) => (
           <MobileKonzeptLane key={lane.id} lane={lane} />
         ))}
@@ -5533,6 +5533,30 @@ const tutorTimeline: TimelineStation[] = [
   },
 ];
 
+// Léopold – zweiter Sprachlehrer bei Lenguini, gleichrangig neben Justus.
+// Eigener (kürzerer) Werdegang, dieselbe Karten- und Timeline-Struktur wie
+// bei Justus: bewusst symmetrisch, damit keine Hierarchie mitschwingt.
+const leopoldBackground: TimelineStation[] = [
+  {
+    period: "2026",
+    periodEn: "2026",
+    title: "Austauschstudent – Geschichte",
+    titleEn: "Exchange student – History",
+    place: "Universität Bielefeld",
+    placeEn: "Bielefeld University",
+    icon: "study",
+  },
+  {
+    period: "seit 2026",
+    periodEn: "since 2026",
+    title: "Französischlehrer",
+    titleEn: "French teacher",
+    place: "Lenguini",
+    placeEn: "Lenguini",
+    icon: "work",
+  },
+];
+
 function TimelineIcon({ type, className }: { type: "study" | "work"; className?: string }) {
   if (type === "work") {
     return (
@@ -5570,10 +5594,16 @@ function TimelineIcon({ type, className }: { type: "study" | "work"; className?:
   );
 }
 
-function TutorTimeline({ stations }: { stations: TimelineStation[] }) {
+function TutorTimeline({
+  stations,
+  className = "mt-9",
+}: {
+  stations: TimelineStation[];
+  className?: string;
+}) {
   const t = useT();
   return (
-    <ol className="mt-9">
+    <ol className={className}>
       {stations.map((station, index) => {
         const isCurrent = index === stations.length - 1;
         const isLast = index === stations.length - 1;
@@ -5616,6 +5646,81 @@ function TutorTimeline({ stations }: { stations: TimelineStation[] }) {
         );
       })}
     </ol>
+  );
+}
+
+// ---------------------------------------------------------------------------
+// Ein Team-Mitglied: freigestelltes Foto, Name, unterrichtete Sprachen als
+// Code-Kreise, gesprochene Sprachen, kurzer Werdegang. Justus und Léopold
+// bekommen exakt dieselbe Karte – keine „Chef/Mitarbeiter"-Staffelung, nur
+// zwei Lehrkräfte nebeneinander.
+// ---------------------------------------------------------------------------
+
+function TeamMemberCard({
+  name,
+  photo,
+  frameClass,
+  teachesCodes,
+  speaks,
+  speaksEn,
+  background,
+}: {
+  name: string;
+  photo: string;
+  frameClass: string;
+  teachesCodes: string[];
+  speaks: string;
+  speaksEn: string;
+  background: TimelineStation[];
+}) {
+  const t = useT();
+  const teaches = teachesCodes
+    .map((code) => languages.find((language) => language.code === code))
+    .filter((language): language is (typeof languages)[number] => Boolean(language));
+
+  return (
+    <article className="flex flex-col rounded-[1.5rem] border border-[#8F3A1F]/12 bg-white/70 p-5 shadow-[0_18px_44px_rgba(80,45,24,0.08)] sm:p-6">
+      <div className="flex flex-col items-center gap-5 text-center sm:flex-row sm:items-center sm:text-left">
+        <div className={`relative w-[132px] shrink-0 overflow-hidden sm:w-[150px] ${frameClass}`}>
+          <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(62%_58%_at_50%_84%,rgba(242,106,33,0.20),transparent_72%)]" />
+          <Image
+            src={photo}
+            alt={name}
+            fill
+            sizes="150px"
+            className="relative z-10 object-contain object-bottom [filter:saturate(0.9)_sepia(0.1)_contrast(1.03)]"
+          />
+        </div>
+
+        <div className="min-w-0">
+          <h3 className="text-2xl font-semibold tracking-[-0.03em] text-[#1C120C] sm:text-3xl">
+            {name}
+          </h3>
+
+          <div className="mt-3 flex flex-wrap items-center justify-center gap-2 sm:justify-start">
+            <span className="text-[0.62rem] font-semibold uppercase tracking-[0.16em] text-[#8F3A1F]/55">
+              {t("Unterrichtet", "Teaches")}
+            </span>
+            {teaches.map((language) => (
+              <span
+                key={language.code}
+                title={t(language.name, LERNWELT_META_EN[langKey(language.code)].name)}
+                className={`flex h-8 w-8 items-center justify-center rounded-full border border-white/85 bg-gradient-to-br text-[0.68rem] font-bold tracking-wide text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.35),0_8px_18px_rgba(80,45,24,0.14)] ${language.gradient}`}
+              >
+                {language.code}
+              </span>
+            ))}
+          </div>
+
+          <p className="mt-2.5 text-sm leading-6 text-[#3A1D12]/58">
+            <span className="font-medium text-[#3A1D12]/72">{t("Spricht", "Speaks")}</span>{" "}
+            {t(speaks, speaksEn)}
+          </p>
+        </div>
+      </div>
+
+      <TutorTimeline stations={background} className="mt-6" />
+    </article>
   );
 }
 
@@ -6283,8 +6388,8 @@ export default function Home() {
 
           <p className="mt-7 max-w-2xl text-lg leading-8 text-[#6B3B24]">
             {t(
-              "Drei echte Themen, dieselben drei Lernmethoden: Wähle eine Sprache und probiere Active Recall, Feynman-Technik und Situiertes Lernen direkt an einem echten Unterrichtsinhalt aus – nicht an einer erfundenen Marketing-Szene.",
-              "Three real subjects, the same three learning methods: pick a language and try Active Recall, the Feynman Technique, and Situated Learning directly on real lesson content – not on an invented marketing scene.",
+              "Drei echte Themen, dieselben drei Lernmethoden: Wähle eine Sprache und probiere Active Recall, Feynman-Technik und Situiertes Lernen direkt an einem echten Unterrichtsinhalt aus.",
+              "Three real subjects, the same three learning methods: pick a language and try Active Recall, the Feynman Technique, and Situated Learning directly on real lesson content.",
             )}
           </p>
 
@@ -6422,72 +6527,42 @@ export default function Home() {
             </div>
           </div>
 
-          <div className="relative mt-14 overflow-hidden rounded-[2rem] border border-[#8F3A1F]/12 bg-[#FFFBF4] p-5 shadow-[0_30px_72px_rgba(80,45,24,0.12)] sm:p-7 lg:p-8">
-            <div className="relative grid items-center gap-8 lg:grid-cols-[300px_minmax(0,1fr)_300px] lg:gap-10">
-              {/* Kein Rahmen, kein Kasten: das freigestellte Foto steht direkt
-                  auf der Kartenfläche, umspielt von einem warmen Farbschein
-                  statt einer harten Kante – das Bild wird Teil des
-                  Hintergrunds statt eines separaten Panels darin. Die
-                  Box-Ratio (3:5) entspricht fast exakt dem Seitenverhältnis
-                  des freigestellten Fotos (900:1498 ≈ 0.6), also kein
-                  Leerraum durch object-contain-Letterboxing. Die leichte
-                  Tonung (Sepia/Kontrast) zieht das Foto in dieselbe warme
-                  Farbwelt wie der Rest der Seite; denselben Kniff nutzt
-                  bereits CityPanorama für die Lernwelt-Stadtfotos. */}
-              <div className="relative mx-auto aspect-[3/5] w-full max-w-[300px] overflow-hidden rounded-[1.5rem]">
-                <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(62%_58%_at_50%_82%,rgba(242,106,33,0.22),transparent_72%)]" />
-                <div className="pointer-events-none absolute inset-x-[-10%] bottom-[-8%] h-2/3 bg-[radial-gradient(60%_100%_at_50%_100%,rgba(143,58,31,0.18),transparent_75%)]" />
+          {/* Zwei gleichrangige Lehrkräfte statt „Tutor + Team": identische
+              Karten für Justus und Léopold, nebeneinander. Der gemeinsame
+              Satz „auf Augenhöhe" steht bewusst über beiden – er beschreibt
+              genauso, wie die beiden zueinander arbeiten. Zusammen decken
+              sie alle vier Sprachen ab (Léopold bringt Französisch dazu). */}
+          <div className="relative mt-12 overflow-hidden rounded-[2rem] border border-[#8F3A1F]/12 bg-[#FFFBF4] p-5 shadow-[0_30px_72px_rgba(80,45,24,0.12)] sm:mt-14 sm:p-7 lg:p-8">
+            <div className="mx-auto max-w-2xl text-center">
+              <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[#8F3A1F]/60">
+                {t("Das Team", "The team")}
+              </p>
 
-                <Image
-                  src="/justus-portrait.png"
-                  alt="Justus Blaue"
-                  fill
-                  sizes="(min-width: 1024px) 300px, 70vw"
-                  className="relative z-10 object-contain object-bottom [filter:saturate(0.9)_sepia(0.1)_contrast(1.03)]"
-                />
-              </div>
+              <p className="mt-3 text-2xl font-medium tracking-[-0.025em] text-[#3A1D12]/80 sm:text-3xl">
+                {t("Persönliche Sprachbildung auf Augenhöhe.", "Personal language teaching, at eye level.")}
+              </p>
+            </div>
 
-              <div className="border-[#8F3A1F]/14 lg:border-x lg:px-10">
-                <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[#8F3A1F]/60">
-                  {t("Dein Tutor", "Your tutor")}
-                </p>
+            <div className="mt-8 grid gap-5 lg:grid-cols-2 lg:items-start lg:gap-6">
+              <TeamMemberCard
+                name="Justus Blaue"
+                photo="/justus-portrait.png"
+                frameClass="aspect-[3/5]"
+                teachesCodes={["DE", "EN", "ES"]}
+                speaks="Deutsch, Englisch, Spanisch"
+                speaksEn="German, English, Spanish"
+                background={tutorTimeline}
+              />
 
-                <h3 className="mt-3 text-4xl font-semibold tracking-[-0.045em] text-[#1C120C]">
-                  Justus Blaue
-                </h3>
-
-                <p className="mt-3 text-xl font-medium tracking-[-0.025em] text-[#3A1D12]/76">
-                  {t("Persönliche Sprachbildung auf Augenhöhe.", "Personal language teaching, at eye level.")}
-                </p>
-
-                <TutorTimeline stations={tutorTimeline} />
-              </div>
-
-              <div className="text-center">
-                <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[#8F3A1F]/60">
-                  {t("Unterrichtssprachen", "Languages taught")}
-                </p>
-
-                <div className="mt-7 flex items-start justify-center gap-5 sm:gap-7 lg:gap-5">
-                  {languages
-                    .filter((language) => language.code !== "FR")
-                    .map((language) => (
-                      <div key={language.code} className="flex flex-col items-center">
-                        <div
-                          className={`flex h-16 w-16 items-center justify-center overflow-hidden rounded-full border border-white/85 bg-gradient-to-br ${language.gradient} shadow-[inset_0_1px_0_rgba(255,255,255,0.35),0_14px_30px_rgba(80,45,24,0.12)]`}
-                        >
-                          <span className="text-lg font-bold tracking-wide text-white drop-shadow-[0_1px_2px_rgba(0,0,0,0.25)]">
-                            {language.code}
-                          </span>
-                        </div>
-
-                        <p className="mt-3 text-sm font-medium text-[#1C120C]/68">
-                          {t(language.name, LERNWELT_META_EN[langKey(language.code)].name)}
-                        </p>
-                      </div>
-                    ))}
-                </div>
-              </div>
+              <TeamMemberCard
+                name="Léopold"
+                photo="/leopold.png"
+                frameClass="aspect-[7/8]"
+                teachesCodes={["FR"]}
+                speaks="Englisch, Französisch, Deutsch"
+                speaksEn="English, French, German"
+                background={leopoldBackground}
+              />
             </div>
           </div>
         </div>
