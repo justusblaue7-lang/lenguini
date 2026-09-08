@@ -5507,8 +5507,8 @@ const tutorTimeline: TimelineStation[] = [
   {
     period: "2021 – 2025",
     periodEn: "2021 – 2025",
-    title: "Bachelor Wirtschaftswissenschaften & Englisch",
-    titleEn: "Bachelor's in Economics & English",
+    title: "Bachelor Wirtschaftspädagogik & Englisch",
+    titleEn: "Bachelor's in Economics Education & English",
     place: "Universität Lüneburg · Universität Zaragoza",
     placeEn: "Leuphana University Lüneburg · University of Zaragoza",
     icon: "study",
@@ -5534,16 +5534,18 @@ const tutorTimeline: TimelineStation[] = [
 ];
 
 // Léopold – zweiter Sprachlehrer bei Lenguini, gleichrangig neben Justus.
-// Eigener (kürzerer) Werdegang, dieselbe Karten- und Timeline-Struktur wie
-// bei Justus: bewusst symmetrisch, damit keine Hierarchie mitschwingt.
+// Dieselbe Karten- und Timeline-Struktur wie bei Justus: bewusst symmetrisch,
+// damit keine Hierarchie mitschwingt. Seine Timeline hat eine Station weniger –
+// die Karte fängt das per Flex-Fill (siehe TutorTimeline) auf, sodass beide
+// Karten exakt gleich hoch nebeneinander stehen.
 const leopoldBackground: TimelineStation[] = [
   {
-    period: "2026",
-    periodEn: "2026",
-    title: "Austauschstudent – Geschichte",
-    titleEn: "Exchange student – History",
-    place: "Universität Bielefeld",
-    placeEn: "Bielefeld University",
+    period: "2024 – 2027",
+    periodEn: "2024 – 2027",
+    title: "Bachelor Geschichte",
+    titleEn: "Bachelor's in History",
+    place: "Université Paris Cité · Universität Bielefeld",
+    placeEn: "Université Paris Cité · Bielefeld University",
     icon: "study",
   },
   {
@@ -5609,11 +5611,19 @@ function TutorTimeline({
         const isLast = index === stations.length - 1;
 
         return (
-          <li key={station.title} className="relative flex gap-4 pb-8 last:pb-0">
+          // `grow` auf allen Stationen außer der letzten: steht die <ol> als
+          // Flex-Spalte in einer Karte, die (per lg:items-stretch) auf die
+          // Höhe der Nachbarkarte gedehnt wird, verteilt sich die Mehrhöhe auf
+          // die oberen Stationen – die letzte Station bleibt unten bündig.
+          // Bei gleich hohem Inhalt (Justus) ist der Zuwachs 0, also wirkungslos.
+          <li
+            key={station.title}
+            className={`relative flex gap-4 pb-8 last:pb-0 ${isLast ? "" : "grow"}`}
+          >
             {!isLast && (
               <span
                 aria-hidden="true"
-                className="absolute left-[21px] top-11 bottom-0 w-px bg-gradient-to-b from-[#8F3A1F]/22 to-[#8F3A1F]/6"
+                className="absolute left-[21px] top-11 bottom-0 w-px bg-gradient-to-b from-[#8F3A1F]/22 to-[#8F3A1F]/12"
               />
             )}
 
@@ -5660,6 +5670,7 @@ function TeamMemberCard({
   name,
   photo,
   frameClass,
+  imageClass = "object-contain object-bottom",
   teachesCodes,
   speaks,
   speaksEn,
@@ -5668,6 +5679,11 @@ function TeamMemberCard({
   name: string;
   photo: string;
   frameClass: string;
+  // Bild-Anpassung im Rahmen. Default: ganze Freistellung zeigen (contain).
+  // Léopolds Aufnahme ist enger geschnitten – die füllt den (an Justus
+  // angeglichenen) Rahmen per cover, damit beide Porträts gleich groß wirken
+  // und die Namenszeilen exakt auf einer Höhe stehen.
+  imageClass?: string;
   teachesCodes: string[];
   speaks: string;
   speaksEn: string;
@@ -5679,7 +5695,7 @@ function TeamMemberCard({
     .filter((language): language is (typeof languages)[number] => Boolean(language));
 
   return (
-    <article className="flex flex-col rounded-[1.5rem] border border-[#8F3A1F]/12 bg-white/70 p-5 shadow-[0_18px_44px_rgba(80,45,24,0.08)] sm:p-6">
+    <article className="flex h-full flex-col rounded-[1.5rem] border border-[#8F3A1F]/12 bg-white/70 p-5 shadow-[0_18px_44px_rgba(80,45,24,0.08)] sm:p-6">
       <div className="flex flex-col items-center gap-5 text-center sm:flex-row sm:items-center sm:text-left">
         <div className={`relative w-[132px] shrink-0 overflow-hidden sm:w-[150px] ${frameClass}`}>
           <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(62%_58%_at_50%_84%,rgba(242,106,33,0.20),transparent_72%)]" />
@@ -5688,7 +5704,7 @@ function TeamMemberCard({
             alt={name}
             fill
             sizes="150px"
-            className="relative z-10 object-contain object-bottom [filter:saturate(0.9)_sepia(0.1)_contrast(1.03)]"
+            className={`relative z-10 [filter:saturate(0.9)_sepia(0.1)_contrast(1.03)] ${imageClass}`}
           />
         </div>
 
@@ -5719,7 +5735,10 @@ function TeamMemberCard({
         </div>
       </div>
 
-      <TutorTimeline stations={background} className="mt-6" />
+      {/* flex flex-1 flex-col: die Timeline füllt die Resthöhe der Karte, damit
+          zwei ungleich lange Werdegänge (Justus 3 Stationen, Léopold 2) neben-
+          einander gleich hoch abschließen. */}
+      <TutorTimeline stations={background} className="mt-6 flex flex-1 flex-col" />
     </article>
   );
 }
@@ -6543,7 +6562,7 @@ export default function Home() {
               </p>
             </div>
 
-            <div className="mt-8 grid gap-5 lg:grid-cols-2 lg:items-start lg:gap-6">
+            <div className="mt-8 grid gap-5 lg:grid-cols-2 lg:items-stretch lg:gap-6">
               <TeamMemberCard
                 name="Justus Blaue"
                 photo="/justus-portrait.png"
@@ -6557,10 +6576,11 @@ export default function Home() {
               <TeamMemberCard
                 name="Léopold"
                 photo="/leopold.png"
-                frameClass="aspect-[7/8]"
+                frameClass="aspect-[3/5]"
+                imageClass="object-cover object-top"
                 teachesCodes={["FR"]}
-                speaks="Englisch, Französisch, Deutsch"
-                speaksEn="English, French, German"
+                speaks="Französisch, Englisch, Deutsch"
+                speaksEn="French, English, German"
                 background={leopoldBackground}
               />
             </div>
