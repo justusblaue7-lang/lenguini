@@ -5679,10 +5679,12 @@ function TeamMemberCard({
   name: string;
   photo: string;
   frameClass: string;
-  // Bild-Anpassung im Rahmen. Default: ganze Freistellung zeigen (contain).
-  // Léopolds Aufnahme ist enger geschnitten – die füllt den (an Justus
-  // angeglichenen) Rahmen per cover, damit beide Porträts gleich groß wirken
-  // und die Namenszeilen exakt auf einer Höhe stehen.
+  // Objekt-Ausrichtung des Bilds im Rahmen. Beide Karten teilen sich denselben
+  // (an Justus angeglichenen) Rahmen, damit die Namenszeilen auf einer Höhe
+  // stehen. Justus' Aufnahme hat exakt das Rahmen-Format und füllt ihn. Léopolds
+  // Aufnahme ist quadratischer – `object-contain object-top` zeigt sie komplett
+  // (nichts an den Haaren beschnitten) und setzt den Kopf oben bündig; der
+  // Freiraum landet unten, wo ihn der radiale Glow ohnehin weich auslaufen lässt.
   imageClass?: string;
   teachesCodes: string[];
   speaks: string;
@@ -6577,7 +6579,7 @@ export default function Home() {
                 name="Léopold"
                 photo="/leopold.png"
                 frameClass="aspect-[3/5]"
-                imageClass="object-cover object-top"
+                imageClass="object-contain object-top"
                 teachesCodes={["FR"]}
                 speaks="Französisch, Englisch, Deutsch"
                 speaksEn="French, English, German"
