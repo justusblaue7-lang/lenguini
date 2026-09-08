@@ -5165,87 +5165,90 @@ function StationLabel({ children }: { children: ReactNode }) {
   );
 }
 
-// Volle Bezeichnung (Eyebrow in der Detailkarte, Screenreader) vs. kurzes
-// Label für die schmale Leiste – "Schulische Praxis"/"Der Lenguini-Ansatz"
-// würden dort zweizeilig umbrechen und die Leiste unruhig wirken lassen.
-const mobileStationLabels = [
-  "Ausgangslage",
-  "Schulische Praxis",
-  "Der Lenguini-Ansatz",
-  "Ergebnis",
-] as const;
-
-const mobileStationLabelsEn = [
-  "Starting point",
-  "School practice",
-  "The Lenguini approach",
-  "Result",
-] as const;
-
 /**
- * Mobile Darstellung einer Bahn: dieselben Stationskarten wie im Desktop-Grid
- * (gleiche Ränder, Flächen, Schatten, Textgrößen), nur vertikal gestapelt und
- * mit kurzen Verbindern statt der horizontalen `LaneConnectors`. Ein kleiner
- * Eyebrow ersetzt die Spaltenüberschrift, die es beim Stapeln nicht mehr gibt.
- * Die Ergebnis-Station läuft – wie die Konvergenz-Spalte auf dem Desktop –
- * nicht pro Bahn, sondern gemeinsam in der dunklen Karte am Ende zusammen.
+ * Mobil: eine „Bühne" pro Ursache, die im horizontalen Snap-Karussell von
+ * `KonzeptFlow` liegt. Vier Beats von oben nach unten – Ursache, ✕ Schule,
+ * ✓ Lenguini, → Ergebnis – mit denselben Farbrollen wie die Desktop-Spalten
+ * (Schule gedämpft/gestrichelt, Lenguini papierweiß mit Orange-Kante). Alle
+ * Karten liegen als gleich hohe Flex-Kinder nebeneinander; `mt-auto` hält das
+ * Ergebnis unten bündig, sodass es beim Durchwischen an Ort und Stelle bleibt.
+ * Die drei Ergebnisse laufen zusätzlich – wie die Konvergenz-Spalte auf dem
+ * Desktop – in der dunklen Karte unter dem Karussell zusammen.
  */
-function MobileKonzeptLane({ lane }: { lane: KonzeptLane }) {
+function KonzeptStage({
+  lane,
+  index,
+  total,
+}: {
+  lane: KonzeptLane;
+  index: number;
+  total: number;
+}) {
   const t = useT();
 
   return (
-    <div>
-      {/* Station 1 – Ursache (wie Spalte 1 auf dem Desktop) */}
-      <div className="rounded-2xl border border-[#8F3A1F]/12 bg-[#FFFBF4]/80 p-5 shadow-[0_10px_26px_rgba(86,34,18,0.06)]">
-        <p className="text-[0.6rem] font-semibold uppercase tracking-[0.2em] text-[#8F3A1F]/55">
-          {t(mobileStationLabels[0], mobileStationLabelsEn[0])}
-        </p>
-        <p className="mt-2 text-lg font-semibold tracking-[-0.03em] text-[#1C120C]">
-          {t(lane.cause, lane.causeEn)}
-        </p>
-        <p className="mt-2 text-sm leading-6 text-[#6B3B24]/85">
-          {t(lane.causeDetail, lane.causeDetailEn)}
-        </p>
-      </div>
+    <article className="flex shrink-0 basis-[85%] snap-start flex-col rounded-[1.5rem] border border-[#8F3A1F]/14 bg-[#FFFBF4] p-5 shadow-[0_18px_44px_rgba(86,34,18,0.10)] sm:basis-[24rem]">
+      {/* Beat 1 – Ursache */}
+      <p className="text-[0.6rem] font-semibold uppercase tracking-[0.2em] text-[#8F3A1F]/55">
+        {t("Ursache", "Cause")} {index + 1}
+        <span className="text-[#8F3A1F]/35"> / {total}</span>
+      </p>
+      <p className="mt-1.5 text-xl font-semibold tracking-[-0.03em] text-[#1C120C]">
+        {t(lane.cause, lane.causeEn)}
+      </p>
+      <p className="mt-1.5 text-[0.9rem] leading-6 text-[#6B3B24]/85">
+        {t(lane.causeDetail, lane.causeDetailEn)}
+      </p>
 
-      <div aria-hidden="true" className="mx-auto h-6 w-px bg-[#8F3A1F]/30" />
-
-      {/* Station 2 – schulische Praxis (wie Spalte 2) */}
-      <div className="rounded-2xl border border-dashed border-[#8F3A1F]/16 bg-[#F3EAE0] p-5">
-        <p className="text-[0.6rem] font-semibold uppercase tracking-[0.2em] text-[#7A5B4C]/60">
-          {t(mobileStationLabels[1], mobileStationLabelsEn[1])}
+      {/* Beat 2 – die eine Antwort: die Schule verschärft die Ursache */}
+      <div className="mt-4 rounded-xl border border-dashed border-[#8F3A1F]/22 bg-[#F3EAE0] p-3.5">
+        <p className="flex items-center gap-1.5 text-[0.56rem] font-semibold uppercase tracking-[0.18em] text-[#7A5B4C]/70">
+          <span aria-hidden="true" className="text-[0.8rem] leading-none">✕</span>
+          {t("In der Schule", "At school")}
         </p>
-        <p className="mt-2 text-base font-semibold leading-snug tracking-[-0.025em] text-[#7A5B4C]">
+        <p className="mt-1.5 text-[0.9rem] font-semibold leading-snug tracking-[-0.02em] text-[#7A5B4C]">
           {t(lane.school, lane.schoolEn)}
         </p>
-        <p className="mt-2 text-sm leading-6 text-[#7A5B4C]/75">
+        <p className="mt-1 text-[0.78rem] leading-5 text-[#7A5B4C]/70">
           {t(lane.schoolDetail, lane.schoolDetailEn)}
         </p>
       </div>
 
       {/* Bruchstelle – dasselbe Wort wie im rotierten Desktop-Pill */}
-      <div className="flex flex-col items-center gap-1.5 py-2">
-        <span aria-hidden="true" className="h-4 w-px bg-[#F26A21]/45" />
-        <span className="rounded-full bg-[#FFFBF4] px-2.5 py-1 text-[0.6rem] font-semibold uppercase tracking-[0.18em] text-[#C65220] shadow-[0_6px_16px_rgba(86,34,18,0.10)]">
-          {t("stattdessen", "instead")}
-        </span>
-        <span aria-hidden="true" className="h-4 w-px bg-[#F26A21]/45" />
-      </div>
+      <p className="my-2 text-center text-[0.56rem] font-semibold uppercase tracking-[0.22em] text-[#C65220]">
+        {t("stattdessen", "instead")}
+      </p>
 
-      {/* Station 3 – Lenguini (wie Spalte 3) */}
-      <div className="relative overflow-hidden rounded-2xl border border-[#F26A21]/18 bg-white p-5 shadow-[0_14px_34px_rgba(86,34,18,0.08)]">
-        <span aria-hidden="true" className="absolute inset-y-0 left-0 w-1 bg-[#F26A21]/28" />
-        <p className="pl-2 text-[0.6rem] font-semibold uppercase tracking-[0.2em] text-[#F26A21]/70">
-          {t(mobileStationLabels[2], mobileStationLabelsEn[2])}
+      {/* Beat 3 – die andere Antwort: der Lenguini-Ansatz */}
+      <div className="relative overflow-hidden rounded-xl border border-[#F26A21]/22 bg-white py-3.5 pl-4 pr-3.5 shadow-[0_10px_24px_rgba(86,34,18,0.07)]">
+        <span aria-hidden="true" className="absolute inset-y-0 left-0 w-1 bg-[#F26A21]" />
+        <p className="flex items-center gap-1.5 text-[0.56rem] font-semibold uppercase tracking-[0.18em] text-[#F26A21]/80">
+          <span aria-hidden="true" className="text-[0.8rem] leading-none">✓</span>
+          {t("Bei Lenguini", "At Lenguini")}
         </p>
-        <p className="mt-2 pl-2 text-base font-semibold leading-snug tracking-[-0.025em] text-[#1C120C]">
+        <p className="mt-1.5 text-[0.9rem] font-semibold leading-snug tracking-[-0.02em] text-[#1C120C]">
           {t(lane.lenguini, lane.lenguiniEn)}
         </p>
-        <p className="mt-2 pl-2 text-sm leading-6 text-[#6B3B24]">
+        <p className="mt-1 text-[0.78rem] leading-5 text-[#6B3B24]">
           {t(lane.lenguiniDetail, lane.lenguiniDetailEn)}
         </p>
       </div>
-    </div>
+
+      {/* Beat 4 – Endpunkt dieser Ursache */}
+      <div className="mt-auto flex items-start gap-2.5 border-t border-[#8F3A1F]/12 pt-4">
+        <span aria-hidden="true" className="mt-[0.15rem] text-base font-semibold text-[#C65220]">
+          →
+        </span>
+        <div>
+          <p className="text-[0.55rem] font-semibold uppercase tracking-[0.2em] text-[#C65220]/70">
+            {t("Ergebnis", "Result")}
+          </p>
+          <p className="mt-0.5 text-[0.95rem] font-semibold leading-6 tracking-[-0.02em] text-[#1C120C]">
+            {t(lane.result, lane.resultEn)}
+          </p>
+        </div>
+      </div>
+    </article>
   );
 }
 
@@ -5262,6 +5265,31 @@ function KonzeptFlow() {
     onMouseEnter: () => setActive(index),
     onMouseLeave: () => setActive(null),
   });
+
+  // Mobil: welche Bühne (Ursache) im Snap-Karussell gerade vorne liegt –
+  // steuert die Fortschrittspunkte. Der Index wird aus scrollLeft / Kartenraster
+  // abgeleitet, damit Wischen und Punkt-Tippen dieselbe Quelle nutzen.
+  const [activeStage, setActiveStage] = useState(0);
+  const stageScrollerRef = useRef<HTMLDivElement>(null);
+
+  const handleStageScroll = () => {
+    const el = stageScrollerRef.current;
+    if (!el || el.children.length < 2) return;
+    const first = el.children[0] as HTMLElement;
+    const second = el.children[1] as HTMLElement;
+    const step = second.offsetLeft - first.offsetLeft;
+    if (step <= 0) return;
+    const index = Math.round(el.scrollLeft / step);
+    setActiveStage(Math.max(0, Math.min(el.children.length - 1, index)));
+  };
+
+  const scrollToStage = (index: number) => {
+    const el = stageScrollerRef.current;
+    const target = el?.children[index] as HTMLElement | undefined;
+    const first = el?.children[0] as HTMLElement | undefined;
+    if (!el || !target || !first) return;
+    el.scrollTo({ left: target.offsetLeft - first.offsetLeft, behavior: "smooth" });
+  };
 
   return (
     <>
@@ -5439,27 +5467,68 @@ function KonzeptFlow() {
       </div>
 
       {/* ------------------------------------------------------------------ */}
-      {/* Mobil: dieselben vier Stationstypen wie auf dem Desktop, nur      */}
-      {/* vertikal gestapelt statt in vier Spalten – gleiche Kartenoptik,  */}
-      {/* gleiche Bruchstelle, gleiche dunkle Ergebnis-Karte, in der die    */}
-      {/* drei Bahnen zusammenlaufen. Kein Hover/Klick nötig: auf schmalen  */}
-      {/* Displays ist die ganze Bahn ohnehin auf einen Blick sichtbar.     */}
+      {/* Mobil: horizontales Snap-Karussell – eine „Bühne" pro Ursache      */}
+      {/* (Ursache → ✕ Schule → ✓ Lenguini → → Ergebnis), plus die dunkle    */}
+      {/* Sammelkarte, in der alle drei Wege zusammenlaufen. Statt der drei  */}
+      {/* untereinander gestapelten Bahnen (~2,8 Screens) liegt jetzt jede   */}
+      {/* Ursache auf einer eigenen Karte; die angeschnittene Folgekarte     */}
+      {/* lädt zum Wischen ein.                                              */}
       {/* ------------------------------------------------------------------ */}
-      <div className="space-y-9 lg:hidden">
-        {konzeptLanes.map((lane) => (
-          <MobileKonzeptLane key={lane.id} lane={lane} />
-        ))}
+      <div className="lg:hidden">
+        {/* Wisch-Hinweis + Fortschrittspunkte (Punkte sind zugleich Sprung-
+            marken: Tippen scrollt die zugehörige Bühne nach vorn). */}
+        <div className="mb-3 flex items-center justify-between gap-3">
+          <span className="text-[0.62rem] font-semibold uppercase tracking-[0.16em] text-[#8F3A1F]/45">
+            {t("Wische durch die drei Ursachen", "Swipe through the three causes")}
+          </span>
+          <div className="flex shrink-0 items-center gap-1.5">
+            {konzeptLanes.map((lane, index) => (
+              <button
+                key={lane.id}
+                type="button"
+                onClick={() => scrollToStage(index)}
+                aria-label={t(`Ursache ${index + 1} anzeigen`, `Show cause ${index + 1}`)}
+                aria-current={activeStage === index}
+                className="flex h-6 items-center px-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F26A21]/50"
+              >
+                <span
+                  aria-hidden="true"
+                  className={`h-1.5 rounded-full transition-all duration-300 ${
+                    activeStage === index ? "w-5 bg-[#D7352A]" : "w-1.5 bg-[#8F3A1F]/25"
+                  }`}
+                />
+              </button>
+            ))}
+          </div>
+        </div>
 
-        <div className="flex flex-col items-center pt-1">
+        <div
+          ref={stageScrollerRef}
+          onScroll={handleStageScroll}
+          aria-label={t("Die drei Ursachen", "The three causes")}
+          className="-mx-6 flex snap-x snap-mandatory gap-4 overflow-x-auto scroll-px-6 px-6 pb-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+        >
+          {konzeptLanes.map((lane, index) => (
+            <KonzeptStage
+              key={lane.id}
+              lane={lane}
+              index={index}
+              total={konzeptLanes.length}
+            />
+          ))}
+        </div>
+
+        {/* Konvergenz: die drei Wege münden in dieselbe dunkle Karte */}
+        <div className="mt-5 flex flex-col items-center">
           <span aria-hidden="true" className="h-5 w-px bg-[#8F3A1F]/25" />
           <p className="mt-2 text-[0.6rem] font-semibold uppercase tracking-[0.2em] text-[#8F3A1F]/55">
-            {t("Ergebnis", "Result")}
+            {t("Ein Ergebnis", "One result")}
           </p>
         </div>
 
-        {/* Konvergenz – identisch zur dunklen Spalte 4 auf dem Desktop */}
+        {/* Konvergenz-Karte – identisch zur dunklen Spalte 4 auf dem Desktop */}
         <div
-          className="relative overflow-hidden rounded-[1.5rem] border border-black/10 p-5 shadow-[0_24px_56px_rgba(20,16,13,0.24)]"
+          className="relative mt-3 overflow-hidden rounded-[1.5rem] border border-black/10 p-5 shadow-[0_24px_56px_rgba(20,16,13,0.24)]"
           role="group"
           aria-label={t("Ergebnisse", "Results")}
         >
