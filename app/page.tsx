@@ -5679,12 +5679,13 @@ function TeamMemberCard({
   name: string;
   photo: string;
   frameClass: string;
-  // Objekt-Ausrichtung des Bilds im Rahmen. Beide Karten teilen sich denselben
-  // (an Justus angeglichenen) Rahmen, damit die Namenszeilen auf einer Höhe
-  // stehen. Justus' Aufnahme hat exakt das Rahmen-Format und füllt ihn. Léopolds
-  // Aufnahme ist quadratischer – `object-contain object-top` zeigt sie komplett
-  // (nichts an den Haaren beschnitten) und setzt den Kopf oben bündig; der
-  // Freiraum landet unten, wo ihn der radiale Glow ohnehin weich auslaufen lässt.
+  // Objekt-Ausrichtung des Bilds im Rahmen. Beide Karten teilen denselben
+  // Rahmen (aspect 150/207), damit die Namenszeilen auf einer Höhe stehen.
+  // leopold-portrait.png ist genau auf dieses Format zugeschnitten (ohne die
+  // Haare seitlich zu beschneiden) und füllt ihn per `object-cover`; Justus'
+  // hochformatigere Aufnahme wird per `object-contain` eingepasst – dadurch
+  // sind beide Köpfe gleich groß (je ~69 % der Rahmenhöhe), links/rechts von
+  // Justus bleibt ein schmaler Rand.
   imageClass?: string;
   teachesCodes: string[];
   speaks: string;
@@ -6566,9 +6567,10 @@ export default function Home() {
 
             <div className="mt-8 grid gap-5 lg:grid-cols-2 lg:items-stretch lg:gap-6">
               <TeamMemberCard
-                name="Justus Blaue"
+                name="Justus"
                 photo="/justus-portrait.png"
-                frameClass="aspect-[3/5]"
+                frameClass="aspect-[150/207]"
+                imageClass="object-contain object-bottom"
                 teachesCodes={["DE", "EN", "ES"]}
                 speaks="Deutsch, Englisch, Spanisch"
                 speaksEn="German, English, Spanish"
@@ -6577,9 +6579,9 @@ export default function Home() {
 
               <TeamMemberCard
                 name="Léopold"
-                photo="/leopold.png"
-                frameClass="aspect-[3/5]"
-                imageClass="object-contain object-top"
+                photo="/leopold-portrait.png"
+                frameClass="aspect-[150/207]"
+                imageClass="object-cover"
                 teachesCodes={["FR"]}
                 speaks="Französisch, Englisch, Deutsch"
                 speaksEn="French, English, German"
