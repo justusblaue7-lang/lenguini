@@ -218,6 +218,40 @@ function langKey(code: string): LangKey {
   return code.toLowerCase() as LangKey;
 }
 
+/**
+ * Die vier Regionen je Lernwelt – Name + Panorama-Foto (public/panorama/,
+ * 24:9). Bewusst als schlanke lokale Kopie statt Import aus lernwelten-data.ts:
+ * jene Datei zieht die kompletten A1–C2-Item-Bänke mit ins Landing-Bundle. Die
+ * Namen/Pfade dort sind die Quelle der Wahrheit; hier reicht die Teilmenge, die
+ * die Panorama-Karten (LernweltCard) für ihren Ken-Burns-Durchlauf brauchen.
+ */
+const lernweltRegions: Record<string, Array<{ name: string; nameEn: string; panorama: string }>> = {
+  DE: [
+    { name: "Berlin", nameEn: "Berlin", panorama: "/panorama/berlin.jpg" },
+    { name: "München", nameEn: "Munich", panorama: "/panorama/muenchen.jpg" },
+    { name: "Hamburg", nameEn: "Hamburg", panorama: "/panorama/hamburg.jpg" },
+    { name: "Köln", nameEn: "Cologne", panorama: "/panorama/koeln.jpg" },
+  ],
+  EN: [
+    { name: "London", nameEn: "London", panorama: "/panorama/london.jpg" },
+    { name: "New York", nameEn: "New York", panorama: "/panorama/newyork.jpg" },
+    { name: "Sydney", nameEn: "Sydney", panorama: "/panorama/sydney.jpg" },
+    { name: "Dublin", nameEn: "Dublin", panorama: "/panorama/dublin.jpg" },
+  ],
+  ES: [
+    { name: "Madrid", nameEn: "Madrid", panorama: "/panorama/madrid.jpg" },
+    { name: "Barcelona", nameEn: "Barcelona", panorama: "/panorama/barcelona.jpg" },
+    { name: "Sevilla", nameEn: "Seville", panorama: "/panorama/sevilla.jpg" },
+    { name: "Buenos Aires", nameEn: "Buenos Aires", panorama: "/panorama/buenosaires.jpg" },
+  ],
+  FR: [
+    { name: "Paris", nameEn: "Paris", panorama: "/panorama/paris.jpg" },
+    { name: "Provence", nameEn: "Provence", panorama: "/panorama/provence.jpg" },
+    { name: "Elsass", nameEn: "Alsace", panorama: "/panorama/elsass.jpg" },
+    { name: "Québec", nameEn: "Québec", panorama: "/panorama/quebec.jpg" },
+  ],
+};
+
 const learningTools = {
   anki: { name: "Anki" },
   sudowrite: { name: "Sudowrite" },
@@ -252,26 +286,231 @@ function usePrefersReducedMotion() {
   return reduced;
 }
 
+/**
+ * Eine Lernwelt-Karte als lebendiges Fenster in die Sprache statt der bisherigen
+ * flachen Verlaufs-Plakette:
+ *
+ *   - Das obere Feld zeigt echte Panorama-Fotos der vier Regionen und wandert
+ *     im Ken-Burns-Takt durch alle vier (Auto-Advance nur im Viewport, pausiert
+ *     unter dem Cursor – dort steuern die Punkte per Hover).
+ *   - Cursor-Parallaxe: Foto und (stärker) die geätzte Landmarke verschieben
+ *     sich gegen den Zeiger. Alles über CSS-Variablen am `<a>` – kein Re-Render
+ *     pro Pointermove.
+ *   - Marken-Tönung (`language.gradient`, multiply) hält die Sprach-Identität
+ *     und den Textkontrast, damit Badge/Regionsname lesbar bleiben.
+ *
+ * `prefers-reduced-motion`: kein Auto-Advance, keine Parallaxe – die Karte zeigt
+ * dann still das erste Regionsfoto (immer noch ein echtes Bild statt Verlauf).
+ */
+function LernweltCard({ language }: { language: (typeof languages)[number] }) {
+  const t = useT();
+  const reducedMotion = usePrefersReducedMotion();
+  const regions = lernweltRegions[language.code] ?? [];
+  const [region, setRegion] = useState(0);
+  const cardRef = useRef<HTMLAnchorElement>(null);
+  const hoveringRef = useRef(false);
+  const inViewRef = useRef(false);
+
+  useEffect(() => {
+    if (reducedMotion || regions.length < 2) return;
+    const el = cardRef.current;
+    if (!el) return;
+
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        inViewRef.current = entry.isIntersecting;
+      },
+      { threshold: 0.35 },
+    );
+    observer.observe(el);
+
+    const timer = window.setInterval(() => {
+      if (!inViewRef.current || hoveringRef.current) return;
+      setRegion((current) => (current + 1) % regions.length);
+    }, 4200);
+
+    return () => {
+      observer.disconnect();
+      window.clearInterval(timer);
+    };
+  }, [reducedMotion, regions.length]);
+
+  const handlePointerMove = (event: ReactPointerEvent<HTMLAnchorElement>) => {
+    if (event.pointerType !== "mouse" || reducedMotion) return;
+    const rect = event.currentTarget.getBoundingClientRect();
+    event.currentTarget.style.setProperty(
+      "--mx",
+      `${(event.clientX - rect.left) / rect.width - 0.5}`,
+    );
+    event.currentTarget.style.setProperty(
+      "--my",
+      `${(event.clientY - rect.top) / rect.height - 0.5}`,
+    );
+  };
+
+  const handlePointerLeave = (event: ReactPointerEvent<HTMLAnchorElement>) => {
+    hoveringRef.current = false;
+    event.currentTarget.style.setProperty("--mx", "0");
+    event.currentTarget.style.setProperty("--my", "0");
+  };
+
+  const activeRegion = regions[region];
+
+  return (
+    <Link
+      ref={cardRef}
+      href={language.href}
+      onPointerMove={handlePointerMove}
+      onPointerEnter={() => {
+        hoveringRef.current = true;
+      }}
+      onPointerLeave={handlePointerLeave}
+      className="group relative flex min-h-[430px] w-full flex-col overflow-hidden rounded-[1.75rem] border border-[#8F3A1F]/12 bg-[#FFFBF4] shadow-[0_22px_50px_rgba(80,45,24,0.10)] transition duration-500 will-change-transform hover:-translate-y-2 hover:shadow-[0_34px_78px_rgba(80,45,24,0.20)] sm:min-h-[450px] md:w-auto"
+    >
+      {/* Panorama-Fenster */}
+      <div className="relative h-48 overflow-hidden sm:h-52">
+        {regions.map((entry, index) => (
+          <div
+            key={entry.panorama}
+            aria-hidden={index !== region}
+            className="absolute inset-0 transition-opacity duration-[1100ms] ease-out motion-reduce:transition-none"
+            style={{ opacity: index === region ? 1 : 0 }}
+          >
+            <div
+              className="absolute inset-0 will-change-transform motion-reduce:!transform-none"
+              style={{
+                transform:
+                  "translate3d(calc(var(--mx, 0) * 14px), calc(var(--my, 0) * 9px), 0) scale(1.16)",
+                transition: "transform 500ms ease-out",
+              }}
+            >
+              <Image
+                src={entry.panorama}
+                alt=""
+                fill
+                sizes="(min-width: 768px) 340px, 100vw"
+                loading="lazy"
+                className="object-cover"
+              />
+            </div>
+          </div>
+        ))}
+
+        {/* Marken-Tönung (hält die Farbfamilie) + Verläufe für Textkontrast.
+            Das Foto zeigt die Landmarke bereits – eine zusätzliche Icon-Ätzung
+            wäre hier nur Doppelung. */}
+        <div
+          className={`pointer-events-none absolute inset-0 bg-gradient-to-br ${language.gradient} opacity-[0.32] mix-blend-multiply`}
+        />
+        <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#1C120C]/58 via-[#1C120C]/6 to-[#1C120C]/12" />
+        <GrainOverlay opacity={0.06} />
+
+        <span className="absolute left-5 top-5 rounded-lg bg-white/22 px-2.5 py-1 text-[0.7rem] font-bold uppercase tracking-[0.18em] text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.4)] backdrop-blur-md">
+          {language.code}
+        </span>
+
+        {/* Aktive Region – rechts unten, damit das Medaillon links unten frei
+            bleibt. Name oben, Fortschrittspunkte darunter. */}
+        <div className="absolute bottom-4 right-5 flex flex-col items-end gap-1.5">
+          <span className="flex items-center gap-1.5 text-[0.72rem] font-semibold uppercase tracking-[0.12em] text-white [text-shadow:0_1px_12px_rgba(0,0,0,0.6)]">
+            <svg aria-hidden="true" viewBox="0 0 24 24" className="h-3 w-3" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+              <path d="M12 21s7-6.5 7-11a7 7 0 0 0-14 0c0 4.5 7 11 7 11Z" />
+              <circle cx="12" cy="10" r="2.5" />
+            </svg>
+            {t(activeRegion?.name ?? "", activeRegion?.nameEn ?? "")}
+          </span>
+
+          <span className="flex gap-1.5">
+            {regions.map((entry, index) => (
+              <span
+                key={entry.panorama}
+                onPointerEnter={() => {
+                  if (!reducedMotion) setRegion(index);
+                }}
+                className={`h-1.5 rounded-full transition-all duration-300 ${
+                  index === region ? "w-4 bg-white" : "w-1.5 bg-white/45"
+                }`}
+              />
+            ))}
+          </span>
+        </div>
+      </div>
+
+      {/* Medaillon – überlappt Panorama und Kartenkörper */}
+      <div className="relative z-10 -mt-9 ml-6 flex h-[70px] w-[70px] shrink-0 items-center justify-center rounded-full border-4 border-[#FFFBF4] shadow-[0_16px_34px_rgba(80,45,24,0.24)] transition duration-500 group-hover:-translate-y-1">
+        <div className={`absolute inset-0 rounded-full bg-gradient-to-br ${language.gradient}`} />
+        <div className="absolute inset-0 rounded-full bg-[radial-gradient(circle_at_30%_25%,rgba(255,255,255,0.5),transparent_55%)]" />
+        <language.icon className="relative h-9 w-9 text-white drop-shadow-[0_2px_6px_rgba(0,0,0,0.3)]" />
+      </div>
+
+      <div className="relative flex flex-1 flex-col px-6 pb-6 pt-3">
+        <h3 className="text-2xl font-semibold tracking-tight text-[#1C120C] sm:text-3xl">
+          {t(language.name, LERNWELT_META_EN[langKey(language.code)].name)}
+        </h3>
+
+        <p className="mt-2 max-w-xs leading-7 text-[#1C120C]/62">
+          {t(language.subtitle, LERNWELT_META_EN[langKey(language.code)].subtitle)}
+        </p>
+
+        <div className="mt-4 flex flex-wrap gap-2">
+          <span className="rounded-full border border-[#8F3A1F]/14 bg-white px-3 py-1 text-[0.65rem] font-semibold uppercase tracking-[0.1em] text-[#8F3A1F]/75">
+            A1 – C2
+          </span>
+          <span className="rounded-full border border-[#8F3A1F]/14 bg-white px-3 py-1 text-[0.65rem] font-semibold uppercase tracking-[0.1em] text-[#8F3A1F]/75">
+            {t("4 Regionen", "4 regions")}
+          </span>
+        </div>
+
+        <div className="relative mt-auto flex items-center justify-between border-t border-[#8F3A1F]/10 pt-4">
+          <span className="text-sm font-semibold text-[#8F3A1F]/65">
+            {t("Lernwelt öffnen", "Open learning world")}
+          </span>
+
+          <span
+            className={`flex h-11 w-11 items-center justify-center rounded-full bg-gradient-to-br ${language.gradient} text-white shadow-[0_14px_30px_rgba(80,45,24,0.18)] transition duration-500 group-hover:translate-x-1 group-hover:-translate-y-0.5`}
+          >
+            →
+          </span>
+        </div>
+      </div>
+    </Link>
+  );
+}
+
 const HERO_VISUAL_SRC = "/hero-visual.png";
 // Grobe %-Position des Gehirns auf der 1672×941-Illustration für den
 // Glow-Overlay – aus dem Bild abgelesen, keine Pixelgenauigkeit nötig, da
 // rein ambient/dekorativ.
 const HERO_BRAIN_GLOW = { left: 75, top: 51 };
 
+// Funken, die beim Scroll-„Hochfahren" vom Fließband Richtung Gehirn steigen.
+// Feste Choreografie (Position + Versatz), Sichtbarkeit über --hero-p.
+const HERO_EMBERS = [
+  { left: "33%", top: "60%", delay: "0s", size: 5 },
+  { left: "39%", top: "50%", delay: "0.8s", size: 4 },
+  { left: "45%", top: "63%", delay: "1.5s", size: 6 },
+  { left: "51%", top: "47%", delay: "0.35s", size: 4 },
+  { left: "57%", top: "57%", delay: "1.15s", size: 5 },
+  { left: "63%", top: "45%", delay: "2s", size: 4 },
+  { left: "69%", top: "53%", delay: "0.6s", size: 5 },
+];
+
 /**
- * Ersetzt TigerHeroVisual: die Illustration aus dem Kundengespräch statt der
- * Maskottchen-Komposition. Statt eines statischen Bilds "erwacht" sie beim
- * Scrollen in den Viewport – vom entsättigten Ausgangszustand in volle
- * Farbe, exakt die Bewegung, die die Illustration selbst erzählt (stumpfes
- * Auswendiglernen am Fließband → Lenguini baut ein leuchtendes, vernetztes
- * Wissensnetz aus vier Lernprinzipien).
+ * Die Illustration aus dem Kundengespräch – aber als „Maschine, die anläuft",
+ * nicht als Standbild:
  *
- * Kein Bilderrahmen: statt einer harten Karte mit Schatten blutet ein
- * farblich passender Blur-Schein hinter der Illustration in den
- * Seitenhintergrund – sie soll auf der Seite "sitzen", nicht wie ein
- * aufgeklebter Sticker wirken. Interaktiv statt nur ambient: ein warmes, per
- * Pointer geführtes Spotlight in Markenfarben folgt dem Cursor über dem
- * Bild.
+ *   - Scroll-„Hochfahren": eine Ladefront wischt beim Vorbeiscrollen Wärme von
+ *     links (graues Klassenzimmer) nach rechts (leuchtendes Gehirn) ins Bild –
+ *     genau die Bewegung, die die Illustration selbst erzählt. Fortschritt 0..1
+ *     liegt als CSS-Variable `--hero-p` am Container, alle Ebenen leiten sich
+ *     daraus ab (keine Re-Renders pro Frame).
+ *   - Glühende Kante an der Ladefront, aufsteigende Funken vom Fließband, der
+ *     Gehirn-Glow wächst mit dem Fortschritt.
+ *   - Bleibt: Reveal-Einblendung, Ken-Burns-Atmen, Cursor-Parallaxe und das per
+ *     Pointer geführte Marken-Spotlight.
+ *
+ * `prefers-reduced-motion`: `--hero-p` wird fest auf 1 gesetzt (Bild sofort voll
+ * „hochgefahren"), Funken/Kante sind per `motion-reduce:hidden` aus.
  */
 function NeuroHeroVisual() {
   const t = useT();
@@ -279,6 +518,42 @@ function NeuroHeroVisual() {
   const reducedMotion = usePrefersReducedMotion();
   const [tilt, setTilt] = useState({ x: 0, y: 0 });
   const [spot, setSpot] = useState<{ left: number; top: number } | null>(null);
+
+  useEffect(() => {
+    const el = containerRef.current;
+    if (!el) return;
+
+    if (reducedMotion) {
+      el.style.setProperty("--hero-p", "1");
+      return;
+    }
+
+    let frame: number | null = null;
+    const update = () => {
+      frame = null;
+      const rect = el.getBoundingClientRect();
+      const vh = window.innerHeight || 1;
+      // 0, sobald die Oberkante bei ~82% der Viewporthöhe steht; 1, sobald sie
+      // auf ~16% gestiegen ist. Dazwischen scrubbt die Ladefront durchs Bild.
+      const progress = (vh * 0.82 - rect.top) / (vh * 0.66);
+      el.style.setProperty(
+        "--hero-p",
+        Math.min(1, Math.max(0, progress)).toFixed(4),
+      );
+    };
+    const schedule = () => {
+      if (frame === null) frame = requestAnimationFrame(update);
+    };
+
+    update();
+    window.addEventListener("scroll", schedule, { passive: true });
+    window.addEventListener("resize", schedule);
+    return () => {
+      if (frame !== null) cancelAnimationFrame(frame);
+      window.removeEventListener("scroll", schedule);
+      window.removeEventListener("resize", schedule);
+    };
+  }, [containerRef, reducedMotion]);
 
   function handlePointerMove(event: ReactPointerEvent<HTMLDivElement>) {
     // Nur Maus: Touch feuert pointermove auch bei einem simplen Tap (der
@@ -301,11 +576,8 @@ function NeuroHeroVisual() {
 
   return (
     <div className="relative">
-      {/* Freigestellt (public/hero-visual.png hat einen echten Alpha-Kanal,
-          kein Rechteck mehr) – die Illustration sitzt jetzt direkt auf dem
-          Hero-Hintergrund. Der Glow bleibt als sanfte Restwärme hinter dem
-          Gehirn, keine Maskierung mehr nötig: die "Karte auf der Seite"
-          gibt es ohne eigenes Bildrechteck gar nicht mehr. */}
+      {/* Restwärme-Blur hinter der Illustration – sie soll auf der Seite
+          „sitzen", nicht wie ein aufgeklebter Sticker wirken. */}
       <div
         aria-hidden="true"
         className="pointer-events-none absolute -inset-x-10 -inset-y-10 rounded-[3rem] bg-[radial-gradient(ellipse_at_58%_48%,rgba(242,106,33,0.22)_0%,rgba(246,161,96,0.12)_45%,transparent_75%)] blur-2xl"
@@ -315,7 +587,8 @@ function NeuroHeroVisual() {
         ref={containerRef}
         onPointerMove={handlePointerMove}
         onPointerLeave={handlePointerLeave}
-        className="relative"
+        className="relative will-change-transform motion-reduce:!transform-none"
+        style={{ transform: "translate3d(0, calc(var(--hero-p, 0) * -14px), 0)" }}
       >
         {/* 1672×941 – volle Bildfläche, nichts angeschnitten. */}
         <div
@@ -331,19 +604,66 @@ function NeuroHeroVisual() {
             fill
             sizes="(min-width: 1024px) 1100px, 100vw"
             priority
-            className={`object-contain transition-[filter,opacity] duration-[1400ms] ease-out motion-reduce:transition-none ${
+            className={`object-contain transition-opacity duration-[1200ms] ease-out motion-reduce:transition-none ${
               visible ? "opacity-100" : "opacity-0"
             }`}
             style={{
-              filter: visible ? "saturate(1) brightness(1)" : "saturate(0.12) brightness(0.78)",
               transform: `scale(1.04) translate3d(${tilt.x * -14}px, ${tilt.y * -8}px, 0)`,
               transition: "transform 400ms ease-out",
             }}
           />
 
+          {/* Kalt-Schleier: dunkelt alles vor der Ladefront ab (Multiply). Der
+              calc-Stopp folgt --hero-p, also dem Scroll. Bei --hero-p=1 ist der
+              Schleier komplett rechts aus dem Bild geschoben. */}
+          <div
+            aria-hidden="true"
+            className={`pointer-events-none absolute inset-0 transition-opacity duration-[1200ms] ${
+              visible ? "opacity-100" : "opacity-0"
+            }`}
+            style={{
+              mixBlendMode: "multiply",
+              background:
+                "linear-gradient(105deg, rgba(11,8,6,0) calc(var(--hero-p, 0) * 130% - 12%), rgba(11,8,6,0.52) calc(var(--hero-p, 0) * 130% + 7%), rgba(11,8,6,0.6) 100%)",
+            }}
+          />
+
+          {/* Glühende Ladefront-Kante – nur in der Mitte des Scrubs sichtbar. */}
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-y-[7%] w-[2px] mix-blend-screen motion-reduce:hidden"
+            style={{
+              left: "calc(var(--hero-p, 0) * 100%)",
+              opacity: "calc(var(--hero-p, 0) * (1 - var(--hero-p, 0)) * 3.4)",
+              background:
+                "linear-gradient(to bottom, transparent, #FFD9A0 22%, #FF8A3D 78%, transparent)",
+              boxShadow: "0 0 34px 12px rgba(255,150,60,0.5)",
+            }}
+          />
+
+          {/* Funken vom Fließband Richtung Gehirn – tauchen mit dem Fortschritt auf. */}
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-0 motion-reduce:hidden"
+          >
+            {HERO_EMBERS.map((ember, index) => (
+              <span
+                key={index}
+                className="absolute rounded-full bg-[#FFC078] shadow-[0_0_10px_2px_rgba(255,150,60,0.7)] motion-safe:animate-hero-ember"
+                style={{
+                  left: ember.left,
+                  top: ember.top,
+                  width: ember.size,
+                  height: ember.size,
+                  animationDelay: ember.delay,
+                  opacity: "calc((var(--hero-p, 0) - 0.12) * 1.7)",
+                }}
+              />
+            ))}
+          </div>
+
           {/* Cursor-geführtes Marken-Spotlight – macht das Bild aktiv
-              interaktiv statt rein ambient, und zieht die Markenfarben
-              (Orange/Rot) mitten ins Bild hinein. */}
+              interaktiv statt rein ambient. */}
           <div
             aria-hidden="true"
             className="pointer-events-none absolute inset-0 mix-blend-soft-light transition-opacity duration-300"
@@ -355,9 +675,8 @@ function NeuroHeroVisual() {
             }}
           />
 
-          {/* Getrenntes Wrapper-Div für den Glow: die äußere Opacity blendet
-              ihn beim Scroll-Reveal ein, die innere `animate-hero-glow`-
-              Keyframe atmet unabhängig davon weiter. */}
+          {/* Gehirn-Glow: blendet mit dem Reveal ein, atmet per Keyframe – und
+              WÄCHST zusätzlich mit dem Scroll-Fortschritt. */}
           <div
             aria-hidden="true"
             className={`pointer-events-none absolute transition-opacity duration-[1400ms] ${
@@ -371,7 +690,10 @@ function NeuroHeroVisual() {
               transform: "translate(-50%, -50%)",
             }}
           >
-            <div className="h-full w-full rounded-full bg-[#F6A160] mix-blend-screen blur-[46px] motion-safe:animate-hero-glow" />
+            <div
+              className="h-full w-full rounded-full bg-[#F6A160] mix-blend-screen blur-[46px] motion-safe:animate-hero-glow"
+              style={{ transform: "scale(calc(0.55 + var(--hero-p, 0) * 0.6))" }}
+            />
           </div>
         </div>
       </div>
@@ -647,47 +969,60 @@ function LearningSequenceBar() {
     return () => window.removeEventListener("resize", measure);
   }, [activeIndex]);
 
-  // Rückt den aktiven Button im horizontal scrollbaren Container in Sicht –
-  // wichtig, sobald der aktive Schritt außerhalb des sichtbaren Ausschnitts
-  // liegt (schmale Screens). Bewusst NUR bei einer TATSÄCHLICHEN Änderung
-  // von activeIndex, nicht bei jedem Effect-Durchlauf: die Bar sitzt
-  // unterhalb des Hero-Bereichs und ist beim Laden der Seite noch gar nicht
-  // im Viewport – `scrollIntoView` würde dort die ganze Seite nach unten
-  // springen lassen, bevor der Tipp-Effekt der Hero-Headline überhaupt zu
-  // sehen war. Ein simples "beim ersten Mount überspringen"-Flag reicht
-  // NICHT aus: React (Strict Mode in Dev, aber auch reine Effect-Re-Runs)
-  // kann denselben Effect mehrfach feuern, ohne dass sich activeIndex
-  // wirklich geändert hat – ein Ref mit dem zuletzt gesehenen Wert erkennt
-  // eine echte Änderung zuverlässig, unabhängig davon, wie oft der Effect
-  // an sich läuft.
+  // Zentriert den aktiven Button im horizontal scrollbaren Container – wichtig,
+  // sobald der aktive Schritt auf schmalen Screens außerhalb des sichtbaren
+  // Ausschnitts liegt. Bewusst NUR bei einer TATSÄCHLICHEN Änderung von
+  // activeIndex (ein Ref mit dem zuletzt gesehenen Wert erkennt das zuverlässig,
+  // auch wenn React – Strict Mode, Effect-Re-Runs – den Effect mehrfach feuert).
+  //
+  // Bewusst `list.scrollTo` auf dem Overflow-Container statt
+  // `button.scrollIntoView`: scrollIntoView scrollt ALLE Scroll-Vorfahren mit,
+  // also auch `window`. Wird es während des programmatischen Seiten-Scrolls von
+  // `scrollToStep` ausgelöst (die Scrollspy hebt ihre Sperre nach 900ms, ein
+  // weiter Sprung dauert länger), bricht der zweite Smooth-Scroll den ersten auf
+  // halbem Weg ab – der Zielabschnitt wird nie ganz erreicht. Ein reiner
+  // Horizontal-Scroll des Containers rührt `window` nicht an; zusätzlich pausiert
+  // die Zentrierung, solange `suppressObserver` aktiv ist.
   const previousActiveIndexRef = useRef(activeIndex);
   useEffect(() => {
-    if (previousActiveIndexRef.current !== activeIndex) {
-      buttonRefs.current[activeIndex]?.scrollIntoView({
-        behavior: "smooth",
-        block: "nearest",
-        inline: "center",
-      });
-    }
+    if (previousActiveIndexRef.current === activeIndex) return;
     previousActiveIndexRef.current = activeIndex;
+    if (suppressObserver.current) return;
+
+    const list = listRef.current;
+    const button = buttonRefs.current[activeIndex];
+    if (!list || !button) return;
+
+    const centeredLeft =
+      button.offsetLeft - (list.clientWidth - button.offsetWidth) / 2;
+    const maxLeft = list.scrollWidth - list.clientWidth;
+    list.scrollTo({
+      left: Math.max(0, Math.min(centeredLeft, maxLeft)),
+      behavior: "smooth",
+    });
   }, [activeIndex]);
 
+  const progress =
+    (activeIndex / (learningSequence.length - 1)) * 100;
+
   return (
-    <div className="sticky top-4 z-30 mx-auto -mt-12 w-full max-w-[1180px] px-4 pb-6 sm:-mt-14 sm:px-6 lg:-mt-16">
-      <div className="relative isolate overflow-hidden rounded-full border border-white/58 bg-white/70 p-1.5 shadow-[inset_0_1px_0_rgba(255,255,255,0.72),0_18px_52px_rgba(80,45,24,0.14)] backdrop-blur-2xl">
-        <div className="pointer-events-none absolute inset-0 bg-[linear-gradient(115deg,rgba(255,255,255,0.30),rgba(255,255,255,0.05)_50%,rgba(242,106,33,0.06))]" />
+    <div className="sticky top-4 z-30 mx-auto -mt-12 w-full max-w-[1040px] px-4 pb-6 sm:-mt-14 sm:px-6 lg:-mt-16">
+      <div className="relative isolate overflow-hidden rounded-[1.75rem] border border-white/62 bg-white/76 shadow-[inset_0_1px_0_rgba(255,255,255,0.82),0_22px_56px_rgba(80,45,24,0.17)] backdrop-blur-2xl">
+        {/* Glas-Materiallicht + ein warmer Schein von rechts (Richtung
+            "Kontakt" – das Ende der Sequenz). */}
+        <div className="pointer-events-none absolute inset-0 bg-[linear-gradient(120deg,rgba(255,255,255,0.44),rgba(255,255,255,0.04)_46%,rgba(242,106,33,0.09))]" />
 
         {indicator && (
           <div
             aria-hidden="true"
-            className="pointer-events-none absolute inset-y-1.5 z-0 rounded-[1.6rem] border border-white/22 bg-white/70 shadow-[inset_0_1px_0_rgba(255,255,255,0.86),0_10px_28px_rgba(198,82,32,0.09)] transition-[left,width] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none"
+            className="pointer-events-none absolute inset-y-1.5 z-0 rounded-[1.4rem] border border-[#F26A21]/22 bg-gradient-to-b from-white to-[#FFF1E6] shadow-[inset_0_1px_0_rgba(255,255,255,0.92),0_12px_30px_rgba(198,82,32,0.16)] transition-[left,width] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none"
             style={{ left: indicator.left, width: indicator.width }}
           >
             {/* Der Tiger "reitet" auf dem Indikator mit – derselbe
                 left/width-Übergang trägt ihn automatisch mit, kein
                 zusätzliches Tracking nötig. Er markiert "hier bist du"
                 genauso wie die Pille selbst, nur greifbarer. */}
-            <div className="absolute -top-3 left-1/2 h-7 w-7 -translate-x-1/2 overflow-hidden rounded-full border-2 border-white shadow-[0_4px_10px_rgba(80,45,24,0.28)] sm:-top-3.5 sm:h-8 sm:w-8">
+            <div className="absolute -top-3 left-1/2 h-7 w-7 -translate-x-1/2 overflow-hidden rounded-full border-2 border-white shadow-[0_4px_12px_rgba(80,45,24,0.3)] sm:-top-3.5 sm:h-8 sm:w-8">
               <Image
                 src="/lenguini-face.png"
                 alt=""
@@ -706,7 +1041,7 @@ function LearningSequenceBar() {
           aria-label={t("Schritte des Lenguini Lernprozesses", "Steps of the Lenguini learning process")}
           onPointerMove={handlePointerMove}
           onPointerLeave={handlePointerLeave}
-          className="relative z-10 flex gap-x-1 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+          className="relative z-10 flex gap-x-0.5 overflow-x-auto p-1.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
         >
           {learningSequence.map((step, index) => {
             const isActive = activeIndex === index;
@@ -723,28 +1058,41 @@ function LearningSequenceBar() {
                 tabIndex={isActive ? 0 : -1}
                 onClick={() => activateStep(index)}
                 onKeyDown={(event) => handleKeyDown(event, index)}
-                className="group flex min-h-[84px] flex-none flex-col items-center justify-center gap-1.5 whitespace-nowrap rounded-[1.4rem] px-4 pb-2.5 pt-3 outline-none focus-visible:ring-2 focus-visible:ring-white/80 focus-visible:ring-offset-2 focus-visible:ring-offset-transparent sm:min-h-[92px] sm:px-5 lg:min-h-[98px] lg:px-6"
+                className="group flex min-h-[52px] flex-none items-center justify-center gap-2 whitespace-nowrap rounded-[1.4rem] px-3 pb-[7px] pt-[5px] outline-none focus-visible:ring-2 focus-visible:ring-[#F26A21]/55 sm:min-h-[54px] sm:gap-2.5 sm:px-4 lg:px-[1.15rem]"
               >
                 <span
                   aria-hidden="true"
-                  className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full border transition-all duration-300 sm:h-10 sm:w-10 lg:h-11 lg:w-11 ${
+                  className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full border transition-all duration-300 sm:h-[34px] sm:w-[34px] ${
                     isActive
-                      ? "border-transparent bg-gradient-to-br from-[#F26A21] to-[#D92F16] text-white shadow-[0_10px_22px_rgba(217,47,22,0.32)]"
-                      : "border-[#8F3A1F]/14 bg-[#FFFBF4] text-[#B0602E] group-hover:border-[#F26A21]/30"
+                      ? "border-transparent bg-gradient-to-br from-[#F26A21] to-[#D92F16] text-white shadow-[0_8px_18px_rgba(217,47,22,0.34)]"
+                      : "border-[#8F3A1F]/14 bg-[#FFFBF4] text-[#B0602E] group-hover:border-[#F26A21]/35 group-hover:text-[#D85A21]"
                   }`}
                 >
-                  <NavCategoryIcon id={step.icon} className="h-[18px] w-[18px] sm:h-5 sm:w-5" />
+                  <NavCategoryIcon id={step.icon} className="h-[17px] w-[17px] sm:h-[18px] sm:w-[18px]" />
                 </span>
 
                 <span
-                  style={{ backgroundImage: spotlightGradient(isActive ? "#C65220" : "#8A5C46") }}
-                  className="bg-clip-text text-center text-[0.68rem] font-semibold tracking-[-0.01em] text-transparent sm:text-xs lg:text-sm"
+                  style={{ backgroundImage: spotlightGradient(isActive ? "#B4441C" : "#8A5C46") }}
+                  className="bg-clip-text text-center text-[0.7rem] font-semibold tracking-[-0.01em] text-transparent sm:text-xs lg:text-[0.8rem]"
                 >
                   {t(step.de, step.en)}
                 </span>
               </button>
             );
           })}
+        </div>
+
+        {/* Fortschritts-Schiene: wie weit trägt die Sequenz durch die Seite?
+            Von overflow-hidden + rounded an den Enden dezent beschnitten,
+            dadurch integriert statt aufgesetzt. */}
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-x-0 bottom-0 z-20 h-[3px] bg-[#8F3A1F]/12"
+        >
+          <div
+            className="h-full rounded-r-full bg-gradient-to-r from-[#F26A21] to-[#D92F16] transition-[width] duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none"
+            style={{ width: `${progress}%` }}
+          />
         </div>
       </div>
     </div>
@@ -6385,78 +6733,17 @@ export default function Home() {
   </div>
 </div>
 
-          {/* Jede Karte ist zweigeteilt: eine farbige "Plakette" oben (tonale
-              Gradientfamilie, siehe `languages` oben) und ein heller
-              Kartenkörper darunter. Das Icon-Medaillon überlappt beide Zonen
-              per negativem Margin statt absoluter Positionierung — robust
-              gegenüber Höhenänderungen, kein Pixel-Jonglieren nötig. Grain +
-              Radial-Licht auf der Plakette verhindern das flache
-              "CSS-Verlauf"-Aussehen; die Info-Pillen zeigen echten Inhalt der
-              jeweiligen Lernwelt (Niveauspanne, Regionenzahl) statt reiner
-              Deko. */}
-          {/* Mobil: dieselben vier Karten wie auf dem Desktop, nur einspaltig
-              untereinander statt im 4er-Grid – alle vier sofort sichtbar,
-              kein verstecktes Wischen. Ab md das normale 4er-Grid. */}
+          {/* Jede Karte ist ein Panorama-Fenster in die Sprache: das obere Feld
+              zeigt echte Fotos der vier Regionen und wandert im Ken-Burns-Takt
+              durch alle vier, mit Cursor-Parallaxe auf Foto und Landmarke. Die
+              Marken-Tönung hält die Farbfamilie (siehe `languages`), das
+              Icon-Medaillon überlappt Panorama und Körper per negativem Margin.
+              Details siehe LernweltCard. */}
+          {/* Mobil: dieselben vier Karten, nur einspaltig untereinander statt im
+              4er-Grid – alle sofort sichtbar, kein verstecktes Wischen. */}
           <div className="mt-12 grid grid-cols-1 gap-6 sm:mt-14 md:mt-20 md:grid-cols-4 md:gap-8">
             {languages.map((language) => (
-              <Link
-                key={language.name}
-                href={language.href}
-                className="group relative flex min-h-[420px] w-full flex-col overflow-hidden rounded-[1.75rem] border border-[#8F3A1F]/12 bg-[#FFFBF4] shadow-[0_22px_50px_rgba(80,45,24,0.10)] transition duration-500 will-change-transform hover:-translate-y-2 hover:shadow-[0_32px_74px_rgba(80,45,24,0.18)] sm:min-h-[460px] md:w-auto"
-              >
-                {/* Plakette */}
-                <div
-                  className={`relative h-40 overflow-hidden bg-gradient-to-br ${language.gradient} transition duration-500 group-hover:scale-[1.03]`}
-                >
-                  <div className="absolute inset-0 bg-[radial-gradient(circle_at_18%_14%,rgba(255,255,255,0.42),transparent_46%)]" />
-                  <div className="absolute inset-0 bg-gradient-to-t from-black/18 via-transparent to-white/10" />
-                  <GrainOverlay opacity={0.05} />
-
-                  <span className="absolute left-6 top-6 rounded-lg bg-white/25 px-3 py-1.5 text-xs font-bold uppercase tracking-[0.18em] text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.4)] backdrop-blur-md">
-                    {language.code}
-                  </span>
-
-                  <language.icon className="absolute -bottom-2 -right-4 h-32 w-32 text-white/14 transition duration-500 group-hover:scale-105" />
-                </div>
-
-                {/* Medaillon – überlappt Plakette und Kartenkörper */}
-                <div className="relative z-10 -mt-10 ml-7 flex h-20 w-20 shrink-0 items-center justify-center rounded-full border-4 border-[#FFFBF4] shadow-[0_16px_34px_rgba(80,45,24,0.22)] transition duration-500 group-hover:-translate-y-1">
-                  <div className={`absolute inset-0 rounded-full bg-gradient-to-br ${language.gradient}`} />
-                  <div className="absolute inset-0 rounded-full bg-[radial-gradient(circle_at_30%_25%,rgba(255,255,255,0.5),transparent_55%)]" />
-                  <language.icon className="relative h-11 w-11 text-white drop-shadow-[0_2px_6px_rgba(0,0,0,0.3)]" />
-                </div>
-
-                <div className="relative flex flex-1 flex-col px-7 pb-7 pt-4">
-                  <h3 className="text-3xl font-semibold tracking-tight text-[#1C120C]">
-                    {t(language.name, LERNWELT_META_EN[langKey(language.code)].name)}
-                  </h3>
-
-                  <p className="mt-3 max-w-xs leading-7 text-[#1C120C]/62">
-                    {t(language.subtitle, LERNWELT_META_EN[langKey(language.code)].subtitle)}
-                  </p>
-
-                  <div className="mt-5 flex flex-wrap gap-2">
-                    <span className="rounded-full border border-[#8F3A1F]/14 bg-white px-3 py-1 text-[0.65rem] font-semibold uppercase tracking-[0.1em] text-[#8F3A1F]/75">
-                      A1 – C2
-                    </span>
-                    <span className="rounded-full border border-[#8F3A1F]/14 bg-white px-3 py-1 text-[0.65rem] font-semibold uppercase tracking-[0.1em] text-[#8F3A1F]/75">
-                      {t("4 Regionen", "4 regions")}
-                    </span>
-                  </div>
-
-                  <div className="relative mt-auto flex items-center justify-between border-t border-[#8F3A1F]/10 pt-5">
-                    <span className="text-sm font-semibold text-[#8F3A1F]/65">
-                      {t("Lernwelt öffnen", "Open learning world")}
-                    </span>
-
-                    <span
-                      className={`flex h-12 w-12 items-center justify-center rounded-full bg-gradient-to-br ${language.gradient} text-white shadow-[0_14px_30px_rgba(80,45,24,0.18)] transition duration-500 group-hover:translate-x-1 group-hover:-translate-y-0.5`}
-                    >
-                      →
-                    </span>
-                  </div>
-                </div>
-              </Link>
+              <LernweltCard key={language.name} language={language} />
             ))}
           </div>
         </div>
