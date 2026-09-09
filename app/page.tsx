@@ -5948,13 +5948,22 @@ const tutorTimeline: TimelineStation[] = [
     placeEn: "Bielefeld University",
     icon: "study",
   },
+  {
+    period: "seit 2026",
+    periodEn: "since 2026",
+    title: "Deutsch-, Englisch- & Spanischlehrer",
+    titleEn: "German, English & Spanish teacher",
+    place: "Lenguini",
+    placeEn: "Lenguini",
+    icon: "work",
+  },
 ];
 
-// Léopold – zweiter Sprachlehrer bei Lenguini, gleichrangig neben Justus.
-// Dieselbe Karten- und Timeline-Struktur wie bei Justus: bewusst symmetrisch,
-// damit keine Hierarchie mitschwingt. Seine Timeline hat eine Station weniger –
-// die Karte fängt das per Flex-Fill (siehe TutorTimeline) auf, sodass beide
-// Karten exakt gleich hoch nebeneinander stehen.
+// Léopold – gleichrangige Lehrkraft, gleiche Karten- und Timeline-Struktur wie
+// Justus und Ana. Seine Timeline ist kürzer; die letzte Station – wie bei allen
+// dreien – ist die Lenguini-Lehrstation, hier "Französischlehrer". Die
+// unterschiedlichen Längen fängt der Flex-Fill (siehe TutorTimeline) auf, sodass
+// die drei Karten exakt gleich hoch stehen.
 const leopoldBackground: TimelineStation[] = [
   {
     period: "2024 – 2027",
@@ -5976,10 +5985,11 @@ const leopoldBackground: TimelineStation[] = [
   },
 ];
 
-// Ana – dritte Lehrkraft, exakt dieselbe Karten- und Timeline-Struktur wie bei
-// Justus und Léopold. Zwei Stationen (Bachelor + laufender Master); die
-// Flex-Fill-Timeline (siehe TutorTimeline) gleicht die Kartenhöhe an die
-// Nachbarn an, genau wie bei Léopold.
+// Ana – dritte Lehrkraft (mittlere Karte), exakt dieselbe Karten- und
+// Timeline-Struktur wie Justus und Léopold. Jede Timeline endet mit der
+// Lenguini-Lehrstation, benannt nach den unterrichteten Sprachen; die
+// Flex-Fill-Timeline (siehe TutorTimeline) gleicht die unterschiedlich langen
+// Werdegänge auf gleiche Kartenhöhe an.
 const anaBackground: TimelineStation[] = [
   {
     period: "2022 – 2026",
@@ -5998,6 +6008,15 @@ const anaBackground: TimelineStation[] = [
     place: "Universidad de Salamanca",
     placeEn: "Universidad de Salamanca",
     icon: "study",
+  },
+  {
+    period: "seit 2026",
+    periodEn: "since 2026",
+    title: "Englisch- & Spanischlehrerin",
+    titleEn: "English & Spanish teacher",
+    place: "Lenguini",
+    placeEn: "Lenguini",
+    icon: "work",
   },
 ];
 
@@ -6931,10 +6950,11 @@ export default function Home() {
           </div>
 
           {/* Drei gleichrangige Lehrkräfte statt „Tutor + Team": identische
-              Karten für Justus, Léopold und Ana, nebeneinander (ab lg im
-              3er-Grid). Der gemeinsame Satz „auf Augenhöhe" steht bewusst über
-              allen – er beschreibt genauso, wie sie zueinander arbeiten.
-              Zusammen decken sie alle vier Sprachen ab. */}
+              Karten für Justus, Ana und Léopold, nebeneinander (ab lg im
+              3er-Grid, Ana mittig). Jede Timeline endet gleich – der
+              Lenguini-Lehrstation seit 2026, benannt nach den unterrichteten
+              Sprachen. Der gemeinsame Satz „auf Augenhöhe" steht bewusst über
+              allen. Zusammen decken sie alle vier Sprachen ab. */}
           <div className="relative mt-12 overflow-hidden rounded-[2rem] border border-[#8F3A1F]/12 bg-[#FFFBF4] p-5 shadow-[0_30px_72px_rgba(80,45,24,0.12)] sm:mt-14 sm:p-7 lg:p-8">
             <div className="mx-auto max-w-2xl text-center">
               <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[#8F3A1F]/60">
@@ -6959,6 +6979,17 @@ export default function Home() {
               />
 
               <TeamMemberCard
+                name="Ana"
+                photo="/ana.png"
+                frameClass="aspect-[150/207]"
+                imageClass="object-cover"
+                teachesCodes={["EN", "ES"]}
+                speaks="Spanisch, Englisch, Französisch, Italienisch"
+                speaksEn="Spanish, English, French, Italian"
+                background={anaBackground}
+              />
+
+              <TeamMemberCard
                 name="Léopold"
                 photo="/leopold-portrait.png"
                 frameClass="aspect-[150/207]"
@@ -6967,17 +6998,6 @@ export default function Home() {
                 speaks="Französisch, Englisch, Deutsch"
                 speaksEn="French, English, German"
                 background={leopoldBackground}
-              />
-
-              <TeamMemberCard
-                name="Ana"
-                photo="/ana.png"
-                frameClass="aspect-[150/207]"
-                imageClass="object-cover"
-                teachesCodes={["EN", "ES"]}
-                speaks="Spanisch, Englisch, Französisch"
-                speaksEn="Spanish, English, French"
-                background={anaBackground}
               />
             </div>
           </div>
