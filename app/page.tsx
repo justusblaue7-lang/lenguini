@@ -5976,6 +5976,31 @@ const leopoldBackground: TimelineStation[] = [
   },
 ];
 
+// Ana – dritte Lehrkraft, exakt dieselbe Karten- und Timeline-Struktur wie bei
+// Justus und Léopold. Zwei Stationen (Bachelor + laufender Master); die
+// Flex-Fill-Timeline (siehe TutorTimeline) gleicht die Kartenhöhe an die
+// Nachbarn an, genau wie bei Léopold.
+const anaBackground: TimelineStation[] = [
+  {
+    period: "2022 – 2026",
+    periodEn: "2022 – 2026",
+    title: "Bachelor English Studies",
+    titleEn: "Bachelor's in English Studies",
+    place: "Universidad de Zaragoza · Università di Verona",
+    placeEn: "Universidad de Zaragoza · Università di Verona",
+    icon: "study",
+  },
+  {
+    period: "seit 2026",
+    periodEn: "since 2026",
+    title: "Master Spanisch als Fremdsprache",
+    titleEn: "Master's in Teaching Spanish as a Foreign Language",
+    place: "Universidad de Salamanca",
+    placeEn: "Universidad de Salamanca",
+    icon: "study",
+  },
+];
+
 function TimelineIcon({ type, className }: { type: "study" | "work"; className?: string }) {
   if (type === "work") {
     return (
@@ -6905,11 +6930,11 @@ export default function Home() {
             </div>
           </div>
 
-          {/* Zwei gleichrangige Lehrkräfte statt „Tutor + Team": identische
-              Karten für Justus und Léopold, nebeneinander. Der gemeinsame
-              Satz „auf Augenhöhe" steht bewusst über beiden – er beschreibt
-              genauso, wie die beiden zueinander arbeiten. Zusammen decken
-              sie alle vier Sprachen ab (Léopold bringt Französisch dazu). */}
+          {/* Drei gleichrangige Lehrkräfte statt „Tutor + Team": identische
+              Karten für Justus, Léopold und Ana, nebeneinander (ab lg im
+              3er-Grid). Der gemeinsame Satz „auf Augenhöhe" steht bewusst über
+              allen – er beschreibt genauso, wie sie zueinander arbeiten.
+              Zusammen decken sie alle vier Sprachen ab. */}
           <div className="relative mt-12 overflow-hidden rounded-[2rem] border border-[#8F3A1F]/12 bg-[#FFFBF4] p-5 shadow-[0_30px_72px_rgba(80,45,24,0.12)] sm:mt-14 sm:p-7 lg:p-8">
             <div className="mx-auto max-w-2xl text-center">
               <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[#8F3A1F]/60">
@@ -6921,7 +6946,7 @@ export default function Home() {
               </p>
             </div>
 
-            <div className="mt-8 grid gap-5 lg:grid-cols-2 lg:items-stretch lg:gap-6">
+            <div className="mt-8 grid gap-5 lg:grid-cols-3 lg:items-stretch lg:gap-6">
               <TeamMemberCard
                 name="Justus"
                 photo="/justus-portrait.png"
@@ -6942,6 +6967,17 @@ export default function Home() {
                 speaks="Französisch, Englisch, Deutsch"
                 speaksEn="French, English, German"
                 background={leopoldBackground}
+              />
+
+              <TeamMemberCard
+                name="Ana"
+                photo="/ana.png"
+                frameClass="aspect-[150/207]"
+                imageClass="object-cover"
+                teachesCodes={["EN", "ES"]}
+                speaks="Spanisch, Englisch, Französisch"
+                speaksEn="Spanish, English, French"
+                background={anaBackground}
               />
             </div>
           </div>
