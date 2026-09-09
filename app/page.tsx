@@ -6071,15 +6071,18 @@ function TutorTimeline({
         const isCurrent = index === stations.length - 1;
         const isLast = index === stations.length - 1;
 
+        // Nur die vorletzte Station wächst: steht die <ol> als Flex-Spalte in
+        // einer per lg:items-stretch gedehnten Karte, sammelt sich die Mehrhöhe
+        // in genau einer Lücke – direkt vor der abschließenden Lenguini-Station.
+        // So sitzt diese bei allen drei Karten unten bündig, während die oberen
+        // Stationen kompakt bleiben (bei Justus, der die Höhe vorgibt, ist der
+        // Zuwachs 0 – also wirkungslos).
+        const growsToFill = index === stations.length - 2;
+
         return (
-          // `grow` auf allen Stationen außer der letzten: steht die <ol> als
-          // Flex-Spalte in einer Karte, die (per lg:items-stretch) auf die
-          // Höhe der Nachbarkarte gedehnt wird, verteilt sich die Mehrhöhe auf
-          // die oberen Stationen – die letzte Station bleibt unten bündig.
-          // Bei gleich hohem Inhalt (Justus) ist der Zuwachs 0, also wirkungslos.
           <li
             key={station.title}
-            className={`relative flex gap-4 pb-8 last:pb-0 ${isLast ? "" : "grow"}`}
+            className={`relative flex gap-4 pb-8 last:pb-0 ${growsToFill ? "grow" : ""}`}
           >
             {!isLast && (
               <span
