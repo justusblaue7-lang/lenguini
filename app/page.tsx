@@ -376,12 +376,18 @@ function LernweltCard({ language }: { language: (typeof languages)[number] }) {
             className="absolute inset-0 transition-opacity duration-[1100ms] ease-out motion-reduce:transition-none"
             style={{ opacity: index === region ? 1 : 0 }}
           >
+            {/* Sättigung als Einladung: das Panorama liegt in Ruhe leicht
+                gedämpft (saturate-[0.82]) und blüht beim Hover auf – dieselbe
+                Lesart wie beim Hero und bei KonzeptFlow (entsättigt = im
+                Hintergrund, gesättigt = im Fokus), hier: „komm näher". Bewusst
+                kein volles grayscale – die Panoramen sollen im Ruhezustand
+                weiter als echte Fotos erkennbar bleiben, nicht wie ein
+                defektes Bild wirken. */}
             <div
-              className="absolute inset-0 will-change-transform motion-reduce:!transform-none"
+              className="absolute inset-0 saturate-[0.82] transition-[transform,filter] duration-500 ease-out will-change-transform motion-reduce:!transform-none group-hover:saturate-[1.15]"
               style={{
                 transform:
                   "translate3d(calc(var(--mx, 0) * 14px), calc(var(--my, 0) * 9px), 0) scale(1.16)",
-                transition: "transform 500ms ease-out",
               }}
             >
               <Image
@@ -499,18 +505,22 @@ const HERO_EMBERS = [
  * Die Illustration aus dem Kundengespräch – aber als „Maschine, die anläuft",
  * nicht als Standbild:
  *
- *   - Scroll-„Hochfahren": eine Ladefront wischt beim Vorbeiscrollen Wärme von
- *     links (graues Klassenzimmer) nach rechts (leuchtendes Gehirn) ins Bild –
- *     genau die Bewegung, die die Illustration selbst erzählt. Fortschritt 0..1
- *     liegt als CSS-Variable `--hero-p` am Container, alle Ebenen leiten sich
- *     daraus ab (keine Re-Renders pro Frame).
+ *   - Scroll-„Hochfahren" per Sättigung statt Helligkeit: eine Ladefront wischt
+ *     beim Vorbeiscrollen Farbe von links (entsättigtes, stumpfes Auswendig-
+ *     lernen) nach rechts (das volle Spektrum des vernetzten Wissens) ins Bild.
+ *     Farbe trägt hier die Bedeutung – entsättigt = totes Faktenwissen,
+ *     gesättigt = verstandenes, verknüpftes Wissen – nicht nur Deko. Technisch
+ *     zwei Ebenen derselben Bild-URL (ein Download, zwei Decodes): eine fest
+ *     entsättigte Basis, darüber eine volltonige Kopie, deren `mask-image` dem
+ *     Scroll-Fortschritt `--hero-p` folgt (CSS-Variable am Container, alle
+ *     Ebenen leiten sich daraus ab – keine Re-Renders pro Frame).
  *   - Glühende Kante an der Ladefront, aufsteigende Funken vom Fließband, der
  *     Gehirn-Glow wächst mit dem Fortschritt.
  *   - Bleibt: Reveal-Einblendung, Ken-Burns-Atmen, Cursor-Parallaxe und das per
  *     Pointer geführte Marken-Spotlight.
  *
  * `prefers-reduced-motion`: `--hero-p` wird fest auf 1 gesetzt (Bild sofort voll
- * „hochgefahren"), Funken/Kante sind per `motion-reduce:hidden` aus.
+ * gesättigt), Funken/Kante sind per `motion-reduce:hidden` aus.
  */
 function NeuroHeroVisual() {
   const t = useT();
@@ -595,6 +605,8 @@ function NeuroHeroVisual() {
           className="relative w-full motion-safe:animate-hero-kenburns"
           style={{ aspectRatio: "1672 / 941" }}
         >
+          {/* Basis: fest entsättigt – der Ausgangszustand "stumpfes
+              Auswendiglernen", unabhängig vom Scroll-Fortschritt. */}
           <Image
             src={HERO_VISUAL_SRC}
             alt={t(
@@ -608,25 +620,42 @@ function NeuroHeroVisual() {
               visible ? "opacity-100" : "opacity-0"
             }`}
             style={{
+              filter: "grayscale(1) brightness(0.94) contrast(1.06)",
               transform: `scale(1.04) translate3d(${tilt.x * -14}px, ${tilt.y * -8}px, 0)`,
               transition: "transform 400ms ease-out",
             }}
           />
 
-          {/* Kalt-Schleier: dunkelt alles vor der Ladefront ab (Multiply). Der
-              calc-Stopp folgt --hero-p, also dem Scroll. Bei --hero-p=1 ist der
-              Schleier komplett rechts aus dem Bild geschoben. */}
+          {/* Farb-Ebene: dieselbe Illustration in voller Sättigung – dieselbe
+              src wie oben, also kein zweiter Download, nur ein zweites Decode.
+              `mask-image` gibt sie von links nach rechts frei, der Stopp folgt
+              --hero-p. Bei --hero-p=1 liegen beide Stopps jenseits von 100%,
+              die Maske ist dann über die ganze Fläche deckend – voll gesättigt. */}
           <div
             aria-hidden="true"
             className={`pointer-events-none absolute inset-0 transition-opacity duration-[1200ms] ${
               visible ? "opacity-100" : "opacity-0"
             }`}
             style={{
-              mixBlendMode: "multiply",
-              background:
-                "linear-gradient(105deg, rgba(11,8,6,0) calc(var(--hero-p, 0) * 130% - 12%), rgba(11,8,6,0.52) calc(var(--hero-p, 0) * 130% + 7%), rgba(11,8,6,0.6) 100%)",
+              maskImage:
+                "linear-gradient(100deg, #000 calc(var(--hero-p, 0) * 132% - 24%), transparent calc(var(--hero-p, 0) * 132% - 4%))",
+              WebkitMaskImage:
+                "linear-gradient(100deg, #000 calc(var(--hero-p, 0) * 132% - 24%), transparent calc(var(--hero-p, 0) * 132% - 4%))",
             }}
-          />
+          >
+            <Image
+              src={HERO_VISUAL_SRC}
+              alt=""
+              aria-hidden="true"
+              fill
+              sizes="(min-width: 1024px) 1100px, 100vw"
+              className="object-contain"
+              style={{
+                transform: `scale(1.04) translate3d(${tilt.x * -14}px, ${tilt.y * -8}px, 0)`,
+                transition: "transform 400ms ease-out",
+              }}
+            />
+          </div>
 
           {/* Glühende Ladefront-Kante – nur in der Mitte des Scrubs sichtbar. */}
           <div
@@ -5604,6 +5633,10 @@ function KonzeptFlow() {
   const t = useT();
   const [active, setActive] = useState<number | null>(null);
 
+  // isDimmed-Spalten verlieren zusätzlich zur Opacity ihre Farbe (`grayscale`):
+  // Sättigung als Bedeutungsträger, nicht nur Deko – die verfolgte Bahn bleibt
+  // vollfarbig, die anderen beiden fallen auf Grau zurück. Entspricht derselben
+  // Lesart wie beim Hero (entsättigt = im Hintergrund, gesättigt = im Fokus).
   const laneState = (index: number) => ({
     isActive: active === index,
     isDimmed: active !== null && active !== index,
@@ -5674,7 +5707,7 @@ function KonzeptFlow() {
                   isActive
                     ? "border-[#D7352A]/35 bg-[#FFFBF4] shadow-[0_18px_40px_rgba(86,34,18,0.12)]"
                     : "border-[#8F3A1F]/12 bg-[#FFFBF4]/80 shadow-[0_10px_26px_rgba(86,34,18,0.06)]"
-                } ${isDimmed ? "opacity-45" : "opacity-100"}`}
+                } ${isDimmed ? "opacity-45 grayscale" : "opacity-100"}`}
               >
                 <p
                   className={`text-lg font-semibold tracking-[-0.03em] transition-colors duration-500 ${
@@ -5707,7 +5740,7 @@ function KonzeptFlow() {
                   isActive
                     ? "border-[#8F3A1F]/30 bg-[#F0E4D6]"
                     : "border-[#8F3A1F]/16 bg-[#F3EAE0]"
-                } ${isDimmed ? "opacity-40" : "opacity-100"}`}
+                } ${isDimmed ? "opacity-40 grayscale" : "opacity-100"}`}
               >
                 <p className="text-base font-semibold leading-snug tracking-[-0.025em] text-[#7A5B4C]">
                   {t(lane.school, lane.schoolEn)}
@@ -5743,7 +5776,7 @@ function KonzeptFlow() {
                   isActive
                     ? "-translate-y-0.5 border-[#F26A21]/45 shadow-[0_26px_54px_rgba(86,34,18,0.16)]"
                     : "border-[#F26A21]/18 shadow-[0_14px_34px_rgba(86,34,18,0.08)]"
-                } ${isDimmed ? "opacity-45" : "opacity-100"}`}
+                } ${isDimmed ? "opacity-45 grayscale" : "opacity-100"}`}
               >
                 <span
                   aria-hidden="true"
@@ -5790,7 +5823,7 @@ function KonzeptFlow() {
                     key={lane.id}
                     {...hover(index)}
                     className={`flex items-start gap-3 transition-all duration-500 ${
-                      isDimmed ? "opacity-35" : "opacity-100"
+                      isDimmed ? "opacity-35 grayscale" : "opacity-100"
                     }`}
                   >
                     <span
