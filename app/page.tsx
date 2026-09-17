@@ -3113,6 +3113,748 @@ function ExampleLessonShowcase({ onBook }: { onBook: () => void }) {
   );
 }
 
+// ---------------------------------------------------------------------------
+// Lesson Builder – "jetzt du": dieselben drei Methoden wie in
+// ExampleLessonShowcase oben, aber statt eines festen Beispiels pro Sprache
+// wählt man Sprache, Thema und Kontext selbst und sieht dem Aufbau live
+// zu (getippte Kommandozeile + Build-Log, wie ein kleines CLI-Tool).
+//
+// Bewusst ehrlich begrenzt statt einer echten KI-Anbindung vorzugaukeln:
+// sieben handverfasste Themen (mindestens eines pro Lernwelt), aber dafür
+// ist jede der 4 Sprachen × Themen × 2 Kontexte mögliche Kombination
+// vollständig ausgearbeiteter Inhalt – kein generischer Platzhaltertext.
+// ---------------------------------------------------------------------------
+
+type LessonContext = "school" | "personal";
+
+interface LessonTopic {
+  lang: LangKey;
+  slug: string;
+  title: string;
+  level: string;
+  levelEn: string;
+  subject: string;
+  subjectEn: string;
+  duration: string;
+  durationEn: string;
+  flagged?: boolean;
+  flagNoteDe?: string;
+  flagNoteEn?: string;
+  feynman: { explain: string; analogy: string; gap: string };
+  situated: Record<LessonContext, string>;
+  recall: [string, string][];
+}
+
+const LESSON_LANG_META: Record<LangKey, { flag: string; labelDe: string; labelEn: string }> = {
+  de: { flag: "🇩🇪", labelDe: "Deutsch", labelEn: "German" },
+  en: { flag: "🇬🇧", labelDe: "Englisch", labelEn: "English" },
+  es: { flag: "🇪🇸", labelDe: "Spanisch", labelEn: "Spanish" },
+  fr: { flag: "🇫🇷", labelDe: "Französisch", labelEn: "French" },
+};
+
+const LESSON_CONTEXT_META: Record<LessonContext, { labelDe: string; labelEn: string }> = {
+  school: { labelDe: "Schule", labelEn: "School" },
+  personal: { labelDe: "Eigenständiges Lernen", labelEn: "Independent learning" },
+};
+
+/**
+ * Inhalt bewusst nicht per t() übersetzt: wie schon `prompt.de` im
+ * Tennis-Tippspiel (TennisTypingGame) bleibt der eigentliche Lehrinhalt
+ * unabhängig vom UI-Sprachschalter – nur die Bedienoberfläche drumherum
+ * (Terminal-Log, Labels, Buttons) ist zweisprachig. Bei den drei
+ * englischsprachigen Themen (democracy, revolution, trump) ist die
+ * Erklärung passend dazu bereits auf Englisch verfasst.
+ */
+const LESSON_TOPICS: Record<string, LessonTopic> = {
+  democracy: {
+    lang: "en",
+    slug: "democracy",
+    title: "Democracy",
+    level: "B1/B2",
+    levelEn: "B1/B2",
+    subject: "Gesellschaft",
+    subjectEn: "Civics",
+    duration: "15 Min",
+    durationEn: "15 min",
+    feynman: {
+      explain:
+        "Erklär's einem Zehnjährigen: Demokratie heißt, dass alle mitentscheiden dürfen, meistens per Abstimmung – damit nicht eine Person allein bestimmt.",
+      analogy: "Wie eine WG, die gemeinsam entscheidet, wer wann kocht – nicht nur der Lauteste.",
+      gap: "Lücke gefunden? Erklär jetzt, warum eine Mehrheit trotzdem nicht „alles darf“ bedeutet (Minderheitenschutz).",
+    },
+    situated: {
+      school:
+        "Klassenrat-Simulation: Die Klasse braucht eine neue Pausenregel. In Gruppen: Antrag schreiben → Kurzrede auf Englisch halten → abstimmen. Danach: Wie hätte eine Diktatur entschieden?",
+      personal:
+        "Wähl ein aktuelles Ereignis aus den Nachrichten und schreib 5 Sätze auf Englisch: Wo siehst du hier Demokratie in Aktion – oder eben nicht? Kein Schulbeispiel, dein eigener Nachrichtenkonsum.",
+    },
+    recall: [
+      [
+        "Direct vs. representative democracy – what's the difference?",
+        "Direct: everyone votes on every issue. Representative: you elect someone to vote for you.",
+      ],
+      ["Name one check on majority power.", "Minority rights / constitutional limits."],
+      ["One English word for „Wahlbeteiligung“?", "Voter turnout."],
+    ],
+  },
+  indefinido: {
+    lang: "es",
+    slug: "indefinido",
+    title: "Indefinido",
+    level: "A2/B1",
+    levelEn: "A2/B1",
+    subject: "Grammatik",
+    subjectEn: "Grammar",
+    duration: "15 Min",
+    durationEn: "15 min",
+    feynman: {
+      explain:
+        "Indefinido = ein abgeschlossener Moment in der Vergangenheit, wie ein Foto-Klick. Passiert, fertig, vorbei.",
+      analogy:
+        "Imperfecto ist der Film drumherum (was lief im Hintergrund), Indefinido ist der eine Schnappschuss.",
+      gap: "Warum heißt es „fui“ und nicht „iba“, wenn ich sage „Ich ging gestern ins Kino“ (einmalig)?",
+    },
+    situated: {
+      school:
+        "Interview zu zweit: Befrag deine Sitznachbarin/deinen Sitznachbarn zu den letzten Sommerferien und notiere die Antworten im Indefinido – danach stellst du sie der Klasse vor.",
+      personal:
+        "Schreib dein eigenes Wochenende in 5 Sätzen im Indefinido – reale Handlungen, die du wirklich gemacht hast (comí, salí, viajé…).",
+    },
+    recall: [
+      ["yo – hacer (indefinido)?", "hice"],
+      ["él/ella – ir / ser (indefinido)?", "fue – beide Verben, gleiche Form!"],
+      ["Signalwörter für Indefinido?", "ayer, anoche, el año pasado, de repente"],
+    ],
+  },
+  lese: {
+    lang: "de",
+    slug: "leseverstaendnis-6",
+    title: "Leseverständnis, 6. Klasse",
+    level: "Klasse 6",
+    levelEn: "Grade 6",
+    subject: "Leseverständnis",
+    subjectEn: "Reading comprehension",
+    duration: "15 Min",
+    durationEn: "15 min",
+    feynman: {
+      explain:
+        "Erklär's einem Grundschulkind: Beim Lesen wie ein Detektiv denken – erst die W-Fragen stellen (Wer? Was? Wo? Wann? Warum?), dann im Text die Spuren suchen.",
+      analogy: "Der Text ist der Tatort, die W-Fragen sind deine Lupe.",
+      gap: "Kannst du an einem Beispielsatz zeigen, wo der Unterschied zwischen einer „Wer“- und einer „Warum“-Frage liegt?",
+    },
+    situated: {
+      school:
+        "Lies eine Ankündigung vom schwarzen Brett deiner Schule (Ausflug, Vertretungsplan) und beantworte: Was muss ich tun? Bis wann?",
+      personal:
+        "Lies eine WhatsApp-Nachricht eines Freundes oder eine Busfahrplan-Ansage und beantworte: Was muss ich tun? Bis wann?",
+    },
+    recall: [
+      ["Hauptaussage des letzten Absatzes, ohne nachzuschauen?", "Selbst formulieren – dann im Text gegenprüfen."],
+      [
+        "Ein unbekanntes Wort aus dem Text – Bedeutung aus dem Zusammenhang raten?",
+        "Erst raten, dann nachschlagen und vergleichen.",
+      ],
+      [
+        "In 3 Tagen: Text in einem Satz zusammenfassen.",
+        "Wenn das klappt, sitzt der Inhalt – nicht nur die Erinnerung ans Lesen.",
+      ],
+    ],
+  },
+  revolution: {
+    lang: "en",
+    slug: "american-revolution",
+    title: "American Revolution",
+    level: "B2",
+    levelEn: "B2",
+    subject: "Geschichte",
+    subjectEn: "History",
+    duration: "20 Min",
+    durationEn: "20 min",
+    feynman: {
+      explain:
+        "The colonies felt they were paying taxes to a government that never asked their opinion – like paying rent to a landlord you never get to vote for.",
+      analogy: "Imagine your parents raised your allowance rules from another country, without ever asking you.",
+      gap: "Can you explain „no taxation without representation“ without using the word „tax“?",
+    },
+    situated: {
+      school:
+        "Town-Hall-Debatte 1775: Die Klasse teilt sich in Loyalists und Patriots. Jede Gruppe bereitet eine 2-Minuten-Rede auf Englisch vor und verteidigt ihre Position vor der „Stadtversammlung“.",
+      personal:
+        "Stell dir vor, du hättest 1775 in den Kolonien gelebt: Schreib einen Tagebucheintrag auf Englisch aus deiner eigenen Perspektive – wärst du Loyalist oder Patriot gewesen, und warum?",
+    },
+    recall: [
+      [
+        "Reihenfolge: Boston Tea Party, Declaration of Independence, Stamp Act?",
+        "Stamp Act (1765) → Boston Tea Party (1773) → Declaration of Independence (1776).",
+      ],
+      ["What was the Boston Tea Party a protest against?", "Taxation on tea without political representation."],
+      ["One word for „jemand, der für die Unabhängigkeit war“?", "Patriot."],
+    ],
+  },
+  trump: {
+    lang: "en",
+    slug: "donald-trump",
+    title: "Donald Trump – Rhetorik-Analyse",
+    level: "C1",
+    levelEn: "C1",
+    subject: "Medienkompetenz",
+    subjectEn: "Media literacy",
+    duration: "20 Min",
+    durationEn: "20 min",
+    flagged: true,
+    flagNoteDe:
+      "Bei Personen und Politik generiert der Builder bewusst einen neutralen, faktenbasierten Medienkompetenz-Rahmen – Sprache analysieren, keine Meinung bilden.",
+    flagNoteEn:
+      "For real people and politics, the builder deliberately generates a neutral, fact-based media-literacy framing – analyzing language, not forming an opinion.",
+    feynman: {
+      explain:
+        "Erklär's neutral: Politiker:innen nutzen bestimmte Sprachmuster – Wiederholung, kurze Sätze, starke Adjektive – um Botschaften einprägsam zu machen, unabhängig vom Inhalt.",
+      analogy: "Wie ein Refrain in einem Song: Die Wiederholung bleibt hängen, nicht unbedingt der Text.",
+      gap: "Nenn ein rhetorisches Mittel (z. B. repetition, hyperbole) und erklär es an einem selbst gewählten, neutralen Beispiel.",
+    },
+    situated: {
+      school:
+        "Medienkompetenz-Aufgabe: Analysiere einen kurzen, öffentlich zugänglichen Redeausschnitt auf rhetorische Mittel – nicht auf politischen Inhalt. Markiere Wiederholungen, Superlative, kurze Sätze. Ziel: Sprache erkennen, nicht bewerten.",
+      personal:
+        "Achte das nächste Mal, wenn dir selbst eine politische Rede oder ein Interview im Netz begegnet, gezielt auf Wiederholungen und kurze Sätze – notier dir 2 Beispiele, bevor du bewertest, WAS gesagt wurde.",
+    },
+    recall: [
+      ["What is „hyperbole“?", "Deliberate exaggeration for effect."],
+      ["Why do short sentences feel „stronger“ in a speech?", "Easier to remember, more direct rhythm."],
+      ["One media-literacy question to ask about any political speech?", "What is being repeated, and why?"],
+    ],
+  },
+  konjunktiv: {
+    lang: "de",
+    slug: "konjunktiv-ii",
+    title: "Konjunktiv II",
+    level: "B1",
+    levelEn: "B1",
+    subject: "Grammatik",
+    subjectEn: "Grammar",
+    duration: "15 Min",
+    durationEn: "15 min",
+    feynman: {
+      explain:
+        "Konjunktiv II ist für Wünsche und Unwirkliches: „Wenn ich reich wäre, würde ich reisen.“ Nicht Fakt, sondern Wunsch.",
+      analogy: "Wie ein Tagtraum-Modus der Sprache – „wäre“, „hätte“, „würde“ sind die Signalwörter dafür.",
+      gap: "Warum sagt man „Ich wäre froh“ und nicht „Ich bin froh“, wenn es (noch) nicht wahr ist?",
+    },
+    situated: {
+      school:
+        "Rollenspiel: Jede:r zieht eine Wunschkarte („Millionär sein“, „fliegen können“ …) und sagt dazu 2 Sätze im Konjunktiv II vor der Klasse.",
+      personal:
+        "„Was würdest du tun, wenn du im Lotto gewinnst?“ – schreib 5 Sätze im Konjunktiv II über dein erfundenes Leben danach.",
+    },
+    recall: [
+      ["Konjunktiv II von „haben“ (ich)?", "hätte"],
+      ["Konjunktiv II von „sein“ (du)?", "wärst"],
+      [
+        "Wann nutzt man „würde“ + Infinitiv statt der echten Form?",
+        "Bei fast allen Verben außer sein/haben/Modalverben – die echte Form („ich ginge“) klingt sonst ungebräuchlich.",
+      ],
+    ],
+  },
+  subjonctif: {
+    lang: "fr",
+    slug: "subjonctif",
+    title: "Subjonctif",
+    level: "B1/B2",
+    levelEn: "B1/B2",
+    subject: "Grammatik",
+    subjectEn: "Grammar",
+    duration: "15 Min",
+    durationEn: "15 min",
+    feynman: {
+      explain:
+        "Der Subjonctif zeigt: Das hier ist keine Tatsache, sondern ein Wunsch, ein Zweifel oder eine Notwendigkeit. Nach „il faut que“, „je veux que“, „je doute que“ steht automatisch der Subjonctif.",
+      analogy:
+        "Wie ein kleines Warnlicht: Sobald es angeht (nach diesen Auslöser-Wendungen), weißt du – hier kommt kein Fakt, sondern etwas Gedachtes oder Gewolltes.",
+      gap: "Warum heißt es „il faut que tu viennes“ und nicht „tu viens“, obwohl beides „du kommst“ bedeutet?",
+    },
+    situated: {
+      school:
+        "Rollenspiel „Elternabend“: Formuliert zu zweit 5 Sätze, die eine Lehrkraft typischerweise sagt – „Il faut que vous…“, „Je souhaite que la classe…“ – und spielt die Szene vor.",
+      personal:
+        "Schreib 5 echte Sätze über dein eigenes Leben mit „Il faut que je…“, „J'aimerais que…“ – Dinge, die du wirklich willst oder für nötig hältst, nicht erfunden.",
+    },
+    recall: [
+      ["Subjonctif von être (que tu)?", "que tu sois"],
+      ["Subjonctif von avoir (que nous)?", "que nous ayons"],
+      ["Nenne einen Satzanfang, der immer den Subjonctif auslöst.", "z. B. „il faut que“, „je doute que“, „bien que“"],
+    ],
+  },
+};
+
+const LESSON_TOPICS_BY_LANG: Record<LangKey, string[]> = {
+  de: ["konjunktiv", "lese"],
+  en: ["democracy", "revolution", "trump"],
+  es: ["indefinido"],
+  fr: ["subjonctif"],
+};
+
+function LessonMethodIcon({ kind }: { kind: "feynman" | "situated" | "recall" }) {
+  if (kind === "feynman") {
+    return (
+      <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" strokeWidth={1.7} strokeLinecap="round" strokeLinejoin="round">
+        <path d="M4 5.5h16a1 1 0 0 1 1 1V15a1 1 0 0 1-1 1H9.5l-4 3.2V16H4a1 1 0 0 1-1-1V6.5a1 1 0 0 1 1-1Z" />
+        <path d="M10.3 9.3c0-1.05.86-1.9 1.9-1.9s1.7.75 1.7 1.6c0 .95-.65 1.3-1.25 1.75-.5.37-.75.68-.75 1.25" />
+      </svg>
+    );
+  }
+  if (kind === "situated") {
+    return (
+      <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" strokeWidth={1.7} strokeLinecap="round" strokeLinejoin="round">
+        <path d="M12 21s-6.8-5.8-6.8-10.8a6.8 6.8 0 1 1 13.6 0C18.8 15.2 12 21 12 21Z" />
+        <circle cx="12" cy="10.2" r="2.3" />
+      </svg>
+    );
+  }
+  return (
+    <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" strokeWidth={1.7} strokeLinecap="round" strokeLinejoin="round">
+      <rect x="3.6" y="8.2" width="13.5" height="9.6" rx="2" transform="rotate(-7 10.35 13)" />
+      <rect x="7" y="6.2" width="14" height="10" rx="2" />
+    </svg>
+  );
+}
+
+/** Eine Karteikarte für Methode C: Vorderseite (Frage) bis zum Antippen, dann die Antwort. */
+function LessonFlashcard({ front, back }: { front: string; back: string }) {
+  const t = useT();
+  const [flipped, setFlipped] = useState(false);
+  return (
+    <button
+      type="button"
+      onClick={() => setFlipped((f) => !f)}
+      aria-label={t("Karte umdrehen", "Flip card")}
+      className={`flex w-full items-center justify-between gap-3 rounded-xl border px-3.5 py-2.5 text-left text-sm transition ${
+        flipped ? "border-[#3FA34D]/50 bg-[#EAF6EC]" : "border-[#8F3A1F]/16 bg-white hover:border-[#F26A21]/40"
+      }`}
+    >
+      <span className="flex-1">
+        {flipped ? <span className="font-medium text-[#2E7D3F]">{back}</span> : front}
+      </span>
+      <svg
+        viewBox="0 0 24 24"
+        width="15"
+        height="15"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth={2}
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        className={`shrink-0 text-[#8F3A1F]/45 transition-transform duration-200 motion-reduce:transition-none ${
+          flipped ? "rotate-180 text-[#3FA34D]" : ""
+        }`}
+      >
+        <path d="M4 4v6h6" />
+        <path d="M20 20v-6h-6" />
+        <path d="M5.5 15A8 8 0 0 0 20 12" />
+        <path d="M18.5 9A8 8 0 0 0 4 12" />
+      </svg>
+    </button>
+  );
+}
+
+/** Das fertige Eins-Seiten-Blatt – bekommt eine feste id, damit die Druckvorschau (siehe `handlePrint` in LessonBuilder) genau dieses Element isolieren kann. */
+function LessonSheet({ topic, lang, context }: { topic: LessonTopic; lang: LangKey; context: LessonContext }) {
+  const t = useT();
+  const langMeta = LESSON_LANG_META[lang];
+  const contextMeta = LESSON_CONTEXT_META[context];
+
+  const tags: { text: string; flag?: boolean }[] = [
+    { text: `${langMeta.flag} ${t(langMeta.labelDe, langMeta.labelEn)}` },
+    { text: `${t(topic.level, topic.levelEn)} · ${t(topic.subject, topic.subjectEn)}` },
+    { text: t(topic.duration, topic.durationEn) },
+    { text: t(contextMeta.labelDe, contextMeta.labelEn) },
+  ];
+  if (topic.flagged) tags.push({ text: t("Sensibles Thema", "Sensitive topic"), flag: true });
+
+  return (
+    <div
+      id="lesson-builder-sheet"
+      className="rounded-[1.4rem] border border-[#8F3A1F]/14 bg-white p-6 shadow-[0_34px_64px_-34px_rgba(28,18,12,0.28)] sm:p-8"
+    >
+      <div className="mb-5 flex items-center gap-2.5">
+        <span className="h-0 flex-1 border-t-2 border-dashed border-[#E4C9A6]" />
+        <span className="font-mono text-[0.62rem] uppercase tracking-[0.06em] text-[#C6A784] whitespace-nowrap">
+          {t("Schnittkante", "Cut line")}
+        </span>
+        <span className="h-0 flex-1 border-t-2 border-dashed border-[#E4C9A6]" />
+      </div>
+
+      <div className="flex flex-wrap items-end justify-between gap-4 border-b border-[#EFE0CC] pb-4">
+        <h4 className="max-w-md font-serif text-2xl text-[#1C120C]">{topic.title}</h4>
+        <div className="flex flex-wrap gap-2">
+          {tags.map((tag) => (
+            <span
+              key={tag.text}
+              className={`whitespace-nowrap rounded-full border px-2.5 py-1 font-mono text-[0.66rem] uppercase tracking-[0.03em] ${
+                tag.flag ? "border-[#D7352A] bg-[#F8DAD6] text-[#D7352A]" : "border-[#E4C9A6] bg-[#FFF3EA] text-[#6B3B24]"
+              }`}
+            >
+              {tag.text}
+            </span>
+          ))}
+        </div>
+      </div>
+
+      {topic.flagged ? (
+        <div className="mt-4 flex gap-2.5 rounded-xl border border-[#D7352A] bg-[#F8DAD6] p-3.5 text-sm leading-relaxed text-[#1C120C]">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" className="mt-0.5 shrink-0 text-[#D7352A]">
+            <path d="M12 9v4" />
+            <circle cx="12" cy="16.3" r="0.2" fill="currentColor" />
+            <path d="M10.6 3.9 2.9 17.5A1.7 1.7 0 0 0 4.4 20h15.2a1.7 1.7 0 0 0 1.5-2.5L13.4 3.9a1.7 1.7 0 0 0-2.8 0Z" />
+          </svg>
+          <span>{t(topic.flagNoteDe ?? "", topic.flagNoteEn ?? "")}</span>
+        </div>
+      ) : null}
+
+      <div className="mt-5 grid gap-4 lg:grid-cols-3">
+        <div className="flex flex-col gap-3 rounded-2xl border border-[#EFE0CC] bg-[#FFFBF4] p-4">
+          <div className="flex items-center gap-2.5">
+            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#FBE3C9] text-[#8F3A1F]">
+              <LessonMethodIcon kind="feynman" />
+            </span>
+            <div>
+              <p className="font-mono text-[0.62rem] uppercase tracking-[0.05em] text-[#8F3A1F]/70">
+                {t("Methode A — Feynman", "Method A — Feynman")}
+              </p>
+              <p className="font-serif text-[1.02rem] text-[#1C120C]">{t("Einfach erklärt", "Explained simply")}</p>
+            </div>
+          </div>
+          <p className="text-sm leading-relaxed text-[#1C120C]">{topic.feynman.explain}</p>
+          <div>
+            <p className="font-mono text-[0.6rem] uppercase tracking-[0.05em] text-[#8F3A1F]/80">{t("Analogie", "Analogy")}</p>
+            <p className="text-sm italic leading-relaxed text-[#6B3B24]">{topic.feynman.analogy}</p>
+          </div>
+          <div>
+            <p className="font-mono text-[0.6rem] uppercase tracking-[0.05em] text-[#8F3A1F]/80">{t("Lücken-Check", "Gap check")}</p>
+            <p className="text-sm leading-relaxed text-[#1C120C]">{topic.feynman.gap}</p>
+          </div>
+        </div>
+
+        <div className="flex flex-col gap-3 rounded-2xl border border-[#EFE0CC] bg-[#FFFBF4] p-4">
+          <div className="flex items-center gap-2.5">
+            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#FBE3C9] text-[#8F3A1F]">
+              <LessonMethodIcon kind="situated" />
+            </span>
+            <div>
+              <p className="font-mono text-[0.62rem] uppercase tracking-[0.05em] text-[#8F3A1F]/70">
+                {t("Methode B — Situiertes Lernen", "Method B — Situated Learning")}
+              </p>
+              <p className="font-serif text-[1.02rem] text-[#1C120C]">{t("Echte Aufgabe", "Real task")}</p>
+            </div>
+          </div>
+          <p className="text-sm leading-relaxed text-[#1C120C]">{topic.situated[context]}</p>
+        </div>
+
+        <div className="flex flex-col gap-3 rounded-2xl border border-[#EFE0CC] bg-[#FFFBF4] p-4">
+          <div className="flex items-center gap-2.5">
+            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#FBE3C9] text-[#8F3A1F]">
+              <LessonMethodIcon kind="recall" />
+            </span>
+            <div>
+              <p className="font-mono text-[0.62rem] uppercase tracking-[0.05em] text-[#8F3A1F]/70">
+                {t("Methode C — Active Recall", "Method C — Active Recall")}
+              </p>
+              <p className="font-serif text-[1.02rem] text-[#1C120C]">{t("Abfragen", "Recall cards")}</p>
+            </div>
+          </div>
+          <p className="font-mono text-[0.62rem] text-[#8F3A1F]/60">
+            {t("Tippen zum Umdrehen · in 3 Tagen wiederholen", "Tap to flip · revisit in 3 days")}
+          </p>
+          <div className="flex flex-col gap-2">
+            {topic.recall.map(([front, back]) => (
+              <LessonFlashcard key={front} front={front} back={back} />
+            ))}
+          </div>
+        </div>
+      </div>
+
+      <div className="mt-5 flex flex-wrap items-center justify-between gap-2 border-t border-[#EFE0CC] pt-3.5 font-mono text-[0.64rem] uppercase tracking-[0.03em] text-[#8F3A1F]/60">
+        <span>Lenguini Lesson Builder · {new Date().toLocaleDateString(t("de-DE", "en-GB"))}</span>
+        <span>{t("Seite 1/1", "Page 1/1")}</span>
+      </div>
+    </div>
+  );
+}
+
+/**
+ * Terminal-Konsole: getippte Kommandozeile + Build-Log, bevor das fertige
+ * Blatt erscheint. Beim ersten Rendern (Server wie Client identisch) ist
+ * `phase` bereits "done" mit dem Default Deutsch/Konjunktiv II/Schule –
+ * kein useEffect nötig, also kein Aufblitzen einer leeren Konsole vor dem
+ * ersten Insert. Der Tippeffekt läuft ausschließlich bei einem selbst
+ * ausgelösten `runBuild()`-Klick, respektiert dabei `prefers-reduced-motion`
+ * (dann sofortige Endanzeige statt Zeichen-für-Zeichen).
+ */
+function LessonBuilder() {
+  const t = useT();
+
+  const [lang, setLang] = useState<LangKey>("de");
+  const [topicId, setTopicId] = useState<string>("konjunktiv");
+  const [context, setContext] = useState<LessonContext>("school");
+
+  const [built, setBuilt] = useState<{ lang: LangKey; topicId: string; context: LessonContext }>({
+    lang: "de",
+    topicId: "konjunktiv",
+    context: "school",
+  });
+  const [phase, setPhase] = useState<"typing" | "logging" | "done">("done");
+  const [typedLen, setTypedLen] = useState(0);
+  const [visibleLog, setVisibleLog] = useState(0);
+  const timersRef = useRef<number[]>([]);
+
+  useEffect(() => {
+    return () => {
+      timersRef.current.forEach((id) => window.clearTimeout(id));
+    };
+  }, []);
+
+  function handleLangChange(nextLang: LangKey) {
+    setLang(nextLang);
+    setTopicId(LESSON_TOPICS_BY_LANG[nextLang][0]);
+  }
+
+  function commandText(sel: { lang: LangKey; topicId: string; context: LessonContext }) {
+    const topic = LESSON_TOPICS[sel.topicId];
+    return `$ lenguini lesson --lang=${sel.lang} --topic=${topic.slug} --context=${sel.context}`;
+  }
+
+  function logLines(sel: { lang: LangKey; topicId: string; context: LessonContext }) {
+    const topic = LESSON_TOPICS[sel.topicId];
+    const langMeta = LESSON_LANG_META[sel.lang];
+    const contextMeta = LESSON_CONTEXT_META[sel.context];
+    const lines = [
+      t(`Sprache erkannt: ${langMeta.labelDe}`, `Language detected: ${langMeta.labelEn}`),
+      t(
+        `Niveau & Fachbereich zugeordnet: ${topic.level} · ${topic.subject}`,
+        `Level & subject assigned: ${topic.levelEn} · ${topic.subjectEn}`,
+      ),
+    ];
+    if (topic.flagged) {
+      lines.push(t("Sensibles Thema erkannt — neutraler Rahmen aktiviert", "Sensitive topic detected — neutral framing applied"));
+    }
+    lines.push(t("Methode A geladen — Feynman-Technik", "Method A loaded — Feynman Technique"));
+    lines.push(
+      t(
+        `Methode B geladen — Situiertes Lernen (${contextMeta.labelDe})`,
+        `Method B loaded — Situated Learning (${contextMeta.labelEn})`,
+      ),
+    );
+    lines.push(t("Methode C geladen — Active Recall", "Method C loaded — Active Recall"));
+    lines.push(t("Layout gerendert — Eins-Seiten-PDF", "Layout rendered — one-page PDF"));
+    return lines;
+  }
+
+  function runBuild() {
+    timersRef.current.forEach((id) => window.clearTimeout(id));
+    timersRef.current = [];
+
+    const nextBuilt = { lang, topicId, context };
+    const reduceMotion =
+      typeof window !== "undefined" &&
+      !!window.matchMedia &&
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+    if (reduceMotion) {
+      setBuilt(nextBuilt);
+      setPhase("done");
+      return;
+    }
+
+    const cmd = commandText(nextBuilt);
+    const lines = logLines(nextBuilt);
+
+    setBuilt(nextBuilt);
+    setPhase("typing");
+    setTypedLen(0);
+    setVisibleLog(0);
+
+    let i = 0;
+    const typeStep = () => {
+      i += 1;
+      setTypedLen(i);
+      if (i < cmd.length) {
+        timersRef.current.push(window.setTimeout(typeStep, 15));
+      } else {
+        timersRef.current.push(
+          window.setTimeout(() => {
+            setPhase("logging");
+            logStep(0);
+          }, 220),
+        );
+      }
+    };
+    const logStep = (idx: number) => {
+      if (idx >= lines.length) {
+        timersRef.current.push(window.setTimeout(() => setPhase("done"), 160));
+        return;
+      }
+      setVisibleLog(idx + 1);
+      timersRef.current.push(window.setTimeout(() => logStep(idx + 1), 130));
+    };
+    timersRef.current.push(window.setTimeout(typeStep, 15));
+  }
+
+  function handlePrint() {
+    // Isoliert nur #lesson-builder-sheet für den Druck (siehe globals.css) –
+    // die Klasse wird direkt vor window.print() gesetzt und danach wieder
+    // entfernt, damit der Rest der Seite auf dem Bildschirm unverändert bleibt.
+    document.body.classList.add("print-lesson-only");
+    const cleanup = () => {
+      document.body.classList.remove("print-lesson-only");
+      window.removeEventListener("afterprint", cleanup);
+    };
+    window.addEventListener("afterprint", cleanup);
+    window.setTimeout(cleanup, 2000);
+    window.print();
+  }
+
+  const builtTopic = LESSON_TOPICS[built.topicId];
+  const cmd = commandText(built);
+  const lines = logLines(built);
+  const controlsDisabled = phase !== "done";
+
+  return (
+    <div className="mt-16">
+      <p className="text-sm font-semibold uppercase tracking-[0.2em] text-[#8F3A1F]/60">{t("Jetzt du", "Now you")}</p>
+      <h3 className="mt-4 max-w-2xl font-serif text-2xl text-[#1C120C] sm:text-3xl">
+        {t("Baue deine eigene Lektion.", "Build your own lesson.")}
+      </h3>
+      <p className="mt-3 max-w-2xl text-base leading-7 text-[#6B3B24]">
+        {t(
+          "Sprache, Thema und Kontext wählen – derselbe Methoden-Dreiklang wie oben, live für dein eigenes Thema zusammengestellt.",
+          "Pick a language, topic and context – the same three-method mix as above, compiled live for your own topic.",
+        )}
+      </p>
+
+      <div className="mt-6 overflow-hidden rounded-2xl border border-black/10 bg-[#17110C] font-mono shadow-[0_24px_48px_-28px_rgba(23,17,12,0.5)]">
+        <div className="flex items-center gap-2 border-b border-white/10 bg-[#221910] px-3.5 py-2.5">
+          <span className="h-2 w-2 rounded-full bg-[#FF8A4C]" />
+          <span className="h-2 w-2 rounded-full bg-white/15" />
+          <span className="h-2 w-2 rounded-full bg-white/15" />
+          <span className="ml-1.5 text-[0.68rem] tracking-[0.03em] text-[#B98A63]">lenguini — lesson-builder</span>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2.5 px-3.5 pb-1 pt-3.5">
+          <label className="inline-flex items-center gap-1.5 text-[0.76rem] text-[#B98A63]">
+            --lang
+            <select
+              value={lang}
+              disabled={controlsDisabled}
+              onChange={(e) => handleLangChange(e.target.value as LangKey)}
+              aria-label={t("Sprache", "Language")}
+              className="rounded-md border border-white/15 bg-white/5 px-2 py-1 text-[0.76rem] text-[#F3E7D8] disabled:opacity-50"
+            >
+              {(Object.keys(LESSON_LANG_META) as LangKey[]).map((code) => (
+                <option key={code} value={code}>
+                  {LESSON_LANG_META[code].flag} {t(LESSON_LANG_META[code].labelDe, LESSON_LANG_META[code].labelEn)}
+                </option>
+              ))}
+            </select>
+          </label>
+
+          <label className="inline-flex items-center gap-1.5 text-[0.76rem] text-[#B98A63]">
+            --topic
+            <select
+              value={topicId}
+              disabled={controlsDisabled}
+              onChange={(e) => setTopicId(e.target.value)}
+              aria-label={t("Thema", "Topic")}
+              className="rounded-md border border-white/15 bg-white/5 px-2 py-1 text-[0.76rem] text-[#F3E7D8] disabled:opacity-50"
+            >
+              {LESSON_TOPICS_BY_LANG[lang].map((id) => (
+                <option key={id} value={id}>
+                  {LESSON_TOPICS[id].title}
+                </option>
+              ))}
+            </select>
+          </label>
+
+          <label className="inline-flex items-center gap-1.5 text-[0.76rem] text-[#B98A63]">
+            --context
+            <select
+              value={context}
+              disabled={controlsDisabled}
+              onChange={(e) => setContext(e.target.value as LessonContext)}
+              aria-label={t("Kontext", "Context")}
+              className="rounded-md border border-white/15 bg-white/5 px-2 py-1 text-[0.76rem] text-[#F3E7D8] disabled:opacity-50"
+            >
+              <option value="school">{t("Schule", "School")}</option>
+              <option value="personal">{t("Eigenständiges Lernen", "Independent learning")}</option>
+            </select>
+          </label>
+
+          <button
+            type="button"
+            onClick={runBuild}
+            disabled={controlsDisabled}
+            className="ml-auto inline-flex items-center gap-1.5 rounded-md border border-[#FF8A4C] bg-[#FF8A4C] px-3.5 py-1.5 text-[0.78rem] font-semibold text-[#1B140F] transition hover:brightness-110 disabled:opacity-55"
+          >
+            <svg viewBox="0 0 24 24" width="11" height="11" fill="currentColor">
+              <path d="M6 4l14 8-14 8V4Z" />
+            </svg>
+            {t("Lektion bauen", "Build lesson")}
+          </button>
+        </div>
+
+        <pre className="whitespace-pre-wrap break-words px-3.5 pb-4 pt-2 text-[0.8rem] leading-[1.7] text-[#F3E7D8]" aria-live="polite">
+          {phase === "typing" ? (
+            <span className="font-semibold text-[#FF8A4C]">
+              {cmd.slice(0, typedLen)}
+              <span className="ml-0.5 animate-caret-blink motion-reduce:animate-none">▍</span>
+            </span>
+          ) : (
+            <>
+              <div className="font-semibold text-[#FF8A4C]">{cmd}</div>
+              {(phase === "done" ? lines : lines.slice(0, visibleLog)).map((line) => (
+                <div key={line} className="text-[#B98A63]">
+                  {"  " + line}
+                </div>
+              ))}
+              {phase === "done" ? (
+                <div className="mt-0.5 font-semibold text-[#6FCF8E]">
+                  {t(`✓ Fertig — „${builtTopic.title}“ ist startklar`, `✓ Done — "${builtTopic.title}" is ready to go`)}
+                </div>
+              ) : null}
+              {phase === "done" ? (
+                <div className="text-[#FF8A4C]">
+                  ${" "}
+                  <span className="ml-0.5 animate-caret-blink motion-reduce:animate-none">▍</span>
+                </div>
+              ) : null}
+            </>
+          )}
+        </pre>
+      </div>
+
+      <div className="mt-6 flex flex-wrap items-center justify-between gap-3">
+        <span className="font-mono text-[0.72rem] text-[#8F3A1F]/70">
+          {t("Entwurf für", "Draft for")} <b className="font-semibold text-[#1C120C]">{builtTopic.title}</b>
+        </span>
+        <button
+          type="button"
+          onClick={handlePrint}
+          className="inline-flex items-center gap-2 rounded-full border border-[#8F3A1F]/20 bg-white px-4 py-2 text-sm font-medium text-[#1C120C] transition hover:border-[#F26A21] hover:text-[#8F3A1F]"
+        >
+          <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
+            <path d="M6 9V3h12v6" />
+            <rect x="6" y="13" width="12" height="8" />
+            <path d="M6 17H3v-5a1 1 0 0 1 1-1h16a1 1 0 0 1 1 1v5h-3" />
+          </svg>
+          {t("Vorschau drucken / als PDF speichern", "Print preview / save as PDF")}
+        </button>
+      </div>
+
+      <div className="mt-3">
+        <LessonSheet topic={builtTopic} lang={built.lang} context={built.context} />
+      </div>
+    </div>
+  );
+}
+
 type ConceptId = "recall" | "situiert" | "feynman";
 
 /**
@@ -6852,6 +7594,7 @@ export default function Home() {
           </p>
 
           <ExampleLessonShowcase onBook={() => setBookingOpen(true)} />
+          <LessonBuilder />
         </div>
       </section>
 
