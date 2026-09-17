@@ -105,11 +105,25 @@ const BALL_R = 9;
 // Ballphysik – zügig von der ersten Sekunde an, damit sich der Ballwechsel
 // wie echtes Tennis anfühlt statt wie eine gemütliche Übung. Tempo steigt
 // zusätzlich pro Kontakt (siehe SPEED_RAMP), bis MAX_SPEED erreicht ist.
-const BASE_SPEED = 4.5;
-const MAX_SPEED = 9.2;
+//
+// Die Werte sind gegenüber der ursprünglichen Fassung grob vervierfacht: bei
+// der alten BASE_SPEED brauchte der Ball rund 2,6s für eine
+// Grundlinie-zu-Grundlinie-Strecke – für ein Kinderspiel gefühlt eine
+// Ewigkeit, in der das Spiel aus Langeweile verlassen wurde, bevor der
+// Ballwechsel überhaupt in Schwung kam. Alle Bewegungen im Rally-Loop
+// skalieren zusätzlich mit `dtFactor` (Zeit statt Frame-Anzahl als
+// Maßeinheit) – ohne das lief derselbe Code auf einem 120-Hz-Handy doppelt so
+// schnell wie auf einem 60-Hz-Bildschirm, weil jeder
+// requestAnimationFrame-Tick unabhängig von der tatsächlich vergangenen Zeit
+// denselben festen Schritt machte. Damit ist die Geschwindigkeit jetzt
+// geräteunabhängig identisch, wie gewünscht.
+const BASE_SPEED = 17;
+const MAX_SPEED = 30;
 const SPEED_RAMP = 1.09;
-const MAX_VX = 5.6;
+const MAX_VX = 21;
 const ARC_LIFT = 44;
+const PLAYER_KEY_SPEED = 34;
+const REF_FRAME_MS = 1000 / 60;
 
 function normalizeDir(x: number, y: number) {
   const len = Math.hypot(x, y);
@@ -320,6 +334,11 @@ export function TennisTypingGame({ lang, accentColor }: TennisTypingGameProps) {
   const aiSwingRef = useRef(-9999);
   const rallyOverRef = useRef(false);
   const serveTimeoutRef = useRef<number | null>(null);
+  // Zeitstempel des letzten Rally-Ticks – Grundlage für `dtFactor` (siehe
+  // Rally-Loop). Wird in `beginRally` zurückgesetzt, damit der erste Frame
+  // eines neuen Ballwechsels nie die Pause davor (Feedback lesen, "Weiter"
+  // klicken …) als Zeitsprung mitrechnet.
+  const lastTimeRef = useRef<number | null>(null);
 
   const courtImgRef = useRef<HTMLImageElement | null>(null);
   const playerImgRef = useRef<HTMLImageElement | null>(null);
@@ -415,7 +434,7 @@ export function TennisTypingGame({ lang, accentColor }: TennisTypingGameProps) {
           nextFlashcard();
           window.setTimeout(() => inputRef.current?.focus(), 60);
         }
-      }, 650);
+      }, 450);
     } else {
       setInputLocked(true);
       streakRef.current = 0;
@@ -425,7 +444,7 @@ export function TennisTypingGame({ lang, accentColor }: TennisTypingGameProps) {
         kind: "wrong",
         text: t(`Richtig wäre: „${prompt.answer}“`, `The correct answer: "${prompt.answer}"`),
       });
-      window.setTimeout(() => beginRally("save"), 1300);
+      window.setTimeout(() => beginRally("save"), 900);
     }
   }
 
@@ -451,9 +470,13 @@ export function TennisTypingGame({ lang, accentColor }: TennisTypingGameProps) {
     trailRef.current = [];
     playerSwingRef.current = -9999;
     aiSwingRef.current = -9999;
+    lastTimeRef.current = null;
 
     setStage("rally");
 
+    // Kurzer Wind-up statt eines vollen Sekundenbruchteils Wartezeit – lang
+    // genug, um den Aufschlag als Aufschlag zu lesen, kurz genug, um nicht
+    // selbst zur Langeweile beizutragen.
     if (serveTimeoutRef.current) window.clearTimeout(serveTimeoutRef.current);
     serveTimeoutRef.current = window.setTimeout(() => {
       const b = ballRef.current;
@@ -461,7 +484,7 @@ export function TennisTypingGame({ lang, accentColor }: TennisTypingGameProps) {
       b.vy = -speedRef.current;
       b.flightElapsed = 0;
       b.flightDuration = Math.max(1, (b.y - geo.O_BASE_Y) / speedRef.current);
-    }, 620);
+    }, 350);
   }
 
   function resolveRally(outcome: RallyOutcome) {
@@ -540,13 +563,29 @@ export function TennisTypingGame({ lang, accentColor }: TennisTypingGameProps) {
     }
     canvas.addEventListener("pointermove", onPointerMove);
 
-    function tick() {
+    function tick(now: number) {
       rafRef.current = requestAnimationFrame(tick);
       if (!ctx || rallyOverRef.current) return;
 
-      if (keysRef.current.left) playerXRef.current = Math.max(geo.P_REACH_X / 2, playerXRef.current - 10.5);
+      // Zeit statt Frame-Anzahl als Maßeinheit: ein Tick auf einem
+      // 120-Hz-Display kommt doppelt so oft wie auf 60 Hz, würde bei
+      // fixen Pro-Frame-Schritten also alles doppelt so schnell bewegen.
+      // `dtFactor` normalisiert auf "Vielfache eines 60-Hz-Referenzframes",
+      // damit Ball-, Spieler- und KI-Geschwindigkeit auf jedem Gerät gleich
+      // schnell *in echter Zeit* sind. Nach oben gedeckelt gegen einen
+      // Zeitsprung (Tab-Wechsel, gedrosselter Hintergrund-Tab), der den Ball
+      // sonst in einem Schritt durch den Schläger "teleportieren" könnte.
+      const last = lastTimeRef.current ?? now;
+      lastTimeRef.current = now;
+      const dtFactor = clamp((now - last) / REF_FRAME_MS, 0, 2.5);
+
+      if (keysRef.current.left)
+        playerXRef.current = Math.max(geo.P_REACH_X / 2, playerXRef.current - PLAYER_KEY_SPEED * dtFactor);
       if (keysRef.current.right)
-        playerXRef.current = Math.min(COURT_W - geo.P_REACH_X / 2, playerXRef.current + 10.5);
+        playerXRef.current = Math.min(
+          COURT_W - geo.P_REACH_X / 2,
+          playerXRef.current + PLAYER_KEY_SPEED * dtFactor,
+        );
 
       const b = ballRef.current;
       // KI-Stärke: startet bereits robust (0.42 statt eines Anfänger-Werts),
@@ -574,13 +613,14 @@ export function TennisTypingGame({ lang, accentColor }: TennisTypingGameProps) {
         aiReactedRef.current = false;
         aiTargetXRef.current = COURT_W / 2;
       }
-      const aiMaxSpeed = lerp(4.6, 9.0, skillNow);
+      const aiMaxSpeed = lerp(17.4, 34, skillNow) * dtFactor;
       const aiDelta = clamp(aiTargetXRef.current - aiXRef.current, -aiMaxSpeed, aiMaxSpeed);
       aiXRef.current += aiDelta;
 
-      b.x += b.vx;
-      b.y += b.vy;
-      b.flightElapsed += 1;
+      const prevY = b.y;
+      b.x += b.vx * dtFactor;
+      b.y += b.vy * dtFactor;
+      b.flightElapsed += dtFactor;
 
       if (b.x - BALL_R < 0) {
         b.x = BALL_R;
@@ -590,11 +630,19 @@ export function TennisTypingGame({ lang, accentColor }: TennisTypingGameProps) {
         b.vx *= -1;
       }
 
+      // Bei den höheren Geschwindigkeiten (und erst recht bei einem
+      // dtFactor > 1 nach einem gedrosselten Frame) kann der Ball die
+      // Schläger-Zone theoretisch in einem einzigen Tick komplett
+      // überspringen. Statt nur die Endposition zu prüfen, wird deshalb die
+      // gesamte Strecke seit dem letzten Tick (`prevY` → `b.y`) gegen die
+      // Zone getestet – ein "durchgerutschter" Punkt nur wegen eines
+      // Frame-Rucklers wäre für Kinder frustrierender als jeder generische Bug.
+      const enteredPlayerBand = prevY <= geo.P_BASE_Y + geo.P_REACH_Y && b.y >= geo.P_BASE_Y - geo.P_REACH_Y;
+
       // Spieler-Kollision (Ball fliegt zu ihr/ihm herunter, vy > 0)
       if (
         b.vy > 0 &&
-        b.y >= geo.P_BASE_Y - geo.P_REACH_Y &&
-        b.y <= geo.P_BASE_Y + geo.P_REACH_Y &&
+        enteredPlayerBand &&
         Math.abs(b.x - playerXRef.current) <= geo.P_REACH_X / 2 + BALL_R
       ) {
         const offset = clamp((b.x - playerXRef.current) / (geo.P_REACH_X / 2), -1, 1);
@@ -609,11 +657,12 @@ export function TennisTypingGame({ lang, accentColor }: TennisTypingGameProps) {
         resolveRally("lost");
       }
 
-      // KI-Kollision (Ball fliegt zu ihr hinauf, vy < 0)
+      // KI-Kollision (Ball fliegt zu ihr hinauf, vy < 0) – dieselbe
+      // Strecken- statt Endpositions-Prüfung wie oben bei der Spieler-Zone.
+      const enteredAiBand = prevY >= geo.O_BASE_Y - geo.O_REACH_Y && b.y <= geo.O_BASE_Y + geo.O_REACH_Y;
       if (
         b.vy < 0 &&
-        b.y <= geo.O_BASE_Y + geo.O_REACH_Y &&
-        b.y >= geo.O_BASE_Y - geo.O_REACH_Y &&
+        enteredAiBand &&
         Math.abs(b.x - aiXRef.current) <= geo.O_REACH_X / 2 + BALL_R
       ) {
         const offset = clamp((b.x - aiXRef.current) / (geo.O_REACH_X / 2), -1, 1);
