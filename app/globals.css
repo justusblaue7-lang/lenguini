@@ -176,31 +176,3 @@ html {
     opacity: 0;
   }
 }
-
-/* LessonBuilder (app/page.tsx): "Vorschau drucken / als PDF speichern" soll
-   nur das erzeugte Eins-Seiten-Blatt (#lesson-builder-sheet) drucken, nicht
-   die ganze Startseite drumherum. `handlePrint` setzt die Klasse hier direkt
-   vor window.print() und entfernt sie danach wieder (über das afterprint-
-   Event mit einem Timeout als Fallback) – der Bildschirm-Zustand der Seite
-   bleibt davon unberührt, nur der Druck-Kontext wird kurz umgeschaltet.
-   `position: fixed` statt `absolute`, weil mehrere umliegende <section>s
-   `overflow-hidden` setzen und das Blatt sonst am Rand seiner Sektion
-   abgeschnitten würde. */
-@media print {
-  body.print-lesson-only * {
-    visibility: hidden;
-  }
-  body.print-lesson-only #lesson-builder-sheet,
-  body.print-lesson-only #lesson-builder-sheet * {
-    visibility: visible;
-  }
-  body.print-lesson-only #lesson-builder-sheet {
-    position: fixed;
-    inset: 0 auto auto 0;
-    width: 100%;
-  }
-  @page {
-    size: A4;
-    margin: 16mm;
-  }
-}
