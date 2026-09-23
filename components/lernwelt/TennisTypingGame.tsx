@@ -102,27 +102,31 @@ const COURT_H = Math.round(COURT_W * (500 / 274));
 const NET_Y = COURT_H / 2;
 const BALL_R = 9;
 
-// Ballphysik – zügig von der ersten Sekunde an, damit sich der Ballwechsel
-// wie echtes Tennis anfühlt statt wie eine gemütliche Übung. Tempo steigt
-// zusätzlich pro Kontakt (siehe SPEED_RAMP), bis MAX_SPEED erreicht ist.
+// Ballphysik – zügig, aber vor allem zuverlässig zurückspielbar. Tempo
+// steigt zusätzlich pro Kontakt (siehe SPEED_RAMP), bis MAX_SPEED erreicht
+// ist.
 //
-// Die Werte sind gegenüber der ursprünglichen Fassung grob vervierfacht: bei
-// der alten BASE_SPEED brauchte der Ball rund 2,6s für eine
-// Grundlinie-zu-Grundlinie-Strecke – für ein Kinderspiel gefühlt eine
-// Ewigkeit, in der das Spiel aus Langeweile verlassen wurde, bevor der
-// Ballwechsel überhaupt in Schwung kam. Alle Bewegungen im Rally-Loop
-// skalieren zusätzlich mit `dtFactor` (Zeit statt Frame-Anzahl als
-// Maßeinheit) – ohne das lief derselbe Code auf einem 120-Hz-Handy doppelt so
-// schnell wie auf einem 60-Hz-Bildschirm, weil jeder
-// requestAnimationFrame-Tick unabhängig von der tatsächlich vergangenen Zeit
-// denselben festen Schritt machte. Damit ist die Geschwindigkeit jetzt
-// geräteunabhängig identisch, wie gewünscht.
-const BASE_SPEED = 17;
-const MAX_SPEED = 30;
-const SPEED_RAMP = 1.09;
-const MAX_VX = 21;
+// Eine frühere Fassung hatte BASE_SPEED/MAX_SPEED grob vervierfacht (17/30),
+// um eine zuvor viel zu träge Version (2,6s pro Grundlinie-zu-Grundlinie-
+// Strecke) spürbar zu beschleunigen – das schoss über das Ziel hinaus: in
+// einer Playwright-Simulation mit einer bewusst NICHT übermenschlichen
+// "Spieler:in" (Reaktionsverzögerung ~120ms, gedeckelte Handgeschwindigkeit
+// statt sofortiger Perfekt-Verfolgung, siehe scratchpad/tennis-
+// returnability.mjs) landete das bei 17/30 nur noch 3 von 16 Ballwechseln.
+// Die aktuellen Werte (rund halbiert) kamen in derselben Simulation auf 15
+// von 16 – schnell genug, um nicht mehr gemütlich zu wirken, aber praktisch
+// immer zurückspielbar. Alle Bewegungen im Rally-Loop skalieren zusätzlich
+// mit `dtFactor` (Zeit statt Frame-Anzahl als Maßeinheit) – ohne das liefe
+// derselbe Code auf einem 120-Hz-Handy doppelt so schnell wie auf einem
+// 60-Hz-Bildschirm, weil jeder requestAnimationFrame-Tick unabhängig von der
+// tatsächlich vergangenen Zeit denselben festen Schritt machte. Damit ist
+// die Geschwindigkeit geräteunabhängig identisch.
+const BASE_SPEED = 9;
+const MAX_SPEED = 15;
+const SPEED_RAMP = 1.07;
+const MAX_VX = 11;
 const ARC_LIFT = 44;
-const PLAYER_KEY_SPEED = 34;
+const PLAYER_KEY_SPEED = 18;
 const REF_FRAME_MS = 1000 / 60;
 
 function normalizeDir(x: number, y: number) {
@@ -613,7 +617,7 @@ export function TennisTypingGame({ lang, accentColor }: TennisTypingGameProps) {
         aiReactedRef.current = false;
         aiTargetXRef.current = COURT_W / 2;
       }
-      const aiMaxSpeed = lerp(17.4, 34, skillNow) * dtFactor;
+      const aiMaxSpeed = lerp(9.2, 18, skillNow) * dtFactor;
       const aiDelta = clamp(aiTargetXRef.current - aiXRef.current, -aiMaxSpeed, aiMaxSpeed);
       aiXRef.current += aiDelta;
 
