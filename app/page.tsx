@@ -6565,7 +6565,26 @@ export default function Home() {
           </div>
         )}
 
-        <div className="relative z-10 mx-auto max-w-7xl px-6 py-16 lg:py-20">
+        {/* Legitimations-Badge: bewusst zentriert und als eigenes Element
+            zwischen Nav und Hero-Textspalte (nicht in die linksbündige
+            Hero-Copy verwoben) – die erste Frage, die sich ein Elternteil
+            beim Begriff "wissenschaftlich fundierte Nachhilfe" stellt, ist
+            "von wem?". Lehramtsstudierende bringen die didaktische
+            Ausbildung, Muttersprachler:innen die authentische
+            Sprachkompetenz – zusammen die eigentliche Begründung für den
+            Wirksamkeits-Anspruch der Seite, nicht nur eine Randnotiz. */}
+        <div className="relative z-20 mx-auto mt-6 max-w-7xl px-6 text-center lg:mt-8">
+          <RevealIn show={heroMounted}>
+            <p className="inline-flex flex-wrap items-center justify-center gap-x-2 gap-y-1 rounded-full border border-white/64 bg-white/34 px-5 py-2.5 text-xs font-semibold uppercase tracking-[0.14em] text-[#3A1D12]/85 shadow-[inset_0_1px_0_rgba(255,255,255,0.76),0_14px_34px_rgba(80,45,24,0.05)] backdrop-blur-xl sm:text-sm">
+              {t(
+                "Unterrichtet von Lehramtsstudierenden & Muttersprachler:innen",
+                "Taught by trainee teachers & native speakers",
+              )}
+            </p>
+          </RevealIn>
+        </div>
+
+        <div className="relative z-10 mx-auto max-w-7xl px-6 pb-16 pt-8 lg:pb-20 lg:pt-10">
           <div className="relative z-20 max-w-[610px]">
             <RevealIn show={heroMounted}>
               <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[#C65220]/82 sm:text-sm">
