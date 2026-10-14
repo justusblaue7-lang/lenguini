@@ -5984,17 +5984,17 @@ const tutorTimeline: TimelineStation[] = [
   {
     period: "seit 2026",
     periodEn: "since 2026",
-    title: "Deutsch-, Englisch- & Spanischlehrer",
-    titleEn: "German, English & Spanish teacher",
+    title: "Deutsch-, Englisch- & Spanischtutor",
+    titleEn: "German, English & Spanish tutor",
     place: "Lenguini",
     placeEn: "Lenguini",
     icon: "work",
   },
 ];
 
-// Léopold – gleichrangige Lehrkraft, gleiche Karten- und Timeline-Struktur wie
+// Léopold – gleichrangiger Tutor, gleiche Karten- und Timeline-Struktur wie
 // Justus und Ana. Seine Timeline ist kürzer; die letzte Station – wie bei allen
-// dreien – ist die Lenguini-Lehrstation, hier "Französischlehrer". Die
+// dreien – ist die Lenguini-Tutorenstation, hier "Französischtutor". Die
 // unterschiedlichen Längen fängt der Flex-Fill (siehe TutorTimeline) auf, sodass
 // die drei Karten exakt gleich hoch stehen.
 const leopoldBackground: TimelineStation[] = [
@@ -6010,17 +6010,17 @@ const leopoldBackground: TimelineStation[] = [
   {
     period: "seit 2026",
     periodEn: "since 2026",
-    title: "Französischlehrer",
-    titleEn: "French teacher",
+    title: "Französischtutor",
+    titleEn: "French tutor",
     place: "Lenguini",
     placeEn: "Lenguini",
     icon: "work",
   },
 ];
 
-// Ana – dritte Lehrkraft (mittlere Karte), exakt dieselbe Karten- und
+// Ana – dritte Tutorin (mittlere Karte), exakt dieselbe Karten- und
 // Timeline-Struktur wie Justus und Léopold. Jede Timeline endet mit der
-// Lenguini-Lehrstation, benannt nach den unterrichteten Sprachen; die
+// Lenguini-Tutorenstation, benannt nach den unterrichteten Sprachen; die
 // Flex-Fill-Timeline (siehe TutorTimeline) gleicht die unterschiedlich langen
 // Werdegänge auf gleiche Kartenhöhe an.
 const anaBackground: TimelineStation[] = [
@@ -6045,8 +6045,8 @@ const anaBackground: TimelineStation[] = [
   {
     period: "seit 2026",
     periodEn: "since 2026",
-    title: "Englisch- & Spanischlehrerin",
-    titleEn: "English & Spanish teacher",
+    title: "Englisch- & Spanischtutorin",
+    titleEn: "English & Spanish tutor",
     place: "Lenguini",
     placeEn: "Lenguini",
     icon: "work",
@@ -6160,7 +6160,7 @@ function TutorTimeline({
 // Ein Team-Mitglied: freigestelltes Foto, Name, unterrichtete Sprachen als
 // Code-Kreise, gesprochene Sprachen, kurzer Werdegang. Justus und Léopold
 // bekommen exakt dieselbe Karte – keine „Chef/Mitarbeiter"-Staffelung, nur
-// zwei Lehrkräfte nebeneinander.
+// zwei Tutoren nebeneinander.
 // ---------------------------------------------------------------------------
 
 function TeamMemberCard({
@@ -7004,10 +7004,10 @@ export default function Home() {
             </div>
           </div>
 
-          {/* Drei gleichrangige Lehrkräfte statt „Tutor + Team": identische
+          {/* Drei gleichrangige Tutor:innen statt „Tutor + Team": identische
               Karten für Justus, Ana und Léopold, nebeneinander (ab lg im
               3er-Grid, Ana mittig). Jede Timeline endet gleich – der
-              Lenguini-Lehrstation seit 2026, benannt nach den unterrichteten
+              Lenguini-Tutorenstation seit 2026, benannt nach den unterrichteten
               Sprachen. Der gemeinsame Satz „auf Augenhöhe" steht bewusst über
               allen. Zusammen decken sie alle vier Sprachen ab. */}
           <div className="relative mt-12 overflow-hidden rounded-[2rem] border border-[#8F3A1F]/12 bg-[#FFFBF4] p-5 shadow-[0_30px_72px_rgba(80,45,24,0.12)] sm:mt-14 sm:p-7 lg:p-8">
