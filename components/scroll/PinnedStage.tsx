@@ -1,6 +1,7 @@
 "use client";
 
-import { Fragment, useEffect, useRef, useSyncExternalStore, type CSSProperties, type ReactNode } from "react";
+import { Fragment, useEffect, useRef, type CSSProperties, type ReactNode } from "react";
+import { usePrefersReducedMotion } from "@/lib/motion";
 import { clamp, smooth } from "@/lib/neuro/math";
 import type { SceneFactory, SceneInstance } from "@/lib/neuro/scene";
 
@@ -24,25 +25,14 @@ import type { SceneFactory, SceneInstance } from "@/lib/neuro/scene";
  * Bild ankommen. Zusätzlich läuft eine ruhige Umgebungsanimation (Zeit-
  * parameter) mit höchstens 30 fps – nur solange die Bühne im Blickfeld ist.
  *
- * `prefers-reduced-motion`: keine Pin-Strecke, keine Kamerafahrt. Die Szene
- * wird einmalig im aufgelösten Endzustand (`staticProgress`) gezeichnet.
+ * `prefers-reduced-motion` (nur auf Geräten mit Maus/Trackpad, siehe lib/motion.ts):
+ * keine Pin-Strecke, keine Kamerafahrt. Die Szene wird einmalig im aufgelösten
+ * Endzustand (`staticProgress`) gezeichnet. Auf Touch-Geräten läuft immer die
+ * volle Scroll-Mechanik – dort setzt schon der Stromsparmodus die Einstellung.
  */
 
 export type { SceneFactory, SceneInstance };
-
-function subscribeReduced(onChange: () => void) {
-  const mql = window.matchMedia("(prefers-reduced-motion: reduce)");
-  mql.addEventListener("change", onChange);
-  return () => mql.removeEventListener("change", onChange);
-}
-
-export function usePrefersReducedMotion(): boolean {
-  return useSyncExternalStore(
-    subscribeReduced,
-    () => window.matchMedia("(prefers-reduced-motion: reduce)").matches,
-    () => false,
-  );
-}
+export { usePrefersReducedMotion };
 
 export interface PinnedStageProps {
   id?: string;

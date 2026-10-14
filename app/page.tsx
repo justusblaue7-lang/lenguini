@@ -15,6 +15,7 @@ import { LanguageSwitcher } from "@/components/LanguageSwitcher";
 import { LessonScroll } from "@/components/scroll/LessonScroll";
 import { SynapseScroll } from "@/components/scroll/SynapseScroll";
 import { useT, useLocale, LERNWELT_META_EN, type Locale } from "@/lib/i18n";
+import { reducedMotionNow, usePrefersReducedMotion } from "@/lib/motion";
 import type { LangKey } from "@/lib/lernwelten-data";
 
 // ---------------------------------------------------------------------------
@@ -270,23 +271,6 @@ function ToolChip({ name }: { name: string }) {
   );
 }
 
-function usePrefersReducedMotion() {
-  // Lazy-Initializer statt setState im Effekt (react-hooks/set-state-in-effect):
-  // der Effekt darunter abonniert nur noch Änderungen, den Anfangswert liefert
-  // die Initializer-Funktion direkt beim ersten Render.
-  const [reduced, setReduced] = useState(() =>
-    typeof window === "undefined"
-      ? false
-      : window.matchMedia("(prefers-reduced-motion: reduce)").matches,
-  );
-  useEffect(() => {
-    const mql = window.matchMedia("(prefers-reduced-motion: reduce)");
-    const handleChange = () => setReduced(mql.matches);
-    mql.addEventListener("change", handleChange);
-    return () => mql.removeEventListener("change", handleChange);
-  }, []);
-  return reduced;
-}
 
 /**
  * Eine Lernwelt-Karte als lebendiges Fenster in die Sprache statt der bisherigen
@@ -893,9 +877,7 @@ function LearningSequenceBar() {
     suppressObserver.current = true;
     if (suppressTimeout.current) clearTimeout(suppressTimeout.current);
 
-    const prefersReducedMotion = window.matchMedia(
-      "(prefers-reduced-motion: reduce)",
-    ).matches;
+    const prefersReducedMotion = reducedMotionNow();
 
     target.scrollIntoView({
       behavior: prefersReducedMotion ? "auto" : "smooth",
@@ -3741,7 +3723,7 @@ function NeuroplasticityModel({
           0%, 100% { opacity: 0.45; transform: scale(0.85); }
           50%      { opacity: 0.1; transform: scale(0.6); }
         }
-        @media (prefers-reduced-motion: reduce) {
+        @media (prefers-reduced-motion: reduce) and (hover: hover) and (pointer: fine) {
           .factor-overlay--on { animation: none; fill-opacity: 0.45; }
           .factor-overlay--spike { animation: none; fill-opacity: 0.7; }
           .factor-path--on { animation: none; }

@@ -1,5 +1,19 @@
 @import "tailwindcss";
 
+/* motion-safe / motion-reduce: wie lib/motion.ts – auf Touch-Geräten gilt
+   prefers-reduced-motion nicht (iOS/Android setzen es im Stromsparmodus von
+   selbst), dort laufen alle Effekte wie am Desktop. */
+@custom-variant motion-safe {
+  @media (prefers-reduced-motion: no-preference), (hover: none), (pointer: coarse) {
+    @slot;
+  }
+}
+@custom-variant motion-reduce {
+  @media (prefers-reduced-motion: reduce) and (hover: hover) and (pointer: fine) {
+    @slot;
+  }
+}
+
 /* Sticky-Leiste (LearningSequenceBar in app/page.tsx) sitzt bei top:4 und ist
    ~90–100px hoch. Ohne Offset landen Anker-Sprünge (#warum, #sprachen …) und
    scrollIntoView({block:"start"}) exakt unter der Leiste – die Überschrift des
@@ -110,7 +124,7 @@ html {
 
 /* Zeigt bei reduzierter Bewegung sofort den fertigen Endzustand (voll
    gezeichnete Kurve, sichtbarer Punkt) statt der Animation. */
-@media (prefers-reduced-motion: reduce) {
+@media (prefers-reduced-motion: reduce) and (hover: hover) and (pointer: fine) {
   .animate-curve-draw {
     animation: none;
     stroke-dashoffset: 0;
