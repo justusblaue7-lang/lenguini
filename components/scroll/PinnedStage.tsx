@@ -121,16 +121,36 @@ export function PinnedStage({
     };
     measure();
 
+    const beats = Array.from(holder.querySelectorAll<HTMLElement>("[data-beat]"));
+    const beatBodies = Array.from(holder.querySelectorAll<HTMLElement>("[data-beat-body]"));
+
+    // Höhe des höchsten Textblocks (inkl. unterem Abstand): darüber muss die Szene Platz lassen.
+    let bottomInset = 0;
+    const measureInsets = () => {
+      let m = 0;
+      for (const body of beatBodies) {
+        const beat = body.closest<HTMLElement>("[data-beat]");
+        const pb = beat ? parseFloat(getComputedStyle(beat).paddingBottom) || 0 : 0;
+        m = Math.max(m, body.offsetHeight + pb);
+      }
+      if (Math.abs(m - bottomInset) > 0.5) {
+        bottomInset = m;
+        scene?.setInsets?.({ bottom: m });
+        dirty = true;
+      }
+    };
+
     const ensureScene = (): SceneInstance => {
       if (!scene) {
         scene = createScene(canvas, ctx);
+        if (bottomInset > 0) scene.setInsets?.({ bottom: bottomInset });
         scene.resize(w, h, dpr);
         dirty = true;
       }
       return scene;
     };
 
-    const beats = Array.from(holder.querySelectorAll<HTMLElement>("[data-beat]"));
+    measureInsets();
 
     const updateBeats = (p: number) => {
       for (const el of beats) {
@@ -246,6 +266,7 @@ export function PinnedStage({
 
     const ro = new ResizeObserver(() => {
       measure();
+      measureInsets();
       if (scene) {
         computeTarget();
         shown = target;
@@ -253,12 +274,16 @@ export function PinnedStage({
       }
     });
     ro.observe(holder);
+    // Der Text kann sich auch ohne neue Bühnengröße umbrechen (Webfont lädt nach, Sprache wechselt).
+    const bodyRo = new ResizeObserver(measureInsets);
+    beatBodies.forEach((b) => bodyRo.observe(b));
 
     return () => {
       inView = false;
       if (raf) cancelAnimationFrame(raf);
       io.disconnect();
       ro.disconnect();
+      bodyRo.disconnect();
       scene?.dispose?.();
     };
   }, [reduced, createScene, staticProgress, ambient]);
@@ -337,7 +362,7 @@ export function Beat({
   const place =
     position === "center"
       ? "inset-0 flex items-center justify-center px-6 text-center"
-      : "inset-x-0 bottom-0 px-[clamp(1.25rem,5vw,4.5rem)] pb-[clamp(2.25rem,10vh,6rem)] pt-48";
+      : "inset-x-0 bottom-0 px-[clamp(1.25rem,5vw,4.5rem)] pb-[clamp(2.25rem,10vh,6rem)] pt-48 max-sm:pb-10";
 
   return (
     <div
@@ -359,7 +384,7 @@ export function Beat({
           }`}
         />
       )}
-      <div className={position === "center" ? "max-w-[46rem]" : size === "xl" ? "max-w-[64rem]" : size === "lg" ? "max-w-[52rem]" : "max-w-[34rem]"}>
+      <div data-beat-body="" className={position === "center" ? "max-w-[46rem]" : size === "xl" ? "max-w-[64rem]" : size === "lg" ? "max-w-[52rem]" : "max-w-[34rem]"}>
         <p className="font-mono text-[0.68rem] font-medium uppercase tracking-[0.2em] opacity-60">{index}</p>
         <h3
           className={`mt-3 text-balance font-serif font-medium leading-[1.02] tracking-[-0.035em] ${
@@ -383,7 +408,7 @@ export function Beat({
         </h3>
         {sub && (
           <p
-            className={`mt-4 max-w-[28rem] text-[clamp(0.95rem,1.25vw,1.08rem)] leading-relaxed opacity-70 ${
+            className={`mt-4 max-w-[28rem] text-[clamp(0.95rem,1.25vw,1.08rem)] leading-relaxed opacity-70 max-sm:mt-3 max-sm:text-[0.9rem] max-sm:leading-[1.5] [@media(max-height:600px)]:hidden ${
               position === "center" ? "mx-auto" : ""
             }`}
           >

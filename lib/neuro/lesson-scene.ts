@@ -106,6 +106,22 @@ const CONTENT: ClusterContent[] = [
   },
 ];
 
+/**
+ * Hochformat, wenig Höhe: Wörter, die das kleinere Wortfeld weglässt (Stufe 1 und 2; jede Sprache
+ * und jede Runde bleibt vertreten).
+ */
+const CHIP_DROP: Array<Set<string>> = [
+  new Set(),
+  new Set(["Mundart", "protest", "lettre", "indefinido"]),
+  new Set(["Mundart", "protest", "lettre", "indefinido", "Neologismus", "imperfecto", "noblesse"]),
+];
+
+/** Mindesthöhe des Kerns (Hippocampus ↔ präfrontaler Cortex) unter Kurve und Wortfeld, Hochformat. */
+const CORE_MIN = 96;
+
+/** Hochformat: Mittelpunkt der Schrittanzeige – direkt unter der fixierten Navigationsleiste. */
+const STEPPER_Y = 110;
+
 /** lv = Runde, in der das Wort sitzt (0 = schon beim ersten Abruf, 3 = erst beim vierten). */
 interface WordSpec {
   w: string;
@@ -872,6 +888,12 @@ export function createLessonScene(labels: LessonLabels): SceneFactory {
     let chipBox = { w: 0, h: 0 };
     let chipAnchor: { x: number; y: number } | null = null;
     let stackC = false;
+    /** Hochformat Phase C: Höhe des Diagramms und Oberkante von Diagramm bzw. Wortfeld. */
+    let graphH = 40;
+    let graphTop = 0;
+    let insetBottom = 0;
+    /** Querformat auf dem Handy: kaum Höhe, Navigationsleiste und Textblock nehmen den Großteil. */
+    let shortLand = false;
     let S = 1;
 
     const widths = new Map<string, number>();
@@ -914,25 +936,61 @@ export function createLessonScene(labels: LessonLabels): SceneFactory {
       w = nw;
       h = nh;
       dpr = ndpr;
+      layout();
+    }
+
+    /** Gemessene Höhe des Textblocks am unteren Rand (siehe PinnedStage): die Bühne endet knapp darüber. */
+    function setInsets(i: { bottom: number }) {
+      if (Math.abs(i.bottom - insetBottom) < 0.5) return;
+      insetBottom = i.bottom;
+      layout();
+    }
+
+    function layout() {
       portrait = h > w * 1.05;
       compact = portrait || w < 760;
       W = getWorld(portrait);
       const sp = W.spec;
-      // Im Hochformat sitzt der Textblock unten: die Bühne endet knapp darüber.
-      const rectBottom = portrait ? Math.min(h * 0.62, h * 0.9 - 225) : Math.max(330, h * 0.66);
-      rect = portrait
-        ? { x0: w * 0.04, x1: w * 0.96, y0: Math.max(150, h * 0.17), y1: rectBottom }
-        : { x0: w * 0.04, x1: w * 0.96, y0: 138, y1: rectBottom };
+      // Im Hochformat sitzt der Textblock unten: die Bühne endet knapp darüber. Bis die Messung
+      // vorliegt, gilt eine Schätzung.
+      const textTop = h - (insetBottom > 0 ? insetBottom : 225);
+      const topY = STEPPER_Y + 26;
+      shortLand = !portrait && h < 520;
+      const landTop = shortLand ? 122 : 138;
+      const rectBottom = portrait ? Math.max(topY + 190, textTop - 8) : shortLand ? Math.max(landTop + 130, textTop - 6) : Math.max(330, h * 0.66);
+      rect = portrait ? { x0: w * 0.04, x1: w * 0.96, y0: topY, y1: rectBottom } : { x0: w * 0.04, x1: w * 0.96, y0: landTop, y1: rectBottom };
       const f = focusOf(rect);
       fx = f.x;
       fy = f.y;
-      layoutChips();
 
       // Phase C im Hochformat: Kurve, Wortfeld und Kern liegen übereinander statt nebeneinander.
-      stackC = portrait && rect.y1 - rect.y0 >= 330;
-      const chipsTop = portrait ? (stackC ? 272 : 152) : 0;
+      // Reicht die Höhe nicht, schrumpfen erst Kurve und Wortfeld; passt es auch dann nicht, entfällt die Kurve.
+      stackC = false;
+      let chipsTop = 0;
+      if (portrait) {
+        const avail = rectBottom - topY;
+        const tiers: Array<[number, 0 | 1 | 2]> = [
+          [40, 0],
+          [34, 1],
+          [28, 1],
+          [28, 2],
+        ];
+        for (const [gh, level] of tiers) {
+          layoutChips(level);
+          if (avail >= gh + 72 + 8 + chipBox.h + 30 + CORE_MIN) {
+            stackC = true;
+            graphH = gh;
+            break;
+          }
+        }
+        if (!stackC) layoutChips(1);
+        graphTop = topY;
+        chipsTop = stackC ? topY + graphH + 72 + 8 : topY + 6;
+      } else {
+        layoutChips(0);
+      }
       chipAnchor = portrait ? { x: w / 2, y: chipsTop + chipBox.h / 2 } : null;
-      const coreBox: Box = portrait ? { x0: w * 0.04, x1: w * 0.96, y0: chipsTop + chipBox.h + 30, y1: rect.y1 } : rect;
+      const coreBox: Box = portrait ? { x0: w * 0.04, x1: w * 0.96, y0: chipsTop + chipBox.h + 30, y1: rect.y1 - 26 } : rect;
 
       const posterBox: Box = portrait
         ? { x0: w * 0.04, x1: w * 0.96, y0: 112, y1: rectBottom - 5 }
@@ -990,8 +1048,8 @@ export function createLessonScene(labels: LessonLabels): SceneFactory {
       return `italic 500 ${compact ? 11.5 : 14}px ${SERIF}`;
     }
 
-    function layoutChips() {
-      const list = WORDS.filter((x) => (portrait ? x.core : true));
+    function layoutChips(level: 0 | 1 | 2) {
+      const list = WORDS.filter((x) => (portrait ? x.core && !CHIP_DROP[level].has(x.w) : true));
       const rng = mulberry32(77);
       // gleichmäßig gemischt, damit sich die Sprachen durchmischen
       const order = list.map((_, i) => i).sort(() => rng() - 0.5);
@@ -1425,9 +1483,21 @@ export function createLessonScene(labels: LessonLabels): SceneFactory {
       ctx.fillStyle = rgba(mixRgb(INK, tint, 0.4), 0.9);
       ctx.fill();
       const right = c.dx >= 0;
-      const tx = bx + (right ? 6 : -6);
+      const titleFont = `500 italic ${compact ? 14 : 16}px ${SERIF}`;
+      // Beschriftung bleibt im Bild: am Rand wird sie samt Linienende nach innen geschoben.
+      const tWidth = Math.max(tw(title, titleFont), sub ? tw(sub, '500 9px ui-monospace, Menlo, monospace') + sub.length * 1.4 : 0);
+      const edge = 10;
+      let tx = bx + (right ? 6 : -6);
+      if (right) tx = Math.min(tx, w - edge - tWidth);
+      else tx = Math.max(tx, edge + tWidth);
       const al: CanvasTextAlign = right ? "left" : "right";
-      text(title, tx, by - (sub ? 7 : 0), `500 italic ${compact ? 14 : 16}px ${SERIF}`, rgba(INK, 0.92), al);
+      if (tx !== bx + (right ? 6 : -6)) {
+        ctx.beginPath();
+        ctx.moveTo(bx, by);
+        ctx.lineTo(tx + (right ? -6 : 6), by);
+        ctx.stroke();
+      }
+      text(title, tx, by - (sub ? 7 : 0), titleFont, rgba(INK, 0.92), al);
       if (sub) text(sub, tx, by + 9, `500 9px ui-monospace, Menlo, monospace`, rgba(INK, 0.55), al, "1.4px");
       ctx.globalAlpha = 1;
     }
@@ -1460,7 +1530,10 @@ export function createLessonScene(labels: LessonLabels): SceneFactory {
       const proj = labels.projects[ci];
       const c = sp.clusters[ci];
       const p0 = toScreen(cam, c[0] + sp.card[0], c[1] + sp.card[1]);
-      const cw = portrait ? Math.min(182, (w * 0.92) / 2 - 4) : compact ? 250 : 296;
+      // Hochformat: Kartenbreite folgt dem tatsächlichen Abstand der beiden Spalten (der hängt von der Kamera ab).
+      const colGap = Math.abs(sp.clusters[1][0] - sp.clusters[0][0]) * cam.s;
+      const rowGap = Math.abs(sp.clusters[2][1] - sp.clusters[0][1]) * cam.s;
+      const cw = Math.max(portrait ? 120 : 150, Math.min(portrait ? 182 : compact ? 250 : 296, colGap - 8));
       const padL = 14;
       const padR = 11;
       const bFont = `italic 500 ${compact ? 10.5 : 13}px ${SERIF}`;
@@ -1470,7 +1543,10 @@ export function createLessonScene(labels: LessonLabels): SceneFactory {
       const maxLines = labels.projects.reduce((m, pr) => Math.max(m, wrapLines(pr.task, bFont, cw - padL - padR).length), 0);
       const headH = compact ? 22 : 30;
       const ht = headH + maxLines * lineH + (compact ? 8 : 12);
-      const sc = lerp(0.94, 1, vis);
+      // Wird die Karte höher als der Platz bis zur nächsten Reihe, schrumpft sie als Ganzes.
+      const room = portrait ? rowGap - 8 : shortLand ? h - insetBottom - p0.y - 6 : Infinity;
+      const fitK = Math.max(portrait ? 0.78 : 0.7, Math.min(1, room / ht));
+      const sc = lerp(0.94, 1, vis) * fitK;
       ctx.save();
       ctx.translate(p0.x, p0.y + (1 - vis) * 8);
       ctx.scale(sc, sc);
@@ -1505,11 +1581,14 @@ export function createLessonScene(labels: LessonLabels): SceneFactory {
       let tSize = compact ? 13 : 15;
       let tFont = `600 ${tSize}px ${SERIF}`;
       const tRoom = cw - padL - codeW - 8 - padR - iconRoom;
-      while (tSize > 10.5 && tw(proj.title, tFont) > tRoom) {
+      while (tSize > 9.5 && tw(proj.title, tFont) > tRoom) {
         tSize -= 0.5;
         tFont = `600 ${tSize}px ${SERIF}`;
       }
-      text(proj.title, x + padL + codeW + 8, y + headH / 2 + 0.5, tFont, rgba(INK, 0.95), "left", "0px", false);
+      let title = proj.title;
+      while (title.length > 4 && tw(title, tFont) > tRoom) title = title.slice(0, -1).trimEnd();
+      if (title !== proj.title) title += "…";
+      text(title, x + padL + codeW + 8, y + headH / 2 + 0.5, tFont, rgba(INK, 0.95), "left", "0px", false);
       if (!compact) sketch(CONTENT[ci].icon, x + cw - padR - 9, y + headH / 2, 8, rgba(INK, 0.85), 1);
       // Aufgabenstellung
       lines.forEach((ln, i) => {
@@ -1542,7 +1621,7 @@ export function createLessonScene(labels: LessonLabels): SceneFactory {
       let active = 0;
       for (let i = 0; i < STEPS.length; i++) if (p >= STEPS[i]) active = i;
       const padL = portrait ? 18 : Math.max(20, Math.min(72, w * 0.05));
-      const y = portrait ? 120 : 112;
+      const y = portrait ? STEPPER_Y : shortLand ? 100 : 112;
       const d = 11;
       const nameFont = '600 9.5px ui-monospace, Menlo, monospace';
       ctx.globalAlpha = vis;
@@ -1692,9 +1771,9 @@ export function createLessonScene(labels: LessonLabels): SceneFactory {
       if (portrait) {
         if (!stackC) return;
         gw = w - 44;
-        gh = 40;
+        gh = graphH;
         gx = 22;
-        gy = 180;
+        gy = graphTop + 32;
       } else {
         gw = Math.min(400, Math.max(260, w * 0.27));
         gh = gw * 0.34;
@@ -1723,7 +1802,7 @@ export function createLessonScene(labels: LessonLabels): SceneFactory {
       ctx.lineTo(gx + gw, gy + gh);
       ctx.stroke();
       text(labels.graphTitle, gx, gy - 17, MONO, rgba(INK, 0.62), "left", "1.2px", false);
-      text(labels.graphY, gx + 6, gy + 6, '500 9px ui-monospace, Menlo, monospace', rgba(INK, 0.5), "left", "0px", false);
+      text(labels.graphY, gx + 2, gy - 5, '500 9px ui-monospace, Menlo, monospace', rgba(INK, 0.5), "left", "0px", false);
       text(labels.graphX, gx + gw, gy + gh + 12, '500 9px ui-monospace, Menlo, monospace', rgba(INK, 0.5), "right", "0px", false);
 
       const pEnd = clamp(p, t0, t1);
@@ -2139,6 +2218,6 @@ export function createLessonScene(labels: LessonLabels): SceneFactory {
       ctx.fillRect(0, h - edge, w, edge);
     }
 
-    return { resize, draw };
+    return { resize, setInsets, draw };
   };
 }
