@@ -176,3 +176,27 @@ html {
     opacity: 0;
   }
 }
+
+/* Gepinnte Scroll-Bühnen (components/scroll/PinnedStage.tsx).
+   .pin-spacer erzeugt die Scrollstrecke, .pin-sticky bleibt währenddessen im
+   Bild. svh statt vh, damit die mobile Adressleiste die Bühnenhöhe nicht
+   während des Scrollens verändert; vh bleibt als Fallback für ältere Browser. */
+.pin-spacer {
+  height: calc(var(--pin-vh, 400) * 1vh);
+  height: calc(var(--pin-vh, 400) * 1svh);
+}
+
+@media (max-width: 767px) {
+  .pin-spacer {
+    height: calc(var(--pin-vh-m, var(--pin-vh, 400)) * 1vh);
+    height: calc(var(--pin-vh-m, var(--pin-vh, 400)) * 1svh);
+  }
+}
+
+.pin-sticky {
+  position: sticky;
+  top: 0;
+  height: 100vh;
+  height: 100svh;
+  overflow: hidden;
+}

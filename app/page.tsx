@@ -12,6 +12,8 @@ import type {
 import { GrainOverlay } from "@/components/GrainOverlay";
 import { Footer } from "@/components/Footer";
 import { LanguageSwitcher } from "@/components/LanguageSwitcher";
+import { RetrievalScroll } from "@/components/scroll/RetrievalScroll";
+import { SynapseScroll } from "@/components/scroll/SynapseScroll";
 import { useT, useLocale, LERNWELT_META_EN, type Locale } from "@/lib/i18n";
 import type { LangKey } from "@/lib/lernwelten-data";
 
@@ -6464,7 +6466,10 @@ export default function Home() {
 
       <section className="relative min-h-screen overflow-hidden bg-[#F26A21]">
         <div className="absolute inset-0 bg-[linear-gradient(180deg,#FFF9F1_0%,#FBE9D6_38%,#F6A160_72%,#F26A21_100%)]" />
-        <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_20%_8%,rgba(255,255,255,0.92)_0%,transparent_42%),radial-gradient(circle_at_76%_66%,rgba(255,255,255,0.14)_0%,transparent_48%)]" />
+        {/* Die Maske blendet die weißen Lichtflecken nach unten aus: der untere
+            Heldenrand muss exakt flaches #F26A21 sein, damit die Szene darunter
+            (SynapseScroll) ohne sichtbare Kante daran anschließt. */}
+        <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_20%_8%,rgba(255,255,255,0.92)_0%,transparent_42%),radial-gradient(circle_at_76%_66%,rgba(255,255,255,0.14)_0%,transparent_48%)] [-webkit-mask-image:linear-gradient(to_bottom,#000_70%,transparent_100%)] [mask-image:linear-gradient(to_bottom,#000_70%,transparent_100%)]" />
 
         <nav className="relative z-20 mx-auto mt-5 flex max-w-7xl items-center justify-between rounded-[2rem] border border-white/70 bg-white/48 px-4 py-3 shadow-[0_24px_80px_rgba(80,45,24,0.10)] backdrop-blur-2xl">
           <a
@@ -6652,6 +6657,13 @@ export default function Home() {
         </div>
       </section>
 
+      {/* Szene 1 – Synapse Scroll: gepinnte, scrollgetriebene Canvas-Szene.
+          Bewusst ein direktes Kind von <main> (kein overflow-Vorfahre), sonst
+          greift `position: sticky` nicht. Sie beginnt im Orange des Hero-
+          Randes und endet wieder im selben Orange, an dem die Übergangs-
+          Section darunter ansetzt. */}
+      <SynapseScroll />
+
       {/* Reine Übergangs-Deko – der Bar-Container direkt darunter ist ein
           eigenes, direktes Kind von <main>, NICHT hier verschachtelt: eine
           `sticky`-Positionierung bleibt nur innerhalb der Höhe ihres
@@ -6712,7 +6724,9 @@ export default function Home() {
         className="relative -mt-px overflow-hidden bg-[#EFE0CC] px-6 pb-14 pt-14 text-[#1C120C] sm:pb-24 sm:pt-24 lg:pb-32 lg:pt-28"
       >
         <div className="absolute inset-0 bg-[linear-gradient(180deg,#EFE0CC_0%,#F9C89A_52%,#EFE0CC_100%)]" />
-        <div className="absolute inset-0 bg-[radial-gradient(circle_at_20%_12%,rgba(255,255,255,0.6)_0%,transparent_44%),radial-gradient(circle_at_76%_68%,rgba(198,82,32,0.16)_0%,transparent_48%)]" />
+        {/* Maske: der untere Rand der Sektion muss flaches #EFE0CC sein – darunter
+            beginnt die Retrieval-Szene (RetrievalScroll) in genau diesem Ton. */}
+        <div className="absolute inset-0 bg-[radial-gradient(circle_at_20%_12%,rgba(255,255,255,0.6)_0%,transparent_44%),radial-gradient(circle_at_76%_68%,rgba(198,82,32,0.16)_0%,transparent_48%)] [-webkit-mask-image:linear-gradient(to_bottom,#000_calc(100%_-_200px),transparent_100%)] [mask-image:linear-gradient(to_bottom,#000_calc(100%_-_200px),transparent_100%)]" />
         <div className="relative mx-auto max-w-7xl">
           <div className="grid gap-10 lg:grid-cols-[0.72fr_1.28fr] lg:items-center lg:gap-16">
             <div>
@@ -6767,13 +6781,20 @@ export default function Home() {
         </div>
       </section>
 
+      {/* Szene 2 – Retrieval Scroll: Tuschezeichnung auf dem Seitenpapier.
+          Konzept-Sektion davor endet in #EFE0CC, Lernwelten danach beginnt in
+          #EFE0CC – die Bühne schließt oben und unten exakt in diesem Ton an. */}
+      <RetrievalScroll />
+
       <section
   id="sprachen"
   className="relative -mt-px overflow-hidden bg-[#F7F3EA] px-6 pb-20 pt-16 sm:pb-32 sm:pt-32 lg:pt-44"
 >
   <div className="pointer-events-none absolute inset-0 bg-[linear-gradient(180deg,#EFE0CC_0%,#F6A160_48%,#F7F3EA_100%)]" />
 
-  <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_78%_10%,rgba(255,255,255,0.32)_0%,transparent_38%),radial-gradient(circle_at_20%_70%,rgba(198,82,32,0.14)_0%,transparent_42%)]" />
+  {/* Maske: der obere Rand muss flaches #EFE0CC sein, damit die Retrieval-Szene
+      davor ohne sichtbare Kante in diese Sektion übergeht. */}
+  <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_78%_10%,rgba(255,255,255,0.32)_0%,transparent_38%),radial-gradient(circle_at_20%_70%,rgba(198,82,32,0.14)_0%,transparent_42%)] [-webkit-mask-image:linear-gradient(to_bottom,transparent_0,#000_220px)] [mask-image:linear-gradient(to_bottom,transparent_0,#000_220px)]" />
 
   <div className="relative mx-auto max-w-7xl">
           <p className="text-sm font-semibold uppercase tracking-[0.2em] text-[#8F3A1F]/60">
