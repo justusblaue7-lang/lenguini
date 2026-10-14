@@ -26,50 +26,50 @@ const BEATS = [
     from: 0.02,
     to: 0.115,
     index: ["Start", "Start"],
-    de: ["Ein komplexes Thema. Keine Strategie.", "So beginnt Sprachenlernen oft: viele Zellen, aber keine Verbindung zwischen ihnen."],
-    en: ["A complex topic. No strategy.", "That is how language learning often starts: plenty of cells, but no connection between them."],
+    de: ["Ein komplexes Thema. Keine Strategie.", "So fühlt sich Sprachenlernen oft an: viele einzelne Teile, aber nichts hängt zusammen."],
+    en: ["A big topic. No plan.", "That is how language learning often feels: lots of loose pieces, nothing connected."],
   },
   {
     from: 0.12,
     to: 0.235,
     index: ["A · Feynman-Technik", "A · Feynman technique"],
-    de: ["Erst frei assoziieren.", "Du sammelst alles zum Thema, analog, in Worten und Bildern. So entstehen die ersten Verbindungen."],
-    en: ["Start by associating freely.", "You collect everything about the topic by hand, in words and pictures. That is how the first connections form."],
+    de: ["Erst mal alles sammeln.", "Du schreibst und zeichnest auf Papier auf, was dir zum Thema einfällt. Dabei entstehen die ersten Verbindungen."],
+    en: ["First, just collect everything.", "You write and draw on paper whatever comes to mind about the topic. That is where the first connections form."],
   },
   {
     from: 0.235,
     to: 0.37,
     index: ["A · Feynman-Technik", "A · Feynman technique"],
-    de: ["Dann auf drei Ebenen erklären.", "Dem Kleinkind, dem jungen Erwachsenen, dem Universitätsprofessor – jedes Mal anders. So entstehen viele Wege zum selben Thema."],
-    en: ["Then explain it on three levels.", "To a toddler, a young adult, a university professor – differently each time. That builds many paths to the same topic."],
+    de: ["Dann erklärst du es, dreimal anders.", "Einem Kleinkind, einem jungen Erwachsenen, einem Uni-Professor. Wer das kann, hat es verstanden, und im Kopf führen jetzt viele Wege zum selben Thema."],
+    en: ["Then you explain it, three ways.", "To a toddler, a young adult, a university professor. If you can do that, you have understood it, and many paths in your head now lead to the same topic."],
   },
   {
     from: 0.38,
     to: 0.485,
     index: ["B · Projektphase", "B · Project phase"],
-    de: ["Jetzt wird es persönlich.", "Jedes Thema wird zu einem Projekt aus deiner Lebenswelt. Vier Sprachen, vier Projekte."],
-    en: ["Now it gets personal.", "Every topic becomes a project from your own world. Four languages, four projects."],
+    de: ["Jetzt wird es persönlich.", "Jedes Thema wird zu einem Projekt, das etwas mit deinem Alltag zu tun hat. Vier Sprachen, vier Projekte."],
+    en: ["Now it gets personal.", "Every topic becomes a project that has something to do with your everyday life. Four languages, four projects."],
   },
   {
     from: 0.485,
     to: 0.6,
     index: ["B · Projektphase", "B · Project phase"],
-    de: ["Was du fühlst, bleibt.", "Steckst du Emotionen in ein Thema, springt die Verbindung zwischen Amygdala und Hippocampus an. Das Erarbeitete bleibt länger hängen."],
-    en: ["What you feel, stays.", "When you put emotion into a topic, the link between amygdala and hippocampus switches on. What you worked out sticks for longer."],
+    de: ["Was dich berührt, bleibt.", "Wenn dir ein Thema etwas bedeutet, arbeiten Amygdala und Hippocampus enger zusammen. Dann bleibt das Gelernte länger im Kopf."],
+    en: ["What moves you, stays.", "When a topic means something to you, the amygdala and the hippocampus work more closely together. What you learned then stays in your head for longer."],
   },
   {
     from: 0.61,
     to: 0.745,
     index: ["C · Active Recall", "C · Active recall"],
-    de: ["Aus dem Projekt wird Wortschatz.", "Die Wörter deiner Projekte wandern in den Abruf. Ein Algorithmus sortiert: Was sitzt, ruht. Was hakt, kommt wieder."],
-    en: ["The project becomes vocabulary.", "The words from your projects move into recall. An algorithm sorts them: what sticks rests, what snags comes back."],
+    de: ["Aus dem Projekt wird Wortschatz.", "Die Wörter aus deinen Projekten kommen in den Abruf. Ein Algorithmus sortiert: Was sitzt, darf ruhen. Was hakt, kommt wieder."],
+    en: ["The project becomes vocabulary.", "The words from your projects go into recall. An algorithm sorts them: what sticks may rest, what snags comes back."],
   },
   {
     from: 0.745,
     to: 0.895,
     index: ["C · Active Recall", "C · Active recall"],
-    de: ["Wiederholen, wo es hakt.", "Nur die schwierigen Wörter immer wieder abzurufen stärkt die Spur zwischen Hippocampus und präfrontalem Cortex besonders effizient."],
-    en: ["Repeat where it snags.", "Retrieving only the difficult words again and again strengthens the path between hippocampus and prefrontal cortex especially efficiently."],
+    de: ["Üben, wo es hakt.", "Du wiederholst nur die Wörter, die dir schwerfallen. Das stärkt den Weg zwischen Hippocampus und präfrontalem Cortex besonders gut und spart dir Zeit."],
+    en: ["Practise where it snags.", "You only repeat the words you find hard. That strengthens the path between hippocampus and prefrontal cortex especially well, and saves you time."],
   },
 ] as const;
 
@@ -89,19 +89,19 @@ export function buildLessonLabels(locale: string): LessonLabels {
       projects: [
         {
           title: "Sprachwandel",
-          task: "Entwickeln Sie ein Zeitreisegespräch zwischen einer Person aus dem Jahr 1900 und einer Person aus dem Jahr 2050, in dem unterschiedliche Sprachgewohnheiten und Zukunftsvisionen aufeinandertreffen.",
+          task: "Stell dir vor, jemand aus dem Jahr 1900 trifft jemanden aus dem Jahr 2050. Schreib ihr Gespräch: Die beiden reden unterschiedlich und stellen sich die Zukunft ganz anders vor.",
         },
         {
           title: "Civil Rights Movement",
-          task: "Verfassen Sie ein Streitgespräch zwischen historischen Akteuren der Bürgerrechtsbewegung, in dem unterschiedliche Interessen, Erfahrungen und Vorstellungen von Gleichberechtigung sichtbar werden.",
+          task: "Schreib ein Streitgespräch zwischen Menschen aus der Bürgerrechtsbewegung. Alle haben anderes erlebt, wollen Unterschiedliches und verstehen unter Gleichberechtigung nicht dasselbe.",
         },
         {
           title: "Vergangenheitsformen",
-          task: "Gestalten Sie eine illustrierte Geschichte, in der drei Personen dasselbe einschneidende Ereignis aus unterschiedlichen Perspektiven schildern, und verwenden Sie dabei verschiedene spanische Vergangenheitsformen.",
+          task: "Mach eine bebilderte Geschichte: Drei Menschen erleben dasselbe Ereignis, das alles verändert, und erzählen es ganz unterschiedlich. Nutze dafür verschiedene spanische Vergangenheitsformen.",
         },
         {
-          title: "Französische Revolution",
-          task: "Gestalten Sie ein digitales Museum zur Französischen Revolution mit Briefen und Exponaten, die zeigen, wie verschiedene Gesellschaftsschichten die Revolution erlebt und bewertet haben.",
+          title: "Revolution 1789",
+          task: "Bau ein digitales Museum zur Französischen Revolution, mit Briefen und Ausstellungsstücken. Sie zeigen, wie Adel, Bürgertum und einfache Leute die Revolution erlebt und gesehen haben.",
         },
       ],
       projectTag: "PROJEKT",
@@ -128,19 +128,19 @@ export function buildLessonLabels(locale: string): LessonLabels {
     projects: [
       {
         title: "Language change",
-        task: "Develop a time-travel dialogue between a person from the year 1900 and a person from the year 2050, in which different language habits and visions of the future collide.",
+        task: "Imagine someone from the year 1900 meeting someone from the year 2050. Write their conversation: they speak differently and picture the future very differently.",
       },
       {
         title: "Civil Rights Movement",
-        task: "Write a debate between historical figures of the Civil Rights Movement in which different interests, experiences and ideas of equality become visible.",
+        task: "Write an argument between people from the Civil Rights Movement. They have lived through different things, want different things, and do not mean the same by equality.",
       },
       {
         title: "Past tenses",
-        task: "Create an illustrated story in which three people recount the same life-changing event from different perspectives, using different Spanish past tenses.",
+        task: "Make an illustrated story: three people go through the same life-changing event and tell it in three different ways. Use different Spanish past tenses for it.",
       },
       {
         title: "French Revolution",
-        task: "Create a digital museum on the French Revolution with letters and exhibits that show how different social classes experienced and judged the revolution.",
+        task: "Build a digital museum about the French Revolution, with letters and exhibits. They show how the nobility, townspeople and ordinary people lived through it and saw it.",
       },
     ],
     projectTag: "PROJECT",
@@ -164,8 +164,8 @@ export function LessonScroll() {
   const kicker = t("Die Stunde", "The lesson");
   const posterTitle = t("Aus einem wirren Netz wird ein starkes Netzwerk.", "A tangled web becomes a strong network.");
   const posterSub = t(
-    "Vier Sprachen, ein Gehirn. Und Kommunikation, die in Zeiten von KI wichtiger wird als je zuvor, auf einem neuen Level.",
-    "Four languages, one brain. And communication, which matters more than ever in the age of AI, at a new level.",
+    "Vier Sprachen, ein Gehirn. Gerade in Zeiten von KI zählt, dass du dich gut ausdrücken kannst. Das bauen wir gemeinsam auf.",
+    "Four languages, one brain. Especially in times of AI, being able to express yourself well counts. We build that together.",
   );
 
   return (
