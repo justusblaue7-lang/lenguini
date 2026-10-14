@@ -1,6 +1,6 @@
 /**
  * Kleine Mathe-/Farb-Helfer für die Neuro-Szenen (Synapse Scroll,
- * Retrieval Scroll). Alles reine Funktionen: dieselbe Scrollposition muss
+ * Lesson Scroll). Alles reine Funktionen: dieselbe Scrollposition muss
  * immer dasselbe Bild liefern, deshalb gibt es hier bewusst weder
  * Math.random noch Date.now – Zufall kommt ausschließlich aus dem geseedeten
  * mulberry32-Generator.

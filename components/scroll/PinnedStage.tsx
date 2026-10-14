@@ -315,8 +315,8 @@ export interface BeatProps {
   inLen?: number;
   outLen?: number;
   position?: "bottom-left" | "center";
-  /** "xl" für Schlusszeilen (Poster). */
-  size?: "md" | "xl";
+  /** "xl"/"lg" für Schlusszeilen (Poster): "lg" lässt der Bühne darüber mehr Platz. */
+  size?: "md" | "lg" | "xl";
 }
 
 export function Beat({
@@ -359,11 +359,15 @@ export function Beat({
           }`}
         />
       )}
-      <div className={position === "center" ? "max-w-[46rem]" : size === "xl" ? "max-w-[64rem]" : "max-w-[34rem]"}>
+      <div className={position === "center" ? "max-w-[46rem]" : size === "xl" ? "max-w-[64rem]" : size === "lg" ? "max-w-[52rem]" : "max-w-[34rem]"}>
         <p className="font-mono text-[0.68rem] font-medium uppercase tracking-[0.2em] opacity-60">{index}</p>
         <h3
           className={`mt-3 text-balance font-serif font-medium leading-[1.02] tracking-[-0.035em] ${
-            size === "xl" ? "text-[clamp(2.1rem,6.4vw,5.4rem)] leading-[0.98]" : "text-[clamp(1.75rem,4.3vw,3.5rem)]"
+            size === "xl"
+              ? "text-[clamp(2.1rem,6.4vw,5.4rem)] leading-[0.98]"
+              : size === "lg"
+                ? "text-[clamp(1.85rem,4.6vw,3.9rem)] leading-[1]"
+                : "text-[clamp(1.75rem,4.3vw,3.5rem)]"
           }`}
         >
           {words.map((word, i) => (

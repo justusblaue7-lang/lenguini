@@ -5,7 +5,7 @@ import { TAU, lerp, mulberry32 } from "./math";
  *
  * Erzeugt reine Geometrie (Polylinien mit Breitenverlauf, Dornfortsätze), die
  * die Szenen anschließend in beliebigem Stil zeichnen – leuchtend auf Dunkel
- * (Synapse Scroll) oder als Tuschezeichnung auf Papier (Retrieval Scroll).
+ * (Synapse Scroll) oder als Tuschezeichnung auf Papier (Lesson Scroll).
  *
  * Was den Bäumen ihre organische Anmutung gibt:
  *   - Gabelungen mit zufälligem, aber begrenztem Öffnungswinkel,
