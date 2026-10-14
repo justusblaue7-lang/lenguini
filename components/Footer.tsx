@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useT } from "@/lib/i18n";
+import { MotionSwitch } from "./MotionSwitch";
 
 /**
  * Ein einziger, immer gleicher Footer für die ganze Seite (Landingpage +
@@ -39,6 +40,8 @@ export function Footer() {
             </Link>
           ))}
         </nav>
+
+        <MotionSwitch />
 
         <p className="text-xs text-[#3A1D12]/45">
           © {new Date().getFullYear()} Lenguini · Justus Blaue

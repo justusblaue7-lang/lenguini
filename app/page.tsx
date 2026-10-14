@@ -12,6 +12,7 @@ import type {
 import { GrainOverlay } from "@/components/GrainOverlay";
 import { Footer } from "@/components/Footer";
 import { LanguageSwitcher } from "@/components/LanguageSwitcher";
+import { MotionSwitch } from "@/components/MotionSwitch";
 import { LessonScroll } from "@/components/scroll/LessonScroll";
 import { SynapseScroll } from "@/components/scroll/SynapseScroll";
 import { useT, useLocale, LERNWELT_META_EN, type Locale } from "@/lib/i18n";
@@ -3723,16 +3724,14 @@ function NeuroplasticityModel({
           0%, 100% { opacity: 0.45; transform: scale(0.85); }
           50%      { opacity: 0.1; transform: scale(0.6); }
         }
-        @media (prefers-reduced-motion: reduce) and (hover: hover) and (pointer: fine) {
-          .factor-overlay--on { animation: none; fill-opacity: 0.45; }
-          .factor-overlay--spike { animation: none; fill-opacity: 0.7; }
-          .factor-path--on { animation: none; }
-          .brain-stage, .brain-sheen, .brain-caption { transition: none; }
-          .synapse-link--positive { animation: none; stroke-dasharray: none; opacity: 0.55; }
-          .synapse-link--negative { animation: none; opacity: 0.25; }
-          .synapse-node--positive, .synapse-node--negative { animation: none; opacity: 0.5; transform: none; }
-          .synapse-spark { display: none; }
-        }
+        [data-motion="reduce"] .factor-overlay--on { animation: none; fill-opacity: 0.45; }
+        [data-motion="reduce"] .factor-overlay--spike { animation: none; fill-opacity: 0.7; }
+        [data-motion="reduce"] .factor-path--on { animation: none; }
+        [data-motion="reduce"] .brain-stage, [data-motion="reduce"] .brain-sheen, [data-motion="reduce"] .brain-caption { transition: none; }
+        [data-motion="reduce"] .synapse-link--positive { animation: none; stroke-dasharray: none; opacity: 0.55; }
+        [data-motion="reduce"] .synapse-link--negative { animation: none; opacity: 0.25; }
+        [data-motion="reduce"] .synapse-node--positive, [data-motion="reduce"] .synapse-node--negative { animation: none; opacity: 0.5; transform: none; }
+        [data-motion="reduce"] .synapse-spark { display: none; }
       `}</style>
 
       <div className="grid gap-8 lg:grid-cols-[1.05fr_0.95fr] lg:items-center">
@@ -5453,6 +5452,9 @@ export default function Home() {
           </div>
 
           <div className="flex items-center gap-2 sm:gap-3">
+            <span className="hidden md:inline-flex">
+              <MotionSwitch variant="icon" />
+            </span>
             <LanguageSwitcher />
             <button
               type="button"
@@ -5510,6 +5512,7 @@ export default function Home() {
                   {label}
                 </a>
               ))}
+              <MotionSwitch />
             </nav>
           </div>
         )}

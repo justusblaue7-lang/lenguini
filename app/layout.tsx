@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { LocaleProvider } from "@/lib/i18n";
+import { MOTION_INIT_SCRIPT } from "@/lib/motion-init";
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -65,7 +66,10 @@ export default function RootLayout({
   children: React.ReactNode;
 }) {
   return (
-    <html lang="de">
+    <html lang="de" suppressHydrationWarning>
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: MOTION_INIT_SCRIPT }} />
+      </head>
       <body>
         <LocaleProvider>{children}</LocaleProvider>
       </body>
