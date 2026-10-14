@@ -87,10 +87,22 @@ export function buildLessonLabels(locale: string): LessonLabels {
       prefrontal: "Präfrontaler Cortex",
       prefrontalSub: "ABRUF",
       projects: [
-        { title: "Zeitreisegespräch", sub: "1900 ↔ 2050" },
-        { title: "Streitgespräch", sub: "Civil Rights Movement" },
-        { title: "Illustrierte Geschichte", sub: "3 Perspektiven" },
-        { title: "Digitales Museum", sub: "Revolution 1789" },
+        {
+          title: "Sprachwandel",
+          task: "Entwickeln Sie ein Zeitreisegespräch zwischen einer Person aus dem Jahr 1900 und einer Person aus dem Jahr 2050, in dem unterschiedliche Sprachgewohnheiten und Zukunftsvisionen aufeinandertreffen.",
+        },
+        {
+          title: "Civil Rights Movement",
+          task: "Verfassen Sie ein Streitgespräch zwischen historischen Akteuren der Bürgerrechtsbewegung, in dem unterschiedliche Interessen, Erfahrungen und Vorstellungen von Gleichberechtigung sichtbar werden.",
+        },
+        {
+          title: "Vergangenheitsformen",
+          task: "Gestalten Sie eine illustrierte Geschichte, in der drei Personen dasselbe einschneidende Ereignis aus unterschiedlichen Perspektiven schildern, und verwenden Sie dabei verschiedene spanische Vergangenheitsformen.",
+        },
+        {
+          title: "Französische Revolution",
+          task: "Gestalten Sie ein digitales Museum zur Französischen Revolution mit Briefen und Exponaten, die zeigen, wie verschiedene Gesellschaftsschichten die Revolution erlebt und bewertet haben.",
+        },
       ],
       projectTag: "PROJEKT",
       open: "offen",
@@ -114,10 +126,22 @@ export function buildLessonLabels(locale: string): LessonLabels {
     prefrontal: "Prefrontal cortex",
     prefrontalSub: "RECALL",
     projects: [
-      { title: "Time-travel dialogue", sub: "1900 ↔ 2050" },
-      { title: "Historic debate", sub: "Civil Rights Movement" },
-      { title: "Illustrated story", sub: "3 perspectives" },
-      { title: "Digital museum", sub: "Revolution 1789" },
+      {
+        title: "Language change",
+        task: "Develop a time-travel dialogue between a person from the year 1900 and a person from the year 2050, in which different language habits and visions of the future collide.",
+      },
+      {
+        title: "Civil Rights Movement",
+        task: "Write a debate between historical figures of the Civil Rights Movement in which different interests, experiences and ideas of equality become visible.",
+      },
+      {
+        title: "Past tenses",
+        task: "Create an illustrated story in which three people recount the same life-changing event from different perspectives, using different Spanish past tenses.",
+      },
+      {
+        title: "French Revolution",
+        task: "Create a digital museum on the French Revolution with letters and exhibits that show how different social classes experienced and judged the revolution.",
+      },
     ],
     projectTag: "PROJECT",
     open: "open",
@@ -134,7 +158,8 @@ export function LessonScroll() {
   const t = useT();
   const { locale } = useLocale();
 
-  const createScene = useMemo(() => createLessonScene(buildLessonLabels(locale)), [locale]);
+  const labels = useMemo(() => buildLessonLabels(locale), [locale]);
+  const createScene = useMemo(() => createLessonScene(labels), [labels]);
 
   const kicker = t("Die Stunde", "The lesson");
   const posterTitle = t("Aus einem wirren Netz wird ein starkes Netzwerk.", "A tangled web becomes a strong network.");
@@ -162,6 +187,13 @@ export function LessonScroll() {
               </li>
             ))}
           </ol>
+          <ul>
+            {labels.projects.map((proj) => (
+              <li key={proj.title}>
+                {proj.title}: {proj.task}
+              </li>
+            ))}
+          </ul>
           <p>
             {posterTitle} {posterSub}
           </p>

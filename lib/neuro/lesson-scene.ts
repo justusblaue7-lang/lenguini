@@ -152,8 +152,8 @@ export interface LessonLabels {
   amygdalaSub: string;
   prefrontal: string;
   prefrontalSub: string;
-  /** Vier Projekte in der Reihenfolge DE, EN, ES, FR. */
-  projects: Array<{ title: string; sub: string }>;
+  /** Vier Projekte in der Reihenfolge DE, EN, ES, FR: Thema plus die Aufgabenstellung im vollen Wortlaut. */
+  projects: Array<{ title: string; task: string }>;
   projectTag: string;
   open: string;
   known: string;
@@ -210,6 +210,7 @@ interface Spec {
   /** Labelversatz (Bildschirmpixel) je Assoziation. */
   assocLabel: Pt[];
   aud: Pt[];
+  /** Mitte der Oberkante der Projektkarte, relativ zum Clustermittelpunkt. */
   card: Pt;
   hc: Pt[];
   hcBean: [Pt, Pt, Pt, Pt];
@@ -248,7 +249,7 @@ const LAND: Spec = {
     [0, 172],
     [86, 152],
   ],
-  card: [0, 205],
+  card: [0, 142],
   hc: [
     [520, 700],
     [690, 648],
@@ -304,11 +305,13 @@ const LAND: Spec = {
 };
 
 const PORT: Spec = {
+  // Zwei Cluster-Reihen mit viel Luft dazwischen: unter jedem Cluster sitzt in Phase B
+  // eine Karte mit der vollen Aufgabenstellung und darf die nächste Reihe nicht berühren.
   clusters: [
-    [265, 255],
-    [735, 255],
-    [265, 700],
-    [735, 700],
+    [250, 250],
+    [750, 250],
+    [250, 850],
+    [750, 850],
   ],
   hub: [0, 9],
   assoc: [
@@ -326,55 +329,55 @@ const PORT: Spec = {
     [0, 155],
     [77, 137],
   ],
-  card: [0, 188],
+  card: [0, 120],
   hc: [
-    [200, 1135],
-    [360, 1090],
+    [200, 1270],
+    [360, 1225],
   ],
   hcBean: [
-    [150, 1170],
-    [210, 1070],
-    [350, 1040],
-    [430, 1110],
+    [150, 1305],
+    [210, 1205],
+    [350, 1175],
+    [430, 1245],
   ],
   hcRad: 48,
-  amy: [425, 1225],
-  amyBlob: { x: 425, y: 1225, rx: 60, ry: 42, rot: -0.3 },
-  relay: [560, 1130],
+  amy: [425, 1360],
+  amyBlob: { x: 425, y: 1360, rx: 60, ry: 42, rot: -0.3 },
+  relay: [560, 1265],
   pfc: [
-    [690, 1070],
-    [820, 1135],
-    [900, 1020],
+    [690, 1205],
+    [820, 1270],
+    [900, 1155],
   ],
-  pfcBlob: { x: 800, y: 1085, rx: 190, ry: 115, rot: -0.1 },
+  pfcBlob: { x: 800, y: 1220, rx: 190, ry: 115, rot: -0.1 },
   fillers: [
-    [500, 470],
-    [100, 470],
-    [900, 470],
-    [500, 930],
-    [90, 930],
-    [920, 905],
-    [105, 1285],
-    [560, 1290],
+    [500, 540],
+    [100, 540],
+    [900, 540],
+    [500, 1075],
+    [90, 1075],
+    [920, 1045],
+    [105, 1420],
+    [560, 1425],
     [160, -110],
     [840, -90],
     [500, -230],
-    [150, 1450],
-    [520, 1500],
-    [860, 1460],
+    [150, 1585],
+    [520, 1635],
+    [860, 1595],
   ],
-  chips: [500, 1000],
+  chips: [500, 1135],
   calls: {
-    hc: { x: 175, y: 1180, dx: -8, dy: 46 },
-    amy: { x: 425, y: 1262, dx: 40, dy: 30 },
-    pfc: { x: 880, y: 1200, dx: -4, dy: 34 },
+    hc: { x: 175, y: 1315, dx: -8, dy: 46 },
+    amy: { x: 425, y: 1397, dx: 40, dy: 30 },
+    pfc: { x: 880, y: 1335, dx: -4, dy: 34 },
   },
   fit: {
-    wide: [40, 100, 960, 1330],
-    rowL: [40, 110, 960, 950],
-    bond: [90, 1010, 640, 1330],
-    core: [100, 990, 960, 1280],
-    poster: [40, 100, 960, 1330],
+    wide: [40, 100, 960, 1465],
+    rowL: [40, 110, 960, 1060],
+    bond: [90, 1145, 640, 1465],
+    core: [100, 1125, 960, 1415],
+    poster: [40, 100, 960, 1465],
   },
 };
 
@@ -1429,48 +1432,92 @@ export function createLessonScene(labels: LessonLabels): SceneFactory {
       ctx.globalAlpha = 1;
     }
 
+    const wrapped = new Map<string, string[]>();
+    function wrapLines(str: string, font: string, maxW: number): string[] {
+      const key = `${font}|${maxW}|${str}`;
+      const hit = wrapped.get(key);
+      if (hit) return hit;
+      const lines: string[] = [];
+      let cur = "";
+      for (const word of str.split(" ")) {
+        const next = cur ? `${cur} ${word}` : word;
+        if (cur && tw(next, font) > maxW) {
+          lines.push(cur);
+          cur = word;
+        } else {
+          cur = next;
+        }
+      }
+      if (cur) lines.push(cur);
+      wrapped.set(key, lines);
+      return lines;
+    }
+
+    /** Projektkarte mit der vollen Aufgabenstellung; p0 ist die Mitte der Oberkante. */
     function drawCard(cam: Cam, ci: number, vis: number) {
       if (vis <= 0.01) return;
       const sp = W.spec;
       const proj = labels.projects[ci];
       const c = sp.clusters[ci];
       const p0 = toScreen(cam, c[0] + sp.card[0], c[1] + sp.card[1]);
-      const tFont = `600 ${compact ? 12.5 : 14}px ${SERIF}`;
-      const sFont = `italic 500 ${compact ? 10.5 : 11.5}px ${SERIF}`;
-      const sub = `${LANGS[ci].code} · ${proj.sub}`;
-      const iconW = compact ? 26 : 32;
-      const wd = Math.max(tw(proj.title, tFont), tw(sub, sFont)) + iconW + (compact ? 22 : 30);
-      const ht = compact ? 44 : 52;
-      const sc = lerp(0.92, 1, vis);
+      const cw = portrait ? Math.min(182, (w * 0.92) / 2 - 4) : compact ? 250 : 296;
+      const padL = 14;
+      const padR = 11;
+      const bFont = `italic 500 ${compact ? 10.5 : 13}px ${SERIF}`;
+      const lineH = compact ? 12.5 : 17;
+      const lines = wrapLines(proj.task, bFont, cw - padL - padR);
+      // alle vier Karten gleich hoch, damit die Reihe ruhig wirkt
+      const maxLines = labels.projects.reduce((m, pr) => Math.max(m, wrapLines(pr.task, bFont, cw - padL - padR).length), 0);
+      const headH = compact ? 22 : 30;
+      const ht = headH + maxLines * lineH + (compact ? 8 : 12);
+      const sc = lerp(0.94, 1, vis);
       ctx.save();
       ctx.translate(p0.x, p0.y + (1 - vis) * 8);
       ctx.scale(sc, sc);
       ctx.globalAlpha = vis;
-      const x = -wd / 2;
-      const y = -ht / 2;
+      const x = -cw / 2;
+      const y = 0;
       // Schatten, Papierfläche, Tuschekontur
       ctx.fillStyle = "rgba(60,32,18,0.10)";
       ctx.beginPath();
-      ctx.roundRect(x + 2, y + 3, wd, ht, 6);
+      ctx.roundRect(x + 2, y + 3, cw, ht, 6);
       ctx.fill();
       ctx.fillStyle = "rgba(251,244,232,0.97)";
       ctx.strokeStyle = rgba(INK, 0.55);
       ctx.lineWidth = 1;
       ctx.beginPath();
-      ctx.roundRect(x, y, wd, ht, 6);
+      ctx.roundRect(x, y, cw, ht, 6);
       ctx.fill();
       ctx.stroke();
-      // Sprachfarbe als Randstreifen
+      // Sprachfarbe als Randstreifen, Sprachkürzel und Thema als Kopfzeile
       ctx.fillStyle = rgba(LANGS[ci].halo, 0.95);
       ctx.beginPath();
       ctx.roundRect(x, y, 5, ht, [6, 0, 0, 6]);
       ctx.fill();
-      sketch(CONTENT[ci].icon, x + 14 + iconW / 2, 0, compact ? 7.5 : 9, rgba(INK, 0.9), 1);
-      text(proj.title, x + 14 + iconW + 4, -8, tFont, rgba(INK, 0.95), "left", "0px", false);
-      text(sub, x + 14 + iconW + 4, 10, sFont, rgba(INK_SOFT, 0.9), "left", "0px", false);
+      const codeFont = '700 8.5px ui-monospace, Menlo, monospace';
+      const codeW = tw(LANGS[ci].code, codeFont) + 10;
+      ctx.fillStyle = rgba(LANGS[ci].halo, 0.95);
+      ctx.beginPath();
+      ctx.roundRect(x + padL, y + headH / 2 - 7, codeW, 14, 3);
+      ctx.fill();
+      text(LANGS[ci].code, x + padL + codeW / 2, y + headH / 2 + 0.5, codeFont, "#fff", "center", "0.6px", false);
+      const iconRoom = compact ? 0 : 26;
+      let tSize = compact ? 13 : 15;
+      let tFont = `600 ${tSize}px ${SERIF}`;
+      const tRoom = cw - padL - codeW - 8 - padR - iconRoom;
+      while (tSize > 10.5 && tw(proj.title, tFont) > tRoom) {
+        tSize -= 0.5;
+        tFont = `600 ${tSize}px ${SERIF}`;
+      }
+      text(proj.title, x + padL + codeW + 8, y + headH / 2 + 0.5, tFont, rgba(INK, 0.95), "left", "0px", false);
+      if (!compact) sketch(CONTENT[ci].icon, x + cw - padR - 9, y + headH / 2, 8, rgba(INK, 0.85), 1);
+      // Aufgabenstellung
+      lines.forEach((ln, i) => {
+        text(ln, x + padL, y + headH + (i + 0.5) * lineH, bFont, rgba(INK, 0.9), "left", "0px", false);
+      });
       // "Projekt"-Stempel
       ctx.save();
-      ctx.translate(x + wd - 4, y - 2);
+      ctx.translate(x + cw - 4, y - 2);
       ctx.rotate(0.07);
       const tagFont = '700 8px ui-monospace, Menlo, monospace';
       const tgW = tw(labels.projectTag, tagFont) + 12;
