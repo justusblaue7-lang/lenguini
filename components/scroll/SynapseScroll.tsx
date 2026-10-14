@@ -58,10 +58,7 @@ export function SynapseScroll() {
   const total = String(BEATS.length).padStart(2, "0");
 
   const posterTitle = t("Jede Lektion knüpft neue Verbindungen.", "Every lesson builds new connections.");
-  const posterSub = t(
-    "Neuroplastizität ist kein Werbewort. Es ist der Mechanismus hinter jeder Stunde.",
-    "Neuroplasticity is not a buzzword. It is the mechanism behind every lesson.",
-  );
+  const posterSub = t("Der Mechanismus jeder Stunde", "The mechanism of every lesson");
   const kicker = t("Neuroplastizität", "Neuroplasticity");
 
   return (
