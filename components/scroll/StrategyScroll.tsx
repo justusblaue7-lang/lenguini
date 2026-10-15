@@ -713,7 +713,7 @@ export function StrategyScroll() {
       <Stepper />
 
       {/* Bühne für die Bilder: zwischen Schrittanzeige und Textblock (--inset-b misst PinnedStage) */}
-      <div className="pointer-events-none absolute inset-x-0 top-[136px] z-[5] px-5 sm:top-[148px]" style={{ bottom: "calc(var(--inset-b, 220px) + 10px)" }}>
+      <div className="sc-stage pointer-events-none absolute inset-x-0 top-[136px] z-[5] px-5 sm:top-[148px]" style={{ bottom: "calc(var(--inset-b, 220px) + 10px)" }}>
         <div className="relative mx-auto h-full w-full max-w-[34rem]">
           <UsualPanel />
           <ThoughtPanel />

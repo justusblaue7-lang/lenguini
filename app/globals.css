@@ -274,3 +274,16 @@ html {
     transform: scale(0.82);
   }
 }
+
+/* Querformat auf dem Handy: kaum Höhe – Schrittanzeige weg, Bühnenbilder klein und direkt unter der Navigationsleiste. */
+@media (max-height: 520px) and (min-width: 600px) {
+  .sc-stepper {
+    display: none;
+  }
+  .sc-stage {
+    top: 90px !important;
+  }
+  .sc-panel-inner {
+    transform: scale(0.55);
+  }
+}
