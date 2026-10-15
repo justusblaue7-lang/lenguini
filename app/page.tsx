@@ -13,7 +13,6 @@ import { GrainOverlay } from "@/components/GrainOverlay";
 import { Footer } from "@/components/Footer";
 import { LanguageSwitcher } from "@/components/LanguageSwitcher";
 import { MotionSwitch } from "@/components/MotionSwitch";
-import { LessonScroll } from "@/components/scroll/LessonScroll";
 import { TechniquesScroll } from "@/components/scroll/TechniquesScroll";
 import { SynapseScroll } from "@/components/scroll/SynapseScroll";
 import { useT, useLocale, LERNWELT_META_EN, type Locale } from "@/lib/i18n";
@@ -701,12 +700,11 @@ function NeuroHeroVisual() {
   );
 }
 
-type NavIconId = "concept" | "technique" | "world" | "lesson" | "pricing" | "contact";
+type NavIconId = "concept" | "technique" | "world" | "pricing" | "contact";
 
 const learningSequence: Array<{ de: string; en: string; icon: NavIconId }> = [
   { de: "Konzept", en: "Concept", icon: "concept" },
   { de: "Lerntechniken", en: "Learning techniques", icon: "technique" },
-  { de: "Die Stunde", en: "The lesson", icon: "lesson" },
   { de: "Lernwelten", en: "Learning worlds", icon: "world" },
   { de: "Konditionen", en: "Pricing", icon: "pricing" },
   { de: "Kontakt", en: "Contact", icon: "contact" },
@@ -752,14 +750,6 @@ function NavCategoryIcon({ id, className }: { id: NavIconId; className?: string 
           <path d="M3.7 12h16.6M12 3.7c2.4 2.3 3.7 5.2 3.7 8.3s-1.3 6-3.7 8.3c-2.4-2.3-3.7-5.2-3.7-8.3s1.3-6 3.7-8.3Z" />
         </svg>
       );
-    case "lesson":
-      // Sprechblase mit Puls – ein echter Gesprächsausschnitt.
-      return (
-        <svg {...shared}>
-          <path d="M4 6.3c0-1.1.9-2 2-2h12c1.1 0 2 .9 2 2v8.2c0 1.1-.9 2-2 2H10l-4.2 3.3c-.5.4-1.2 0-1.2-.6v-2.7H6c-1.1 0-2-.9-2-2V6.3Z" />
-          <path d="M7.6 10.9l2-2.3 1.8 2.6 2.1-3.5 2.9 3.9" />
-        </svg>
-      );
     case "pricing":
       // Preisschild – Konditionen.
       return (
@@ -784,11 +774,11 @@ function NavCategoryIcon({ id, className }: { id: NavIconId; className?: string 
 // chronologisch durch die Seite statt Ziele zu improvisieren.
 // Hinweis zur Zuordnung: id="warum" trägt inhaltlich die Konzept-Erzählung
 // (KonzeptFlow), id="konzept" die Lerntechniken (ConceptOrbit) – historisch
-// benannt, aber genau so bewusst zugeordnet.
+// benannt, aber genau so bewusst zugeordnet. Die Lerntechniken-Sektion enthält
+// auch die Stunde: eine gepinnte Szene, die alle drei Techniken an einem Wort zeigt.
 const sequenceSectionIds = [
   "warum",
   "konzept",
-  "stunde",
   "sprachen",
   "konditionen",
   "kontakt",
@@ -816,7 +806,7 @@ function LearningSequenceBar() {
   const suppressObserver = useRef(false);
   const suppressTimeout = useRef<ReturnType<typeof setTimeout> | null>(null);
   const spotlightFrame = useRef<number | null>(null);
-  // "Die Stunde"/"Lerntechniken"/"Konditionen" sind zu lang für sechs
+  // "Lerntechniken"/"Konditionen" sind zu lang für fünf
   // gleich breite Grid-Spalten auf schmalen Screens (sie wurden abgeschnitten).
   // Statt fester Spalten sizen die Buttons jetzt nach eigenem Inhalt, der
   // Indikator misst die aktive Position wie bei SegmentedToggle – dieselbe
@@ -907,7 +897,7 @@ function LearningSequenceBar() {
   // Bewusst kein IntersectionObserver mit Prozent-Threshold mehr: der
   // brauchte z. B. 20% der SECTION-eigenen Höhe sichtbar innerhalb einer
   // (durch rootMargin verkleinerten) Trigger-Zone. Auf kurzen Mobile-
-  // Viewports bei gleichzeitig sehr hohen Sections (Konzept/Die Stunde
+  // Viewports bei gleichzeitig sehr hohen Sections (die Lerntechniken-Szene
   // deutlich über 1000px) ist dieses Verhältnis geometrisch unerfüllbar –
   // der Indikator blieb dann auf der zuletzt erfolgreich getriggerten
   // Section hängen, während man längst weitergescrollt war. Stattdessen:
@@ -4137,7 +4127,6 @@ export default function Home() {
   const navLinks: Array<[string, string]> = [
     ["#warum", t("Konzept", "Concept")],
     ["#konzept", t("Lerntechniken", "Learning techniques")],
-    ["#stunde", t("Die Stunde", "The lesson")],
     ["#sprachen", t("Lernwelten", "Learning worlds")],
     ["#konditionen", t("Konditionen", "Pricing")],
     ["#kontakt", t("Kontakt", "Contact")],
@@ -4407,9 +4396,10 @@ export default function Home() {
         </div>
       </section>
 
-      {/* Lerntechniken: Überschrift, darunter die kurze Bubble-Szene (TechniquesScroll).
-          Der untere Rand der Sektion ist flaches #EFE0CC – in genau diesem Ton beginnt
-          die Szene. */}
+      {/* Lerntechniken: Überschrift, darunter die gepinnte Szene (TechniquesScroll), die
+          alle drei Techniken an einem Wort zeigt. Der untere Rand der Sektion ist flaches
+          #EFE0CC – in genau diesem Ton beginnt die Szene (Papier, das Wort als Fenster)
+          und endet sie wieder. */}
       <section
         id="konzept"
         className="relative -mt-px overflow-hidden bg-[#EFE0CC] px-6 pb-10 pt-14 text-[#1C120C] sm:pb-14 sm:pt-24 lg:pt-28"
@@ -4417,7 +4407,7 @@ export default function Home() {
         <div className="absolute inset-0 bg-[linear-gradient(180deg,#EFE0CC_0%,#F9C89A_52%,#EFE0CC_100%)]" />
         <div className="absolute inset-0 bg-[radial-gradient(circle_at_20%_12%,rgba(255,255,255,0.6)_0%,transparent_44%),radial-gradient(circle_at_76%_68%,rgba(198,82,32,0.16)_0%,transparent_48%)] [-webkit-mask-image:linear-gradient(to_bottom,#000_calc(100%_-_140px),transparent_100%)] [mask-image:linear-gradient(to_bottom,#000_calc(100%_-_140px),transparent_100%)]" />
         <div className="relative mx-auto max-w-5xl">
-          <p className="text-sm font-semibold uppercase tracking-[0.2em] text-[#F26A21]/65">{t("Konzept", "Concept")}</p>
+          <p className="text-sm font-semibold uppercase tracking-[0.2em] text-[#F26A21]/65">{t("Lerntechniken", "Learning techniques")}</p>
 
           <h2 className="mt-6 max-w-4xl text-[2rem] font-semibold leading-[1.03] tracking-[-0.04em] text-[#1C120C] sm:text-6xl sm:leading-[0.95]">
             {t("Individuelle Lernstrategie statt zufälliger Nachhilfe.", "An individual learning strategy instead of random tutoring.")}
@@ -4437,7 +4427,7 @@ export default function Home() {
         <div className="relative mx-auto max-w-7xl">
           {/* Neurowissenschaftliche Einordnung: wie Gewohnheiten die Verbindungen im
               Gehirn stärken oder schwächen. Der untere Rand ist flaches #EFE0CC –
-              darunter beginnt die Stunden-Szene (LessonScroll) in genau diesem Ton. */}
+              darunter beginnt die Sprachen-Sektion in genau diesem Ton. */}
           <div className="mx-auto max-w-xl text-center">
             <h3 className="text-3xl font-semibold leading-[0.98] tracking-[-0.045em] text-[#1C120C] sm:text-4xl">
               Lenguini&apos;s{" "}
@@ -4458,20 +4448,13 @@ export default function Home() {
         </div>
       </section>
 
-      {/* Szene 2 – Lesson Scroll: eine ganze Stunde (Feynman, Projekt, Active
-          Recall) als Tuschezeichnung auf dem Seitenpapier. Ersetzt die frühere
-          Beispielstunde. Konzept-Sektion davor endet in #EFE0CC, Lernwelten
-          danach beginnt in #EFE0CC – die Bühne schließt oben und unten exakt in
-          diesem Ton an. */}
-      <LessonScroll />
-
       <section
   id="sprachen"
   className="relative -mt-px overflow-hidden bg-[#F7F3EA] px-6 pb-20 pt-16 sm:pb-32 sm:pt-32 lg:pt-44"
 >
   <div className="pointer-events-none absolute inset-0 bg-[linear-gradient(180deg,#EFE0CC_0%,#F6A160_48%,#F7F3EA_100%)]" />
 
-  {/* Maske: der obere Rand muss flaches #EFE0CC sein, damit die Stunden-Szene
+  {/* Maske: der obere Rand muss flaches #EFE0CC sein, damit die Neuroplastizitäts-Sektion
       davor ohne sichtbare Kante in diese Sektion übergeht. */}
   <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_78%_10%,rgba(255,255,255,0.32)_0%,transparent_38%),radial-gradient(circle_at_20%_70%,rgba(198,82,32,0.14)_0%,transparent_42%)] [-webkit-mask-image:linear-gradient(to_bottom,transparent_0,#000_220px)] [mask-image:linear-gradient(to_bottom,transparent_0,#000_220px)]" />
 

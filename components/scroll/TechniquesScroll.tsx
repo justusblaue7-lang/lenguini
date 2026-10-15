@@ -1,183 +1,184 @@
 "use client";
 
-import type { CSSProperties, ReactNode } from "react";
-import { useT } from "@/lib/i18n";
-import { reducedMotionNow } from "@/lib/motion";
-import { createPaperScene } from "@/lib/neuro/paper-scene";
+import { useMemo } from "react";
+import { useLocale, useT } from "@/lib/i18n";
+import { reducedMotionNow, usePrefersReducedMotion } from "@/lib/motion";
+import { EXPLANATIONS, GAP, MEANING, PROJECT, RECALL, WORD } from "@/lib/neuro/learning-content";
+import { TL, createLearningScene, type LearningLabels } from "@/lib/neuro/learning-scene";
 import { Beat, PinnedStage } from "./PinnedStage";
 
 /**
- * Lerntechniken: die drei Bubbles (A Feynman, B Situiertes Lernen, C Active Recall)
- * als kurze, gescrubbte Szene. Wenig Scrollstrecke (rund drei Bildschirmhöhen), damit
- * man das Seitenende schnell erreicht; jede Technik bekommt ein kurzes Bild und einen
- * Erklärtext. Alle drei laufen an einem Wort ("Meritokratie"):
+ * Lerntechniken: eine einzige gepinnte Szene, in der ein Wort ("Democracy") alle drei Techniken
+ * durchläuft und am Ende als Verständnis stehen bleibt, das auch Neues trägt.
  *
- *   A  Feynman-Technik: 1. alles frei aufschreiben und zeichnen (freies Assoziieren),
- *      2. dem Kind, dem Teenager und der Politikwissenschaftlerin erklären; wo man
- *      stockt, ist die Lücke. Ergebnis: der in Bausteine zerlegte Begriff.
- *   B  Situiertes Lernen: die Bausteine wandern in ein Projekt, an einem Beispiel aus
- *      der Lebenswelt der Lernenden ("Meine Startlinie"), und werden dort angewendet.
- *   C  Active Recall: erst die Frage, dann die Antwort; die Wiederholung kommt, kurz
- *      bevor man vergisst (Spaced Repetition).
+ *   A  Feynman-Technik: der Begriff zerfällt in Bruchstücke; beim Erklären (Kleinkind, junger
+ *      Erwachsener, Professor) wachsen sie zu einem Netz zusammen.
+ *   B  Projekt: das Netz wird auf die Lebenswelt angewendet; Gefühle verstärken die Verbindung
+ *      zwischen Amygdala und Hippocampus.
+ *   C  Active Recall: der präfrontale Cortex findet die Spur, die der Hippocampus gelegt hat;
+ *      jede Runde macht die Bahn stärker.
  *
- * Bubbles und Bilder sind DOM, kein Canvas: PinnedStage setzt an `data-scrub`-Elementen
- * den lokalen Fortschritt `--k` (0..1 zwischen data-from und data-to), und alles Bewegte
- * ist CSS aus `--k` (clamp/calc). Die Bubbles hängen an `data-step` (Schwellen STEPS) und
- * `--p` des Stage-Elements. Ein Tipp auf eine Bubble scrollt zur jeweiligen Station.
+ * Die Szene (Canvas) steht in lib/neuro/learning-scene.ts, ihre Inhalte auf Englisch in
+ * lib/neuro/learning-content.ts: im Englischunterricht ist das Wort selbst, sind Bruchstücke,
+ * Erklärungen, Projekt und Fragen englisch. Die Erklärungen zur Technik (hier) und alle
+ * Beschriftungen folgen dem Sprachschalter. Die Zeitfenster der Textblöcke hängen an TL.
+ *
+ * Bei reduzierter Bewegung gibt es keine Pin-Strecke: erst die drei Strategien als getrennte
+ * Karten, danach das Endprodukt als Standbild – dieselbe Trennung wie im Ablauf (erst die
+ * Technik, dann das, was sie hervorbringt).
  */
 
-const STEPS = [0, 0.1, 0.33, 0.585, 0.85];
+type Tone = "light" | "dark";
 
-/** Rampe 0..1 von a bis b des lokalen Fortschritts --k. */
-const ramp = (a: number, b: number) => `clamp(0, (var(--k) - ${a}) / ${b - a}, 1)`;
-/** Dieselbe Rampe als Smoothstep. */
-const ease = (a: number, b: number) => {
-  const x = ramp(a, b);
-  return `calc(${x} * ${x} * (3 - 2 * ${x}))`;
-};
-const rise = (a: number, b: number, dy = 10): CSSProperties => ({
-  opacity: ease(a, b),
-  transform: `translateY(calc((1 - ${ease(a, b)}) * ${dy}px))`,
-});
-const wipe = (a: number, b: number): CSSProperties => ({
-  clipPath: `inset(-4px calc((1 - ${ease(a, b)}) * 100%) -4px 0)`,
-});
-/** Strich zeichnen (Pfad mit pathLength=1). */
-const draw = (a: number, b: number): CSSProperties => ({
-  strokeDasharray: 1,
-  strokeDashoffset: `calc(1 - ${ease(a, b)})`,
-});
+interface BeatDef {
+  from: number;
+  to: number;
+  tone: Tone;
+  index: [string, string];
+  de: [string, string];
+  en: [string, string];
+}
 
-const BEATS = [
+const BEATS: BeatDef[] = [
   {
-    from: 0.0,
-    to: 0.095,
+    from: 0,
+    to: 0.052,
+    tone: "light",
     index: ["Lerntechniken", "Learning techniques"],
-    de: [
-      "Drei Techniken. Ein Ablauf.",
-      "Jede Stunde läuft nach demselben Muster: Du bringst dein Wissen aufs Papier, wendest es an deinem Leben an und hältst es dann im Kopf. Wir zeigen es an einem Wort: Meritokratie.",
-    ],
-    en: [
-      "Three techniques. One flow.",
-      "Every lesson follows the same pattern: you get what you know onto paper, apply it to your own life, and then keep it in your head. We show it on one word: meritocracy.",
-    ],
+    de: ["Drei Techniken. Ein Wort.", "Jede Stunde läuft nach demselben Muster. Wir zeigen es an einem einzigen Begriff, wie im Englischunterricht: Democracy."],
+    en: ["Three techniques. One word.", "Every lesson follows the same pattern. We show it on a single term, as in an English lesson: democracy."],
   },
   {
-    from: 0.1,
-    to: 0.205,
+    from: 0.092,
+    to: 0.226,
+    tone: "dark",
     index: ["A · Feynman-Technik", "A · Feynman technique"],
     de: [
-      "Erst alles aufschreiben und zeichnen.",
-      "Du assoziierst frei: Du schreibst und zeichnest auf Papier auf, was dir zum Begriff einfällt, ohne „richtig“ oder „falsch“. Üblich erklärt die Nachhilfe und du nickst.",
+      "Erst zerlegst du den Begriff.",
+      "Was fällt dir zu „Democracy“ ein? Du schreibst und zeichnest alles auf, ohne Ordnung. Heraus kommt ein Haufen Bruchstücke, die noch nichts miteinander zu tun haben.",
     ],
     en: [
-      "First, write down and draw everything.",
-      "You associate freely: you write and draw on paper whatever comes to mind about the term, with no “right” or “wrong”. Usually the tutor explains and you nod.",
+      "First, you take the term apart.",
+      "What comes to mind for “democracy”? You write and draw everything down, in no particular order. What you get is a heap of fragments that have nothing to do with each other yet.",
     ],
   },
   {
-    from: 0.21,
-    to: 0.318,
+    from: 0.238,
+    to: 0.358,
+    tone: "dark",
     index: ["A · Feynman-Technik", "A · Feynman technique"],
+    de: ["Dann erklärst du es, dreimal anders.", "Einem Kleinkind, einem jungen Erwachsenen, einem Professor. Beim Erklären verbindest du die Teile miteinander, und wo du stockst, findest du die Lücke."],
+    en: ["Then you explain it, three ways.", "To a toddler, a young adult, a professor. Explaining connects the pieces, and where you stall, you find the gap."],
+  },
+  {
+    from: 0.366,
+    to: 0.462,
+    tone: "dark",
+    index: ["A · Feynman-Technik", "A · Feynman technique"],
+    de: ["Aus dem Haufen wird ein Netz.", "Du schließt die Lücke, und die Bruchstücke wachsen zusammen. Das ist echtes Verstehen: Du kannst den Begriff erklären, statt Wörter aufzusagen."],
+    en: ["The heap grows into a network.", "You close the gap and the fragments grow together. That is real understanding: you can explain the term instead of reciting words."],
+  },
+  {
+    from: 0.472,
+    to: 0.582,
+    tone: "dark",
+    index: ["B · Projekt", "B · Project"],
     de: [
-      "Dann erklärst du es dreimal anders.",
-      "Einem Kind, einem Teenager, einer Politikwissenschaftlerin. Wo du stockst, ist die Lücke, und die schließen wir. Am Ende ist der Begriff in seine Bausteine zerlegt.",
+      "Dann holst du es in deine Lebenswelt.",
+      "Das Netz wird in einem Projekt angewendet, das mit deiner Welt zu tun hat. Hier: eine Bewertung für „Democracy™“, geschrieben aus der Sicht von Menschen, die sie nicht erleben, aber gern hätten. Dauer: 30 bis 40 Minuten.",
     ],
     en: [
-      "Then you explain it three ways.",
-      "To a child, a teenager, a political scientist. Where you stall is the gap, and we close it. In the end the term is taken apart into its building blocks.",
+      "Then you bring it into your world.",
+      "The network is applied in a project that touches your own world. Here: a customer review of “Democracy™”, written from the view of people who do not live it but would love to. It takes 30 to 40 minutes.",
     ],
   },
   {
-    from: 0.33,
-    to: 0.44,
-    index: ["B · Situiertes Lernen", "B · Situated learning"],
+    from: 0.594,
+    to: 0.7,
+    tone: "dark",
+    index: ["B · Projekt", "B · Project"],
     de: [
-      "Dann übertragen wir ihn in dein Leben.",
-      "Die zerlegten Bausteine wandern in ein Projekt, und zwar an ein Beispiel aus deiner Lebenswelt: Schule, Nebenjob, Familie, Hobby. Das Thema betrifft dich, nicht irgendeinen Lehrbuchfall.",
+      "Gefühle machen aus Wissen Erinnerung.",
+      "Wer sich beim Schreiben hineinfühlt, aktiviert die Amygdala: Das ist affektives Lernen. Sie verstärkt die Verbindung zum Hippocampus. Das Gelernte wird fester gespeichert und lässt sich später verlässlicher abrufen.",
     ],
     en: [
-      "Then we transfer it into your life.",
-      "The building blocks move into a project, using an example from your own world: school, part-time job, family, hobby. The topic concerns you, not some textbook case.",
+      "Feelings turn knowledge into memory.",
+      "When you feel your way into the topic as you write, the amygdala becomes active: this is affective learning. It strengthens the link to the hippocampus. What you learned is stored more firmly and can be retrieved more reliably later.",
     ],
   },
   {
-    from: 0.445,
-    to: 0.57,
-    index: ["B · Situiertes Lernen", "B · Situated learning"],
-    de: [
-      "Du wendest ihn an.",
-      "Du schreibst, baust oder erzählst etwas, das dich selbst betrifft. Die Grammatik und die Wörter, die du dafür brauchst, holst du dir dabei selbst. Statt Regel und Lückentext.",
-    ],
-    en: [
-      "You apply it.",
-      "You write, build or tell something that concerns you. The grammar and the words you need for it, you pick up yourself along the way. Instead of a rule and a fill-in-the-blank.",
-    ],
+    from: 0.708,
+    to: 0.8,
+    tone: "dark",
+    index: ["C · Active Recall", "C · Active recall"],
+    de: ["Jetzt holst du es dir selbst zurück.", "Erst die Frage, dann die Antwort. Dein präfrontaler Cortex sucht die Spur, die der Hippocampus gelegt hat, und findet sie."],
+    en: ["Now you fetch it back yourself.", "First the question, then the answer. Your prefrontal cortex searches for the trace the hippocampus laid down, and finds it."],
   },
   {
-    from: 0.585,
-    to: 0.695,
+    from: 0.808,
+    to: 0.872,
+    tone: "dark",
     index: ["C · Active Recall", "C · Active recall"],
     de: [
-      "Erst abrufen, dann nachschauen.",
-      "Üblich ist: Text nochmal lesen. Bei uns kommt erst die Frage. Das Sich-Anstrengen, sich zu erinnern, ist selbst schon der Lerneffekt.",
+      "Jeder Abruf macht die Bahn stärker.",
+      "Mit jeder erfolgreichen Suche wird der Weg dicker und schneller, und das ganze Netz meldet sich mit. Die Abstände wachsen: Wir wiederholen, kurz bevor du vergisst.",
     ],
     en: [
-      "Recall first, then check.",
-      "Usually you re-read the text. With us the question comes first. The effort of remembering is itself the learning effect.",
+      "Every recall strengthens the path.",
+      "With each successful search the route gets thicker and faster, and the whole network responds. The gaps grow: we repeat just before you forget.",
     ],
   },
   {
-    from: 0.7,
-    to: 0.825,
-    index: ["C · Active Recall", "C · Active recall"],
-    de: [
-      "Wiederholt, kurz bevor du vergisst.",
-      "Ein Algorithmus wie bei Anki legt fest, wann es wiederkommt: Was leicht war, später, was schwer war, früher. So hält es länger, ohne dass du mehr Zeit brauchst.",
-    ],
-    en: [
-      "Repeated just before you forget.",
-      "An algorithm like Anki's decides when it comes back: later if it was easy, sooner if it was hard. So it lasts longer without costing you more time.",
-    ],
+    from: 0.882,
+    to: 0.934,
+    tone: "dark",
+    index: ["Ergebnis", "Result"],
+    de: ["Verstehen heißt: Es trägt auch im Neuen.", "Wer den Begriff so durchdrungen hat, kann ihn auf neue Lagen anwenden: eine Klassenwahl, einen Vereinsvorstand, eine Verfassung."],
+    en: ["Understanding means it works in new situations too.", "Having understood the term this deeply, you can apply it to new situations: a class vote, a club board, a constitution."],
   },
+  {
+    from: 0.968,
+    to: 1.02,
+    tone: "light",
+    index: ["Ergebnis", "Result"],
+    de: ["Aufschreiben, anwenden, abrufen.", "In jeder Stunde, an deinem Thema, in deinem Tempo. Das unterscheidet uns von Nachhilfe, die nur Stoff wiederholt."],
+    en: ["Write down, apply, recall.", "In every lesson, on your topic, at your pace. That is what sets us apart from tutoring that only repeats material."],
+  },
+];
+
+/** Stationen des Steppers: Schwelle (Fortschritt), ab der die Station aktiv ist. */
+const STATIONS = [
+  { key: "A", de: "Feynman", en: "Feynman", p: TL.hold[0] + 0.004 },
+  { key: "B", de: "Projekt", en: "Project", p: TL.pull[0] },
+  { key: "C", de: "Active Recall", en: "Active recall", p: TL.toPfc[0] - 0.012 },
+  { key: "✓", de: "Ergebnis", en: "Result", p: TL.transfer[0] - 0.006 },
 ] as const;
+const STEPS = [0, ...STATIONS.map((s) => s.p)];
 
-const card = "rounded-2xl border border-[#8F3A1F]/16 bg-[#FFFBF4]/95 shadow-[0_14px_34px_rgba(86,34,18,0.10)]";
-
-function Panel({ from, to, children, inLen = 0.03, outLen = 0.025 }: { from: number; to: number; children: ReactNode; inLen?: number; outLen?: number }) {
-  return (
-    <div
-      data-beat=""
-      data-scrub=""
-      data-from={from}
-      data-to={to}
-      data-in={inLen}
-      data-out={outLen}
-      aria-hidden="true"
-      className="pointer-events-none invisible absolute inset-0 flex items-center justify-center opacity-0"
-    >
-      <div className="tb-panel w-full max-w-[22rem] sm:max-w-[26rem]">{children}</div>
-    </div>
-  );
+function buildLabels(locale: string): LearningLabels {
+  const de = locale === "de";
+  return {
+    hippocampus: "Hippocampus",
+    hippocampusSub: de ? "SPEICHERN" : "STORING",
+    amygdala: "Amygdala",
+    amygdalaSub: "EMOTION",
+    prefrontal: de ? "Präfrontaler Cortex" : "Prefrontal cortex",
+    prefrontalSub: de ? "ABRUF" : "RECALL",
+    knowledge: de ? "Wissen" : "Knowledge",
+    emotion: "Emotion",
+    audience: de ? ["Erklärt einem Kleinkind", "Erklärt einem jungen Erwachsenen", "Erklärt einem Professor"] : ["Explained to a toddler", "Explained to a young adult", "Explained to a professor"],
+    gap: de ? "Lücke" : "Gap",
+    gapClosed: de ? "Lücke geschlossen" : "Gap closed",
+    project: de ? "Projekt" : "Project",
+    blocks: de ? "Bausteine" : "Building blocks",
+    question: de ? "Frage" : "Question",
+    newContext: de ? "Neue Lage" : "New situation",
+    synapse: "Synapse",
+    stronger: de ? "stärkere Verbindung" : "stronger connection",
+  };
 }
 
-function Tag({ children, tone = "ink" }: { children: ReactNode; tone?: "ink" | "orange" }) {
-  return (
-    <span
-      className={`inline-block rounded-full px-2.5 py-1 font-mono text-[0.58rem] font-semibold uppercase tracking-[0.14em] ${
-        tone === "orange" ? "bg-[#F26A21] text-white" : "bg-[#24150F]/8 text-[#24150F]/60"
-      }`}
-    >
-      {children}
-    </span>
-  );
-}
-
-// ---------------------------------------------------------------------------
-// Bubbles (Orbit)
-// ---------------------------------------------------------------------------
-
-/** Tipp auf eine Bubble: zur Station scrollen (Fortschritt p innerhalb der Szene). */
+/** Tipp auf eine Station: zur Stelle in der Szene scrollen. */
 function jumpTo(p: number) {
   const spacer = document.getElementById("lerntechniken");
   if (!spacer) return;
@@ -186,491 +187,102 @@ function jumpTo(p: number) {
   window.scrollTo({ top: y, behavior: reducedMotionNow() ? "auto" : "smooth" });
 }
 
-function Orbit() {
+function Stepper() {
   const t = useT();
-  const bubbles = [
-    {
-      i: 0,
-      letter: "A",
-      short: "Feynman",
-      full: "Feynman Technique",
-      p: 0.105,
-      pos: "left-[17%] top-[50%] lg:left-[27.5%] lg:top-[23.3%]",
-      size: "h-[4.4rem] w-[4.4rem] lg:h-32 lg:w-32 xl:h-36 xl:w-36",
-      label: t("A: Feynman-Technik", "A: Feynman technique"),
-    },
-    {
-      i: 1,
-      letter: "B",
-      short: t("Projekt", "Project"),
-      full: t("Situiertes Lernen", "Situated learning"),
-      p: 0.335,
-      pos: "left-[50%] top-[50%] lg:left-[50%] lg:top-[73.3%]",
-      size: "h-[5.2rem] w-[5.2rem] lg:h-40 lg:w-40 xl:h-44 xl:w-44",
-      label: t("B: Situiertes Lernen", "B: Situated learning"),
-    },
-    {
-      i: 2,
-      letter: "C",
-      short: "Recall",
-      full: "Active Recall",
-      p: 0.59,
-      pos: "left-[83%] top-[50%] lg:left-[72.5%] lg:top-[23.3%]",
-      size: "h-[4.4rem] w-[4.4rem] lg:h-32 lg:w-32 xl:h-36 xl:w-36",
-      label: t("C: Active Recall", "C: Active recall"),
-    },
-  ];
-
   return (
-    <div className="relative aspect-[7/2] w-full max-w-[22rem] shrink-0 lg:aspect-[4/3] lg:w-[26rem] lg:max-w-none xl:w-[30rem]">
-      {/* Verbindungen: erst A→B, dann B→C (Mobil in einer Reihe, Desktop als Dreieck) */}
-      <svg className="pointer-events-none absolute inset-0 h-full w-full lg:hidden" viewBox="0 0 350 100" fill="none" aria-hidden="true">
-        <path d="M 78 50 L 160 50" stroke="#F26A21" strokeOpacity="0.55" strokeWidth="2" strokeLinecap="round" pathLength={1} style={{ strokeDasharray: 1, strokeDashoffset: "calc(1 - clamp(0, (var(--p) - 0.1) / 0.1, 1))" }} />
-        <path d="M 190 50 L 272 50" stroke="#F26A21" strokeOpacity="0.55" strokeWidth="2" strokeLinecap="round" pathLength={1} style={{ strokeDasharray: 1, strokeDashoffset: "calc(1 - clamp(0, (var(--p) - 0.33) / 0.1, 1))" }} />
-      </svg>
-      <svg className="pointer-events-none absolute inset-0 hidden h-full w-full lg:block" viewBox="0 0 400 300" fill="none" aria-hidden="true">
-        <path d="M 110 118 L 196 152" stroke="#F26A21" strokeOpacity="0.55" strokeWidth="2" strokeLinecap="round" pathLength={1} style={{ strokeDasharray: 1, strokeDashoffset: "calc(1 - clamp(0, (var(--p) - 0.1) / 0.1, 1))" }} />
-        <path d="M 290 118 L 204 152" stroke="#F26A21" strokeOpacity="0.55" strokeWidth="2" strokeLinecap="round" pathLength={1} style={{ strokeDasharray: 1, strokeDashoffset: "calc(1 - clamp(0, (var(--p) - 0.33) / 0.1, 1))" }} />
-      </svg>
-
-      {bubbles.map((b) => (
-        <button
-          key={b.i}
-          type="button"
-          data-i={b.i}
-          aria-label={b.label}
-          onClick={() => jumpTo(b.p)}
-          className={`tb pointer-events-auto absolute ${b.pos} ${b.size} flex -translate-x-1/2 -translate-y-1/2 cursor-pointer flex-col items-center justify-center rounded-full border border-[#8F3A1F]/14 bg-[#FFFBF4] text-center focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#F26A21]/60`}
-          style={{ opacity: `clamp(0, (var(--p) + ${0.02 + b.i * 0.02}) / 0.05, 1)` }}
-        >
-          <span className="tb-letter font-mono text-[0.55rem] font-semibold uppercase tracking-[0.16em] text-[#F26A21]/70">{b.letter}</span>
-          <span className="mt-0.5 px-1 text-[0.68rem] font-semibold leading-tight text-[#1C120C] lg:hidden">{b.short}</span>
-          <span className="mt-1 hidden px-2 text-sm font-semibold leading-tight text-[#1C120C] lg:block">
-            {b.i === 1 ? (
-              <span className="font-serif text-xl leading-[1.05] tracking-[-0.03em]">
-                <span className="bg-gradient-to-r from-[#D92F16] via-[#D7352A] to-[#F26A21] bg-clip-text text-transparent">{t("Situiertes", "Situated")}</span>
-                <span className="block text-[#1C120C]">{t("Lernen", "Learning")}</span>
-              </span>
-            ) : (
-              b.full
-            )}
-          </span>
-        </button>
-      ))}
+    <div
+      data-beat=""
+      data-scrub=""
+      data-from={0.074}
+      data-to={0.93}
+      data-in={0.02}
+      data-out={0.02}
+      aria-hidden="true"
+      className="ls-stepper pointer-events-none invisible absolute inset-x-0 top-[92px] z-[6] flex justify-center px-3 opacity-0 lg:top-[100px] [@media(max-height:520px)]:hidden"
+    >
+      <ol className="pointer-events-auto flex items-center gap-1 rounded-full border border-white/14 bg-[#12081a]/60 p-1 shadow-[0_10px_30px_rgba(0,0,0,0.35)] backdrop-blur-md sm:gap-1.5">
+        {STATIONS.map((s, i) => (
+          <li key={s.key} className="contents">
+            <button
+              type="button"
+              tabIndex={-1}
+              data-i={i}
+              onClick={() => jumpTo(s.p + 0.004)}
+              aria-label={t(s.de, s.en)}
+              className="ls-step flex h-8 items-center gap-2 rounded-full px-2 text-[0.66rem] font-semibold uppercase tracking-[0.12em] text-[#F6EBDD]/55 transition duration-300 sm:px-3"
+            >
+              <span className="ls-step-dot flex h-5 w-5 items-center justify-center rounded-full border border-white/25 text-[0.64rem] font-bold tracking-normal">{s.key}</span>
+              <span className="ls-step-name hidden sm:inline">{t(s.de, s.en)}</span>
+            </button>
+            {i < STATIONS.length - 1 && <span aria-hidden="true" className="h-px w-3 bg-white/20 sm:w-5" />}
+          </li>
+        ))}
+      </ol>
     </div>
   );
 }
 
 // ---------------------------------------------------------------------------
-// Start: das Beispiel
+// Statische Ansicht (reduzierte Bewegung): erst die drei Strategien, getrennt davon das Endprodukt
 // ---------------------------------------------------------------------------
 
-function IntroPanel() {
-  const t = useT();
-  const steps = [
-    { k: "A", text: t("Aufschreiben und erklären", "Write down and explain") },
-    { k: "B", text: t("Auf dein Leben anwenden", "Apply to your life") },
-    { k: "C", text: t("Abrufen und wiederholen", "Recall and repeat") },
-  ];
-  return (
-    <Panel from={-0.05} to={0.095} inLen={0.05}>
-      <div className={`${card} px-5 py-4 sm:px-6 sm:py-5`}>
-        <Tag>{t("Unser Beispiel", "Our example")}</Tag>
-        <p className="mt-3 font-serif text-[1.9rem] font-medium leading-none tracking-[-0.03em] text-[#24150F] sm:text-[2.3rem]" style={wipe(0.0, 0.3)}>
-          {t("Meritokratie", "Meritocracy")}
-        </p>
-        <ul className="mt-4 space-y-2">
-          {steps.map((s, i) => (
-            <li key={s.k} className="flex items-center gap-3 text-[0.85rem] text-[#24150F]" style={rise(0.25 + i * 0.2, 0.45 + i * 0.2, 8)}>
-              <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[#F26A21] font-mono text-[0.68rem] font-bold text-white">{s.k}</span>
-              {s.text}
-            </li>
-          ))}
-        </ul>
-      </div>
-    </Panel>
-  );
-}
+const card = "rounded-2xl border border-[#8F3A1F]/16 bg-[#FFFBF4]/95 shadow-[0_14px_34px_rgba(86,34,18,0.10)]";
 
-// ---------------------------------------------------------------------------
-// A1: frei assoziieren, aufschreiben und zeichnen
-// ---------------------------------------------------------------------------
-
-const NOTES = [
-  { x: 56, y: 38, text: "Leistung", path: "M 112 74 Q 92 52 80 42", anchor: "middle" as const },
-  { x: 266, y: 40, text: "fair?", path: "M 208 74 Q 238 54 254 46", anchor: "middle" as const },
-  { x: 62, y: 146, text: "Startlinie", path: "M 114 96 Q 94 122 84 136", anchor: "middle" as const },
-  { x: 262, y: 144, text: "Verdienst", path: "M 206 96 Q 232 120 246 134", anchor: "middle" as const },
-];
-
-function AssociatePanel() {
-  const t = useT();
-  const notes = [t("Leistung", "merit"), t("fair?", "fair?"), t("Startlinie", "starting line"), t("Verdienst", "reward")];
-  return (
-    <Panel from={0.1} to={0.205}>
-      <div className={`${card} px-3 pb-3 pt-3 sm:px-4`}>
-        <div className="flex items-center justify-between px-1">
-          <Tag>{t("Schritt 1 · Frei assoziieren", "Step 1 · Free association")}</Tag>
-          <span className="hidden font-mono text-[0.56rem] uppercase tracking-[0.12em] text-[#24150F]/45 sm:inline">{t("schreiben + zeichnen", "write + draw")}</span>
-        </div>
-        <svg viewBox="0 0 320 170" className="mt-2 block w-full" aria-hidden="true">
-          {/* Papier-Punktraster */}
-          <defs>
-            <pattern id="tb-dots" width="14" height="14" patternUnits="userSpaceOnUse">
-              <circle cx="2" cy="2" r="0.9" fill="#8F3A1F" fillOpacity="0.16" />
-            </pattern>
-          </defs>
-          <rect x="0" y="0" width="320" height="170" rx="10" fill="url(#tb-dots)" />
-          {/* Mitte */}
-          <ellipse cx="160" cy="85" rx="62" ry="22" fill="#FFF6EC" stroke="#24150F" strokeWidth="1.6" pathLength={1} style={draw(0.0, 0.14)} />
-          <text x="160" y="91" textAnchor="middle" fontSize="16" fontFamily="Georgia, serif" fontStyle="italic" fill="#24150F" style={{ opacity: ease(0.08, 0.18) }}>
-            {t("Meritokratie", "Meritocracy")}
-          </text>
-          {/* Assoziationen */}
-          {NOTES.map((n, i) => {
-            const a = 0.16 + i * 0.14;
-            return (
-              <g key={n.text}>
-                <path d={n.path} fill="none" stroke="#C65220" strokeWidth="1.4" strokeLinecap="round" pathLength={1} style={draw(a, a + 0.1)} />
-                <text x={n.x} y={n.y} textAnchor={n.anchor} fontSize="14" fontFamily="Georgia, serif" fontStyle="italic" fill="#3A1D12" style={{ opacity: ease(a + 0.07, a + 0.14) }}>
-                  {notes[i]}
-                </text>
-              </g>
-            );
-          })}
-          {/* Zeichnungen: Leiter (Aufstieg) und Waage (Fairness) */}
-          <g fill="none" stroke="#24150F" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" strokeOpacity="0.8">
-            <path d="M 16 62 L 16 110 M 32 62 L 32 110 M 16 74 L 32 74 M 16 87 L 32 87 M 16 100 L 32 100" pathLength={1} style={draw(0.72, 0.84)} />
-            <path d="M 292 62 L 292 108 M 274 72 L 310 72 M 274 72 L 268 90 M 274 72 L 280 90 M 262 90 Q 274 98 286 90 M 310 72 L 304 90 M 310 72 L 316 90 M 298 90 Q 310 98 322 90" pathLength={1} style={draw(0.84, 0.97)} />
-          </g>
-        </svg>
-      </div>
-    </Panel>
-  );
-}
-
-// ---------------------------------------------------------------------------
-// A2: dreimal erklären, Lücke finden, Bausteine
-// ---------------------------------------------------------------------------
-
-const AUDIENCES = [
-  {
-    icon: "🎒",
-    label: ["Grundschüler", "Primary schooler"],
-    text: ["Wettrennen: Gewinnen soll, wer am schnellsten läuft. Manche Kinder starten weiter vorn.", "A race: the fastest should win. Some kids start further ahead."],
-  },
-  {
-    icon: "🎧",
-    label: ["Jugendlicher", "Teenager"],
-    text: ["„Streng dich an“ stimmt oft. Aber „Verdienst“ zählt mit, wer mit Nachhilfe startet.", "“Work hard” is often true. But “merit” counts who starts with tutoring."],
-  },
-  {
-    icon: "🎓",
-    label: ["Politikwissenschaftlerin", "Political scientist"],
-    text: ["Status nach Leistung. Wunder Punkt: Die Messung trägt ungleiche Startbedingungen schon in sich.", "Status by performance. Sore point: the measuring carries unequal starting conditions."],
-  },
-] as const;
-
-function ExplainPanel() {
-  const t = useT();
-  const blocks = [t("Leistung", "Merit"), t("Verdienst", "Reward"), t("Startlinie", "Starting line")];
-  return (
-    <Panel from={0.21} to={0.318}>
-      <div className="flex flex-col gap-1.5">
-        <div className="px-1">
-          <Tag>{t("Schritt 2 · Erklären", "Step 2 · Explain")}</Tag>
-        </div>
-        {AUDIENCES.map((a, i) => (
-          <div key={a.label[0]} className={`${card} relative flex items-start gap-2 px-3 py-2`} style={rise(0.02 + i * 0.17, 0.17 + i * 0.17, 10)}>
-            <span className="mt-0.5 text-base leading-none" aria-hidden="true">
-              {a.icon}
-            </span>
-            <p className="text-[0.7rem] leading-[1.05rem] text-[#6B3B24] sm:text-[0.78rem] sm:leading-[1.15rem]">
-              <span className="font-semibold text-[#24150F]">{t(a.label[0], a.label[1])}: </span>
-              {t(a.text[0], a.text[1])}
-            </p>
-            {i === 1 && (
-              <>
-                <span className="absolute -right-1 -top-2 rounded-full bg-[#E8A317] px-2 py-0.5 font-mono text-[0.52rem] font-bold uppercase tracking-[0.1em] text-[#24150F]" style={{ opacity: `calc(${ease(0.36, 0.44)} * (1 - ${ease(0.6, 0.66)}))` }}>
-                  {t("Lücke", "Gap")}
-                </span>
-                <span className="absolute -right-1 -top-2 rounded-full bg-[#2E7D46] px-2 py-0.5 font-mono text-[0.52rem] font-bold uppercase tracking-[0.1em] text-white" style={{ opacity: ease(0.62, 0.7) }}>
-                  {t("Lücke geschlossen ✓", "Gap closed ✓")}
-                </span>
-              </>
-            )}
-          </div>
-        ))}
-        <div className="mt-0.5 flex flex-wrap items-center gap-1.5 px-1" style={rise(0.74, 0.86, 6)}>
-          <span className="font-mono text-[0.56rem] uppercase tracking-[0.12em] text-[#24150F]/55">{t("Bausteine", "Building blocks")}</span>
-          {blocks.map((b, i) => (
-            <span key={b} className="rounded-full border border-dashed border-[#F26A21]/60 bg-[#FFFBF4] px-2.5 py-1 text-[0.72rem] font-semibold text-[#8F3A1F]" style={rise(0.78 + i * 0.07, 0.88 + i * 0.07, 6)}>
-              {b}
-            </span>
-          ))}
-        </div>
-      </div>
-    </Panel>
-  );
-}
-
-// ---------------------------------------------------------------------------
-// B1: Bausteine + Lebenswelt → Projekt
-// ---------------------------------------------------------------------------
-
-function TransferPanel() {
-  const t = useT();
-  const blocks = [t("Leistung", "Merit"), t("Verdienst", "Reward"), t("Startlinie", "Starting line")];
-  const world = [
-    { icon: "🎒", label: t("Schule", "School") },
-    { icon: "🛒", label: t("Nebenjob", "Part-time job") },
-    { icon: "🏠", label: t("Familie", "Family") },
-    { icon: "⚽", label: t("Hobby", "Hobby") },
-  ];
-  const connector = (a: number, b: number) => <div className="mx-auto h-3.5 w-px origin-top bg-[#F26A21]/55" style={{ transform: `scaleY(${ease(a, b)})` }} />;
-  return (
-    <Panel from={0.33} to={0.44}>
-      <div className={`${card} px-3.5 py-3 sm:px-4`}>
-        <div style={rise(0.0, 0.16, 8)}>
-          <p className="font-mono text-[0.56rem] uppercase tracking-[0.12em] text-[#24150F]/50">{t("Bausteine aus A", "Building blocks from A")}</p>
-          <div className="mt-1.5 flex flex-wrap gap-1.5">
-            {blocks.map((b) => (
-              <span key={b} className="rounded-full border border-dashed border-[#F26A21]/60 bg-[#FFF6EC] px-2.5 py-1 text-[0.72rem] font-semibold text-[#8F3A1F]">
-                {b}
-              </span>
-            ))}
-          </div>
-        </div>
-        <div className="mt-2.5" style={rise(0.2, 0.36, 8)}>
-          <p className="font-mono text-[0.56rem] uppercase tracking-[0.12em] text-[#24150F]/50">{t("Deine Lebenswelt", "Your own world")}</p>
-          <div className="mt-1.5 flex flex-wrap gap-1.5">
-            {world.map((w, i) => (
-              <span
-                key={w.label}
-                className="rounded-full border px-2.5 py-1 text-[0.72rem] font-semibold"
-                style={{
-                  borderColor: i === 1 ? `color-mix(in srgb, #F26A21 calc(${ease(0.46, 0.58)} * 100%), rgba(143,58,31,0.18))` : "rgba(143,58,31,0.18)",
-                  background: i === 1 ? `color-mix(in srgb, #FFE3CF calc(${ease(0.46, 0.58)} * 100%), #FFFBF4)` : "#FFFBF4",
-                  color: "#3A1D12",
-                  opacity: i === 1 ? 1 : `calc(1 - 0.45 * ${ease(0.46, 0.58)})`,
-                }}
-              >
-                {w.icon} {w.label}
-              </span>
-            ))}
-          </div>
-        </div>
-        <div className="mt-1.5">{connector(0.58, 0.7)}</div>
-        <div className="rounded-xl border border-[#F26A21]/40 bg-[#FFF3EA] px-3 py-2" style={rise(0.68, 0.86, 8)}>
-          <p className="font-mono text-[0.56rem] font-semibold uppercase tracking-[0.12em] text-[#C65220]">{t("Projekt", "Project")}</p>
-          <p className="font-serif text-[1.05rem] leading-tight text-[#24150F]">{t("„Meine Startlinie“", "“My starting line”")}</p>
-          <p className="text-[0.7rem] leading-4 text-[#6B3B24]">{t("Beispiel: dein Nebenjob neben der Schule", "Example: your part-time job next to school")}</p>
-        </div>
-      </div>
-    </Panel>
-  );
-}
-
-// ---------------------------------------------------------------------------
-// B2: im Projekt anwenden
-// ---------------------------------------------------------------------------
-
-function ApplyPanel() {
-  const t = useT();
-  return (
-    <Panel from={0.445} to={0.57}>
-      <div className="overflow-hidden rounded-2xl border border-[#F26A21]/28 bg-[#FFFBF4] shadow-[0_16px_38px_rgba(86,34,18,0.12)]">
-        <div className="flex items-center justify-between border-b border-[#8F3A1F]/10 bg-[#FFF6EC] px-3.5 py-2">
-          <span className="font-mono text-[0.58rem] font-semibold uppercase tracking-[0.14em] text-[#C65220]">{t("Projekt · „Meine Startlinie“", "Project · “My starting line”")}</span>
-          <span className="font-mono text-[0.54rem] uppercase tracking-[0.12em] text-[#24150F]/45">{t("Englisch", "English")}</span>
-        </div>
-        <div
-          className="px-3.5 py-2.5 font-serif text-[0.8rem] leading-[1.75rem] text-[#3A1D12] sm:text-[0.9rem]"
-          style={{ backgroundImage: "repeating-linear-gradient(to bottom, transparent 0, transparent 27px, rgba(143,58,31,0.10) 27px, rgba(143,58,31,0.10) 28px)" }}
-        >
-          <span className="block" style={wipe(0.05, 0.3)}>
-            Dad lost his job the year I turned sixteen, so I&apos;ve stacked shelves every weekend since.
-          </span>
-          <span className="block" style={wipe(0.28, 0.62)}>
-            My classmates spent those Saturdays at revision workshops.{" "}
-            <span className="rounded bg-[#F26A21]/16 px-1 font-semibold text-[#8F3A1F] underline decoration-[#F26A21]/55 decoration-2 underline-offset-2">If I hadn&apos;t needed that money, I&apos;d have had the same shot</span> they did.
-          </span>
-        </div>
-        <div className="border-t border-[#8F3A1F]/10 bg-[#FFFBF4] px-3.5 py-2 text-[0.7rem] leading-4 text-[#6B3B24]" style={rise(0.7, 0.88, 6)}>
-          {t("Du liest es in der nächsten Stunde vor, und daraus wird ein echtes Gespräch.", "You read it aloud next lesson, and it turns into a real conversation.")}
-        </div>
-      </div>
-    </Panel>
-  );
-}
-
-// ---------------------------------------------------------------------------
-// C1: Flip-Karte
-// ---------------------------------------------------------------------------
-
-function FlipPanel() {
-  const t = useT();
-  const flip = `calc(${ease(0.35, 0.68)} * 180deg)`;
-  return (
-    <Panel from={0.585} to={0.695}>
-      <div className="mx-auto w-full max-w-[19rem] sm:max-w-[22rem]" style={{ perspective: "1400px" }}>
-        <div className="relative h-44 w-full sm:h-48" style={{ transformStyle: "preserve-3d", transform: `rotateY(${flip})` }}>
-          <div className={`${card} absolute inset-0 flex flex-col items-center justify-center gap-2 p-4 text-center`} style={{ backfaceVisibility: "hidden", WebkitBackfaceVisibility: "hidden" }}>
-            <Tag>{t("Verständnis-Check", "Understanding check")}</Tag>
-            <span className="font-serif text-[1rem] leading-snug text-[#24150F] sm:text-[1.1rem]">
-              {t("Meritokratie: Wer sich anstrengt, kommt nach oben. Was übersieht dieser Satz?", "Meritocracy: work hard and you'll rise. What does that sentence overlook?")}
-            </span>
-            <span className="text-[0.7rem] text-[#8F3A1F]/65">{t("Erst selbst beantworten, dann aufdecken", "Answer it yourself first, then flip")}</span>
-          </div>
-          <div
-            className="absolute inset-0 flex flex-col items-center justify-center gap-1.5 rounded-2xl border border-[#F26A21]/40 bg-[#FFF3EA] p-4 text-center shadow-[0_14px_34px_rgba(86,34,18,0.12)]"
-            style={{ backfaceVisibility: "hidden", WebkitBackfaceVisibility: "hidden", transform: "rotateY(180deg)" }}
-          >
-            <Tag tone="orange">{t("Kern der Antwort", "The gist")}</Tag>
-            <span className="font-serif text-[1.3rem] leading-tight text-[#24150F]">{t("Ungleiche Startlinien", "Unequal starting lines")}</span>
-            <span className="text-[0.74rem] leading-[1.1rem] text-[#6B3B24]">
-              {t("„Verdienst“ misst oft mit, wer von Anfang an Bücher, Nachhilfe und Kontakte hatte, nicht die Anstrengung allein.", "“Merit” quietly measures who had books, tutoring and contacts from the start, not effort alone.")}
-            </span>
-          </div>
-        </div>
-      </div>
-    </Panel>
-  );
-}
-
-// ---------------------------------------------------------------------------
-// C2: Bewertung und Vergessenskurve
-// ---------------------------------------------------------------------------
-
-const CURVE = "M 14 14 C 40 14 52 70 74 84 L 74 18 C 100 18 112 62 140 74 L 140 22 C 170 22 186 52 222 62 L 222 28 C 250 28 268 40 296 44";
-const BASELINE = "M 14 14 C 40 14 52 70 74 84 C 110 106 200 108 296 110";
-const RECALLS = [74, 140, 222];
-
-function CurvePanel() {
-  const t = useT();
-  const ratings = [
-    { label: t("Nochmal", "Again"), color: "#C1432B" },
-    { label: t("Schwer", "Hard"), color: "#C65220" },
-    { label: t("Gut", "Good"), color: "#3FA34D" },
-    { label: t("Leicht", "Easy"), color: "#2E7D46" },
-  ];
-  return (
-    <Panel from={0.7} to={0.825}>
-      <div className={`${card} px-3.5 pb-3 pt-3 sm:px-4`}>
-        <div className="grid grid-cols-4 gap-1.5" style={rise(0.0, 0.14, 8)}>
-          {ratings.map((r, i) => {
-            const picked = i === 2;
-            return (
-              <div
-                key={r.label}
-                className="rounded-lg border px-1 py-1.5 text-center text-[0.68rem] font-semibold sm:text-[0.74rem]"
-                style={{
-                  borderColor: "rgba(143,58,31,0.16)",
-                  background: picked ? `color-mix(in srgb, ${r.color} calc(${ease(0.1, 0.2)} * 100%), #FFFBF4)` : "#FFFBF4",
-                  color: picked ? `color-mix(in srgb, #FFFFFF calc(${ease(0.1, 0.2)} * 100%), #24150F)` : "#24150F",
-                }}
-              >
-                {r.label}
-              </div>
-            );
-          })}
-        </div>
-        <p className="mt-1.5 text-center text-[0.72rem] leading-[1.1rem] text-[#6B3B24]" style={rise(0.18, 0.3, 6)}>
-          {t("Du sagst, wie leicht es war.", "You say how easy it was.")} <span className="font-semibold text-[#2E7D46]">{t("Nächste Wiederholung: in 4 Tagen", "Next review: in 4 days")}</span>
-        </p>
-        <svg viewBox="0 0 310 124" className="mt-1.5 block w-full" aria-hidden="true">
-          <line x1="14" y1="112" x2="300" y2="112" stroke="#24150F" strokeOpacity="0.4" />
-          <line x1="14" y1="10" x2="14" y2="112" stroke="#24150F" strokeOpacity="0.4" />
-          <path d={BASELINE} fill="none" stroke="#24150F" strokeOpacity="0.4" strokeWidth="1.5" strokeDasharray="0.012 0.012" pathLength={1} style={{ opacity: ease(0.25, 0.4) }} />
-          <path d={CURVE} fill="none" stroke="#24150F" strokeWidth="2.2" strokeLinejoin="round" pathLength={1} strokeDasharray="1 1" style={{ strokeDashoffset: `calc(1 - ${ease(0.3, 0.88)})` }} />
-          {RECALLS.map((x, i) => (
-            <g key={x} style={{ opacity: ease(0.4 + i * 0.16, 0.48 + i * 0.16) }}>
-              <line x1={x} y1="112" x2={x} y2="22" stroke="#24150F" strokeOpacity="0.25" strokeDasharray="2 3" />
-              <circle cx={x} cy={i === 0 ? 18 : i === 1 ? 22 : 28} r="4" fill="#F26A21" stroke="#24150F" strokeWidth="1" />
-              <text x={x} y="10" textAnchor="middle" fontSize="8.5" fontFamily="ui-monospace, Menlo, monospace" fill="#24150F" fillOpacity="0.7">
-                {i + 1}
-              </text>
-            </g>
-          ))}
-          <text x="296" y="123" textAnchor="end" fontSize="8.5" fontFamily="ui-monospace, Menlo, monospace" fill="#24150F" fillOpacity="0.5">
-            {t("Zeit", "time")}
-          </text>
-        </svg>
-        <div className="mt-1 flex flex-wrap items-center justify-center gap-x-4 gap-y-1 text-[0.64rem] text-[#24150F]/60">
-          <span className="flex items-center gap-1.5">
-            <span className="h-2.5 w-2.5 rounded-full border border-[#24150F] bg-[#F26A21]" />
-            {t("Wiederholung", "Review")}
-          </span>
-          <span className="flex items-center gap-1.5">
-            <span className="h-px w-5 border-t border-dashed border-[#24150F]/60" />
-            {t("ohne Wiederholung", "no repetition")}
-          </span>
-        </div>
-      </div>
-    </Panel>
-  );
-}
-
-// ---------------------------------------------------------------------------
-// Abschluss: das Wort in drei Schritten
-// ---------------------------------------------------------------------------
-
-function RecapPanel() {
-  const t = useT();
-  const rows = [
-    { k: "A", text: t("aufgeschrieben, gezeichnet und erklärt", "written down, drawn and explained") },
-    { k: "B", text: t("im eigenen Projekt angewendet", "applied in your own project") },
-    { k: "C", text: t("abrufbar und im Takt wiederholt", "retrievable and reviewed on schedule") },
-  ];
-  return (
-    <Panel from={0.845} to={1.02} inLen={0.04}>
-      <div className="flex flex-col gap-2">
-        <p className="px-1 font-serif text-[1.5rem] leading-none tracking-[-0.03em] text-[#24150F]" style={rise(0.0, 0.2, 8)}>
-          {t("Meritokratie", "Meritocracy")}
-        </p>
-        {rows.map((r, i) => (
-          <div key={r.k} className={`${card} flex items-center gap-3 px-3.5 py-2.5`} style={rise(0.12 + i * 0.2, 0.34 + i * 0.2, 12)}>
-            <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[#F26A21] font-mono text-[0.7rem] font-bold text-white">{r.k}</span>
-            <p className="text-[0.84rem] leading-5 text-[#24150F]">
-              {r.text} <span className="text-[#2E7D46]">✓</span>
-            </p>
-          </div>
-        ))}
-      </div>
-    </Panel>
-  );
-}
-
-// ---------------------------------------------------------------------------
-// Fallback bei reduzierter Bewegung: dieselben Inhalte als ruhige Liste
-// ---------------------------------------------------------------------------
-
-function StaticTechniques() {
+function StaticStrategies() {
   const t = useT();
   const groups = [
-    { k: "A", title: t("Feynman-Technik", "Feynman technique"), beats: [BEATS[1], BEATS[2]] },
-    { k: "B", title: t("Situiertes Lernen", "Situated learning"), beats: [BEATS[3], BEATS[4]] },
-    { k: "C", title: "Active Recall", beats: [BEATS[5], BEATS[6]] },
+    {
+      k: "A",
+      title: t("Feynman-Technik", "Feynman technique"),
+      lead: t("Zerlegen und erklären", "Take apart and explain"),
+      body: t(
+        "Du zerlegst den Begriff in Bruchstücke und erklärst ihn einem Kleinkind, einem jungen Erwachsenen und einem Professor. Beim Erklären wachsen die Teile zu einem Netz zusammen, und Lücken fallen auf.",
+        "You take the term apart into fragments and explain it to a toddler, a young adult and a professor. Explaining makes the pieces grow into a network, and gaps show up.",
+      ),
+      sample: EXPLANATIONS[0].quote,
+      tag: t("Erklärt einem Kleinkind", "Explained to a toddler"),
+    },
+    {
+      k: "B",
+      title: t("Projekt", "Project"),
+      lead: t("Anwenden und fühlen", "Apply and feel"),
+      body: t(
+        "Das Netz wird in einem Projekt aus deiner Lebenswelt angewendet. Was dich bewegt, aktiviert die Amygdala und stärkt die Verbindung zum Hippocampus: Das Gelernte bleibt.",
+        "The network is applied in a project from your own world. What moves you activates the amygdala and strengthens the link to the hippocampus: what you learned stays.",
+      ),
+      sample: PROJECT.title,
+      tag: `${t("Projekt", "Project")} · ${PROJECT.minutes} min`,
+    },
+    {
+      k: "C",
+      title: "Active Recall",
+      lead: t("Abrufen und wiederholen", "Recall and repeat"),
+      body: t(
+        "Erst die Frage, dann die Antwort. Der präfrontale Cortex sucht die Spur, die der Hippocampus gelegt hat. Jeder Abruf macht den Weg stärker; wir wiederholen, kurz bevor du vergisst.",
+        "First the question, then the answer. The prefrontal cortex searches for the trace the hippocampus laid down. Every recall strengthens the path; we repeat just before you forget.",
+      ),
+      sample: RECALL[0].question,
+      tag: t("Frage", "Question"),
+    },
   ];
   return (
-    <div className="mx-auto max-w-3xl px-6 py-16 text-[#24150F] sm:py-24">
-      <p className="font-mono text-[0.68rem] font-medium uppercase tracking-[0.2em] opacity-60">{t("Lerntechniken", "Learning techniques")}</p>
-      <h2 className="mt-3 font-serif text-3xl font-medium leading-[1.02] tracking-[-0.035em] sm:text-5xl">{t(BEATS[0].de[0], BEATS[0].en[0])}</h2>
+    <div id="lerntechniken" className="mx-auto max-w-5xl px-6 pb-4 pt-6 text-[#24150F]">
+      <p className="font-mono text-[0.68rem] font-medium uppercase tracking-[0.2em] opacity-60">{t("Die drei Strategien", "The three strategies")}</p>
+      <h2 className="mt-3 max-w-3xl font-serif text-3xl font-medium leading-[1.02] tracking-[-0.035em] sm:text-5xl">{t("Drei Techniken. Ein Wort.", "Three techniques. One word.")}</h2>
       <p className="mt-4 max-w-xl text-base leading-7 opacity-75">{t(BEATS[0].de[1], BEATS[0].en[1])}</p>
-      <div className="mt-10 space-y-6">
+      <div className="mt-10 grid gap-5 md:grid-cols-3">
         {groups.map((g) => (
-          <div key={g.k} className={`${card} p-5 sm:p-6`}>
+          <div key={g.k} className={`${card} flex flex-col p-5 sm:p-6`}>
             <p className="flex items-center gap-3 text-lg font-semibold">
-              <span className="flex h-7 w-7 items-center justify-center rounded-full bg-[#F26A21] font-mono text-sm font-bold text-white">{g.k}</span>
+              <span className="flex h-8 w-8 items-center justify-center rounded-full bg-[#F26A21] font-mono text-sm font-bold text-white">{g.k}</span>
               {g.title}
             </p>
-            <ul className="mt-3 space-y-3">
-              {g.beats.map((b) => (
-                <li key={b.de[0]} className="text-[0.95rem] leading-6">
-                  <span className="font-semibold">{t(b.de[0], b.en[0])}</span> <span className="text-[#6B3B24]">{t(b.de[1], b.en[1])}</span>
-                </li>
-              ))}
-            </ul>
+            <p className="mt-3 font-serif text-xl leading-tight tracking-[-0.02em]">{g.lead}</p>
+            <p className="mt-2 text-[0.95rem] leading-6 text-[#6B3B24]">{g.body}</p>
+            <div className="mt-auto pt-5">
+              <p className="font-mono text-[0.6rem] font-semibold uppercase tracking-[0.14em] text-[#C65220]">{g.tag}</p>
+              <p className="mt-1 font-serif text-[1.02rem] italic leading-snug text-[#24150F]">„{g.sample}“</p>
+            </div>
           </div>
         ))}
       </div>
@@ -684,58 +296,96 @@ function StaticTechniques() {
 
 export function TechniquesScroll() {
   const t = useT();
-  const finalTitle = t("Aufschreiben, anwenden, abrufen.", "Write down, apply, recall.");
-  const finalSub = t(
-    "In jeder Stunde, an deinem Thema, in deinem Tempo. Das unterscheidet uns von Nachhilfe, die nur Stoff wiederholt.",
-    "In every lesson, on your topic, at your pace. That is what sets us apart from tutoring that only repeats material.",
-  );
+  const { locale } = useLocale();
+  const reduced = usePrefersReducedMotion();
+
+  const labels = useMemo(() => buildLabels(locale), [locale]);
+  const createScene = useMemo(() => createLearningScene(labels), [labels]);
+
+  const title = t("Die drei Lerntechniken am Beispiel Democracy", "The three learning techniques, shown on the example of democracy");
 
   return (
-    <PinnedStage
-      id="lerntechniken"
-      label={t("Die drei Lerntechniken am Beispiel Meritokratie", "The three learning techniques, shown on the example of meritocracy")}
-      scrollVh={340}
-      scrollVhMobile={300}
-      createScene={createPaperScene}
-      background="#EFE0CC"
-      ambient={false}
-      steps={STEPS}
-      reducedFallback={<StaticTechniques />}
-      srContent={
-        <>
-          <h2>{t("Die drei Lerntechniken am Beispiel Meritokratie", "The three learning techniques, shown on the example of meritocracy")}</h2>
-          <ol>
-            {BEATS.map((b) => (
-              <li key={b.de[0]}>
-                {t(b.index[0], b.index[1])}: {t(b.de[0], b.en[0])} {t(b.de[1], b.en[1])}
-              </li>
-            ))}
-          </ol>
-          <p>
-            {finalTitle} {finalSub}
-          </p>
-        </>
-      }
-    >
-      {/* Bühne: Bubbles (Mobil oben als Reihe, Desktop links als Dreieck) und daneben bzw. darunter das Bild */}
-      <div className="tb-stage pointer-events-none absolute inset-x-0 top-[92px] z-[5] flex flex-col items-center gap-1 px-5 lg:top-[104px] lg:flex-row lg:justify-center lg:gap-16 xl:gap-24" style={{ bottom: "calc(var(--inset-b, 220px) + 8px)" }}>
-        <Orbit />
-        <div className="relative min-h-0 w-full flex-1 lg:h-full lg:max-w-[28rem]">
-          <IntroPanel />
-          <AssociatePanel />
-          <ExplainPanel />
-          <TransferPanel />
-          <ApplyPanel />
-          <FlipPanel />
-          <CurvePanel />
-          <RecapPanel />
-        </div>
-      </div>
+    <>
+      {reduced && <StaticStrategies />}
+      <PinnedStage
+        id={reduced ? undefined : "lerntechniken"}
+        label={title}
+        scrollVh={1000}
+        scrollVhMobile={900}
+        createScene={createScene}
+        background="#EFE0CC"
+        staticProgress={0.996}
+        steps={STEPS}
+        srContent={
+          <>
+            <h2>{title}</h2>
+            <ol>
+              {BEATS.map((b) => (
+                <li key={b.de[0]}>
+                  {t(b.index[0], b.index[1])}: {t(b.de[0], b.en[0])} {t(b.de[1], b.en[1])}
+                </li>
+              ))}
+            </ol>
+            <p>{WORD}</p>
+            <ul>
+              {EXPLANATIONS.map((ex) => (
+                <li key={ex.audience}>{ex.quote}</li>
+              ))}
+              <li>{GAP.question}</li>
+              <li>{PROJECT.title}</li>
+              <li>{PROJECT.brief}</li>
+              {RECALL.map((r) => (
+                <li key={r.day}>
+                  {r.question} {r.answer}
+                </li>
+              ))}
+              <li>{MEANING.join(" ")}</li>
+            </ul>
+          </>
+        }
+        staticOverlay={
+          <div className="absolute inset-x-0 bottom-0 z-10 px-[clamp(1.25rem,5vw,4.5rem)] pb-[clamp(2rem,7vh,4rem)] text-[#24150F]">
+            <div className="max-w-[40rem]">
+              <p className="font-mono text-[0.68rem] font-medium uppercase tracking-[0.2em] opacity-60">{t("Das Endprodukt", "The end product")}</p>
+              <h3 className="mt-3 text-balance font-serif text-[clamp(1.75rem,4.3vw,3.5rem)] font-medium leading-[1.02] tracking-[-0.035em]">
+                {t(BEATS[8].de[0], BEATS[8].en[0])}
+              </h3>
+              <p className="mt-4 max-w-[30rem] text-[clamp(0.95rem,1.25vw,1.08rem)] leading-relaxed opacity-70">{t(BEATS[8].de[1], BEATS[8].en[1])}</p>
+            </div>
+          </div>
+        }
+      >
+        <Stepper />
 
-      {BEATS.map((b) => (
-        <Beat key={b.de[0]} from={b.from} to={b.to} index={t(b.index[0], b.index[1])} title={t(b.de[0], b.en[0])} sub={t(b.de[1], b.en[1])} tone="light" inLen={0.03} scrim />
-      ))}
-      <Beat from={0.85} to={1.02} index={t("Lerntechniken", "Learning techniques")} title={finalTitle} sub={finalSub} tone="light" size="lg" inLen={0.035} scrim />
-    </PinnedStage>
+        {/* Ehrlichkeits-Label: schematisch, keine Messung */}
+        <div
+          data-beat=""
+          data-from="0.1"
+          data-to="0.92"
+          data-in="0.03"
+          data-out="0.03"
+          aria-hidden="true"
+          className="pointer-events-none absolute bottom-[clamp(1rem,3vh,1.75rem)] right-[clamp(1.25rem,5vw,4.5rem)] z-10 font-mono text-[0.64rem] font-medium uppercase tracking-[0.2em] text-[#F6EBDD] opacity-0 [@media(max-height:520px)]:hidden"
+        >
+          <span className="opacity-45">{t("Schematische Darstellung, keine Messung", "Schematic illustration, not a measurement")}</span>
+        </div>
+
+        {BEATS.map((b) => (
+          <Beat
+            key={b.de[0]}
+            from={b.from}
+            to={b.to}
+            index={t(b.index[0], b.index[1])}
+            title={t(b.de[0], b.en[0])}
+            sub={t(b.de[1], b.en[1])}
+            tone={b.tone}
+            scrim
+            inLen={0.022}
+            outLen={0.018}
+          />
+        ))}
+      </PinnedStage>
+    </>
   );
 }
+

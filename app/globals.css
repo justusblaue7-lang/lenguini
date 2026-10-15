@@ -205,75 +205,56 @@ html {
   overflow: hidden;
 }
 
-/* Lerntechniken-Szene (components/scroll/TechniquesScroll.tsx): Bubbles und Bildgröße.
-   PinnedStage setzt data-step am .pin-sticky (0 Start, 1 A, 2 B, 3 C, 4 Abschluss). */
-.tb {
-  box-shadow: 0 14px 34px rgba(86, 34, 18, 0.1);
+/* Lerntechniken-Szene (components/scroll/TechniquesScroll.tsx): Stepper A / B / C / Ergebnis.
+   PinnedStage setzt data-step am .pin-sticky (0 Start, 1 A, 2 B, 3 C, 4 Ergebnis); die Station
+   mit data-i = Schritt − 1 ist aktiv, davor liegende sind abgeschlossen. Auf schmalen Schirmen
+   zeigt nur die aktive Station ihren Namen. */
+.ls-step {
   transition:
-    scale 500ms cubic-bezier(0.22, 1, 0.36, 1),
-    box-shadow 500ms ease,
-    border-color 500ms ease,
-    background-color 500ms ease;
+    color 400ms ease,
+    background-color 400ms ease,
+    box-shadow 400ms ease;
+}
+.ls-step-dot {
+  transition:
+    background-color 400ms ease,
+    border-color 400ms ease;
+}
+.pin-sticky[data-step="2"] .ls-step[data-i="0"],
+.pin-sticky[data-step="3"] .ls-step[data-i="0"],
+.pin-sticky[data-step="3"] .ls-step[data-i="1"],
+.pin-sticky[data-step="4"] .ls-step {
+  color: #ffc47e;
+}
+.pin-sticky[data-step="2"] .ls-step[data-i="0"] .ls-step-dot,
+.pin-sticky[data-step="3"] .ls-step[data-i="0"] .ls-step-dot,
+.pin-sticky[data-step="3"] .ls-step[data-i="1"] .ls-step-dot,
+.pin-sticky[data-step="4"] .ls-step .ls-step-dot {
+  border-color: rgba(255, 196, 126, 0.7);
+}
+.pin-sticky[data-step="1"] .ls-step[data-i="0"],
+.pin-sticky[data-step="2"] .ls-step[data-i="1"],
+.pin-sticky[data-step="3"] .ls-step[data-i="2"],
+.pin-sticky[data-step="4"] .ls-step[data-i="3"] {
+  color: #fff;
+  background: linear-gradient(135deg, #f26a21, #d92f16);
+  box-shadow: 0 6px 18px rgba(217, 47, 22, 0.4);
+}
+.pin-sticky[data-step="1"] .ls-step[data-i="0"] .ls-step-dot,
+.pin-sticky[data-step="2"] .ls-step[data-i="1"] .ls-step-dot,
+.pin-sticky[data-step="3"] .ls-step[data-i="2"] .ls-step-dot,
+.pin-sticky[data-step="4"] .ls-step[data-i="3"] .ls-step-dot {
+  background-color: rgba(255, 255, 255, 0.22);
+  border-color: transparent;
+}
+.pin-sticky[data-step="1"] .ls-step[data-i="0"] .ls-step-name,
+.pin-sticky[data-step="2"] .ls-step[data-i="1"] .ls-step-name,
+.pin-sticky[data-step="3"] .ls-step[data-i="2"] .ls-step-name,
+.pin-sticky[data-step="4"] .ls-step[data-i="3"] .ls-step-name {
+  display: inline;
 }
 @media (hover: hover) {
-  .tb:hover {
-    scale: 1.05;
-  }
-}
-.pin-sticky[data-step="1"] .tb[data-i="0"],
-.pin-sticky[data-step="2"] .tb[data-i="1"],
-.pin-sticky[data-step="3"] .tb[data-i="2"] {
-  scale: 1.1;
-  border-color: rgba(242, 106, 33, 0.55);
-  background-color: #fff;
-  box-shadow:
-    0 26px 58px rgba(86, 34, 18, 0.18),
-    0 0 0 6px rgba(242, 106, 33, 0.14);
-}
-.pin-sticky[data-step="2"] .tb[data-i="0"],
-.pin-sticky[data-step="3"] .tb[data-i="0"],
-.pin-sticky[data-step="3"] .tb[data-i="1"],
-.pin-sticky[data-step="4"] .tb {
-  border-color: rgba(242, 106, 33, 0.4);
-  background-color: #fff3ea;
-}
-.tb-panel {
-  transform-origin: center;
-}
-@media (min-width: 1024px) and (min-height: 700px) {
-  .tb-panel {
-    transform: scale(1.12);
-  }
-}
-@media (min-width: 1024px) and (min-height: 820px) {
-  .tb-panel {
-    transform: scale(1.28);
-  }
-}
-@media (min-width: 1024px) and (min-height: 1000px) {
-  .tb-panel {
-    transform: scale(1.4);
-  }
-}
-@media (max-width: 1023px) and (max-height: 680px) {
-  .tb-panel {
-    transform: scale(0.92);
-  }
-}
-@media (max-width: 1023px) and (max-height: 600px) {
-  .tb-panel {
-    transform: scale(0.82);
-  }
-}
-/* Querformat auf dem Handy: kaum Höhe – Bubbles weg (der Text erklärt weiter), Bilder klein. */
-@media (max-height: 520px) and (min-width: 600px) and (max-width: 1023px) {
-  .tb-stage {
-    top: 84px !important;
-  }
-  .tb-stage > div:first-child {
-    display: none;
-  }
-  .tb-panel {
-    transform: scale(0.72);
+  .ls-step:hover {
+    color: #fff;
   }
 }
