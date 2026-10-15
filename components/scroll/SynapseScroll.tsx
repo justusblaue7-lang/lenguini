@@ -24,20 +24,15 @@ const BEATS = [
   {
     from: 0.07,
     to: 0.24,
-    de: ["Jede Sprache beginnt als Lücke.", "Zwei Nervenzellen, noch ohne Verbindung. So fühlt sich ein neues Wort an."],
-    en: ["Every language starts as a gap.", "Two neurons, not yet connected. That is what a new word feels like."],
+    de: ["Jede Sprache beginnt als Sammlung von nicht vernetzten Fragmenten", "Zwei Nervenzellen, noch ohne Verbindung. So fühlt sich ein neues Wort an."],
+    en: ["Every language starts as a collection of unconnected fragments", "Two neurons, not yet connected. That is what a new word feels like."],
   },
   {
+    // Zusammenwachsen der Dendriten und die erste Signalübertragung an der Synapse in einem Textblock
     from: 0.24,
-    to: 0.43,
-    de: ["Verbindungen wachsen dort, wo du aktiv wirst.", "Nicht beim Zuhören, sondern beim Anwenden. Alles andere tastet nur und zieht sich zurück."],
-    en: ["Connections grow where you take action.", "Not while listening, but while using. Everything else only probes and withdraws."],
-  },
-  {
-    from: 0.43,
     to: 0.565,
-    de: ["Dann feuert die erste Synapse.", "Ein Signal springt über den Spalt. Aus Information wird Verbindung."],
-    en: ["Then the first synapse fires.", "A signal leaps across the gap. Information becomes connection."],
+    de: ["Verbindungen wachsen bei der kontextbezogenen Anwendung.", ""],
+    en: ["Connections grow through application in context.", ""],
   },
   {
     from: 0.565,
@@ -48,8 +43,8 @@ const BEATS = [
   {
     from: 0.695,
     to: 0.875,
-    de: ["Aus einer Verbindung wird ein Netzwerk.", "Neues Wissen dockt an Bekanntes an. Deshalb zählt Zusammenhang mehr als Auswendiglernen."],
-    en: ["One connection becomes a network.", "New knowledge attaches to what you already know. That is why context beats rote memorization."],
+    de: ["Aus einer Verbindung wird ein Netzwerk.", "Neues Wissen dockt an Bekanntes an. Das neue Lernen heißt Verstehen."],
+    en: ["One connection becomes a network.", "New knowledge attaches to what is already known. Learning anew means understanding."],
   },
 ] as const;
 
@@ -137,7 +132,8 @@ export function SynapseScroll() {
           to={b.to}
           index={`${String(i + 1).padStart(2, "0")} / ${total}`}
           title={t(b.de[0], b.en[0])}
-          sub={t(b.de[1], b.en[1])}
+          sub={b.de[1] ? t(b.de[1], b.en[1]) : undefined}
+          size="sm"
           scrim
         />
       ))}
