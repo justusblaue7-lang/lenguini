@@ -8,8 +8,8 @@ import { useT } from "@/lib/i18n";
  * Anwendung, C Active Recall – drei Kreise, durch Pfeile zu einem Ablauf verbunden.
  *
  * Jeder Kreis zeigt in flacher Linienzeichnung, was die Szene darunter erzählt (Creme, Orange,
- * Tintenbraun): A ein Netz aus Begriffen, B Amygdala und Hippocampus mit einer Verbindung, C die
- * Bahn zwischen Hippocampus und präfrontalem Cortex. Das Gehirn ist dieselbe Silhouette wie in der
+ * Tintenbraun): A ein Netz aus Begriffen, B ein Projektblatt, das mit Amygdala und Hippocampus im
+ * Gehirn verbunden ist, C die Bahn zwischen Hippocampus und präfrontalem Cortex. Das Gehirn ist dieselbe Silhouette wie in der
  * Szene und im "Brain"-Modell (BRAIN_OUTLINE_D in app/page.tsx), die Areale liegen an denselben
  * Stellen wie in lib/neuro/brain-anatomy.ts. Bewegung: nur ein sanftes Einblenden (globals.css).
  */
@@ -64,14 +64,20 @@ function NetworkMotif() {
   );
 }
 
-/** B: Ausschnitt mit Amygdala und Hippocampus und der Verbindung dazwischen. */
-function EmotionMotif() {
+/** B: ganzes Gehirn, daneben ein Projektblatt; eine Linie führt vom Blatt zur Amygdala, von dort zum Hippocampus. */
+function ProjectMotif() {
   return (
-    <Brain view="226 218 224 224">
-      <path d={HIPPOCAMPUS_D} fill="none" stroke={ORANGE} strokeOpacity="0.4" strokeWidth="26" strokeLinecap="round" />
-      <path d="M296 322 L364 336" fill="none" stroke={ORANGE} strokeWidth="7" strokeLinecap="round" />
-      <ellipse cx="274" cy="318" rx="25" ry="21" fill={ORANGE} fillOpacity="0.55" stroke={INK} strokeOpacity="0.8" strokeWidth="4" />
-      <circle cx="372" cy="338" r="9" fill={CREAM} stroke={ORANGE} strokeWidth="5" />
+    <Brain view="74 30 504 504">
+      <path d={HIPPOCAMPUS_D} fill="none" stroke={ORANGE} strokeOpacity="0.4" strokeWidth="24" strokeLinecap="round" />
+      <path d="M232 346 C246 340 254 332 262 324" fill="none" stroke={ORANGE} strokeWidth="7" strokeLinecap="round" />
+      <path d="M296 324 L368 336" fill="none" stroke={ORANGE} strokeWidth="7" strokeLinecap="round" />
+      <ellipse cx="278" cy="316" rx="24" ry="20" fill={ORANGE} fillOpacity="0.6" stroke={INK} strokeOpacity="0.8" strokeWidth="4" />
+      <circle cx="374" cy="337" r="9" fill={CREAM} stroke={ORANGE} strokeWidth="5" />
+      <g transform="rotate(-5 172 358) translate(172 360) scale(1.14) translate(-172 -360)">
+        <rect x="114" y="298" width="116" height="124" rx="10" fill={CREAM} stroke={INK} strokeWidth="5" />
+        <path d="M114 308 a10 10 0 0 1 10 -10 h96 a10 10 0 0 1 10 10 v20 h-116 Z" fill={ORANGE} />
+        <path d="M132 352 H212 M132 374 H212 M132 396 H182" fill="none" stroke={INK} strokeOpacity="0.55" strokeWidth="6" strokeLinecap="round" />
+      </g>
     </Brain>
   );
 }
@@ -112,7 +118,7 @@ export function TechniqueTrio() {
 
   const items = [
     { key: "A", name: t("Feynman-Technik", "Feynman technique"), motif: <NetworkMotif /> },
-    { key: "B", name: t("Projektorientierte Anwendung", "Project-based application"), motif: <EmotionMotif /> },
+    { key: "B", name: t("Projektorientierte Anwendung", "Project-based application"), motif: <ProjectMotif /> },
     { key: "C", name: "Active Recall", motif: <RecallMotif /> },
   ];
 
