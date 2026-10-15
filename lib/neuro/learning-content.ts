@@ -2,8 +2,7 @@
  * Inhalte der Lerntechniken-Szene (lib/neuro/learning-scene.ts).
  *
  * Alles, was die Lernenden "im Englischunterricht" zu sehen bekommen – der Begriff, die
- * Grundpfeiler, die drei Erklärungen, das Projekt, die Abruffragen, die neuen Lagen und die
- * Schlusszeilen –, steht bewusst auf Englisch und ist nicht an die Seitensprache gekoppelt.
+ * Grundpfeiler, die drei Erklärungen, das Projekt und die Abruffragen –, steht bewusst auf Englisch und ist nicht an die Seitensprache gekoppelt.
  * Die Erklärungen zu den Techniken und alle Beschriftungen drumherum stehen auf der Seite
  * selbst (components/scroll/TechniquesScroll.tsx) und folgen dem Sprachschalter.
  *
@@ -55,7 +54,7 @@ export const FRAGMENTS: Fragment[] = [
   { id: "assembly", word: "freedom of assembly", ring: "outer", angle: 150 },
 ];
 
-export type Audience = "toddler" | "adult" | "professor";
+export type Audience = "toddler" | "teen" | "professor";
 
 export interface Explanation {
   audience: Audience;
@@ -74,7 +73,7 @@ export const EXPLANATIONS: Explanation[] = [
     ],
   },
   {
-    audience: "adult",
+    audience: "teen",
     quote: "The group decides, but you can still speak up, meet other people and read what you like.",
     links: [
       ["people", "speech"],
@@ -96,13 +95,6 @@ export const EXPLANATIONS: Explanation[] = [
     ],
   },
 ];
-
-/** Die Lücke, die beim zweiten Erklären auffällt und beim dritten geschlossen wird. */
-export const GAP = {
-  between: ["majority", "minority"] as [FragmentId, FragmentId],
-  question: "Why can't the majority decide everything?",
-  answer: "Courts protect rights from the majority.",
-};
 
 /** Verbindungen vom Kern (dem wiederkehrenden Begriff) in das fertige Netz. */
 export const HUB_SPOKES: FragmentId[] = ["people", "vote", "majority", "courts", "power", "separation"];
@@ -151,9 +143,3 @@ export const RECALL: RecallRound[] = [
     answer: "Rule (kratos) by the people (demos).",
   },
 ];
-
-/** Neue Lagen, in die das Verständnis mitgenommen wird; jede dockt an die nächsten Pfeiler des Netzes an. */
-export const TRANSFER = [{ label: "a class vote on the trip" }, { label: "a club elects its board" }, { label: "a new state writes its constitution" }];
-
-/** Die Schlusszeilen: die Bedeutung von Democracy, in drei Sätzen zum Merken. */
-export const MEANING = ["The people hold the power.", "Rights protect everyone.", "The pillars keep it that way."];

@@ -48,8 +48,14 @@ export interface PinnedStageProps {
   staticProgress?: number;
   /** Animierte Textebene (Beats etc.) – nur im Pin-Modus. */
   children: ReactNode;
-  /** Statische Textebene – nur bei reduced motion. */
+  /** Statische Textebene – nur bei reduzierter Bewegung. */
   staticOverlay?: ReactNode;
+  /**
+   * Aufbau der statischen Variante: "overlay" legt `staticOverlay` über die ganze Bühne (Standard),
+   * "stacked" zeichnet die Bühne allein und setzt `staticOverlay` darunter in den normalen Fluss –
+   * so können sich Bild und Text nicht überlappen.
+   */
+  staticLayout?: "overlay" | "stacked";
   /** Vollständiger Inhalt für Screenreader (die animierten Beats sind aria-hidden). */
   srContent: ReactNode;
   /** Ambiente Zeitanimation erlauben (Standard: ja). */
@@ -74,6 +80,7 @@ export function PinnedStage({
   staticProgress = 1,
   children,
   staticOverlay,
+  staticLayout = "overlay",
   srContent,
   ambient = true,
   steps,
@@ -83,11 +90,12 @@ export function PinnedStage({
   const reduced = usePrefersReducedMotion();
   const spacerRef = useRef<HTMLElement>(null);
   const stickyRef = useRef<HTMLDivElement>(null);
+  const staticStageRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
 
   useEffect(() => {
     const canvas = canvasRef.current;
-    const holder = reduced ? spacerRef.current : stickyRef.current;
+    const holder = reduced ? (staticLayout === "stacked" ? staticStageRef.current : spacerRef.current) : stickyRef.current;
     if (!canvas || !holder) return;
     const ctx = canvas.getContext("2d");
     if (!ctx) return;
@@ -298,7 +306,7 @@ export function PinnedStage({
       bodyRo.disconnect();
       scene?.dispose?.();
     };
-  }, [reduced, createScene, staticProgress, ambient, steps]);
+  }, [reduced, createScene, staticProgress, ambient, steps, staticLayout]);
 
   const sr = <div className="sr-only">{srContent}</div>;
 
@@ -306,6 +314,18 @@ export function PinnedStage({
     return (
       <section id={id} aria-label={label} className={className}>
         {reducedFallback}
+      </section>
+    );
+  }
+
+  if (reduced && staticLayout === "stacked") {
+    return (
+      <section id={id} ref={spacerRef} aria-label={label} className={`relative overflow-hidden ${className}`} style={{ background }}>
+        <div ref={staticStageRef} className="relative h-[min(78svh,50rem)] min-h-[26rem] w-full">
+          <canvas ref={canvasRef} data-stacked="1" aria-hidden="true" className="absolute inset-0 block h-full w-full" />
+        </div>
+        {staticOverlay}
+        {sr}
       </section>
     );
   }
@@ -360,8 +380,8 @@ export interface BeatProps {
   inLen?: number;
   outLen?: number;
   position?: "bottom-left" | "center";
-  /** "xl"/"lg" für Schlusszeilen (Poster): "lg" lässt der Bühne darüber mehr Platz. */
-  size?: "md" | "lg" | "xl";
+  /** "sm" für lange Überschriften, "xl"/"lg" für Schlusszeilen (Poster): "lg" lässt der Bühne darüber mehr Platz. */
+  size?: "sm" | "md" | "lg" | "xl";
 }
 
 export function Beat({
@@ -404,7 +424,7 @@ export function Beat({
           }`}
         />
       )}
-      <div data-beat-body="" className={position === "center" ? "max-w-[46rem]" : size === "xl" ? "max-w-[64rem]" : size === "lg" ? "max-w-[52rem]" : "max-w-[34rem]"}>
+      <div data-beat-body="" className={position === "center" ? "max-w-[46rem]" : size === "xl" ? "max-w-[64rem]" : size === "lg" ? "max-w-[52rem]" : size === "sm" ? "max-w-[36rem]" : "max-w-[34rem]"}>
         <p className="font-mono text-[0.68rem] font-medium uppercase tracking-[0.2em] opacity-60">{index}</p>
         <h3
           className={`mt-3 text-balance font-serif font-medium leading-[1.02] tracking-[-0.035em] ${
@@ -412,7 +432,9 @@ export function Beat({
               ? "text-[clamp(2.1rem,6.4vw,5.4rem)] leading-[0.98]"
               : size === "lg"
                 ? "text-[clamp(1.85rem,4.6vw,3.9rem)] leading-[1]"
-                : "text-[clamp(1.75rem,4.3vw,3.5rem)]"
+                : size === "sm"
+                  ? "text-[clamp(1.4rem,2.9vw,2.5rem)] leading-[1.1]"
+                  : "text-[clamp(1.75rem,4.3vw,3.5rem)]"
           }`}
         >
           {words.map((word, i) => (

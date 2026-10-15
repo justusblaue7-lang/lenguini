@@ -1,6 +1,6 @@
 import { makeSoma, type Soma } from "./draw";
 import { AMYGDALA, NET_CENTER, PFC, TRACT_TO_PFC, hippocampusAt, type Pt } from "./brain-anatomy";
-import { EXPLANATIONS, FRAGMENTS, GAP, HUB_SPOKES, TRANSFER, type FragmentId } from "./learning-content";
+import { EXPLANATIONS, FRAGMENTS, HUB_SPOKES, type FragmentId } from "./learning-content";
 import { TAU, hexToRgb, mulberry32 } from "./math";
 import { chaikin, growTree, makeBranch, type Branch, type Tree } from "./tree";
 
@@ -43,15 +43,12 @@ export const TL = {
   scatter: [0.1, 0.19],
   /** Der Haufen steht. */
   heap: [0.19, 0.22],
-  /** Drei Erklärstufen: Kleinkind, junger Erwachsener, Professor. */
+  /** Drei Erklärstufen: Kleinkind, Jugendlicher, Professor. */
   say: [
     [0.22, 0.29],
     [0.29, 0.36],
     [0.36, 0.43],
   ] as Array<[number, number]>,
-  /** Die Lücke beim zweiten Erklären (Versuch scheitert) und ihr Schluss beim dritten. */
-  gapTry: [0.318, 0.34],
-  gapClose: [0.386, 0.41],
   /** Das Netz rückt zusammen. */
   fuse: [0.225, 0.43],
   /** Der Begriff kehrt als Kern zurück und verbindet alles. */
@@ -64,13 +61,12 @@ export const TL = {
   emotion: [0.585, 0.65],
   /** C: Kamera zum präfrontalen Cortex; drei Abrufrunden mit wachsenden Abständen. */
   toPfc: [0.66, 0.695],
-  rounds: [0.7, 0.76, 0.82] as number[],
-  roundLen: 0.05,
-  /** Neue Lagen docken an das Netz an. */
-  transfer: [0.875, 0.925],
-  /** Das Wort kehrt zurück, die Schlusszeilen erscheinen. */
-  outro: [0.935, 0.975],
-  lines: [0.955, 0.965, 0.975],
+  rounds: [0.7, 0.755, 0.81] as number[],
+  /** Zoom-out: das ganze Gehirn; die Ergebnisse der drei Techniken erscheinen nacheinander. */
+  zoomOut: [0.855, 0.905],
+  results: [0.885, 0.912, 0.939] as number[],
+  /** Alles zusammen: das fertige, ganzheitliche Gefüge. */
+  whole: [0.955, 0.99],
 };
 
 /** Impulsdauer einer Faser (kurz im Netz, länger auf den Bahnen im Gehirn). */
@@ -97,10 +93,6 @@ export interface ConceptNode extends Anchor {
   from: number;
 }
 
-export interface SituationNode extends Anchor {
-  label: string;
-}
-
 export interface Cell extends Anchor {
   role: "amy" | "hc" | "pfc";
   r: number;
@@ -110,7 +102,7 @@ export interface Cell extends Anchor {
   phase: number;
 }
 
-export type LinkKind = "net" | "spoke" | "gap" | "context" | "knowledge" | "bond" | "tract";
+export type LinkKind = "net" | "spoke" | "knowledge" | "bond" | "tract" | "integration";
 
 export interface Link {
   kind: LinkKind;
@@ -144,14 +136,12 @@ export interface World {
   net: NetLayout;
   nodes: ConceptNode[];
   hub: Anchor;
-  situations: SituationNode[];
   amy: Cell[];
   hc: Cell[];
   pfc: Cell[];
   links: Link[];
   bond: Link;
   tract: Link;
-  gap: Link;
   knowledge: Link;
 }
 
@@ -370,20 +360,6 @@ function buildWorld(portrait: boolean): World {
     return makeCell("pfc", 2300 + i * 11, x, y, Math.atan2(y, x));
   });
 
-  // --- neue Lagen (Transfer) ---
-  const sitOff: Pt[] = portrait
-    ? [
-        [-120, 330],
-        [120, 330],
-        [0, 430],
-      ]
-    : [
-        [-440, 20],
-        [440, 20],
-        [0, 250],
-      ];
-  const situations: SituationNode[] = sitOff.map((o, i) => ({ label: TRANSFER[i].label, x: net.center[0] + o[0], y: net.center[1] + o[1], events: [] }));
-
   // --- Verbindungen ---
   const addLink = (
     kind: LinkKind,
@@ -427,16 +403,6 @@ function buildWorld(portrait: boolean): World {
     });
   });
 
-  // Die Lücke: der Versuch beim Erwachsenen scheitert auf halber Strecke, beim Professor schließt sie sich.
-  const gap = addLink("gap", byId(GAP.between[0]), byId(GAP.between[1]), {
-    live: true,
-    g0: TL.gapClose[0],
-    g1: TL.gapClose[1],
-    fwd: [TL.gapClose[1] - 0.004],
-    level: 3,
-    bulge: 0.12,
-  });
-
   // Der wiederkehrende Begriff verbindet sich mit den Pfeilern im inneren Ring.
   HUB_SPOKES.forEach((id, k) => {
     const g0 = TL.hub[0] + 0.004 + k * 0.004;
@@ -444,7 +410,7 @@ function buildWorld(portrait: boolean): World {
   });
 
   // Reifewelle: ein zweiter Impuls läuft vom Kern nach außen durch das ganze Netz.
-  for (const l of links) {
+  for (const l of links.slice()) {
     const mx = (l.a.x + l.b.x) / 2;
     const my = (l.a.y + l.b.y) / 2;
     const d = Math.hypot(mx - hub.x, my - hub.y);
@@ -499,18 +465,47 @@ function buildWorld(portrait: boolean): World {
     br: smoothBranch([[hc[2].x, hc[2].y], TRACT_TO_PFC[1], TRACT_TO_PFC[2], [pfc[0].x, pfc[0].y]], 2.2),
   });
 
-  // Transfer: jede neue Lage dockt an passende Pfeiler des Netzes an.
-  situations.forEach((sit, ci) => {
-    const t0 = TL.transfer[0] + ci * 0.012;
-    const near = nodes
-      .map((n) => ({ n, d: Math.hypot(n.x - sit.x, n.y - sit.y) }))
-      .sort((u, v) => u.d - v.d)
-      .slice(0, 2);
-    near.forEach(({ n }, k) => {
-      const g0 = t0 + k * 0.006;
-      addLink("context", sit, n, { live: true, g0, g1: g0 + 0.024, fwd: [g0 + 0.02], bulge: (k ? 1 : -1) * 0.08 });
-    });
+  // Zusammenschluss: die Netzstruktur in der Rinde ist mit dem präfrontalen Cortex und die Amygdala mit ihm verbunden.
+  addLink("integration", hub, pfc[0], {
+    g0: TL.zoomOut[0],
+    g1: TL.zoomOut[0] + 0.05,
+    br: smoothBranch(
+      [
+        [hub.x, hub.y],
+        [(hub.x + pfc[0].x) / 2, (hub.y + pfc[0].y) / 2 - 36],
+        [pfc[0].x, pfc[0].y],
+      ],
+      2,
+    ),
+  });
+  addLink("integration", amy[2], pfc[2], {
+    g0: TL.zoomOut[0] + 0.01,
+    g1: TL.zoomOut[0] + 0.06,
+    br: smoothBranch(
+      [
+        [amy[2].x, amy[2].y],
+        [(amy[2].x + pfc[2].x) / 2 + 20, (amy[2].y + pfc[2].y) / 2],
+        [pfc[2].x, pfc[2].y],
+      ],
+      2,
+    ),
   });
 
-  return { portrait, net, nodes, hub, situations, amy, hc, pfc, links, bond, tract, gap, knowledge };
+  // Die Ergebnisse treten nacheinander auf (jeweils ein Impuls über die Struktur), am Ende pulsiert alles gemeinsam.
+  const wholeWave = (l: Link, t: number) => {
+    l.fwd.push(t);
+    l.a.events.push(t);
+    l.b.events.push(t + l.dur);
+  };
+  for (const l of links) {
+    if (l.kind === "net" || l.kind === "spoke") wholeWave(l, TL.results[0] + 0.004);
+    else if (l.kind === "bond") wholeWave(l, TL.results[1] + 0.004);
+    else if (l.kind === "tract") wholeWave(l, TL.results[2] + 0.004);
+    else if (l.kind === "knowledge" || l.kind === "integration") wholeWave(l, TL.whole[0] + 0.01);
+  }
+  for (const l of links) {
+    if (l.kind === "net" || l.kind === "spoke" || l.kind === "bond" || l.kind === "tract") wholeWave(l, TL.whole[0] + 0.03);
+  }
+
+  return { portrait, net, nodes, hub, amy, hc, pfc, links, bond, tract, knowledge };
 }

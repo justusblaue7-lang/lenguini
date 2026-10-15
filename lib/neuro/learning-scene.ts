@@ -1,6 +1,6 @@
 import { addSomaPath, drawComet, drawGlow, drawGrain, fillTreeFast, strokeSlice } from "./draw";
 import { AMYGDALA, PFC, hippocampusAt, makeBrainPaths, makeFolds, makeFolia, makeHippocampusShape, makeMesh, type BrainPaths, type Pt } from "./brain-anatomy";
-import { EXPLANATIONS, GAP, MEANING, PROJECT, RECALL, WORD, WORD_PARTS, WORD_SPLIT } from "./learning-content";
+import { EXPLANATIONS, PROJECT, RECALL, WORD, WORD_PARTS, WORD_SPLIT } from "./learning-content";
 import { MONO, SERIF, createPainter } from "./learning-paint";
 import { COL, TL, getWorld, setFiber, type Anchor, type Cell, type Link, type World } from "./learning-world";
 import { TAU, clamp, lerp, mixRgb, rgba, rgbStr, smooth, smoother, type RGB } from "./math";
@@ -14,15 +14,15 @@ export { TL };
  *
  *   Start   Das Wort steht allein und bricht in "Demo" und "cracy".
  *   A       Feynman: das Wort löst sich in die Grundpfeiler der Demokratie auf (zunächst ohne
- *           Zusammenhang); beim Erklären (Kleinkind, junger Erwachsener, Professor) wachsen die
- *           Verbindungen, eine Lücke fällt auf und schließt sich, der Begriff kehrt als Kern zurück.
+ *           Zusammenhang); beim Erklären (Kleinkind, Jugendlicher, Professor) wachsen die
+ *           Verbindungen, der Begriff kehrt als Kern zurück.
  *   B       Projekt: das Netz wandert ins Gehirn; die Aufgabe (Tagebuch in einer erfundenen
  *           Diktatur im Deutschland von heute) erscheint; emotional bedeutsame Inhalte aktivieren
  *           die Amygdala, die die Speicherung im Hippocampus verstärkt.
  *   C       Active Recall: der präfrontale Cortex sucht die Spur, die der Hippocampus gelegt hat;
- *           drei Runden mit wachsenden Abständen frischen sie jedes Mal auf.
- *   Ziel    Neue Lagen docken an das Netz an (Transfer); das Wort kehrt zurück, die Bedeutung
- *           steht in drei Zeilen auf dem Papier.
+ *           drei Runden mit wachsenden Abständen festigen sie und führen zur Langzeitspeicherung.
+ *   Ziel    Zoom-out auf das ganze Gehirn: die Ergebnisse der drei Techniken treten nacheinander
+ *           auf, am Ende steht das fertige, ganzheitlich vernetzte Gefüge.
  *
  * Hell, ruhig und in den Tierfarben der Marke (Orange, Creme, Tintenbraun), im Charakter der
  * Startseiten-Illustration (warmer Grund, orange Netz im Gehirn). Schematisch, keine Messung;
@@ -42,15 +42,21 @@ export interface LearningLabels {
   emotion: string;
   /** Kopfzeilen der drei Erklärkarten (Kleinkind, junger Erwachsener, Professor). */
   audience: [string, string, string];
-  gap: string;
-  gapClosed: string;
   project: string;
   conditions: string;
   task: string;
   question: string;
   round: string;
   spacing: string;
-  newContext: string;
+  /** Festigung der Bahn und Langzeitspeicherung (Beschriftung an der Bahn im Abruf). */
+  consolidation: string;
+  longTerm: string;
+  /** Ergebnisse der drei Techniken (Zoom-out) und das Ganze. */
+  result: string;
+  resultA: string;
+  resultB: string;
+  resultC: string;
+  whole: string;
 }
 
 interface Box {
@@ -129,6 +135,9 @@ export const createLearningScene = (labels: LearningLabels): SceneFactory => {
     let visBoxProject: Box = visBox;
     let cardBox: Box = { x0: 0, y0: 0, x1: 1, y1: 1 };
     let projectBox: Box = cardBox;
+    let resultBox: Box = cardBox;
+    let visBoxFinal: Box = visBox;
+    let stackedMode = false;
     let wordFs = 100;
     let wordBase = 0;
     let wordX0 = 0;
@@ -196,10 +205,13 @@ export const createLearningScene = (labels: LearningLabels): SceneFactory => {
         }
       }
 
-      const top = shortLand ? 96 : 150;
+      // Standbild bei reduzierter Bewegung: die Bühne steht allein über dem Text, ohne Navigationsleiste und ohne Überschrift darüber
+      const stacked = canvas.dataset.stacked === "1";
+      stackedMode = stacked;
+      const top = stacked ? 44 : shortLand ? 96 : 150;
       const padX = clamp(w * 0.045, 16, 64);
       // Hochformat: darüber steht die Studienlage (zwei Zeilen) als Zeile über dem Textblock
-      const beatTop = h - (insetBottom > 0 ? insetBottom : 230) - (portrait ? 30 : 0);
+      const beatTop = stacked ? h - 50 : h - (insetBottom > 0 ? insetBottom : 230) - (portrait ? 30 : 0);
       if (portrait) {
         const smallH = clamp(h * 0.22, 150, 200);
         const projH = clamp(h * 0.4, 280, 340);
@@ -209,6 +221,8 @@ export const createLearningScene = (labels: LearningLabels): SceneFactory => {
         visBox = { x0: w * 0.02, x1: w * 0.98, y0: top, y1: Math.max(top + 150, cardBox.y0 - 6) };
         visBoxProject = { ...visBox, y1: Math.max(top + 110, projectBox.y0 - 6) };
         fullBox = { ...visBox, y1: bottom };
+        resultBox = { ...cardBox, y0: bottom - clamp(h * 0.27, 176, 214) };
+        visBoxFinal = { ...visBox, y1: Math.max(top + 150, resultBox.y0 - 6) };
       } else if (shortLand) {
         // Querformat auf dem Handy: links die Szene, rechts die Karten (unten bleibt nur die Überschrift)
         visBox = { x0: w * 0.02, x1: w * 0.5, y0: top, y1: Math.max(top + 120, h * 0.8) };
@@ -216,14 +230,18 @@ export const createLearningScene = (labels: LearningLabels): SceneFactory => {
         projectBox = cardBox;
         visBoxProject = visBox;
         fullBox = { x0: w * 0.03, x1: w * 0.97, y0: top, y1: visBox.y1 };
+        resultBox = cardBox;
+        visBoxFinal = visBox;
       } else {
-        const bottom = Math.max(top + 250, Math.min(h * 0.7, h - 240));
+        const bottom = stacked ? h - 50 : Math.max(top + 250, Math.min(h * 0.7, h - 240));
         const cw = clamp(w * 0.31, 300, 460);
-        cardBox = { x0: w - padX - cw, x1: w - padX, y0: top, y1: h - 44 };
+        cardBox = { x0: w - padX - cw, x1: w - padX, y0: top, y1: stacked ? bottom : h - 44 };
         projectBox = cardBox;
         visBox = { x0: w * 0.03, x1: cardBox.x0 - 28, y0: top, y1: bottom };
         visBoxProject = visBox;
         fullBox = { x0: w * 0.03, x1: w * 0.97, y0: top, y1: bottom };
+        resultBox = cardBox;
+        visBoxFinal = visBox;
       }
       const f = focusOf(fullBox);
       fx = f.x;
@@ -241,14 +259,6 @@ export const createLearningScene = (labels: LearningLabels): SceneFactory => {
       for (let i = 0; i < WORD.length; i++) letterX.push(wordX0 + ctx.measureText(WORD.slice(0, i)).width);
 
       const net = W.net;
-      // Rechteck für den Transfer: das Netz samt den drei neuen Lagen
-      const sit = W.situations;
-      const dock: Rect = [
-        Math.min(net.tightRect[0], ...sit.map((q) => q.x - (portrait ? 30 : 150))),
-        Math.min(net.tightRect[1], ...sit.map((q) => q.y - 60)),
-        Math.max(net.tightRect[2], ...sit.map((q) => q.x + (portrait ? 30 : 150))),
-        Math.max(net.tightRect[3], ...sit.map((q) => q.y + (portrait ? 60 : 90))),
-      ];
       // Hochformat: die Beschriftungen stehen in Bildschirmpixeln neben den Knoten, dafür bleibt seitlich Luft
       const side = portrait ? Math.min(66, w * 0.17) : shortLand ? Math.min(60, w * 0.07) : 0;
       const camWideFull = fit(net.wideRect, inset(fullBox, side));
@@ -261,7 +271,7 @@ export const createLearningScene = (labels: LearningLabels): SceneFactory => {
       const camLimbic = fit(R_LIMBIC, visBox, 3);
       const camPfc = fit(R_PFC, visBox, 2.6);
       const camPath = fit(R_PATH, visBox);
-      const camDock = fit(dock, inset(fullBox, side));
+      const camFinal = fit(R_BRAIN, visBoxFinal);
       keys = [
         { p: 0, cam: camWideFull },
         { p: TL.heap[1], cam: camWideFull },
@@ -287,8 +297,9 @@ export const createLearningScene = (labels: LearningLabels): SceneFactory => {
         { p: TL.rounds[0] + 0.02, cam: camPfc },
         { p: TL.rounds[0] + 0.06, cam: camPath },
         { p: TL.rounds[2] + 0.05, cam: camPath },
-        { p: TL.transfer[0] + 0.03, cam: camDock },
-        { p: 1, cam: camDock },
+        { p: TL.zoomOut[0], cam: camPath },
+        { p: TL.zoomOut[1], cam: camFinal },
+        { p: 1, cam: camFinal },
       ];
     }
 
@@ -319,10 +330,12 @@ export const createLearningScene = (labels: LearningLabels): SceneFactory => {
     // Zustände
     // -----------------------------------------------------------------------
 
-    const brainAlpha = (p: number) => (portrait ? smooth(TL.dive[0] - 0.02, TL.dive[0] + 0.012, p) : smooth(TL.pull[0], TL.pull[1], p)) * (1 - smooth(TL.transfer[0] - 0.012, TL.transfer[0] + 0.02, p));
+    const brainAlpha = (p: number) => (portrait ? smooth(TL.dive[0] - 0.02, TL.dive[0] + 0.012, p) : smooth(TL.pull[0], TL.pull[1], p));
     /** Während Emotion und Abruf im Fokus stehen, tritt das Netz zurück (und kehrt im Ergebnis wieder). */
-    const netAlpha = (p: number) => (1 - 0.6 * smooth(TL.dive[0], TL.dive[1], p) * (1 - smooth(TL.rounds[2] + 0.03, TL.transfer[0] + 0.005, p))) * (1 - smooth(TL.outro[0], TL.outro[0] + 0.025, p));
-    const amyAct = (p: number) => smooth(TL.emotion[0], TL.emotion[0] + 0.025, p) * (1 - 0.5 * smooth(TL.toPfc[0], TL.rounds[0], p));
+    const netAlpha = (p: number) => 1 - 0.6 * smooth(TL.dive[0], TL.dive[1], p) * (1 - smooth(TL.rounds[2] + 0.03, TL.zoomOut[0] + 0.01, p));
+    /** Das fertige Gefüge: alles zugleich aktiv. */
+    const wholeK = (p: number) => smooth(TL.whole[0], TL.whole[1], p);
+    const amyAct = (p: number) => Math.max(smooth(TL.emotion[0], TL.emotion[0] + 0.025, p) * (1 - 0.5 * smooth(TL.toPfc[0], TL.rounds[0], p)), 0.85 * smooth(TL.results[1], TL.results[1] + 0.02, p));
     const pfcAct = (p: number) => smooth(TL.rounds[0] - 0.02, TL.rounds[0] + 0.015, p);
     const hcAct = (p: number) => 0.25 + 0.45 * smooth(TL.emotion[0] + 0.02, TL.emotion[1], p) + 0.3 * trace(p);
 
@@ -349,14 +362,7 @@ export const createLearningScene = (labels: LearningLabels): SceneFactory => {
     // Verbindungen
     // -----------------------------------------------------------------------
 
-    function growthOf(l: Link, p: number): number {
-      if (l.kind === "gap") {
-        // Versuch beim Erwachsenen: wächst bis zur Hälfte und fällt zurück; beim Professor schließt sie sich.
-        const attempt = 0.46 * smooth(TL.gapTry[0], TL.gapTry[0] + 0.012, p) * (1 - smooth(TL.gapTry[0] + 0.014, TL.gapTry[1], p));
-        return Math.max(attempt, smoother(l.g0, l.g1, p));
-      }
-      return smoother(l.g0, l.g1, p);
-    }
+    const growthOf = (l: Link, p: number): number => smoother(l.g0, l.g1, p);
 
     function reinforce(l: Link, p: number): number {
       let s = 0;
@@ -374,10 +380,10 @@ export const createLearningScene = (labels: LearningLabels): SceneFactory => {
 
     /** Farbe der Verbindung: die drei Erklärstufen als helles Orange, Orange und Tintenbraun (Streifen). */
     function linkColor(l: Link): RGB {
-      if (l.kind === "gap") return COL.inkSoft;
       if (l.kind === "spoke") return COL.orangeDeep;
       if (l.kind === "bond") return COL.orangeDeep;
-      if (l.kind === "tract" || l.kind === "context" || l.kind === "knowledge") return COL.orange;
+      if (l.kind === "integration") return COL.inkSoft;
+      if (l.kind === "tract" || l.kind === "knowledge") return COL.orange;
       return l.level === 1 ? COL.orangeLight : l.level === 2 ? COL.orange : COL.inkSoft;
     }
 
@@ -390,8 +396,7 @@ export const createLearningScene = (labels: LearningLabels): SceneFactory => {
     }
 
     function linkAlpha(l: Link, p: number): number {
-      if (l.kind === "bond" || l.kind === "tract" || l.kind === "knowledge") return brainAlpha(p);
-      if (l.kind === "context") return smooth(TL.transfer[0] - 0.01, TL.transfer[0] + 0.02, p) * (1 - smooth(TL.outro[0], TL.outro[0] + 0.025, p));
+      if (l.kind === "bond" || l.kind === "tract" || l.kind === "knowledge" || l.kind === "integration") return brainAlpha(p);
       return netAlpha(p);
     }
 
@@ -427,8 +432,8 @@ export const createLearningScene = (labels: LearningLabels): SceneFactory => {
       const st = reinforce(l, p);
       const col = linkColor(l);
       ctx.globalAlpha = alpha;
-      if (l.kind === "gap" && p < TL.gapClose[0]) ctx.setLineDash([px(5), px(5)]);
-      let width = px(1.7 + 0.9 * st);
+      const wk = wholeK(p);
+      let width = px((1.7 + 0.9 * st) * (1 + 0.35 * wk));
       let a = 0.78;
       if (l.kind === "bond") {
         const s = smooth(TL.emotion[0] + 0.01, TL.emotion[1], p);
@@ -440,8 +445,8 @@ export const createLearningScene = (labels: LearningLabels): SceneFactory => {
       }
       if (l.kind === "tract") {
         const t = trace(p);
-        strokeBr(l.br, gl, px(4 + 9 * t), rgba(COL.orangePale, 0.55 + 0.4 * t));
-        width = px(1.8 + 3.8 * t);
+        strokeBr(l.br, gl, px(4 + 9 * t + 3 * wk), rgba(COL.orangePale, 0.55 + 0.4 * t));
+        width = px(1.8 + 3.8 * t + wk);
         a = 0.5 + 0.5 * t;
       } else if (l.kind === "knowledge") {
         const t = 0.4 + 0.6 * trace(p);
@@ -541,7 +546,7 @@ export const createLearningScene = (labels: LearningLabels): SceneFactory => {
       const act = { amy: amyAct(p), hc: hcAct(p), pfc: pfcAct(p) };
       // warmer Grund hinter dem Gehirn (wie "Restwärme" hinter der Illustration)
       ctx.globalAlpha = a;
-      drawGlow(ctx, 0, -20, 1100, COL.orange, 0.3);
+      drawGlow(ctx, 0, -20, 900, COL.orange, 0.3);
       ctx.globalAlpha = a;
       // Kleinhirn (mit Blättchen) und Hirnstamm hinter der Hemisphäre
       ctx.fillStyle = rgba(mixRgb(COL.orangePale, COL.orangeLight, 0.35), 0.96);
@@ -626,7 +631,7 @@ export const createLearningScene = (labels: LearningLabels): SceneFactory => {
       const hubC = toScreen(cam, W.hub.x, W.hub.y);
       const r0 = compact ? 7 : 8.5;
       const labelFont = `italic 500 ${compact ? 12.5 : 15}px ${SERIF}`;
-      const zoomVis = smooth(0.15, 0.3, cam.s) * (1 - smooth(TL.pull[0] + 0.01, TL.pull[0] + 0.035, p)) * (portrait ? 1 - smooth(TL.transfer[0] - 0.01, TL.transfer[0] + 0.02, p) : 1) * (shortLand ? 1 - smooth(TL.say[1][0], TL.say[1][0] + 0.02, p) : 1);
+      const zoomVis = smooth(0.15, 0.3, cam.s) * (1 - smooth(TL.pull[0] + 0.01, TL.pull[0] + 0.035, p)) * (shortLand ? 1 - smooth(TL.say[1][0], TL.say[1][0] + 0.02, p) : 1);
       const wordMidY = wordBase - wordFs * 0.3;
       for (const n of W.nodes) {
         const start = n.arrive - 0.05;
@@ -716,69 +721,6 @@ export const createLearningScene = (labels: LearningLabels): SceneFactory => {
       }
     }
 
-    function drawGapMarker(p: number, cam: Cam, time: number) {
-      const a = smooth(TL.gapTry[0], TL.gapTry[0] + 0.012, p) * netAlpha(p);
-      const open = a * (1 - smooth(TL.gapClose[0], TL.gapClose[1] + 0.01, p));
-      const done = smooth(TL.gapClose[1], TL.gapClose[1] + 0.014, p) * (1 - smooth(TL.ripe[1], TL.ripe[1] + 0.03, p)) * netAlpha(p);
-      const zoomVis = smooth(0.15, 0.3, cam.s);
-      const l = W.gap;
-      const m = pointAt(l.br, l.br.len * 0.5);
-      const ps = toScreen(cam, m.x, m.y);
-      const r = compact ? 9 : 11;
-      if (open > 0.01 && zoomVis > 0.01) {
-        ctx.globalAlpha = open * zoomVis;
-        ctx.beginPath();
-        ctx.arc(ps.x, ps.y, r * (1 + 0.06 * Math.sin(time * 3)), 0, TAU);
-        ctx.fillStyle = rgba(COL.orange, 1);
-        ctx.fill();
-        text("?", ps.x, ps.y + 0.5, `700 ${compact ? 13 : 15}px ${SERIF}`, rgba(COL.cream, 1), "center");
-        ctx.globalAlpha = 1;
-      }
-      if (done > 0.01 && zoomVis > 0.01) {
-        ctx.globalAlpha = done * zoomVis;
-        ctx.beginPath();
-        ctx.arc(ps.x, ps.y, r, 0, TAU);
-        ctx.fillStyle = rgba(INK, 1);
-        ctx.fill();
-        ctx.strokeStyle = rgba(COL.cream, 1);
-        ctx.lineWidth = 2;
-        ctx.lineCap = "round";
-        ctx.lineJoin = "round";
-        ctx.beginPath();
-        ctx.moveTo(ps.x - r * 0.42, ps.y + 0.5);
-        ctx.lineTo(ps.x - r * 0.1, ps.y + r * 0.36);
-        ctx.lineTo(ps.x + r * 0.46, ps.y - r * 0.34);
-        ctx.stroke();
-        ctx.globalAlpha = 1;
-      }
-    }
-
-    function drawSituations(p: number, cam: Cam) {
-      const vis = smooth(TL.transfer[0] + 0.004, TL.transfer[0] + 0.03, p) * (1 - smooth(TL.outro[0], TL.outro[0] + 0.025, p));
-      if (vis < 0.01) return;
-      const font = `italic 500 ${compact ? 12.5 : 15}px ${SERIF}`;
-      W.situations.forEach((c, i) => {
-        const ps = toScreen(cam, c.x, c.y);
-        const a = vis * smooth(TL.transfer[0] + i * 0.012, TL.transfer[0] + i * 0.012 + 0.02, p);
-        if (a < 0.01) return;
-        const flash = flashOf(c.events, p);
-        ctx.globalAlpha = a;
-        ctx.beginPath();
-        ctx.arc(ps.x, ps.y, (compact ? 8 : 10) + 2 * flash, 0, TAU);
-        ctx.fillStyle = rgba(COL.cream, 1);
-        ctx.fill();
-        ctx.lineWidth = 2.4;
-        ctx.strokeStyle = rgba(COL.orange, 1);
-        ctx.stroke();
-        const lines = wrap(c.label, font, compact ? 84 : 170);
-        lines.forEach((ln, li) => text(ln, ps.x, ps.y + (compact ? 22 : 26) + li * (compact ? 15 : 18), font, rgba(INK, 1), "center", { halo: PAPER_HALO, haloWidth: 5 }));
-        ctx.globalAlpha = 1;
-      });
-      ctx.globalAlpha = vis;
-      chip(labels.newContext.toUpperCase(), fullBox.x0 + 4, visBox.y0 + 8, "#FFF9F1", rgba(COL.orange, 0.96), compact ? 8.5 : 9.5);
-      ctx.globalAlpha = 1;
-    }
-
     /** Beschriftung eines Areals: Linie vom Weltpunkt zum Text. */
     function callout(cam: Cam, wx: number, wy: number, dx: number, dy: number, title: string, sub: string, vis: number) {
       if (vis < 0.01) return;
@@ -842,8 +784,7 @@ export const createLearningScene = (labels: LearningLabels): SceneFactory => {
 
     function drawWord(p: number) {
       const intro = 1 - smooth(TL.scatter[0] + 0.02, TL.scatter[1], p);
-      const back = smooth(TL.outro[0] + 0.012, TL.outro[1] - 0.012, p);
-      if (intro < 0.01 && back < 0.01) return;
+      if (intro < 0.01) return;
       const split = smoother(TL.split[0], TL.split[1], p) * intro;
       const n = WORD.length;
       ctx.font = `500 ${wordFs}px ${SERIF}`;
@@ -853,7 +794,7 @@ export const createLearningScene = (labels: LearningLabels): SceneFactory => {
         const left = i < WORD_SPLIT;
         const t0 = TL.scatter[0] + (i / n) * (TL.scatter[1] - TL.scatter[0]) * 0.4;
         const gone = smooth(t0, t0 + 0.025, p);
-        const a = Math.max(1 - gone, 0) * intro + back;
+        const a = Math.max(1 - gone, 0) * intro;
         if (a < 0.01) continue;
         ctx.globalAlpha = clamp(a);
         ctx.fillStyle = rgba(INK, 1);
@@ -886,48 +827,6 @@ export const createLearningScene = (labels: LearningLabels): SceneFactory => {
           ctx.globalAlpha = 1;
         }
       }
-      // Schluss: eine ruhige orange Linie unter dem Wort
-      if (back > 0.01) {
-        ctx.globalAlpha = back;
-        ctx.strokeStyle = rgba(COL.orange, 1);
-        ctx.lineWidth = 2;
-        ctx.beginPath();
-        ctx.moveTo(wordX0, wordBase + wordFs * 0.18);
-        ctx.lineTo(wordX0 + wordW * back, wordBase + wordFs * 0.18);
-        ctx.stroke();
-        ctx.globalAlpha = 1;
-      }
-    }
-
-    function drawMeaning(p: number) {
-      const base = wordBase + wordFs * (portrait ? 0.62 : 0.55);
-      const fs = compact ? Math.min(25, w * 0.064) : Math.min(34, w * 0.024);
-      const font = `italic 500 ${fs}px ${SERIF}`;
-      const gap = fs * 1.1;
-      const items = MEANING.map((m, i) => ({ m, a: smooth(TL.lines[i] - 0.006, TL.lines[i] + 0.01, p) }));
-      if (items[0].a < 0.01) return;
-      const caption = `${WORD_PARTS[0].greek} + ${WORD_PARTS[1].greek}  =  the people hold the power`;
-      const capFont = `italic 500 ${compact ? 13 : 15}px ${SERIF}`;
-      if (portrait) {
-        items.forEach((it, i) => {
-          ctx.globalAlpha = it.a;
-          text(it.m, w / 2, base + i * fs * 1.35, font, rgba(INK, 0.95), "center");
-        });
-        ctx.globalAlpha = items[2].a;
-        text(caption, w / 2, base + 3 * fs * 1.35 + 8, capFont, rgba(COL.rust, 0.9), "center");
-      } else {
-        const widths = items.map((it) => tw(it.m, font));
-        const total = widths.reduce((s, q) => s + q, 0) + gap * 2;
-        let x = w / 2 - total / 2;
-        items.forEach((it, i) => {
-          ctx.globalAlpha = it.a;
-          text(it.m, x, base, font, i === 2 ? rgba(COL.orangeDeep, 1) : rgba(INK, 0.95), "left");
-          x += widths[i] + gap;
-        });
-        ctx.globalAlpha = items[2].a;
-        text(caption, w - clamp(w * 0.045, 16, 64), base + fs * 1.3, capFont, rgba(COL.rust, 0.9), "right");
-      }
-      ctx.globalAlpha = 1;
     }
 
     // -----------------------------------------------------------------------
@@ -958,13 +857,11 @@ export const createLearningScene = (labels: LearningLabels): SceneFactory => {
         if (vis < 0.01) return;
         const pad = compact ? 14 : 18;
         const font = bodyFont();
-        const note = k === 1 ? GAP.question : k === 2 ? GAP.answer : "";
         const lh = compact ? 19 : 23;
         const measureW = cardBox.x1 - cardBox.x0 - pad * 2;
         const lines = wrap(ex.quote, font, measureW);
-        const noteLines = note ? wrap(note, font, measureW) : [];
         const headH = compact ? 38 : 44;
-        const ch = pad + headH + lines.length * lh + (noteLines.length ? 10 + noteLines.length * lh : 0) + pad - 2;
+        const ch = pad + headH + lines.length * lh + pad - 2;
         fitCard(
           cardBox,
           ch,
@@ -973,11 +870,6 @@ export const createLearningScene = (labels: LearningLabels): SceneFactory => {
             person(k as 0 | 1 | 2, pad + 17, pad + 17, 17, INK, 1);
             chip(labels.audience[k].toUpperCase(), pad + 44, pad + 17, "#FFF9F1", rgba(COL.orange, 0.96), compact ? 8.5 : 9.5);
             revealed(lines, pad, pad + headH + lh * 0.5, lh, font, INK, clamp((p - a - 0.004) / ((b - a) * 0.6)), 1);
-            if (noteLines.length) {
-              // Lücke beim Erwachsenen, Schluss beim Professor
-              const ng = k === 1 ? smooth(TL.gapTry[0], TL.gapTry[0] + 0.02, p) : smooth(TL.gapClose[0] - 0.006, TL.gapClose[1], p);
-              revealed(noteLines, pad, pad + headH + lines.length * lh + 10 + lh * 0.5, lh, font, k === 1 ? COL.orangeDeep : COL.rust, ng, 1);
-            }
           },
           vis,
         );
@@ -1034,7 +926,7 @@ export const createLearningScene = (labels: LearningLabels): SceneFactory => {
       for (let r = 0; r < n; r++) {
         const t = TL.rounds[r];
         const a = t - 0.014;
-        const b = r === n - 1 ? TL.transfer[0] - 0.004 : TL.rounds[r + 1] - 0.012;
+        const b = r === n - 1 ? TL.zoomOut[0] - 0.006 : TL.rounds[r + 1] - 0.012;
         const vis = win(p, a, b, 0.01, 0.012);
         if (vis < 0.01) continue;
         const round = RECALL[r];
@@ -1083,6 +975,114 @@ export const createLearningScene = (labels: LearningLabels): SceneFactory => {
     }
 
     // -----------------------------------------------------------------------
+    // Festigung im Abruf und das Ergebnis (Zoom-out)
+    // -----------------------------------------------------------------------
+
+    /** Beschriftung an der Bahn: erst "Festigung der Verbindung", nach der letzten Runde "Langzeitspeicherung". */
+    function drawConsolidation(p: number, cam: Cam) {
+      const vis = smooth(TL.rounds[0] + 0.03, TL.rounds[0] + 0.05, p) * (1 - smooth(TL.zoomOut[0] - 0.012, TL.zoomOut[0] + 0.012, p));
+      if (vis < 0.01) return;
+      const mid = pointAt(W.tract.br, W.tract.br.len * 0.55);
+      const ps = toScreen(cam, mid.x, mid.y);
+      const f = `600 ${compact ? 8.5 : 9.5}px ${MONO}`;
+      const longTerm = smooth(TL.rounds[2] + 0.035, TL.rounds[2] + 0.055, p);
+      const x = ps.x + 16;
+      const y = ps.y - 18;
+      ctx.globalAlpha = vis * (1 - longTerm);
+      text(labels.consolidation.toUpperCase(), x, y, f, rgba(COL.orangeDeep, 1), "left", { spacing: "1.2px", halo: PAPER_HALO });
+      ctx.globalAlpha = vis * longTerm;
+      text(labels.longTerm.toUpperCase(), x, y, f, rgba(COL.orangeDeep, 1), "left", { spacing: "1.2px", halo: PAPER_HALO });
+      ctx.globalAlpha = 1;
+    }
+
+    /** Orte der drei Ergebnisse in Weltkoordinaten: das Netz in der Rinde, die Bahn Amygdala → Hippocampus, die Bahn Hippocampus → Cortex. */
+    function resultAnchors(): Array<{ x: number; y: number; r: number }> {
+      const b = pointAt(W.bond.br, W.bond.br.len * 0.5);
+      const t = pointAt(W.tract.br, W.tract.br.len * 0.5);
+      return [
+        { x: W.hub.x, y: W.hub.y, r: 230 },
+        { x: b.x, y: b.y, r: 95 },
+        { x: t.x, y: t.y, r: 120 },
+      ];
+    }
+
+    /** Weltebene: ein warmer Schein dort, wo gerade ein Ergebnis auftritt. */
+    function drawResultGlow(p: number) {
+      const vis = smooth(TL.results[0] - 0.01, TL.results[0], p);
+      if (vis < 0.01) return;
+      resultAnchors().forEach((a, i) => {
+        const t = TL.results[i];
+        const k = smooth(t - 0.004, t + 0.012, p) * (1 - 0.7 * smooth(t + 0.02, t + 0.05, p));
+        if (k > 0.01) drawGlow(ctx, a.x, a.y, a.r, COL.orange, 0.34 * k);
+      });
+      const wk = wholeK(p);
+      if (wk > 0.01) drawGlow(ctx, 0, -20, 950, COL.orange, 0.14 * wk);
+      ctx.globalAlpha = 1;
+    }
+
+    /** Bildschirmebene: A, B, C an ihren Orten und die Ergebniskarte mit dem Ganzen darunter. */
+    function drawResults(p: number, cam: Cam) {
+      const vis = smooth(TL.results[0] - 0.02, TL.results[0] + 0.004, p);
+      if (vis < 0.01) return;
+      const anchors = resultAnchors();
+      ["A", "B", "C"].forEach((letter, i) => {
+        const a = smooth(TL.results[i] - 0.004, TL.results[i] + 0.012, p);
+        if (a < 0.01) return;
+        const ps = toScreen(cam, anchors[i].x, anchors[i].y);
+        const ay = i === 0 ? ps.y - anchors[0].r * cam.s * 0.5 - 14 : ps.y - 22;
+        ctx.globalAlpha = a;
+        ctx.beginPath();
+        ctx.arc(ps.x, ay, compact ? 10 : 12, 0, TAU);
+        ctx.fillStyle = rgba(COL.orange, 1);
+        ctx.fill();
+        ctx.lineWidth = 2;
+        ctx.strokeStyle = rgba(COL.cream, 1);
+        ctx.stroke();
+        text(letter, ps.x, ay + 0.5, `700 ${compact ? 11 : 13}px ${MONO}`, rgba(COL.cream, 1), "center");
+        ctx.globalAlpha = 1;
+      });
+
+      const rows = [labels.resultA, labels.resultB, labels.resultC];
+      const pad = compact ? 14 : 20;
+      const rowH = compact ? 30 : 40;
+      const headH = compact ? 28 : 36;
+      const footH = compact ? 46 : 62;
+      const ch = pad + headH + rows.length * rowH + footH + pad - 8;
+      const whole = smooth(TL.whole[0] - 0.004, TL.whole[0] + 0.016, p);
+      fitCard(
+        resultBox,
+        ch,
+        (cw) => {
+          card(0, 0, cw, ch, 14, COL.orange);
+          chip(labels.result.toUpperCase(), pad, pad + 8, "#FFF9F1", rgba(COL.orange, 0.96), compact ? 8.5 : 9.5);
+          rows.forEach((label, i) => {
+            const a = smooth(TL.results[i] - 0.004, TL.results[i] + 0.012, p);
+            const y = pad + headH + i * rowH + rowH / 2;
+            ctx.globalAlpha = vis * a;
+            ctx.beginPath();
+            ctx.arc(pad + 11, y, compact ? 10 : 12, 0, TAU);
+            ctx.fillStyle = rgba(COL.orange, 1);
+            ctx.fill();
+            text("ABC"[i], pad + 11, y + 0.5, `700 ${compact ? 11 : 13}px ${MONO}`, rgba(COL.cream, 1), "center");
+            text(label, pad + 34, y + 0.5, `500 ${compact ? 14 : 17}px ${SERIF}`, rgba(INK, 1), "left");
+          });
+          const fy2 = pad + headH + rows.length * rowH + footH / 2 - 2;
+          ctx.globalAlpha = vis * whole;
+          ctx.strokeStyle = rgba(COL.orange, 0.8);
+          ctx.lineWidth = 1.5;
+          ctx.beginPath();
+          ctx.moveTo(pad, fy2 - footH / 2 + 6);
+          ctx.lineTo(cw - pad, fy2 - footH / 2 + 6);
+          ctx.stroke();
+          const wf = `italic 500 ${compact ? 17 : 22}px ${SERIF}`;
+          const wl = wrap(labels.whole, wf, cw - pad * 2);
+          wl.forEach((ln, li) => text(ln, pad, fy2 + 4 + li * (compact ? 21 : 27) - ((wl.length - 1) * (compact ? 21 : 27)) / 2, wf, rgba(COL.orangeDeep, 1), "left"));
+        },
+        vis,
+      );
+    }
+
+    // -----------------------------------------------------------------------
     // Hauptzeichnung
     // -----------------------------------------------------------------------
 
@@ -1114,6 +1114,7 @@ export const createLearningScene = (labels: LearningLabels): SceneFactory => {
       // ---- Weltebene ----
       setWorld(cam);
       drawBrain(p, brainAlpha(p));
+      drawResultGlow(p);
       for (const l of W.links) drawLink(l, p, time);
       for (const l of W.links) {
         if (l.fwd.length + l.rev.length > 0) drawPulses(l, p);
@@ -1122,18 +1123,16 @@ export const createLearningScene = (labels: LearningLabels): SceneFactory => {
       // ---- Bildschirmebene ----
       screenMode();
       drawNodes(p, cam);
-      drawGapMarker(p, cam, time);
-      drawSituations(p, cam);
 
       // Beschriftungen der Areale: die Abstände wachsen mit dem Zoom
-      const rs = (portrait ? smooth(TL.dive[0] - 0.004, TL.dive[0] + 0.02, p) : smooth(TL.pull[1] - 0.012, TL.pull[1] + 0.02, p)) * (1 - smooth(TL.transfer[0] - 0.01, TL.transfer[0] + 0.02, p));
+      const rs = portrait ? smooth(TL.dive[0] - 0.004, TL.dive[0] + 0.02, p) : smooth(TL.pull[1] - 0.012, TL.pull[1] + 0.02, p);
       const regionVis = (a: number, b: number) => rs * smooth(a, a + 0.016, p) * (1 - smooth(b - 0.016, b, p));
       const kk = clamp(0.6 + 0.5 * S, 0.8, 1.5);
       const hcRight = smooth(TL.toPfc[0], TL.toPfc[1], p);
       const hcTail = hippocampusAt(lerp(0.5, 0.9, hcRight));
-      callout(cam, hcTail.x, hcTail.y + lerp(12, -4, hcRight), lerp(0, 56 * kk, hcRight), lerp((portrait ? 50 : 66) * kk, -22 * kk, hcRight), labels.hippocampus, labels.hippocampusSub, regionVis(TL.pull[1], TL.transfer[0]));
+      callout(cam, hcTail.x, hcTail.y + lerp(12, -4, hcRight), lerp(0, 56 * kk, hcRight), lerp((portrait ? 50 : 66) * kk, -22 * kk, hcRight), labels.hippocampus, labels.hippocampusSub, regionVis(TL.pull[1], 1.2));
       callout(cam, AMYGDALA.x - 30, AMYGDALA.y - 26, -78 * kk, -44 * kk, labels.amygdala, labels.amygdalaSub, regionVis(TL.pull[1], TL.toPfc[1]));
-      callout(cam, PFC.x - 120, PFC.y - 10, -66 * kk, -26 * kk, labels.prefrontal, labels.prefrontalSub, regionVis(TL.toPfc[0], TL.transfer[0]));
+      callout(cam, PFC.x - 120, PFC.y - 10, -66 * kk, -26 * kk, labels.prefrontal, labels.prefrontalSub, regionVis(TL.toPfc[0], 1.2));
 
       // Verstärkung durch Emotion: ein Wort an der Verbindung
       const sv = smooth(TL.emotion[0] + 0.03, TL.emotion[0] + 0.06, p) * (1 - smooth(TL.toPfc[0], TL.toPfc[1], p)) * brainAlpha(p);
@@ -1147,8 +1146,22 @@ export const createLearningScene = (labels: LearningLabels): SceneFactory => {
       drawAudienceCards(p);
       drawProjectCard(p);
       drawRecallCard(p);
+      drawConsolidation(p, cam);
+      drawResults(p, cam);
       drawWord(p);
-      drawMeaning(p);
+
+      // Ränder: oben und unten läuft die Bühne in flaches Papier aus, die angrenzenden Sektionen sind glatte Verläufe
+      const edge = stackedMode ? 40 : Math.min(110, h * 0.12);
+      const eg = ctx.createLinearGradient(0, 0, 0, edge);
+      eg.addColorStop(0, "rgba(239,224,204,1)");
+      eg.addColorStop(1, "rgba(239,224,204,0)");
+      ctx.fillStyle = eg;
+      ctx.fillRect(0, 0, w, edge);
+      const eb = ctx.createLinearGradient(0, h - edge, 0, h);
+      eb.addColorStop(0, "rgba(239,224,204,0)");
+      eb.addColorStop(1, "rgba(239,224,204,1)");
+      ctx.fillStyle = eb;
+      ctx.fillRect(0, h - edge, w, edge);
 
       // Papier-Korn (mittelwertfrei, verschiebt den Randton nicht)
       ctx.setTransform(1, 0, 0, 1, 0, 0);

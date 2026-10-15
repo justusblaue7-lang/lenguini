@@ -3,32 +3,34 @@
 import { useMemo } from "react";
 import { useLocale, useT } from "@/lib/i18n";
 import { reducedMotionNow, usePrefersReducedMotion } from "@/lib/motion";
-import { EXPLANATIONS, GAP, MEANING, PROJECT, RECALL, WORD } from "@/lib/neuro/learning-content";
+import { EXPLANATIONS, PROJECT, RECALL, WORD } from "@/lib/neuro/learning-content";
 import { TL, createLearningScene, type LearningLabels } from "@/lib/neuro/learning-scene";
 import { Beat, PinnedStage } from "./PinnedStage";
 
 /**
  * Lerntechniken: eine einzige gepinnte Szene, in der ein Wort ("Democracy") alle drei Techniken
- * durchläuft und am Ende als Verständnis stehen bleibt, das auch Neues trägt.
+ * durchläuft und am Ende als ganzheitliches, vernetztes Verständnis stehen bleibt.
  *
- *   A  Feynman-Technik: der Begriff zerfällt in die Grundpfeiler der Demokratie; beim Erklären
- *      (Kleinkind, junger Erwachsener, Professor) wachsen sie zu einem Netz zusammen.
- *   B  Projekt: das Wissen wird in einer erfundenen Diktatur im Deutschland von heute angewendet;
- *      emotional bedeutsame Inhalte aktivieren die Amygdala, die die Speicherung im Hippocampus
- *      verstärkt.
- *   C  Active Recall: der präfrontale Cortex sucht die Spur, die der Hippocampus gelegt hat; die
- *      Wiederholungen kommen mit wachsendem Abstand.
+ *   A  Feynman-Technik: der Begriff zerfällt in die Grundpfeiler der Demokratie; die Erklärung
+ *      auf drei Komplexitätsebenen (Kleinkind, Jugendlicher, Professor) lässt sie zu einem Netz
+ *      zusammenwachsen.
+ *   B  Projektorientierte Anwendung: eine erfundene Dystopie im Deutschland von heute; emotional
+ *      bedeutsame Inhalte aktivieren die Amygdala, die die Speicherung im Hippocampus verstärkt.
+ *   C  Active Recall: der präfrontale Cortex sucht die Spur, die der Hippocampus gelegt hat;
+ *      gezieltes Wiederholen festigt die Verbindung und führt zur Langzeitspeicherung.
+ *   Ergebnis: Zoom-out auf das ganze Gehirn, die Ergebnisse der drei Techniken treten nacheinander
+ *      auf, am Ende steht das fertige Gefüge.
  *
  * Die Szene (Canvas) steht in lib/neuro/learning-scene.ts, ihre Inhalte auf Englisch in
  * lib/neuro/learning-content.ts: im Englischunterricht sind das Wort selbst, die Grundpfeiler,
- * Erklärungen, Projekt und Fragen englisch. Die Erklärungen zur Technik (hier) und alle
- * Beschriftungen folgen dem Sprachschalter. Die Zeitfenster der Textblöcke hängen an TL.
+ * Erklärungen, Projekt und Fragen englisch. Die Texte hier und alle Beschriftungen folgen dem
+ * Sprachschalter und sprechen niemanden direkt an. Die Zeitfenster der Textblöcke hängen an TL.
  *
  * Aussagen beschränken sich auf Belegtes; die Studienlage steht unten in der Bühne.
  *
  * Bei reduzierter Bewegung gibt es keine Pin-Strecke: erst die drei Strategien als getrennte
- * Karten, danach das Endprodukt als Standbild – dieselbe Trennung wie im Ablauf (erst die
- * Technik, dann das, was sie hervorbringt).
+ * Karten, danach das Endprodukt (Standbild, darunter der Text) – dieselbe Trennung wie im
+ * Ablauf (erst die Techniken, dann das, was sie hervorbringen).
  */
 
 interface BeatDef {
@@ -37,108 +39,91 @@ interface BeatDef {
   index: [string, string];
   de: [string, string];
   en: [string, string];
+  size: "sm" | "md";
 }
 
 const BEATS: BeatDef[] = [
   {
     from: 0,
     to: 0.05,
+    size: "md",
     index: ["Lerntechniken", "Learning techniques"],
-    de: ["Drei Techniken. Ein Wort.", "Jede Stunde läuft nach demselben Muster. Wir zeigen es im Englischunterricht an einem Begriff: Democracy."],
-    en: ["Three techniques. One word.", "Every lesson follows the same pattern. We show it on one term, as in an English lesson: democracy."],
+    de: ["Drei Techniken. Ein Wort.", "Jede Stunde folgt demselben Muster. Gezeigt wird es wie im Englischunterricht an einem Begriff: Democracy."],
+    en: ["Three techniques. One word.", "Every lesson follows the same pattern. It is shown here as in an English lesson, on one term: democracy."],
   },
   {
     from: 0.075,
     to: 0.205,
+    size: "sm",
     index: ["A · Feynman-Technik", "A · Feynman technique"],
     de: [
-      "Erst zerlegst du den Begriff.",
-      "Was gehört zu „Democracy“? Du sammelst die Grundpfeiler, ohne Ordnung: freie Wahlen, Pressefreiheit, unabhängige Gerichte … Noch hängt nichts zusammen.",
+      "Zerlegung des Begriffs in seine Grundpfeiler.",
+      "Zu „Democracy“ werden die Grundpfeiler gesammelt, zunächst ohne Ordnung: freie Wahlen, Pressefreiheit, unabhängige Gerichte … Noch hängt nichts zusammen.",
     ],
     en: [
-      "First, you take the term apart.",
-      "What belongs to “democracy”? You collect the pillars, in no particular order: free elections, a free press, independent courts … Nothing is connected yet.",
+      "Taking the term apart into its pillars.",
+      "The pillars of “democracy” are collected first, in no particular order: free elections, a free press, independent courts … Nothing is connected yet.",
     ],
   },
   {
     from: 0.225,
     to: 0.355,
+    size: "sm",
     index: ["A · Feynman-Technik", "A · Feynman technique"],
-    de: ["Dann erklärst du es, dreimal anders.", "Einem Kleinkind, einem jungen Erwachsenen, einem Professor. Wer erklärt, muss Zusammenhänge herstellen, und wo er stockt, zeigt sich die Lücke."],
-    en: ["Then you explain it, three ways.", "To a toddler, a young adult, a professor. Explaining means making connections, and where you stall, the gap shows."],
+    de: ["Adressatengerechte Erklärung auf drei Komplexitätsebenen", "Einem Kleinkind, einem Jugendlichen und einem Professor."],
+    en: ["Audience-appropriate explanation on three levels of complexity", "To a toddler, a teenager and a professor."],
   },
   {
     from: 0.365,
     to: 0.445,
+    size: "sm",
     index: ["A · Feynman-Technik", "A · Feynman technique"],
-    de: ["Aus den Pfeilern wird ein Netz.", "Du schließt die Lücke, und die Pfeiler greifen ineinander. Das ist Verstehen: Du kannst erklären, warum etwas gilt, statt nur Begriffe aufzusagen."],
-    en: ["The pillars become a network.", "You close the gap and the pillars interlock. That is understanding: you can explain why something holds, instead of just reciting terms."],
+    de: ["Aus den Pfeilern wird ein Netz.", "Wer erklärt, muss Zusammenhänge herstellen, die zum tatsächlichen Verstehen eines Sachverhaltes führen."],
+    en: ["The pillars become a network.", "Explaining means making connections that lead to genuine understanding of a subject."],
   },
   {
     from: 0.46,
     to: 0.56,
+    size: "sm",
     index: ["B · Projekt", "B · Project"],
     de: [
-      "Dann wendest du es an.",
-      "Das Wissen kommt in ein Projekt: eine erfundene Dystopie im Deutschland von heute, in der ein autoritärer Staat die Pfeiler abgebaut hat. Du schreibst aus der Sicht einer Person und überlegst, was im Alltag fehlt und was du zuerst wieder aufbauen würdest. Dauer: 30 bis 40 Minuten.",
+      "Projektorientierte Anwendung",
+      "Das Wissen wird in einem Projekt angewendet: eine erfundene Dystopie im Deutschland von heute, in der ein autoritärer Staat die Pfeiler abgebaut hat. Aus der Sicht einer Person wird reflektiert, was im Alltag fehlt und welcher Pfeiler zuerst wieder aufgebaut werden müsste. Dauer: 30 bis 40 Minuten.",
     ],
     en: [
-      "Then you apply it.",
-      "The knowledge goes into a project: an invented dystopia set in Germany today, where an authoritarian state has taken the pillars apart. You write from one person’s view and think about what is missing in daily life and which pillar you would rebuild first. It takes 30 to 40 minutes.",
+      "Project-based application",
+      "The knowledge is applied in a project: an invented dystopia set in Germany today, where an authoritarian state has taken the pillars apart. From one person’s point of view, the project reflects on what is missing in daily life and which pillar would have to be rebuilt first. Duration: 30 to 40 minutes.",
     ],
   },
   {
     from: 0.575,
     to: 0.655,
+    size: "sm",
     index: ["B · Projekt", "B · Project"],
     de: [
-      "Was dich bewegt, bleibt besser hängen.",
-      "Wer sich in eine Lage hineinversetzt, erlebt Gefühle. Emotional bedeutsame Erfahrungen aktivieren die Amygdala, und sie verstärkt die Speicherung im Hippocampus. Das nennt man affektives Lernen.",
+      "Was eine emotionale Ebene adressiert, bleibt besser hängen.",
+      "Das Hineinversetzen in eine Lage ruft Gefühle hervor. Emotional bedeutsame Erfahrungen aktivieren die Amygdala, und sie verstärkt die Speicherung im Hippocampus. Das nennt man affektives Lernen.",
     ],
     en: [
-      "What moves you sticks better.",
-      "Putting yourself in someone’s situation brings up feelings. Emotionally significant experiences activate the amygdala, and it strengthens storage in the hippocampus. This is called affective learning.",
+      "What addresses an emotional level sticks better.",
+      "Putting oneself into a situation brings up feelings. Emotionally significant experiences activate the amygdala, and it strengthens storage in the hippocampus. This is called affective learning.",
     ],
   },
   {
     from: 0.67,
-    to: 0.78,
+    to: 0.85,
+    size: "sm",
     index: ["C · Active Recall", "C · Active recall"],
-    de: [
-      "Jetzt holst du es dir selbst zurück.",
-      "Erst die Frage, dann die Antwort, ohne nachzuschauen. Dein präfrontaler Cortex sucht die Spur, die der Hippocampus gelegt hat. Dieser Abruf stärkt das Gedächtnis mehr als erneutes Lesen.",
-    ],
-    en: [
-      "Now you fetch it back yourself.",
-      "First the question, then the answer, without looking. Your prefrontal cortex searches for the trace the hippocampus laid down. This retrieval strengthens memory more than re-reading.",
-    ],
-  },
-  {
-    from: 0.79,
-    to: 0.865,
-    index: ["C · Active Recall", "C · Active recall"],
-    de: [
-      "Mit wachsendem Abstand wiederholen.",
-      "Das Vergessen setzt ein, der Abruf frischt die Spur wieder auf, und die Abstände dürfen länger werden. So hält das Gelernte länger, ohne dass du mehr Zeit brauchst.",
-    ],
-    en: [
-      "Repeat with growing gaps.",
-      "Forgetting sets in, retrieval refreshes the trace, and the gaps may grow longer. So what you learned lasts longer without costing you more time.",
-    ],
+    de: ["Festigung der Verbindung und Langzeitspeicherung durch gezieltes Wiederholen schwieriger Inhalte.", ""],
+    en: ["Strengthening the connection and long-term storage through targeted repetition of difficult content.", ""],
   },
   {
     from: 0.875,
-    to: 0.93,
-    index: ["Ergebnis", "Result"],
-    de: ["Verstehen heißt: Es trägt auch im Neuen.", "Wer die Pfeiler verstanden hat, kann sie auf neue Lagen anwenden: eine Klassenwahl, einen Vereinsvorstand, eine Verfassung."],
-    en: ["Understanding means it works in new situations too.", "Having understood the pillars, you can apply them to new situations: a class vote, a club board, a constitution."],
-  },
-  {
-    from: 0.948,
     to: 1.02,
+    size: "md",
     index: ["Ergebnis", "Result"],
-    de: ["Aufschreiben, anwenden, abrufen.", "In jeder Stunde, an deinem Thema, in deinem Tempo. Das unterscheidet uns von Nachhilfe, die nur Stoff wiederholt."],
-    en: ["Write down, apply, recall.", "In every lesson, on your topic, at your pace. That is what sets us apart from tutoring that only repeats material."],
+    de: ["Ganzheitliches, vernetztes Verstehen.", "Zusammenhänge, Anwendung und Langzeitspeicherung greifen ineinander. Das ist die Grundlage dafür, Wissen auf neue Kontexte anzuwenden."],
+    en: ["Holistic, connected understanding.", "Connections, application and long-term storage interlock. That is the basis for applying knowledge to new contexts."],
   },
 ];
 
@@ -149,10 +134,11 @@ const EVIDENCE = {
   C: "Roediger & Karpicke 2006 · Cepeda et al. 2006",
 } as const;
 
-const EVIDENCE_WINDOWS: Array<{ key: keyof typeof EVIDENCE; from: number; to: number }> = [
+const EVIDENCE_WINDOWS: Array<{ key: keyof typeof EVIDENCE | null; from: number; to: number }> = [
   { key: "A", from: 0.085, to: 0.45 },
   { key: "B", from: 0.46, to: 0.665 },
-  { key: "C", from: 0.67, to: 0.93 },
+  { key: "C", from: 0.67, to: 0.85 },
+  { key: null, from: 0.875, to: 1.02 },
 ];
 
 /** Stationen des Steppers: Schwelle (Fortschritt), ab der die Station aktiv ist. */
@@ -160,7 +146,7 @@ const STATIONS = [
   { key: "A", de: "Feynman", en: "Feynman", p: TL.split[0] + 0.004 },
   { key: "B", de: "Projekt", en: "Project", p: TL.pull[0] },
   { key: "C", de: "Active Recall", en: "Active recall", p: TL.toPfc[0] - 0.012 },
-  { key: "✓", de: "Ergebnis", en: "Result", p: TL.transfer[0] - 0.006 },
+  { key: "✓", de: "Ergebnis", en: "Result", p: TL.zoomOut[0] },
 ] as const;
 const STEPS = [0, ...STATIONS.map((s) => s.p)];
 
@@ -176,16 +162,20 @@ function buildLabels(locale: string): LearningLabels {
     strengthens: de ? "verstärkt die Speicherung" : "strengthens storage",
     knowledge: de ? "Wissen" : "Knowledge",
     emotion: "Emotion",
-    audience: de ? ["Erklärt einem Kleinkind", "Erklärt einem jungen Erwachsenen", "Erklärt einem Professor"] : ["Explained to a toddler", "Explained to a young adult", "Explained to a professor"],
-    gap: de ? "Lücke" : "Gap",
-    gapClosed: de ? "Lücke geschlossen" : "Gap closed",
+    audience: de ? ["Erklärt einem Kleinkind", "Erklärt einem Jugendlichen", "Erklärt einem Professor"] : ["Explained to a toddler", "Explained to a teenager", "Explained to a professor"],
     project: de ? "Projekt" : "Project",
     conditions: de ? "Rahmenbedingungen" : "Conditions",
     task: de ? "Aufgabe" : "Task",
     question: de ? "Frage" : "Question",
     round: de ? "Runde" : "Round",
     spacing: de ? "wachsende Abstände" : "growing intervals",
-    newContext: de ? "Neue Lage" : "New situation",
+    consolidation: de ? "Festigung der Verbindung" : "Connection strengthened",
+    longTerm: de ? "Langzeitspeicherung" : "Long-term storage",
+    result: de ? "Ergebnis" : "Result",
+    resultA: de ? "Zusammenhänge verstanden" : "Connections understood",
+    resultB: de ? "Anwendung emotional verankert" : "Application anchored emotionally",
+    resultC: de ? "Langzeitspeicherung gefestigt" : "Long-term storage secured",
+    whole: de ? "Ganzheitliches, vernetztes Verstehen" : "Holistic, connected understanding",
   };
 }
 
@@ -205,7 +195,7 @@ function Stepper() {
       data-beat=""
       data-scrub=""
       data-from={0.06}
-      data-to={0.935}
+      data-to={1.02}
       data-in={0.02}
       data-out={0.02}
       aria-hidden="true"
@@ -240,19 +230,21 @@ function Evidence() {
     <>
       {EVIDENCE_WINDOWS.map((e) => (
         <div
-          key={e.key}
+          key={e.key ?? "result"}
           data-beat=""
           data-from={e.from}
           data-to={e.to}
           data-in="0.02"
           data-out="0.02"
           aria-hidden="true"
-          className="pointer-events-none absolute bottom-[clamp(1rem,3vh,1.75rem)] right-[clamp(1.25rem,5vw,4.5rem)] z-10 max-w-[26rem] text-right font-mono max-lg:bottom-[calc(var(--inset-b,220px)+4px)] max-lg:left-[clamp(1.25rem,5vw,4.5rem)] max-lg:right-auto max-lg:text-left text-[0.6rem] font-medium uppercase leading-relaxed tracking-[0.12em] text-[#8F3A1F]/70 opacity-0 [@media(max-height:520px)]:hidden"
+          className="pointer-events-none absolute bottom-[clamp(1rem,3vh,1.75rem)] right-[clamp(1.25rem,5vw,4.5rem)] z-10 max-w-[26rem] text-right font-mono text-[0.6rem] font-medium uppercase leading-relaxed tracking-[0.12em] text-[#8F3A1F]/70 opacity-0 max-lg:bottom-[calc(var(--inset-b,220px)+4px)] max-lg:left-[clamp(1.25rem,5vw,4.5rem)] max-lg:right-auto max-lg:text-left [@media(max-height:520px)]:hidden"
         >
           <span className="block">{t("Schematische Darstellung, keine Messung", "Schematic illustration, not a measurement")}</span>
-          <span className="block">
-            {t("Studienlage", "Evidence")}: {EVIDENCE[e.key]}
-          </span>
+          {e.key && (
+            <span className="block">
+              {t("Studienlage", "Evidence")}: {EVIDENCE[e.key]}
+            </span>
+          )}
         </div>
       ))}
     </>
@@ -271,64 +263,80 @@ function StaticStrategies() {
     {
       k: "A",
       title: t("Feynman-Technik", "Feynman technique"),
-      lead: t("Zerlegen und erklären", "Take apart and explain"),
+      lead: t("Adressatengerechte Erklärung auf drei Komplexitätsebenen", "Audience-appropriate explanation on three levels of complexity"),
       body: t(
-        "Du zerlegst den Begriff in die Grundpfeiler und erklärst ihn einem Kleinkind, einem jungen Erwachsenen und einem Professor. Beim Erklären entstehen die Zusammenhänge, und Lücken fallen auf.",
-        "You take the term apart into its pillars and explain it to a toddler, a young adult and a professor. Explaining creates the connections, and gaps show up.",
+        "Der Begriff wird in seine Grundpfeiler zerlegt und einem Kleinkind, einem Jugendlichen und einem Professor erklärt. Wer erklärt, muss Zusammenhänge herstellen, die zum tatsächlichen Verstehen eines Sachverhaltes führen.",
+        "The term is taken apart into its pillars and explained to a toddler, a teenager and a professor. Explaining means making connections that lead to genuine understanding of a subject.",
       ),
-      sample: EXPLANATIONS[0].quote,
       tag: t("Erklärt einem Kleinkind", "Explained to a toddler"),
+      sample: EXPLANATIONS[0].quote,
       evidence: EVIDENCE.A,
     },
     {
       k: "B",
       title: t("Projekt", "Project"),
-      lead: t("Anwenden und fühlen", "Apply and feel"),
+      lead: t("Projektorientierte Anwendung", "Project-based application"),
       body: t(
-        "Das Wissen wird in einem Projekt angewendet: eine erfundene Dystopie im Deutschland von heute. Du schreibst aus der Sicht einer Person ohne die Pfeiler. Was dich bewegt, aktiviert die Amygdala, die die Speicherung im Hippocampus verstärkt.",
-        "The knowledge is applied in a project: a fictional dystopia in Germany today. You write from the view of a person without the pillars. What moves you activates the amygdala, which strengthens storage in the hippocampus.",
+        "Das Wissen wird in einer erfundenen Dystopie im Deutschland von heute angewendet. Aus der Sicht einer Person wird reflektiert, was ohne die Pfeiler fehlt. Was eine emotionale Ebene adressiert, bleibt besser hängen: Die Amygdala verstärkt die Speicherung im Hippocampus.",
+        "The knowledge is applied in an invented dystopia set in Germany today. From one person’s point of view, the project reflects on what is missing without the pillars. What addresses an emotional level sticks better: the amygdala strengthens storage in the hippocampus.",
       ),
-      sample: PROJECT.title,
       tag: `${t("Projekt", "Project")} · ${PROJECT.minutes} min`,
+      sample: PROJECT.title,
       evidence: EVIDENCE.B,
     },
     {
       k: "C",
       title: "Active Recall",
-      lead: t("Abrufen und wiederholen", "Recall and repeat"),
+      lead: t("Festigung der Verbindung und Langzeitspeicherung durch gezieltes Wiederholen schwieriger Inhalte", "Strengthening the connection and long-term storage through targeted repetition of difficult content"),
       body: t(
-        "Erst die Frage, dann die Antwort. Der präfrontale Cortex sucht die Spur, die der Hippocampus gelegt hat. Wiederholt wird mit wachsendem Abstand, kurz bevor du vergisst.",
-        "First the question, then the answer. The prefrontal cortex searches for the trace the hippocampus laid down. Repetition comes with growing gaps, just before you forget.",
+        "Der präfrontale Cortex sucht die Spur, die der Hippocampus gelegt hat. Wiederholt wird mit wachsendem Abstand, kurz bevor das Vergessen einsetzt.",
+        "The prefrontal cortex searches for the trace the hippocampus laid down. Repetition comes with growing gaps, just before forgetting sets in.",
       ),
-      sample: RECALL[0].question,
       tag: t("Frage", "Question"),
+      sample: RECALL[0].question,
       evidence: EVIDENCE.C,
     },
   ];
+  const quote = (text: string) => t(`„${text}“`, `“${text}”`);
   return (
-    <div id="lerntechniken" className="mx-auto max-w-5xl px-6 pb-4 pt-6 text-[#24150F]">
+    <div id="lerntechniken" className="mx-auto max-w-5xl px-6 pb-12 pt-6 text-[#24150F] sm:pb-16">
       <p className="font-mono text-[0.68rem] font-medium uppercase tracking-[0.2em] opacity-60">{t("Die drei Strategien", "The three strategies")}</p>
-      <h2 className="mt-3 max-w-3xl font-serif text-3xl font-medium leading-[1.02] tracking-[-0.035em] sm:text-5xl">{t("Drei Techniken. Ein Wort.", "Three techniques. One word.")}</h2>
+      <h2 className="mt-3 max-w-3xl font-serif text-3xl font-medium leading-[1.04] tracking-[-0.035em] sm:text-5xl">{t("Drei Techniken. Ein Wort.", "Three techniques. One word.")}</h2>
       <p className="mt-4 max-w-xl text-base leading-7 opacity-75">{t(BEATS[0].de[1], BEATS[0].en[1])}</p>
       <div className="mt-10 grid gap-5 md:grid-cols-3">
         {groups.map((g) => (
           <div key={g.k} className={`${card} flex flex-col p-5 sm:p-6`}>
             <p className="flex items-center gap-3 text-lg font-semibold">
-              <span className="flex h-8 w-8 items-center justify-center rounded-full bg-[#F26A21] font-mono text-sm font-bold text-white">{g.k}</span>
+              <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#F26A21] font-mono text-sm font-bold text-white">{g.k}</span>
               {g.title}
             </p>
-            <p className="mt-3 font-serif text-xl leading-tight tracking-[-0.02em]">{g.lead}</p>
-            <p className="mt-2 text-[0.95rem] leading-6 text-[#6B3B24]">{g.body}</p>
+            <p className="mt-4 font-serif text-[1.15rem] leading-[1.2] tracking-[-0.015em]">{g.lead}</p>
+            <p className="mt-3 text-[0.92rem] leading-6 text-[#6B3B24]">{g.body}</p>
             <div className="mt-auto pt-5">
-              <p className="font-mono text-[0.6rem] font-semibold uppercase tracking-[0.14em] text-[#C65220]">{g.tag}</p>
-              <p className="mt-1 font-serif text-[1.02rem] italic leading-snug text-[#24150F]">{t(`„${g.sample}“`, `“${g.sample}”`)}</p>
-              <p className="mt-3 font-mono text-[0.58rem] uppercase tracking-[0.12em] text-[#8F3A1F]/70">
+              <div className="border-t border-[#8F3A1F]/12" />
+              <p className="mt-4 font-mono text-[0.6rem] font-semibold uppercase tracking-[0.14em] text-[#C65220]">{g.tag}</p>
+              <p className="mt-1 font-serif text-[1rem] italic leading-snug">{quote(g.sample)}</p>
+              <p className="mt-3 font-mono text-[0.58rem] uppercase leading-relaxed tracking-[0.12em] text-[#8F3A1F]/70">
                 {t("Studienlage", "Evidence")}: {g.evidence}
               </p>
             </div>
           </div>
         ))}
       </div>
+    </div>
+  );
+}
+
+/** Text zum Endprodukt: steht in der statischen Ansicht unter dem Standbild, nicht darüber. */
+function StaticEnd() {
+  const t = useT();
+  const end = BEATS[BEATS.length - 1];
+  return (
+    <div className="mx-auto max-w-5xl px-6 pb-16 pt-8 text-[#24150F] sm:pb-24">
+      <p className="font-mono text-[0.68rem] font-medium uppercase tracking-[0.2em] opacity-60">{t("Das Endprodukt", "The end product")}</p>
+      <h3 className="mt-3 max-w-2xl text-balance font-serif text-3xl font-medium leading-[1.04] tracking-[-0.035em] sm:text-4xl">{t(end.de[0], end.en[0])}</h3>
+      <p className="mt-4 max-w-xl text-base leading-7 opacity-75">{t(end.de[1], end.en[1])}</p>
+      <p className="mt-6 font-mono text-[0.6rem] uppercase tracking-[0.12em] text-[#8F3A1F]/70">{t("Schematische Darstellung, keine Messung", "Schematic illustration, not a measurement")}</p>
     </div>
   );
 }
@@ -353,11 +361,12 @@ export function TechniquesScroll() {
       <PinnedStage
         id={reduced ? undefined : "lerntechniken"}
         label={title}
-        scrollVh={820}
-        scrollVhMobile={740}
+        scrollVh={800}
+        scrollVhMobile={720}
         createScene={createScene}
         background="#EFE0CC"
-        staticProgress={0.996}
+        staticProgress={0.998}
+        staticLayout="stacked"
         steps={STEPS}
         srContent={
           <>
@@ -374,7 +383,6 @@ export function TechniquesScroll() {
               {EXPLANATIONS.map((ex) => (
                 <li key={ex.audience}>{ex.quote}</li>
               ))}
-              <li>{GAP.question}</li>
               <li>{PROJECT.title}</li>
               <li>{PROJECT.setting}</li>
               {PROJECT.conditions.map((c) => (
@@ -386,27 +394,28 @@ export function TechniquesScroll() {
                   {r.question} {r.answer}
                 </li>
               ))}
-              <li>{MEANING.join(" ")}</li>
             </ul>
           </>
         }
-        staticOverlay={
-          <div className="absolute inset-x-0 bottom-0 z-10 px-[clamp(1.25rem,5vw,4.5rem)] pb-[clamp(2rem,7vh,4rem)] text-[#24150F]">
-            <div className="max-w-[40rem]">
-              <p className="font-mono text-[0.68rem] font-medium uppercase tracking-[0.2em] opacity-60">{t("Das Endprodukt", "The end product")}</p>
-              <h3 className="mt-3 text-balance font-serif text-[clamp(1.75rem,4.3vw,3.5rem)] font-medium leading-[1.02] tracking-[-0.035em]">
-                {t(BEATS[8].de[0], BEATS[8].en[0])}
-              </h3>
-              <p className="mt-4 max-w-[30rem] text-[clamp(0.95rem,1.25vw,1.08rem)] leading-relaxed opacity-70">{t(BEATS[8].de[1], BEATS[8].en[1])}</p>
-            </div>
-          </div>
-        }
+        staticOverlay={<StaticEnd />}
       >
         <Stepper />
         <Evidence />
 
         {BEATS.map((b) => (
-          <Beat key={b.de[0]} from={b.from} to={b.to} index={t(b.index[0], b.index[1])} title={t(b.de[0], b.en[0])} sub={t(b.de[1], b.en[1])} tone="light" scrim inLen={0.022} outLen={0.018} />
+          <Beat
+            key={b.de[0]}
+            from={b.from}
+            to={b.to}
+            index={t(b.index[0], b.index[1])}
+            title={t(b.de[0], b.en[0])}
+            sub={b.de[1] ? t(b.de[1], b.en[1]) : undefined}
+            tone="light"
+            size={b.size}
+            scrim
+            inLen={0.022}
+            outLen={0.018}
+          />
         ))}
       </PinnedStage>
     </>
