@@ -1,4 +1,12 @@
 import type { LangKey } from "./lernwelten-data";
+import { FOREIGN_A1 } from "./vocab/a1";
+import { FOREIGN_A2B1 } from "./vocab/a2b1";
+import { FOREIGN_B2 } from "./vocab/b2";
+import { FOREIGN_C1C2 } from "./vocab/c1c2";
+import { GERMAN_S1 } from "./vocab/de-s1";
+import { GERMAN_S2 } from "./vocab/de-s2";
+import { GERMAN_S3 } from "./vocab/de-s3";
+import type { ForeignRow, GermanRow } from "./vocab/types";
 
 // ---------------------------------------------------------------------------
 // Tipp-Decks für alle vier Lernwelten (aktiver Abruf statt Multiple Choice)
@@ -549,11 +557,79 @@ const DE_S3: TypingPrompt[] = [
   { id: "de-s3-30", de: "Wie nennt man den ungefiltert wiedergegebenen Gedankenfluss einer Figur?", answer: "Bewusstseinsstrom", alternates: ["innerer Monolog"] },
 ];
 
+// --- Erweiterung: je 100 weitere Karten pro Niveau und Sprache (lib/vocab/*) ----------------
+//
+// Die ersten 30 Karten pro Deck stehen oben, die Erweiterung hängt sich mit fortlaufenden IDs an.
+// Englisch, Spanisch und Französisch teilen sich pro Niveau dieselbe deutsche Wortliste.
+
+const FOREIGN_BY_LEVEL: Record<"A1" | "A2B1" | "B2" | "C1C2", { rows: ForeignRow[]; idPart: string }> = {
+  A1: { rows: FOREIGN_A1, idPart: "a1" },
+  A2B1: { rows: FOREIGN_A2B1, idPart: "a2" },
+  B2: { rows: FOREIGN_B2, idPart: "b2" },
+  C1C2: { rows: FOREIGN_C1C2, idPart: "c1" },
+};
+
+const LANG_COLUMN = { en: 1, es: 2, fr: 3 } as const;
+
+function foreignExtension(lang: "en" | "es" | "fr", level: keyof typeof FOREIGN_BY_LEVEL): TypingPrompt[] {
+  const { rows, idPart } = FOREIGN_BY_LEVEL[level];
+  return rows.map((row, i) => {
+    const alternates = row[4]?.[lang];
+    return {
+      id: `${lang}-${idPart}-${31 + i}`,
+      de: row[0],
+      answer: row[LANG_COLUMN[lang]] as string,
+      ...(alternates && alternates.length > 0 ? { alternates } : {}),
+    };
+  });
+}
+
+function germanExtension(prefix: "s1" | "s2" | "s3", rows: GermanRow[]): TypingPrompt[] {
+  return rows.map(([de, answer, alternates], i) => ({
+    id: `de-${prefix}-${31 + i}`,
+    de,
+    answer,
+    ...(alternates && alternates.length > 0 ? { alternates } : {}),
+  }));
+}
+
 export const typingVocab: Record<LangKey, Record<TypingLevel, TypingPrompt[]>> = {
-  en: { A1: EN_A1, A2B1: EN_A2B1, B2: EN_B2, C1C2: EN_C1C2, S1: [], S2: [], S3: [] },
-  es: { A1: ES_A1, A2B1: ES_A2B1, B2: ES_B2, C1C2: ES_C1C2, S1: [], S2: [], S3: [] },
-  fr: { A1: FR_A1, A2B1: FR_A2B1, B2: FR_B2, C1C2: FR_C1C2, S1: [], S2: [], S3: [] },
-  de: { S1: DE_S1, S2: DE_S2, S3: DE_S3, A1: [], A2B1: [], B2: [], C1C2: [] },
+  en: {
+    A1: [...EN_A1, ...foreignExtension("en", "A1")],
+    A2B1: [...EN_A2B1, ...foreignExtension("en", "A2B1")],
+    B2: [...EN_B2, ...foreignExtension("en", "B2")],
+    C1C2: [...EN_C1C2, ...foreignExtension("en", "C1C2")],
+    S1: [],
+    S2: [],
+    S3: [],
+  },
+  es: {
+    A1: [...ES_A1, ...foreignExtension("es", "A1")],
+    A2B1: [...ES_A2B1, ...foreignExtension("es", "A2B1")],
+    B2: [...ES_B2, ...foreignExtension("es", "B2")],
+    C1C2: [...ES_C1C2, ...foreignExtension("es", "C1C2")],
+    S1: [],
+    S2: [],
+    S3: [],
+  },
+  fr: {
+    A1: [...FR_A1, ...foreignExtension("fr", "A1")],
+    A2B1: [...FR_A2B1, ...foreignExtension("fr", "A2B1")],
+    B2: [...FR_B2, ...foreignExtension("fr", "B2")],
+    C1C2: [...FR_C1C2, ...foreignExtension("fr", "C1C2")],
+    S1: [],
+    S2: [],
+    S3: [],
+  },
+  de: {
+    S1: [...DE_S1, ...germanExtension("s1", GERMAN_S1)],
+    S2: [...DE_S2, ...germanExtension("s2", GERMAN_S2)],
+    S3: [...DE_S3, ...germanExtension("s3", GERMAN_S3)],
+    A1: [],
+    A2B1: [],
+    B2: [],
+    C1C2: [],
+  },
 };
 
 /**
