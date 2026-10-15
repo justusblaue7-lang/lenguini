@@ -118,7 +118,7 @@ export function SynapseScroll() {
         data-in="0.03"
         data-out="0.03"
         aria-hidden="true"
-        className="pointer-events-none absolute left-[clamp(1.25rem,5vw,4.5rem)] top-[clamp(1.25rem,5vh,2.75rem)] z-10 font-mono text-[0.64rem] font-medium uppercase tracking-[0.2em] text-[#F6EBDD] opacity-0"
+        className="pointer-events-none absolute left-[clamp(1.25rem,5vw,4.5rem)] top-[clamp(1.25rem,5vh,2.75rem)] z-10 font-mono text-[0.7rem] font-medium uppercase tracking-[0.2em] text-[#F6EBDD] opacity-0"
       >
         <span className="opacity-55">
           {kicker} · {t("schematische Darstellung", "schematic illustration")}

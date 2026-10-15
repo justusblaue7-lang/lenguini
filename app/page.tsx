@@ -13,6 +13,7 @@ import { GrainOverlay } from "@/components/GrainOverlay";
 import { Footer } from "@/components/Footer";
 import { LanguageSwitcher } from "@/components/LanguageSwitcher";
 import { MotionSwitch } from "@/components/MotionSwitch";
+import { TechniqueTrio } from "@/components/TechniqueTrio";
 import { TechniquesScroll } from "@/components/scroll/TechniquesScroll";
 import { SynapseScroll } from "@/components/scroll/SynapseScroll";
 import { useT, useLocale, LERNWELT_META_EN, type Locale } from "@/lib/i18n";
@@ -1144,23 +1145,22 @@ const frequencyOptions: { value: SessionFrequency; label: string; labelEn: strin
   { value: "x8", label: "8×", labelEn: "8×" },
 ];
 
-// Deckt die vollständige Preisstaffel ab: 30 €/40 € einzeln, 99 €/139 € im
-// 4er-Paket, 139 €/199 € im 6er-Paket, 179 €/249 € im 8er-Paket.
-const pricingTable: Record<SessionFrequency, Record<SessionDuration, number>> = {
-  single: { 50: 30, 80: 40 },
-  x4: { 50: 99, 80: 139 },
-  x6: { 50: 139, 80: 199 },
-  x8: { 50: 179, 80: 249 },
-};
+// Preise: Einzelstunde 25 € (50 Min.) bzw. 35 € (80 Min.). Die Pakete (4×, 6×, 8×
+// im Monat) bestehen aus 50-Minuten-Einheiten: 89 €, 129 € und 159 €.
+const singlePrice: Record<SessionDuration, number> = { 50: 25, 80: 35 };
+const packagePrice: Record<Exclude<SessionFrequency, "single">, number> = { x4: 89, x6: 129, x8: 159 };
+const packageSessions: Record<Exclude<SessionFrequency, "single">, number> = { x4: 4, x6: 6, x8: 8 };
 
 function SegmentedToggle<T extends string | number>({
   options,
   value,
   onChange,
+  disabled = false,
 }: {
   options: { value: T; label: string }[];
   value: T;
   onChange: (value: T) => void;
+  disabled?: boolean;
 }) {
   const activeIndex = Math.max(
     0,
@@ -1189,7 +1189,7 @@ function SegmentedToggle<T extends string | number>({
   }, [activeIndex, options.length]);
 
   return (
-    <div ref={containerRef} className="relative inline-flex w-full rounded-full bg-white/10 p-1">
+    <div ref={containerRef} className={`relative inline-flex w-full rounded-full bg-white/10 p-1 transition-opacity duration-300 ${disabled ? "opacity-45" : ""}`}>
       {indicator ? (
         <div
           aria-hidden="true"
@@ -1205,6 +1205,7 @@ function SegmentedToggle<T extends string | number>({
           }}
           type="button"
           onClick={() => onChange(option.value)}
+          disabled={disabled}
           aria-pressed={value === option.value}
           className={`relative z-10 flex-1 whitespace-nowrap rounded-full px-3 py-2 text-xs font-semibold transition sm:text-sm ${
             value === option.value ? "text-[#14100D]" : "text-white/75 hover:text-white"
@@ -1219,10 +1220,14 @@ function SegmentedToggle<T extends string | number>({
 
 function PricingCalculator() {
   const t = useT();
-  const [duration, setDuration] = useState<SessionDuration>(80);
+  const [duration, setDuration] = useState<SessionDuration>(50);
   const [frequency, setFrequency] = useState<SessionFrequency>("x4");
 
-  const price = pricingTable[frequency][duration];
+  // Pakete bestehen aus 50-Minuten-Einheiten; die Dauer ist nur bei Einzelstunden wählbar.
+  const isSingle = frequency === "single";
+  const shownDuration: SessionDuration = isSingle ? duration : 50;
+  const price = isSingle ? singlePrice[duration] : packagePrice[frequency];
+  const sessions = isSingle ? 1 : packageSessions[frequency];
   const localizedDurationOptions = durationOptions.map((o) => ({ value: o.value, label: t(o.label, o.labelEn) }));
   const localizedFrequencyOptions = frequencyOptions.map((o) => ({ value: o.value, label: t(o.label, o.labelEn) }));
 
@@ -1246,7 +1251,7 @@ function PricingCalculator() {
               {t("Dauer", "Duration")}
             </span>
             <div className="max-w-[220px]">
-              <SegmentedToggle options={localizedDurationOptions} value={duration} onChange={setDuration} />
+              <SegmentedToggle options={localizedDurationOptions} value={shownDuration} onChange={setDuration} disabled={!isSingle} />
             </div>
           </div>
 
@@ -1259,7 +1264,7 @@ function PricingCalculator() {
             </div>
           </div>
           <p className="mt-2 text-xs text-white/40">
-            {t("4×, 6× oder 8× im Monat – du wählst die Taktung.", "4×, 6×, or 8× a month – you choose the cadence.")}
+            {t("4×, 6× oder 8× im Monat – du wählst die Taktung. Pakete bestehen aus 50-Min.-Einheiten.", "4×, 6×, or 8× a month – you choose the cadence. Packages consist of 50-minute sessions.")}
           </p>
         </div>
 
@@ -1267,8 +1272,11 @@ function PricingCalculator() {
           <p className="font-serif text-5xl text-white sm:text-6xl">
             {price} €
             <span className="ml-2 font-sans text-sm font-medium text-[#F0997B]">
-              {frequency === "single" ? t("einmalig", "one-time") : t("/ Monat", "/ month")}
+              {isSingle ? t("einmalig", "one-time") : t("/ Monat", "/ month")}
             </span>
+          </p>
+          <p className="mt-2 text-sm text-white/50">
+            {sessions} × {shownDuration} {t("Min.", "min")}
           </p>
         </div>
       </div>
@@ -1866,6 +1874,7 @@ function BookingModal({
 
 type BrainRegionId =
   | "praefrontal"
+  | "striatum"
   | "motor"
   | "broca"
   | "wernicke"
@@ -1879,6 +1888,12 @@ const brainRegions: Record<BrainRegionId, { label: string; labelEn: string; note
     labelEn: "Prefrontal cortex",
     note: "Steuert die Suchstrategie und hält die Aufmerksamkeit beim Abruf.",
     noteEn: "Directs the search strategy and holds attention during recall.",
+  },
+  striatum: {
+    label: "Belohnungssystem (Striatum)",
+    labelEn: "Reward system (striatum)",
+    note: "Meldet Belohnungen über Dopamin – schnelle, mühelose Reize sprechen es besonders leicht an.",
+    noteEn: "Signals rewards via dopamine – quick, effortless cues engage it especially easily.",
   },
   motor: {
     label: "Sensomotorischer Cortex",
@@ -1949,68 +1964,71 @@ interface NeuroFactor {
   study: { citation: string; source: string; sourceEn: string };
 }
 
+// Reihenfolge und Buchstaben folgen der Lerntechniken-Szene weiter oben auf der
+// Seite (A Feynman, B Projekt, C Active Recall) – derselbe Ablauf, dieselben Namen.
+// Quellen: nur Arbeiten ab 2015.
 const NEURO_FACTORS: NeuroFactor[] = [
   {
-    id: "recall",
+    id: "feynman",
     polarity: "positive",
     marker: "A",
-    short: "Recall",
-    shortEn: "Recall",
-    label: "Active Recall",
-    labelEn: "Active Recall",
-    regions: ["praefrontal", "hippocampus"],
-    mechanism: "Stärkt die Abrufbahn zwischen Hippocampus und präfrontalem Cortex.",
-    mechanismEn: "Strengthens the retrieval pathway between the hippocampus and prefrontal cortex.",
+    short: "Feynman",
+    shortEn: "Feynman",
+    label: "Feynman-Technik",
+    labelEn: "Feynman technique",
+    regions: ["wernicke", "broca", "praefrontal"],
+    mechanism: "Erklären zwingt zur Neuordnung von Bedeutung und stellt Zusammenhänge her.",
+    mechanismEn: "Explaining forces meaning to be reorganized and connections to be made.",
     detail:
-      "Beim aktiven Abruf sucht der präfrontale Cortex gezielt nach der Spur, die der Hippocampus angelegt hat. Diese Suche festigt die Verbindung – das bloße Wiederlesen tut das nicht.",
+      "Wer einen Sachverhalt adressatengerecht erklärt, muss Bedeutung neu ordnen und in eigene Sätze bringen. Dabei greifen Sprachareale und präfrontaler Cortex ineinander.",
     detailEn:
-      "During active recall, the prefrontal cortex deliberately searches for the trace the hippocampus laid down. That search consolidates the connection – simply re-reading doesn't.",
+      "Explaining a subject in a way that fits the audience means reorganizing meaning and putting it into one's own sentences. Language areas and the prefrontal cortex work together in the process.",
     study: {
-      citation: "Roediger & Karpicke, 2006",
-      source: "Psychological Science – aktiver Abruf verbessert Behalten stärker als wiederholtes Lesen.",
-      sourceEn: "Psychological Science – active recall improves retention more than repeated reading.",
+      citation: "Bisra et al., 2018",
+      source: "Educational Psychology Review – Meta-Analyse: Sich Inhalte selbst zu erklären verbessert das Lernen deutlich.",
+      sourceEn: "Educational Psychology Review – meta-analysis: explaining material to oneself clearly improves learning.",
     },
   },
   {
     id: "situiert",
     polarity: "positive",
     marker: "B",
-    short: "Situiert",
-    shortEn: "Situated",
-    label: "Situiertes Lernen",
-    labelEn: "Situated Learning",
+    short: "Projekt",
+    shortEn: "Project",
+    label: "Projektorientierte Anwendung",
+    labelEn: "Project-based application",
     regions: ["temporal", "hippocampus", "motor"],
-    mechanism: "Verknüpft Sprache mit Ort, Handlung und Sinneseindruck – mehrere Abrufwege statt einem.",
-    mechanismEn: "Links language to place, action, and sensory impression – multiple retrieval paths instead of one.",
+    mechanism: "Verknüpft Sprache mit Handlung und Sinneseindruck – mehrere Abrufwege statt einem.",
+    mechanismEn: "Links language to action and sensory impression – multiple retrieval paths instead of one.",
     detail:
-      "Wird Sprache beim Arbeiten an einer echten Aufgabe benutzt, verknüpft der Hippocampus sie mit Ort, Handlung und Sinneseindruck. Der Abruf hat danach mehr als einen Weg – nicht nur den über die Vokabelliste.",
+      "Wird Sprache in einem Projekt angewendet, entstehen zusätzlich zur Vokabelliste Verknüpfungen zu Handlung, Bild und Gefühl. Der Hippocampus legt sie zusammen mit dem Wort ab, und beim Abruf stehen mehrere Wege offen.",
     detailEn:
-      "When language is used while working on a real task, the hippocampus links it to place, action, and sensory impression. Retrieval then has more than one path – not just the one through the vocabulary list.",
+      "When language is applied in a project, connections to action, image and feeling form in addition to the vocabulary list. The hippocampus stores them together with the word, and several routes stay open for retrieval.",
     study: {
-      citation: "Godden & Baddeley, 1975",
-      source: "British Journal of Psychology – kontextabhängiges Gedächtnis.",
-      sourceEn: "British Journal of Psychology – context-dependent memory.",
+      citation: "Mayer et al., 2015",
+      source: "Current Biology – Gesten und Bilder beim Wörterlernen beteiligen motorische und visuelle Areale am späteren Abruf.",
+      sourceEn: "Current Biology – gestures and pictures during word learning involve motor and visual areas in later retrieval.",
     },
   },
   {
-    id: "feynman",
+    id: "recall",
     polarity: "positive",
     marker: "C",
-    short: "Feynman",
-    shortEn: "Feynman",
-    label: "Feynman Technique",
-    labelEn: "Feynman Technique",
-    regions: ["wernicke", "broca", "praefrontal"],
-    mechanism: "Erklären zwingt zur Neuordnung von Bedeutung – Lücken fallen dort auf, wo die Sprache stockt.",
-    mechanismEn: "Explaining forces you to reorganize meaning – gaps show up exactly where the words falter.",
+    short: "Recall",
+    shortEn: "Recall",
+    label: "Active Recall",
+    labelEn: "Active recall",
+    regions: ["praefrontal", "hippocampus"],
+    mechanism: "Stärkt die Abrufbahn zwischen Hippocampus und präfrontalem Cortex.",
+    mechanismEn: "Strengthens the retrieval pathway between the hippocampus and prefrontal cortex.",
     detail:
-      "Erklären zwingt dazu, Bedeutung neu zu ordnen und in eigene Sätze zu bringen. Lücken fallen genau dort auf, wo die Formulierung stockt.",
+      "Beim aktiven Abruf sucht der präfrontale Cortex gezielt nach der Spur, die der Hippocampus angelegt hat. Diese Suche festigt die Verbindung – das bloße Wiederlesen tut das nicht.",
     detailEn:
-      "Explaining forces you to reorganize meaning and put it into your own words. Gaps show up exactly where the phrasing falters.",
+      "During active recall, the prefrontal cortex deliberately searches for the trace the hippocampus laid down. That search consolidates the connection – simply re-reading does not.",
     study: {
-      citation: "Fiorella & Mayer, 2013",
-      source: "Contemporary Educational Psychology – Lernen durchs Erklären (\"Protégé-Effekt\").",
-      sourceEn: "Contemporary Educational Psychology – learning by explaining (the \"protégé effect\").",
+      citation: "Adesope et al., 2017",
+      source: "Review of Educational Research – Meta-Analyse: Abrufübungen schlagen erneutes Lesen und andere Vergleichsbedingungen.",
+      sourceEn: "Review of Educational Research – meta-analysis: practice tests beat restudying and other comparison conditions.",
     },
   },
   {
@@ -2027,11 +2045,11 @@ const NEURO_FACTORS: NeuroFactor[] = [
     detail:
       "Im Tiefschlaf spielt der Hippocampus die Erlebnisse des Tages noch einmal ab und schiebt sie in die Großhirnrinde – das macht das Gelernte dauerhaft abrufbar.",
     detailEn:
-      "During deep sleep, the hippocampus replays the day's experiences and pushes them into the neocortex – making what you learned reliably retrievable long-term.",
+      "During deep sleep, the hippocampus replays the day's experiences and pushes them into the neocortex – making what was learned reliably retrievable long-term.",
     study: {
-      citation: "Diekelmann & Born, 2010",
-      source: "Nature Reviews Neuroscience – Gedächtnisfunktion des Schlafs.",
-      sourceEn: "Nature Reviews Neuroscience – the memory function of sleep.",
+      citation: "Klinzing, Niethard & Born, 2019",
+      source: "Nature Neuroscience – im Schlaf wird Hippocampus-Aktivität wiederholt abgespielt und schrittweise in Netzwerke der Großhirnrinde eingebaut.",
+      sourceEn: "Nature Neuroscience – during sleep, hippocampal activity is replayed repeatedly and gradually integrated into cortical networks.",
     },
   },
   {
@@ -2043,16 +2061,16 @@ const NEURO_FACTORS: NeuroFactor[] = [
     label: "Sport (z. B. Tennis)",
     labelEn: "Exercise (e.g. tennis)",
     regions: ["hippocampus", "cerebellum", "motor"],
-    mechanism: "Ausdauerbewegung fördert neue Zellen im Hippocampus, Technik-Training schult das Kleinhirn.",
-    mechanismEn: "Endurance exercise promotes new cells in the hippocampus; technique training trains the cerebellum.",
+    mechanism: "Ausdauertraining wirkt dem Abbau des Hippocampus entgegen, Technik-Training schult das Kleinhirn.",
+    mechanismEn: "Endurance exercise counteracts shrinkage of the hippocampus; technique training trains the cerebellum.",
     detail:
-      "Ausdauerbewegung erhöht die Ausschüttung von BDNF, einem Wachstumsfaktor, der im Hippocampus neue Nervenzellen fördert – Tennis trainiert zusätzlich das Kleinhirn.",
+      "Studien an überwiegend älteren Erwachsenen zeigen: Aerobes Training schützt das Volumen des Hippocampus, vor allem links. Tennis verbindet Ausdauer mit Technik und fordert zusätzlich das Kleinhirn, das Bewegungsabläufe feinabstimmt.",
     detailEn:
-      "Endurance exercise increases the release of BDNF, a growth factor that promotes new nerve cells in the hippocampus – tennis additionally trains the cerebellum.",
+      "Studies in mostly older adults show that aerobic exercise protects the volume of the hippocampus, especially on the left. Tennis combines endurance with technique and additionally challenges the cerebellum, which fine-tunes movement sequences.",
     study: {
-      citation: "Erickson et al., 2011",
-      source: "PNAS – Ausdauertraining vergrößert den Hippocampus messbar.",
-      sourceEn: "PNAS – endurance training measurably enlarges the hippocampus.",
+      citation: "Firth et al., 2018",
+      source: "NeuroImage – Meta-Analyse: aerobes Training schützt das (linke) Hippocampusvolumen vor Abbau, überwiegend bei älteren Erwachsenen.",
+      sourceEn: "NeuroImage – meta-analysis: aerobic exercise protects (left) hippocampal volume from decline, mostly in older adults.",
     },
   },
   {
@@ -2065,15 +2083,15 @@ const NEURO_FACTORS: NeuroFactor[] = [
     labelEn: "Reading",
     regions: ["wernicke", "temporal"],
     mechanism: "Jeder gelesene Satz übt Wortverständnis und baut Wortschatz auf.",
-    mechanismEn: "Every sentence you read trains word comprehension and builds vocabulary.",
+    mechanismEn: "Every sentence read trains word comprehension and builds vocabulary.",
     detail:
       "Lesen trainiert das Wernicke-Areal beim Verstehen von Bedeutung und baut im Temporallappen Wortschatz auf – wer viel liest, liest dadurch leichter.",
     detailEn:
-      "Reading trains Wernicke's area in understanding meaning and builds vocabulary in the temporal lobe – the more you read, the easier reading gets.",
+      "Reading trains Wernicke's area in understanding meaning and builds vocabulary in the temporal lobe – the more is read, the easier reading gets.",
     study: {
-      citation: "Stanovich, 1986",
-      source: "Reading Research Quarterly – „Matthäus-Effekt“: Lesemenge sagt späteren Wortschatz vorher.",
-      sourceEn: "Reading Research Quarterly – the \"Matthew effect\": reading volume predicts later vocabulary.",
+      citation: "Sullivan & Brown, 2015",
+      source: "British Educational Research Journal – wer als Kind regelmäßig zum Vergnügen liest, hat mit 16 einen größeren Wortschatz (Längsschnitt, Zusammenhang).",
+      sourceEn: "British Educational Research Journal – children who read for pleasure regularly have a larger vocabulary at 16 (longitudinal, association).",
     },
   },
   {
@@ -2083,18 +2101,18 @@ const NEURO_FACTORS: NeuroFactor[] = [
     short: "Social Media",
     shortEn: "Social media",
     label: "Social Media",
-    labelEn: "Social Media",
-    regions: ["praefrontal"],
-    mechanism: "Ständiges Wechseln zwischen Kurzreizen erschwert dem präfrontalen Cortex, bei einer Sache zu bleiben.",
-    mechanismEn: "Constantly switching between short stimuli makes it harder for the prefrontal cortex to stay on one thing.",
+    labelEn: "Social media",
+    regions: ["striatum", "praefrontal"],
+    mechanism: "Schnelle, mühelose Belohnungen konkurrieren mit anspruchsvollen Aufgaben – die Aufmerksamkeit fällt schwerer zurück.",
+    mechanismEn: "Quick, effortless rewards compete with demanding tasks – attention is harder to bring back.",
     detail:
-      "Kurztaktige Inhalte belohnen das Gehirn im Sekundentakt – der präfrontale Cortex bekommt kaum Gelegenheit, Aufmerksamkeit auf ein Ziel zu üben.",
+      "Likes und neue Beiträge sprechen das Belohnungssystem an, in dem Dopamin eine Schlüsselrolle spielt: viel Reiz, kaum Anstrengung. Eine wichtige Aufgabe bietet das nicht. Dem präfrontalen Cortex fällt es dann schwerer, die Aufmerksamkeit nach einer Unterbrechung wieder auf sie zu richten, etwa auf einen Text, dessen Sprache verstanden werden soll.",
     detailEn:
-      "Short-cycle content rewards the brain every few seconds – the prefrontal cortex gets little chance to practice sustaining attention on one goal.",
+      "Likes and new posts engage the reward system, where dopamine plays a key role: plenty of stimulus, hardly any effort. An important task offers none of that. The prefrontal cortex then finds it harder to bring attention back to it after an interruption, for example to a text whose language is to be understood.",
     study: {
-      citation: "Ophir, Nass & Wagner, 2009",
-      source: "PNAS – vieles Medien-Multitasking hängt mit schwächerer Aufmerksamkeitskontrolle zusammen (Zusammenhang, kein Beweis für Ursache).",
-      sourceEn: "PNAS – heavy media multitasking is associated with weaker attentional control (correlation, not proof of causation).",
+      citation: "Sherman et al., 2016 · Uncapher & Wagner, 2018",
+      source: "Psychological Science und PNAS – Likes aktivieren das Belohnungssystem Jugendlicher; viel Medien-Multitasking geht mit mehr Mühe einher, bei einer Aufgabe zu bleiben und nach Ablenkung zu ihr zurückzufinden (Zusammenhang, kein Beleg für Ursache).",
+      sourceEn: "Psychological Science and PNAS – likes activate adolescents' reward system; heavy media multitasking goes with more difficulty staying on a task and returning to it after distraction (association, not proof of cause).",
     },
   },
 ];
@@ -2102,14 +2120,16 @@ const NEURO_FACTORS: NeuroFactor[] = [
 /** Positionen der sieben Orbit-Bubbles, in Prozent der äußeren Bühne
  *  (0/0 oben links). Von Hand auf einem Kreisbogen um die Bühnenmitte
  *  (50, 50) platziert, der die untere linke Ecke bewusst ausspart – dort
- *  sitzt Lenguini und blickt ins Gehirn. */
+ *  sitzt Lenguini und blickt ins Gehirn. Im Uhrzeigersinn von oben links
+ *  laufen A, B, C (die drei Lerntechniken) hintereinander, danach die
+ *  Alltagsgewohnheiten. */
 const ORBIT_POSITION: Record<FactorId, { left: number; top: number }> = {
   reading: { left: 53.8, top: 91.9 },
   exercise: { left: 79.7, top: 81.0 },
   social: { left: 93.3, top: 57.3 },
-  situiert: { left: 89.0, top: 30.6 },
-  feynman: { left: 68.6, top: 11.9 },
-  recall: { left: 40.5, top: 9.0 },
+  recall: { left: 89.0, top: 30.6 },
+  situiert: { left: 68.6, top: 11.9 },
+  feynman: { left: 40.5, top: 9.0 },
   sleep: { left: 16.3, top: 23.0 },
 };
 
@@ -2118,6 +2138,7 @@ const ORBIT_POSITION: Record<FactorId, { left: number; top: number }> = {
  *  (viewBox 640×470), damit die Signalbahn exakt auf der Region endet. */
 const REGION_CENTROID: Record<BrainRegionId, { left: number; top: number }> = {
   praefrontal: { left: 31.6, top: 41.8 },
+  striatum: { left: 40.5, top: 48.4 },
   motor: { left: 52.3, top: 40.1 },
   broca: { left: 45.9, top: 52.9 },
   wernicke: { left: 59.8, top: 59.8 },
@@ -2143,6 +2164,7 @@ const NEGATIVE_COLOR = "#D7352A";
 // ---------------------------------------------------------------------------
 const REGION_SVG_CENTROID: Record<BrainRegionId, { x: number; y: number }> = {
   praefrontal: { x: 176, y: 188 },
+  striatum: { x: 246, y: 226 },
   motor: { x: 338, y: 178 },
   broca: { x: 288, y: 252 },
   wernicke: { x: 396, y: 292 },
@@ -2211,6 +2233,11 @@ const CEREBELLUM_D =
 const BRAINSTEM_D =
   "M388 358 C392 382, 400 406, 412 424 C418 434, 432 432, 434 420 " +
   "C438 398, 434 370, 428 350";
+
+/** Striatum (Belohnungssystem): liegt tief unter der Stirnhirnrinde, in dieser
+ *  Seitenansicht wie der Hippocampus verdeckt – deshalb ebenfalls gestrichelt. */
+const STRIATUM_D =
+  "M222 224 C223 208, 246 201, 263 210 C277 218, 275 238, 258 244 C240 250, 224 241, 222 224 Z";
 
 const HIPPOCAMPUS_D =
   "M306 322 C320 306, 350 304, 366 316 C378 326, 376 342, 362 346 " +
@@ -2365,7 +2392,7 @@ function NeuroplasticityModel() {
   const [tilt, setTilt] = useState(BRAIN_BASE_TILT);
   const [sheen, setSheen] = useState({ x: 30, y: 22 });
   // Alle sieben Habits laufen rein lokal; beim Laden zeigt das Gehirn das
-  // Kernprinzip (situiertes Lernen).
+  // Kernprinzip (projektorientierte Anwendung).
   const [activeFactorId, setActiveFactorId] = useState<FactorId>("situiert");
   const stageRef = useRef<HTMLDivElement>(null);
 
@@ -2487,6 +2514,27 @@ function NeuroplasticityModel() {
           0%, 100% { opacity: 0.3; transform: scale(0.7); }
           50%      { opacity: 0.95; transform: scale(1.2); }
         }
+        /* Belohnungssystem (Social Media): schnelles, gleichmäßiges Pulsieren –
+           der Takt der mühelosen Belohnung, im Kontrast zum zögerlichen Flackern
+           der Aufmerksamkeit. */
+        .synapse-link--rapid {
+          fill: none;
+          stroke-dasharray: 2 4;
+          opacity: 0.8;
+          animation: rewardDash 0.45s linear infinite;
+        }
+        @keyframes rewardDash {
+          to { stroke-dashoffset: -6; }
+        }
+        .synapse-node--rapid {
+          transform-origin: center;
+          transform-box: fill-box;
+          animation: rewardPulse 0.6s ease-in-out infinite;
+        }
+        @keyframes rewardPulse {
+          0%, 100% { opacity: 0.55; transform: scale(0.85); }
+          50%      { opacity: 1;    transform: scale(1.5); }
+        }
         .synapse-node--negative {
           transform-origin: center;
           transform-box: fill-box;
@@ -2501,6 +2549,8 @@ function NeuroplasticityModel() {
         [data-motion="reduce"] .brain-stage, [data-motion="reduce"] .brain-sheen { transition: none; }
         [data-motion="reduce"] .synapse-link--positive { animation: none; stroke-dasharray: none; opacity: 0.55; }
         [data-motion="reduce"] .synapse-link--negative { animation: none; opacity: 0.25; }
+        [data-motion="reduce"] .synapse-link--rapid { animation: none; opacity: 0.6; }
+        [data-motion="reduce"] .synapse-node--rapid { animation: none; opacity: 0.9; transform: none; }
         [data-motion="reduce"] .synapse-node--positive, [data-motion="reduce"] .synapse-node--negative { animation: none; opacity: 0.5; transform: none; }
         [data-motion="reduce"] .synapse-spark { display: none; }
       `}</style>
@@ -2639,6 +2689,16 @@ function NeuroplasticityModel() {
                     strokeOpacity="0.75"
                     filter="url(#brainHippoBlur)"
                   />
+                  <path
+                    d={STRIATUM_D}
+                    fill="#F26A21"
+                    className="brain-region"
+                    stroke="#8F3A1F"
+                    strokeWidth="2"
+                    strokeDasharray="4 3.5"
+                    strokeOpacity="0.7"
+                    filter="url(#brainHippoBlur)"
+                  />
                 </g>
               </svg>
 
@@ -2773,6 +2833,7 @@ function NeuroplasticityModel() {
                   <ellipse cx="396" cy="292" rx="38" ry="26" fill={pulseColor} className={overlayClass("wernicke")} />
                   <ellipse cx="344" cy="324" rx="86" ry="34" fill={pulseColor} className={overlayClass("temporal")} />
                   <path d={HIPPOCAMPUS_D} fill={pulseColor} className={overlayClass("hippocampus")} />
+                  <path d={STRIATUM_D} fill={pulseColor} className={overlayClass("striatum")} />
                   <path d={CEREBELLUM_D} fill={pulseColor} className={overlayClass("cerebellum")} />
                 </g>
               </svg>
@@ -2801,6 +2862,10 @@ function NeuroplasticityModel() {
                     const a = REGION_SVG_CENTROID[from];
                     const b = REGION_SVG_CENTROID[to];
                     const d = synapseLinkD(a, b);
+                    // Social Media: vom Belohnungssystem kommen schnelle, volle Impulse
+                    // (mühelose Belohnung im Sekundentakt), während die Aufmerksamkeit
+                    // zur Aufgabe nur halb ankommt – siehe unten beim Negativ-Funken.
+                    const rapid = from === "striatum";
                     return (
                       <g key={`${from}-${to}`}>
                         <path
@@ -2809,9 +2874,15 @@ function NeuroplasticityModel() {
                           stroke={pulseColor}
                           strokeWidth={2}
                           strokeLinecap="round"
-                          className={isPositiveFactor ? "synapse-link--positive" : "synapse-link--negative"}
+                          className={rapid ? "synapse-link--rapid" : isPositiveFactor ? "synapse-link--positive" : "synapse-link--negative"}
                         />
-                        <circle r={3.4} fill={pulseColor} className="synapse-spark">
+                        {rapid &&
+                          [0, 0.18, 0.36].map((begin) => (
+                            <circle key={begin} r={2.6} fill={pulseColor} className="synapse-spark">
+                              <animateMotion path={d} dur="0.54s" begin={`${begin}s`} repeatCount="indefinite" calcMode="linear" keyPoints="0;1" keyTimes="0;1" />
+                            </circle>
+                          ))}
+                        <circle r={3.4} fill={pulseColor} className="synapse-spark" display={rapid ? "none" : undefined}>
                           {isPositiveFactor ? (
                             <animateMotion
                               path={d}
@@ -2849,7 +2920,9 @@ function NeuroplasticityModel() {
                             fill={pulseColor}
                             stroke="#FFFBF4"
                             strokeWidth={0.6}
-                            className={isPositiveFactor ? "synapse-node--positive" : "synapse-node--negative"}
+                            className={
+                              region === "striatum" ? "synapse-node--rapid" : isPositiveFactor ? "synapse-node--positive" : "synapse-node--negative"
+                            }
                             style={{ animationDelay: `${i * 260}ms` }}
                           />
                         ))}
@@ -2981,13 +3054,9 @@ function NeuroplasticityModel() {
           </p>
           <p className="mt-2 text-base leading-7 text-[#6B3B24]">{t(activeFactor.detail, activeFactor.detailEn)}</p>
 
-          {/* Studie: die Legitimation, die eine reine Behauptung nicht hätte.
-              Zwei Quellen in einer Karte, sauber getrennt: oben die konkrete
-              Studie zu genau diesem Faktor (ändert sich mit der Auswahl),
-              darunter – mit dem echten Buchcover statt eines generischen
-              Icons – die neuroanatomische Grundlage, auf der die Areal-
-              Zuordnung im ganzen Modell beruht (bleibt konstant, dieselbe
-              Quelle trägt alle sieben Faktoren). */}
+          {/* Studie: die Legitimation, die eine reine Behauptung nicht hätte –
+              die konkrete Arbeit zu genau diesem Faktor (ändert sich mit der
+              Auswahl). Nur Quellen ab 2015. */}
           <div className="mt-4 rounded-2xl border border-[#8F3A1F]/14 bg-[#FFFBF4] p-3.5">
             <div className="flex items-start gap-3">
               <svg
@@ -3010,35 +3079,6 @@ function NeuroplasticityModel() {
               </p>
             </div>
 
-            <div className="mt-3.5 flex items-center gap-3 border-t border-[#8F3A1F]/10 pt-3.5">
-              {/* Echtes Buchcover statt Icon: leicht angeschrägt und mit
-                  weichem Schatten, wie ein Buch, das gegen die Karte lehnt –
-                  das einzige Element in der ganzen Sektion, das nicht
-                  gezeichnet, sondern fotografisch echt ist. Genau das soll
-                  aus der Masse der Vektor-Icons herausstechen. */}
-              <div
-                className="relative h-14 w-10 shrink-0 overflow-hidden rounded-[3px] shadow-[0_8px_16px_rgba(58,29,18,0.28)] ring-1 ring-black/10"
-                style={{ transform: "rotate(-4deg)" }}
-              >
-                <Image
-                  src="/kandel1.png"
-                  alt=""
-                  aria-hidden="true"
-                  fill
-                  sizes="40px"
-                  className="scale-[1.06] object-cover"
-                />
-              </div>
-              <p className="text-xs leading-5 text-[#3A1D12]/60">
-                <span className="font-semibold text-[#8F3A1F]/80">
-                  {t("Neuroanatomische Grundlage:", "Neuroanatomical basis:")}
-                </span>{" "}
-                {t(
-                  "Kandel, Schwartz, Jessell, Siegelbaum & Hudspeth – Principles of Neural Science, 5. Auflage (2013).",
-                  "Kandel, Schwartz, Jessell, Siegelbaum & Hudspeth – Principles of Neural Science, 5th edition (2013).",
-                )}
-              </p>
-            </div>
           </div>
 
           {/* Kompakte Pillen statt Titel+Beschreibung pro Areal: die
@@ -3079,10 +3119,10 @@ function NeuroplasticityModel() {
           {/* Fachlich ehrlicher Vorbehalt: Lokalisation ist eine Vereinfachung,
               und bei Social Media ist die Studienlage ein Zusammenhang, kein
               bewiesener Kausaleffekt. */}
-          <p className="mt-5 border-l-2 border-[#8F3A1F]/20 pl-4 text-xs leading-6 text-[#3A1D12]/55">
+          <p className="mt-5 border-l-2 border-[#8F3A1F]/20 pl-4 text-[0.8125rem] leading-6 text-[#3A1D12]/60">
             {t(
-              "Vereinfachte Darstellung: Lernen entsteht im Zusammenspiel verteilter Netzwerke. Bei Social Media zeigen Studien einen Zusammenhang, keinen bewiesenen Kausaleffekt.",
-              "Simplified illustration: learning arises from the interplay of distributed networks. For social media, studies show a correlation, not a proven causal effect.",
+              "Schematische Darstellung: Lernen entsteht im Zusammenspiel verteilter Netzwerke. Bei Social Media zeigen Studien einen Zusammenhang, keinen bewiesenen Kausaleffekt.",
+              "Schematic illustration: learning arises from the interplay of distributed networks. For social media, studies show an association, not a proven causal effect.",
             )}
           </p>
         </div>
@@ -4402,7 +4442,7 @@ export default function Home() {
           und endet sie wieder. */}
       <section
         id="konzept"
-        className="relative -mt-px overflow-hidden bg-[#EFE0CC] px-6 pb-10 pt-14 text-[#1C120C] sm:pb-14 sm:pt-24 lg:pt-28"
+        className="relative -mt-px overflow-hidden bg-[#EFE0CC] px-6 pb-16 pt-14 text-[#1C120C] sm:pb-24 sm:pt-24 lg:pt-28"
       >
         <div className="absolute inset-0 bg-[linear-gradient(180deg,#EFE0CC_0%,#F9C89A_52%,#EFE0CC_100%)]" />
         <div className="absolute inset-0 bg-[radial-gradient(circle_at_20%_12%,rgba(255,255,255,0.6)_0%,transparent_44%),radial-gradient(circle_at_76%_68%,rgba(198,82,32,0.16)_0%,transparent_48%)] [-webkit-mask-image:linear-gradient(to_bottom,#000_calc(100%_-_140px),transparent_100%)] [mask-image:linear-gradient(to_bottom,#000_calc(100%_-_140px),transparent_100%)]" />
@@ -4415,6 +4455,10 @@ export default function Home() {
 
           <div className="mt-8 inline-flex rounded-2xl border border-[#F26A21]/16 bg-white px-5 py-3 text-sm font-semibold text-[#8F3A1F] shadow-[0_18px_44px_rgba(239,65,53,0.10)]">
             {t("Science-based learning strategies", "Science-based learning strategies")}
+          </div>
+
+          <div className="mt-14 sm:mt-20">
+            <TechniqueTrio />
           </div>
         </div>
       </section>

@@ -20,7 +20,7 @@ export { TL };
  *           Diktatur im Deutschland von heute) erscheint; emotional bedeutsame Inhalte aktivieren
  *           die Amygdala, die die Speicherung im Hippocampus verstärkt.
  *   C       Active Recall: der präfrontale Cortex sucht die Spur, die der Hippocampus gelegt hat;
- *           drei Runden mit wachsenden Abständen festigen sie und führen zur Langzeitspeicherung.
+ *           drei zeitlich verteilte Runden festigen sie und führen zur Langzeitspeicherung.
  *   Ziel    Zoom-out auf das ganze Gehirn: die Ergebnisse der drei Techniken treten nacheinander
  *           auf, am Ende steht das fertige, ganzheitlich vernetzte Gefüge.
  *
@@ -948,7 +948,7 @@ export const createLearningScene = (labels: LearningLabels): SceneFactory => {
             chip(`${labels.question.toUpperCase()} · ${labels.round.toUpperCase()} ${round.round}`, pad, pad + 9, "#FFF9F1", rgba(COL.orange, 0.96), compact ? 8 : 9.5);
             revealed(q, pad, pad + 32 + lh * 0.5, lh, qFont, INK, qk, 1);
             revealed(an, pad, pad + 32 + q.length * lh + 10 + lh * 0.5, lh, font, COL.rust, found, 1);
-            // wachsende Abstände zwischen den Runden
+            // die Runden liegen zeitlich verteilt
             const ty = ch - pad - 12;
             const x0 = pad + 4;
             const x1 = cw - pad - 4;
@@ -959,7 +959,7 @@ export const createLearningScene = (labels: LearningLabels): SceneFactory => {
             ctx.lineTo(x1, ty);
             ctx.stroke();
             RECALL.forEach((rd, i) => {
-              const xx = lerp(x0, x1, [0, 0.28, 1][i]);
+              const xx = lerp(x0, x1, [0, 0.5, 1][i]);
               const done = i < r || (i === r && found > 0.5);
               ctx.beginPath();
               ctx.arc(xx, ty, i === r ? 5 : 3.6, 0, TAU);

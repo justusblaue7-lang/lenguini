@@ -59,7 +59,7 @@ export const TL = {
   /** Kamera auf Amygdala und Hippocampus; die Emotion verstärkt die Verbindung. */
   dive: [0.55, 0.585],
   emotion: [0.585, 0.65],
-  /** C: Kamera zum präfrontalen Cortex; drei Abrufrunden mit wachsenden Abständen. */
+  /** C: Kamera zum präfrontalen Cortex; drei zeitlich verteilte Abrufrunden. */
   toPfc: [0.66, 0.695],
   rounds: [0.7, 0.755, 0.81] as number[],
   /** Zoom-out: das ganze Gehirn; die Ergebnisse der drei Techniken erscheinen nacheinander. */
@@ -70,7 +70,7 @@ export const TL = {
 };
 
 /** Impulsdauer einer Faser (kurz im Netz, länger auf den Bahnen im Gehirn). */
-export const PD = 0.03;
+const PD = 0.03;
 
 // ---------------------------------------------------------------------------
 // Typen

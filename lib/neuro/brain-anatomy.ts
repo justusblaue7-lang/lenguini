@@ -229,7 +229,7 @@ export const PFC = { x: wx(176), y: wy(188), rx: 76 * SCALE, ry: 74 * SCALE };
 export const AMYGDALA = { x: wx(292), y: wy(322), r: 21 * SCALE };
 
 /** Hippocampus: gekrümmte Mittellinie vom Kopf (nahe der Amygdala) nach hinten und oben. */
-export const HIPPOCAMPUS = {
+const HIPPOCAMPUS = {
   curve: [w2(300, 328), w2(342, 346), w2(394, 334), w2(432, 290)] as [Pt, Pt, Pt, Pt],
   radius: 8 * SCALE,
 };

@@ -127,11 +127,11 @@ const BEATS: BeatDef[] = [
   },
 ];
 
-/** Studienlage je Technik – steht unten in der Bühne und in den statischen Karten. */
+/** Studienlage je Technik – steht unten in der Bühne und in den statischen Karten (nur Arbeiten ab 2015). */
 const EVIDENCE = {
-  A: "Chi et al. 1994 · Fiorella & Mayer 2013",
-  B: "Brown et al. 1989 · McGaugh 2004",
-  C: "Roediger & Karpicke 2006 · Cepeda et al. 2006",
+  A: "Bisra et al. 2018 · Lachner et al. 2022",
+  B: "Chen & Yang 2019 · Tyng et al. 2017",
+  C: "Adesope et al. 2017 · Latimier et al. 2021",
 } as const;
 
 const EVIDENCE_WINDOWS: Array<{ key: keyof typeof EVIDENCE | null; from: number; to: number }> = [
@@ -168,7 +168,7 @@ function buildLabels(locale: string): LearningLabels {
     task: de ? "Aufgabe" : "Task",
     question: de ? "Frage" : "Question",
     round: de ? "Runde" : "Round",
-    spacing: de ? "wachsende Abstände" : "growing intervals",
+    spacing: de ? "zeitlich verteilt" : "spaced out",
     consolidation: de ? "Festigung der Verbindung" : "Connection strengthened",
     longTerm: de ? "Langzeitspeicherung" : "Long-term storage",
     result: de ? "Ergebnis" : "Result",
@@ -237,7 +237,7 @@ function Evidence() {
           data-in="0.02"
           data-out="0.02"
           aria-hidden="true"
-          className="pointer-events-none absolute bottom-[clamp(1rem,3vh,1.75rem)] right-[clamp(1.25rem,5vw,4.5rem)] z-10 max-w-[26rem] text-right font-mono text-[0.6rem] font-medium uppercase leading-relaxed tracking-[0.12em] text-[#8F3A1F]/70 opacity-0 max-lg:bottom-[calc(var(--inset-b,220px)+4px)] max-lg:left-[clamp(1.25rem,5vw,4.5rem)] max-lg:right-auto max-lg:text-left [@media(max-height:520px)]:hidden"
+          className="pointer-events-none absolute bottom-[clamp(1rem,3vh,1.75rem)] right-[clamp(1.25rem,5vw,4.5rem)] z-10 max-w-[26rem] text-right font-mono text-[0.68rem] font-medium uppercase leading-relaxed tracking-[0.12em] text-[#8F3A1F]/70 opacity-0 max-lg:bottom-[calc(var(--inset-b,220px)+4px)] max-lg:left-[clamp(1.25rem,5vw,4.5rem)] max-lg:right-auto max-lg:text-left [@media(max-height:520px)]:hidden"
         >
           <span className="block">{t("Schematische Darstellung, keine Messung", "Schematic illustration, not a measurement")}</span>
           {e.key && (
@@ -289,8 +289,8 @@ function StaticStrategies() {
       title: "Active Recall",
       lead: t("Festigung der Verbindung und Langzeitspeicherung durch gezieltes Wiederholen schwieriger Inhalte", "Strengthening the connection and long-term storage through targeted repetition of difficult content"),
       body: t(
-        "Der präfrontale Cortex sucht die Spur, die der Hippocampus gelegt hat. Wiederholt wird mit wachsendem Abstand, kurz bevor das Vergessen einsetzt.",
-        "The prefrontal cortex searches for the trace the hippocampus laid down. Repetition comes with growing gaps, just before forgetting sets in.",
+        "Der präfrontale Cortex sucht die Spur, die der Hippocampus gelegt hat. Wiederholt wird zeitlich verteilt statt am Stück.",
+        "The prefrontal cortex searches for the trace the hippocampus laid down. Repetition is spread out over time instead of done in one block.",
       ),
       tag: t("Frage", "Question"),
       sample: RECALL[0].question,
@@ -316,7 +316,7 @@ function StaticStrategies() {
               <div className="border-t border-[#8F3A1F]/12" />
               <p className="mt-4 font-mono text-[0.6rem] font-semibold uppercase tracking-[0.14em] text-[#C65220]">{g.tag}</p>
               <p className="mt-1 font-serif text-[1rem] italic leading-snug">{quote(g.sample)}</p>
-              <p className="mt-3 font-mono text-[0.58rem] uppercase leading-relaxed tracking-[0.12em] text-[#8F3A1F]/70">
+              <p className="mt-3 font-mono text-[0.64rem] uppercase leading-relaxed tracking-[0.12em] text-[#8F3A1F]/70">
                 {t("Studienlage", "Evidence")}: {g.evidence}
               </p>
             </div>
@@ -336,7 +336,7 @@ function StaticEnd() {
       <p className="font-mono text-[0.68rem] font-medium uppercase tracking-[0.2em] opacity-60">{t("Das Endprodukt", "The end product")}</p>
       <h3 className="mt-3 max-w-2xl text-balance font-serif text-3xl font-medium leading-[1.04] tracking-[-0.035em] sm:text-4xl">{t(end.de[0], end.en[0])}</h3>
       <p className="mt-4 max-w-xl text-base leading-7 opacity-75">{t(end.de[1], end.en[1])}</p>
-      <p className="mt-6 font-mono text-[0.6rem] uppercase tracking-[0.12em] text-[#8F3A1F]/70">{t("Schematische Darstellung, keine Messung", "Schematic illustration, not a measurement")}</p>
+      <p className="mt-6 font-mono text-[0.68rem] uppercase tracking-[0.12em] text-[#8F3A1F]/70">{t("Schematische Darstellung, keine Messung", "Schematic illustration, not a measurement")}</p>
     </div>
   );
 }
