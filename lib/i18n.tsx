@@ -1,6 +1,6 @@
 "use client";
 
-import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
+import { createContext, useContext, useEffect, useSyncExternalStore, type ReactNode } from "react";
 import type { LangKey } from "./lernwelten-data";
 
 export type Locale = "de" | "en";
@@ -31,21 +31,45 @@ const STORAGE_KEY = "lenguini-locale";
  * gelesen wurde – so bleibt Server- und Client-Render beim ersten Paint
  * identisch (kein Hydration-Mismatch).
  */
-export function LocaleProvider({ children }: { children: ReactNode }) {
-  const [locale, setLocaleState] = useState<Locale>("de");
+const LOCALE_EVENT = "lenguini-locale-change";
+// Fallback, falls localStorage gesperrt ist (z. B. privater Modus): die Wahl gilt dann bis zum Neuladen.
+let memoryLocale: Locale | null = null;
 
-  useEffect(() => {
+function readLocale(): Locale {
+  try {
     const stored = window.localStorage.getItem(STORAGE_KEY);
-    if (stored === "de" || stored === "en") setLocaleState(stored);
-  }, []);
+    if (stored === "de" || stored === "en") return stored;
+  } catch {
+    // gesperrt
+  }
+  return memoryLocale ?? "de";
+}
+
+function subscribeLocale(onChange: () => void) {
+  window.addEventListener(LOCALE_EVENT, onChange);
+  window.addEventListener("storage", onChange);
+  return () => {
+    window.removeEventListener(LOCALE_EVENT, onChange);
+    window.removeEventListener("storage", onChange);
+  };
+}
+
+export function LocaleProvider({ children }: { children: ReactNode }) {
+  // Server und erster Client-Render liefern "de" (getServerSnapshot), danach gilt der gespeicherte Wert.
+  const locale = useSyncExternalStore<Locale>(subscribeLocale, readLocale, () => "de");
 
   useEffect(() => {
     document.documentElement.lang = locale;
   }, [locale]);
 
   function setLocale(next: Locale) {
-    setLocaleState(next);
-    window.localStorage.setItem(STORAGE_KEY, next);
+    memoryLocale = next;
+    try {
+      window.localStorage.setItem(STORAGE_KEY, next);
+    } catch {
+      // gesperrt: memoryLocale trägt die Wahl
+    }
+    window.dispatchEvent(new Event(LOCALE_EVENT));
   }
 
   return (

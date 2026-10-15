@@ -124,12 +124,10 @@ function CityPanorama({
   accentColor: string;
 }) {
   const t = useT();
-  const [loaded, setLoaded] = useState(false);
-
-  // Beim Städtewechsel zurücksetzen, sonst poppt das nächste Bild hart rein.
-  useEffect(() => {
-    setLoaded(false);
-  }, [src]);
+  // Geladen ist immer nur das Bild, dessen `src` zuletzt gemeldet wurde: beim Städtewechsel
+  // gilt es automatisch als ungeladen, sonst poppt das nächste Bild hart rein.
+  const [loadedSrc, setLoadedSrc] = useState<string | null>(null);
+  const loaded = loadedSrc === src;
 
   return (
     <div className="relative aspect-[24/9] w-full overflow-hidden rounded-[1.5rem] border border-white/70 bg-[#EFE0CC] shadow-[0_22px_50px_rgba(80,45,24,0.14)]">
@@ -139,7 +137,7 @@ function CityPanorama({
         alt={t(`Panorama von ${cityName}`, `Panorama of ${cityName}`)}
         fill
         sizes="(min-width: 1024px) 900px, 100vw"
-        onLoad={() => setLoaded(true)}
+        onLoad={() => setLoadedSrc(src)}
         className={`object-cover transition-all duration-700 ${
           loaded ? "scale-100 opacity-100" : "scale-105 opacity-0"
         }`}
@@ -277,7 +275,7 @@ export function CultureSection({ regions, accentColor, languageKey }: CultureSec
                 type="button"
                 onClick={() => setSelectedId(region.id)}
                 aria-pressed={isActive}
-                className="rounded-full border px-3.5 py-1.5 text-xs font-semibold transition sm:text-sm"
+                className="rounded-full border px-3.5 py-2.5 text-xs font-semibold transition sm:py-1.5 sm:text-sm"
                 style={
                   isActive
                     ? { backgroundColor: accentColor, borderColor: accentColor, color: "#FFFFFF" }

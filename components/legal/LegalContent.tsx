@@ -24,7 +24,7 @@ export function LegalPage({
       <div className="mx-auto max-w-2xl px-6 py-16 sm:py-20">
         <Link
           href="/"
-          className="text-sm font-semibold text-[#8F3A1F] transition hover:text-[#723018]"
+          className="inline-block py-2 text-sm font-semibold text-[#8F3A1F] transition hover:text-[#723018]"
         >
           ← Zur Startseite
         </Link>

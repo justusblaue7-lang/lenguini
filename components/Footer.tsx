@@ -34,7 +34,7 @@ export function Footer() {
             <Link
               key={link.href}
               href={link.href}
-              className="text-sm font-medium text-[#6B3B24] transition hover:text-[#8F3A1F]"
+              className="inline-block py-2.5 text-sm font-medium text-[#6B3B24] transition hover:text-[#8F3A1F]"
             >
               {link.label}
             </Link>
