@@ -2,7 +2,7 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type {
   FormEvent,
   KeyboardEvent,
@@ -14,6 +14,7 @@ import { Footer } from "@/components/Footer";
 import { LanguageSwitcher } from "@/components/LanguageSwitcher";
 import { MotionSwitch } from "@/components/MotionSwitch";
 import { LessonScroll } from "@/components/scroll/LessonScroll";
+import { StrategyScroll } from "@/components/scroll/StrategyScroll";
 import { SynapseScroll } from "@/components/scroll/SynapseScroll";
 import { useT, useLocale, LERNWELT_META_EN, type Locale } from "@/lib/i18n";
 import { reducedMotionNow, usePrefersReducedMotion } from "@/lib/motion";
@@ -255,23 +256,6 @@ const lernweltRegions: Record<string, Array<{ name: string; nameEn: string; pano
     { name: "Québec", nameEn: "Québec", panorama: "/panorama/quebec.jpg" },
   ],
 };
-
-const learningTools = {
-  anki: { name: "Anki" },
-  sudowrite: { name: "Sudowrite" },
-  chatgpt: { name: "ChatGPT" },
-  deepl: { name: "DeepL" },
-};
-
-function ToolChip({ name }: { name: string }) {
-  return (
-    <span className="inline-flex items-center gap-2.5 rounded-full border border-[#8F3A1F]/16 bg-white px-4 py-2 text-sm font-semibold text-[#1C120C] shadow-[0_10px_22px_rgba(80,45,24,0.08)] transition duration-300 hover:-translate-y-0.5 hover:border-[#8F3A1F]/32">
-      <span aria-hidden="true" className="h-2 w-2 rounded-full bg-[#F26A21]" />
-      {name}
-    </span>
-  );
-}
-
 
 /**
  * Eine Lernwelt-Karte als lebendiges Fenster in die Sprache statt der bisherigen
@@ -1155,1126 +1139,6 @@ function useRevealOnScroll<T extends HTMLElement>(threshold = 0) {
   return [ref, visible] as const;
 }
 
-/** Eingeklappte Theorie – der Praxisteil trägt die Sektion, die Erklärung bleibt einen Klick entfernt verfügbar statt den Raum zu dominieren. */
-function TheoryAccordion({ children }: { children: ReactNode }) {
-  const t = useT();
-  const [open, setOpen] = useState(false);
-
-  return (
-    <div className="mt-6 rounded-2xl border border-[#8F3A1F]/10 bg-[#FFF3EA]/60">
-      <button
-        type="button"
-        onClick={() => setOpen((o) => !o)}
-        aria-expanded={open}
-        className="flex w-full items-center justify-between gap-3 px-4 py-3 text-left text-xs font-semibold uppercase tracking-[0.18em] text-[#8F3A1F]/70 transition hover:text-[#8F3A1F]"
-      >
-        {t("Warum das wirkt", "Why this works")}
-        <svg
-          aria-hidden="true"
-          viewBox="0 0 20 20"
-          className={`h-4 w-4 shrink-0 transition-transform duration-300 ${open ? "rotate-180" : ""}`}
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="2"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-        >
-          <path d="M5 7.5 10 12.5 15 7.5" />
-        </svg>
-      </button>
-      <div
-        className="grid overflow-hidden transition-[grid-template-rows] duration-300 ease-out"
-        style={{ gridTemplateRows: open ? "1fr" : "0fr" }}
-      >
-        <div className="overflow-hidden">
-          <div className="px-4 pb-4 text-sm leading-7 text-[#6B3B24]">{children}</div>
-        </div>
-      </div>
-    </div>
-  );
-}
-
-// --- Active Recall: echte Flip-Karte + Spaced-Repetition-Simulation --------
-
-type CardRating = "again" | "hard" | "good" | "easy";
-
-// reviewX/dipY/boostY/endY speisen die Vergessenskurve unten (ForgettingCurve):
-// reviewX  – wo auf der Zeitachse (0–100) die nächste Wiederholung liegt.
-//            Je leichter die Bewertung, desto später (Anki verlängert das
-//            Intervall genau dann) – die Achse ist bewusst nicht linear zur
-//            echten Zeit (10 Min. vs. 9 Tage passen sonst nicht ins selbe Bild),
-//            sondern zeigt die relative Reihenfolge.
-// dipY     – wie viel Erinnerung kurz vor dieser Wiederholung noch da ist.
-// boostY   – wie stark die Wiederholung die Erinnerung wieder auffrischt.
-//            Bei "Nochmal" schwächer, weil der Abruf ja gerade misslungen ist.
-// endY     – wo die Kurve danach wieder ankommt: flacher zweiter Abfall bei
-//            leichten Bewertungen, steiler bei schweren.
-const recallRatings: {
-  key: CardRating;
-  label: string;
-  labelEn: string;
-  next: string;
-  nextEn: string;
-  color: string;
-  reviewX: number;
-  dipY: number;
-  boostY: number;
-  endY: number;
-}[] = [
-  { key: "again", label: "Nochmal", labelEn: "Again", next: "in 10 Min.", nextEn: "in 10 min", color: "#C1432B", reviewX: 20, dipY: 55, boostY: 82, endY: 30 },
-  { key: "hard", label: "Schwer", labelEn: "Hard", next: "in 1 Tag", nextEn: "in 1 day", color: "#C65220", reviewX: 40, dipY: 48, boostY: 90, endY: 48 },
-  { key: "good", label: "Gut", labelEn: "Good", next: "in 4 Tagen", nextEn: "in 4 days", color: "#3FA34D", reviewX: 65, dipY: 42, boostY: 96, endY: 68 },
-  { key: "easy", label: "Leicht", labelEn: "Easy", next: "in 9 Tagen", nextEn: "in 9 days", color: "#2E7D46", reviewX: 85, dipY: 52, boostY: 98, endY: 88 },
-];
-
-// --- Vergessenskurve: reagiert live auf die gewählte Bewertung -------------
-//
-// Zwei Pfade in einem Koordinatensystem: die graue Baseline zeigt, wie
-// schnell die Erinnerung OHNE jede Wiederholung verblasst (Ebbinghaus:
-// steiler Anfang, abflachendes Ende). Die farbige Kurve folgt demselben
-// Abfall bis zum individuellen Wiederholungspunkt der gewählten Bewertung –
-// dann ein Sprung zurück nach oben (die Wiederholung frischt auf) und ein
-// zweites, je nach Bewertung flacheres Abklingen danach.
-//
-// Schematisch, nicht wissenschaftlich exakt – siehe Disclaimer im Render.
-
-const CURVE_X = { min: 14, max: 286 };
-const CURVE_Y = { top: 14, bottom: 108 }; // top = 100 % Retention, bottom = 0 %
-
-function curveX(t: number) {
-  return CURVE_X.min + (t / 100) * (CURVE_X.max - CURVE_X.min);
-}
-function curveY(retention: number) {
-  return CURVE_Y.top + ((100 - retention) / 100) * (CURVE_Y.bottom - CURVE_Y.top);
-}
-
-/** Konkaves Abklingsegment (steiler Start, flacheres Ende) zwischen zwei
- *  Punkten – erzeugt die typische Ebbinghaus-Form, ohne pro Aufruf eigene
- *  Kontrollpunkte von Hand ausrechnen zu müssen. */
-function decaySegment(t0: number, r0: number, t1: number, r1: number) {
-  const x0 = curveX(t0);
-  const y0 = curveY(r0);
-  const x1 = curveX(t1);
-  const y1 = curveY(r1);
-  const c1x = x0 + (x1 - x0) * 0.28;
-  const c1y = y0 + (y1 - y0) * 0.75;
-  const c2x = x0 + (x1 - x0) * 0.72;
-  const c2y = y0 + (y1 - y0) * 0.95;
-  return `C ${c1x.toFixed(1)} ${c1y.toFixed(1)}, ${c2x.toFixed(1)} ${c2y.toFixed(1)}, ${x1.toFixed(1)} ${y1.toFixed(1)}`;
-}
-
-const FORGETTING_BASELINE_PATH = `M ${curveX(0)} ${curveY(100)} ${decaySegment(0, 100, 100, 15)}`;
-
-function ForgettingCurve({ rating }: { rating: (typeof recallRatings)[number] }) {
-  const t = useT();
-  const spacedPath =
-    `M ${curveX(0)} ${curveY(100)} ${decaySegment(0, 100, rating.reviewX, rating.dipY)} ` +
-    `L ${curveX(rating.reviewX)} ${curveY(rating.boostY)} ` +
-    decaySegment(rating.reviewX, rating.boostY, 100, rating.endY);
-
-  return (
-    <div className="mt-5 rounded-2xl border border-[#8F3A1F]/10 bg-white/70 p-4">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[#8F3A1F]/55">
-          {t("Deine Erinnerungskurve", "Your memory curve")}
-        </p>
-        <span className="flex items-center gap-3 text-[0.62rem] font-semibold uppercase tracking-[0.08em] text-[#8F3A1F]/50">
-          <span className="flex items-center gap-1.5">
-            <span aria-hidden="true" className="h-0.5 w-3 rounded-full bg-[#8F3A1F]/25" />
-            {t("Ohne Wiederholung", "Without review")}
-          </span>
-          <span className="flex items-center gap-1.5">
-            <span aria-hidden="true" className="h-0.5 w-3 rounded-full" style={{ backgroundColor: rating.color }} />
-            {t("Mit Active Recall", "With Active Recall")}
-          </span>
-        </span>
-      </div>
-
-      <svg
-        viewBox="0 0 300 122"
-        className="mt-3 h-28 w-full"
-        role="img"
-        aria-label={t(
-          `Vergessenskurve: mit der Bewertung „${rating.label}“ wird die Karte ${rating.next} wiederholt und die Erinnerung dabei aufgefrischt.`,
-          `Forgetting curve: with the "${rating.labelEn}" rating, the card is reviewed ${rating.nextEn}, refreshing the memory.`,
-        )}
-      >
-        {/* Baseline: verblasst ohne jede Wiederholung */}
-        <path d={FORGETTING_BASELINE_PATH} fill="none" stroke="#8F3A1F" strokeOpacity={0.28} strokeWidth={2} strokeDasharray="4 4" />
-
-        {/* Wiederholungspunkt: senkrechte Markierung von "kurz davor" zu "aufgefrischt" */}
-        <line
-          x1={curveX(rating.reviewX)}
-          x2={curveX(rating.reviewX)}
-          y1={curveY(rating.dipY)}
-          y2={curveY(rating.boostY)}
-          stroke={rating.color}
-          strokeWidth={1.5}
-          strokeDasharray="2 3"
-          strokeOpacity={0.5}
-        />
-
-        {/* Aktive Kurve: zeichnet sich per stroke-dashoffset selbst ein.
-            `key={rating.key}` erzwingt bei jedem Bewertungswechsel einen
-            frischen DOM-Knoten, damit die CSS-Animation zuverlässig von
-            vorn beginnt statt an einem bereits fertig gezeichneten Pfad
-            hängen zu bleiben. */}
-        <path
-          key={rating.key}
-          d={spacedPath}
-          fill="none"
-          stroke={rating.color}
-          strokeWidth={2.75}
-          strokeLinecap="round"
-          pathLength={100}
-          strokeDasharray={100}
-          className="animate-curve-draw"
-        />
-
-        <circle
-          key={`${rating.key}-dot`}
-          cx={curveX(rating.reviewX)}
-          cy={curveY(rating.boostY)}
-          r={3.5}
-          fill={rating.color}
-          className="animate-curve-dot-in"
-        />
-      </svg>
-
-      <div className="mt-1 flex items-center justify-between text-[0.65rem] font-medium text-[#8F3A1F]/55">
-        <span>{t("Jetzt", "Now")}</span>
-        <span className="font-semibold" style={{ color: rating.color }}>
-          {t("Wiederholung", "Review")} {t(rating.next, rating.nextEn)}
-        </span>
-        <span>{t("Später", "Later")}</span>
-      </div>
-
-      <p className="mt-3 text-[0.68rem] leading-4 text-[#3A1D12]/45">
-        {t(
-          "Schematisch: reale Vergessenskurven hängen auch von Vorwissen, Interferenz und Schlaf ab, nicht nur von der Bewertung.",
-          "Schematic: real forgetting curves also depend on prior knowledge, interference, and sleep, not just the rating.",
-        )}
-      </p>
-    </div>
-  );
-}
-
-function ActiveRecallDemo({ onPulse }: { onPulse?: (region: BrainRegionId) => void }) {
-  const t = useT();
-  const [ref, visible] = useRevealOnScroll<HTMLDivElement>();
-  const [flipped, setFlipped] = useState(false);
-  const [rating, setRating] = useState<CardRating | null>(null);
-  const chosen = recallRatings.find((r) => r.key === rating) ?? null;
-
-  function reset() {
-    setFlipped(false);
-    setRating(null);
-  }
-
-  // Zwei unterschiedliche Momente, zwei unterschiedliche Areale: der Versuch
-  // dich zu erinnern (vor dem Aufdecken) ist die gezielte Suche des
-  // präfrontalen Cortex; das Aufdecken selbst gleicht mit der im
-  // Hippocampus abgelegten Spur ab und festigt sie neu.
-  function flip() {
-    setFlipped(true);
-    onPulse?.("praefrontal");
-  }
-
-  function rate(key: CardRating) {
-    setRating(key);
-    onPulse?.("hippocampus");
-  }
-
-  return (
-    <div ref={ref} className="mt-6">
-      <RevealIn show={visible}>
-        <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[#F26A21]/62">
-          {t("Live-Demo · selbst ausprobieren", "Live demo · try it yourself")}
-        </p>
-      </RevealIn>
-
-      <RevealIn show={visible} delayMs={140} className="mx-auto mt-4 w-full max-w-xs">
-        <div style={{ perspective: "1400px" }}>
-          <button
-            type="button"
-            onClick={flip}
-            disabled={flipped}
-            aria-label={
-              flipped
-                ? t(
-                    "Antwort: Meritokratie übersieht die ungleichen Startlinien.",
-                    "Answer: meritocracy overlooks the unequal starting lines.",
-                  )
-                : t(
-                    "Karte aufdecken: Meritokratie sagt, wer sich anstrengt, kommt nach oben – was übersieht dieser Satz?",
-                    "Flip the card: meritocracy says work hard and you'll rise – what does that sentence overlook?",
-                  )
-            }
-            className="group relative block h-52 w-full transition-transform duration-300 hover:-translate-y-1 disabled:hover:translate-y-0"
-            style={{ transformStyle: "preserve-3d" }}
-          >
-            {/* Vorderseite – eine Frage, die wirklich Verständnis prüft */}
-            <div
-              className="absolute inset-0 flex flex-col items-center justify-center gap-2 rounded-2xl border border-[#8F3A1F]/14 bg-white p-5 text-center shadow-[0_18px_40px_rgba(86,34,18,0.12)] transition-shadow duration-300 group-hover:border-[#F26A21]/30 group-hover:shadow-[0_26px_54px_rgba(86,34,18,0.18)]"
-              style={{
-                backfaceVisibility: "hidden",
-                transform: flipped ? "rotateY(180deg)" : "rotateY(0deg)",
-                transition: "transform 0.6s cubic-bezier(0.22,1,0.36,1)",
-              }}
-            >
-              <span className="text-[0.6rem] font-semibold uppercase tracking-[0.18em] text-[#8F3A1F]/50">
-                {t("Verständnis-Check", "Understanding check")}
-              </span>
-              <span className="font-serif text-[0.95rem] leading-snug text-[#1C120C]">
-                {t(
-                  "Meritokratie: Wer sich anstrengt, kommt nach oben. Was übersieht dieser Satz?",
-                  "Meritocracy: work hard and you'll rise. What does that sentence overlook?",
-                )}
-              </span>
-              <span className="mt-1 text-[0.7rem] text-[#8F3A1F]/60">{t("Erst selbst beantworten, dann aufdecken →", "Answer it yourself first, then flip →")}</span>
-            </div>
-
-            {/* Rückseite */}
-            <div
-              className="absolute inset-0 flex flex-col items-center justify-center gap-1.5 rounded-2xl border border-[#F26A21]/30 bg-[#FFF3EA] p-5 text-center shadow-[0_18px_40px_rgba(86,34,18,0.12)]"
-              style={{
-                backfaceVisibility: "hidden",
-                transform: flipped ? "rotateY(0deg)" : "rotateY(-180deg)",
-                transition: "transform 0.6s cubic-bezier(0.22,1,0.36,1)",
-              }}
-            >
-              <span className="text-[0.6rem] font-semibold uppercase tracking-[0.18em] text-[#F26A21]/60">
-                {t("Kern der Antwort", "The gist")}
-              </span>
-              <span className="font-serif text-xl text-[#1C120C]">{t("Ungleiche Startlinien", "Unequal starting lines")}</span>
-              <span className="mt-1 text-[0.72rem] leading-[1.15rem] text-[#6B3B24]">
-                {t(
-                  "„Verdienst“ misst oft mit, wer von Anfang an Bücher, Nachhilfe und Kontakte hatte – nicht die Anstrengung allein.",
-                  "“Merit” quietly measures who had books, tutoring and contacts from the start – not effort alone.",
-                )}
-              </span>
-            </div>
-
-            <TapHint hideWhenClass="group-disabled:hidden" />
-          </button>
-        </div>
-      </RevealIn>
-
-      {flipped ? (
-        <RevealIn show={flipped} className="mx-auto mt-5 w-full max-w-md">
-          <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-            {recallRatings.map((r) => (
-              <button
-                key={r.key}
-                type="button"
-                onClick={() => rate(r.key)}
-                aria-pressed={rating === r.key}
-                className="rounded-xl border px-3 py-2.5 text-sm font-semibold transition hover:-translate-y-0.5"
-                style={
-                  rating === r.key
-                    ? { backgroundColor: r.color, borderColor: r.color, color: "#fff" }
-                    : { backgroundColor: "#FFFBF4", borderColor: "rgba(143,58,31,0.16)", color: "#1C120C" }
-                }
-              >
-                {t(r.label, r.labelEn)}
-              </button>
-            ))}
-          </div>
-
-          <div className="mt-4 min-h-[28px] text-center">
-            {chosen ? (
-              <p className="text-sm text-[#6B3B24]">
-                {t("So planen Spaced-Repetition-Systeme wie", "This is how spaced-repetition systems like")}{" "}
-                <span className="font-semibold text-[#1C120C]">Anki</span>{" "}
-                {t("die nächste Wiederholung:", "schedule the next review:")}{" "}
-                <span className="font-semibold" style={{ color: chosen.color }}>
-                  {t(chosen.next, chosen.nextEn)}
-                </span>
-                .
-              </p>
-            ) : (
-              <p className="text-sm text-[#8F3A1F]/55">{t("Wie leicht fiel dir die Erinnerung?", "How easily did you remember it?")}</p>
-            )}
-          </div>
-
-          {chosen ? <ForgettingCurve rating={chosen} /> : null}
-
-          {rating ? (
-            <button
-              type="button"
-              onClick={reset}
-              className="mx-auto mt-2 block text-xs font-semibold uppercase tracking-[0.16em] text-[#8F3A1F]/50 transition hover:text-[#8F3A1F] hover:underline hover:underline-offset-4"
-            >
-              {t("Nochmal versuchen", "Try again")}
-            </button>
-          ) : null}
-        </RevealIn>
-      ) : null}
-
-      <RevealIn show={visible} delayMs={200} className="mt-6 flex flex-wrap justify-center gap-3">
-        <ToolChip name={learningTools.anki.name} />
-      </RevealIn>
-    </div>
-  );
-}
-
-// --- Feynman Technique: "Meritokratie" von der ersten Erklärung bis zur ---
-// --- adressatengerechten Vereinfachung -------------------------------------
-
-const meritocracyAudiences = [
-  {
-    icon: "🎒",
-    label: "Grundschüler",
-    labelEn: "Primary schooler",
-    text: "Stell dir ein Wettrennen vor: Gewinnen soll, wer am schnellsten läuft – nur dürfen ein paar Kinder viel weiter vorne starten.",
-    textEn: "Picture a race: whoever runs fastest should win – except a few kids get to start much further ahead.",
-  },
-  {
-    icon: "🎧",
-    label: "Jugendlicher",
-    labelEn: "Teenager",
-    text: "„Streng dich an, dann klappt das schon.“ Stimmt oft – nur zählt beim „Verdienst“ mit, wer mit Nachhilfe, Laptop und Kontakten losläuft.",
-    textEn: "“Just work hard and it'll happen.” Often true – but “merit” quietly counts who set off with tutoring, a laptop and contacts.",
-  },
-  {
-    icon: "🎓",
-    label: "Politikwissenschaftlerin",
-    labelEn: "Political scientist",
-    text: "Statusverteilung nach gemessener Leistung. Der wunde Punkt ist die Messung: „Leistung“ trägt die ungleichen Startbedingungen schon in sich.",
-    textEn: "Status allocated by measured performance. The sore point is the measuring: “performance” already carries the unequal starting conditions.",
-  },
-] as const;
-
-/**
- * Getippte Suchzeile, die den Fachbegriff selbst eintippt statt ihn fertig
- * hinzustellen – der Auftakt der neuen Feynman-Sequenz. Eigene, kleinere
- * Variante von TypewriterHeadline (siehe dort): gleiche Grundmechanik
- * (Zeichen für Zeichen per verschachtelten setTimeouts, blinkender Caret aus
- * `animate-caret-blink`), aber mit einer bewusst eingebauten Zäsur nach den
- * ersten zwei Silben ("Meri…") statt gleichmäßigem Jitter – genau das macht
- * den Unterschied zwischen "getippt wirkend" und "wirklich überlegend
- * wirkend". `key={text}` am Aufrufort sorgt für einen sauberen Neustart bei
- * Sprachwechsel, exakt wie beim Hero-Pendant.
- */
-function TypingConceptInput({ text, onDone }: { text: string; onDone?: () => void }) {
-  const [revealed, setRevealed] = useState(0);
-  const [caretSettled, setCaretSettled] = useState(false);
-  const onDoneRef = useRef(onDone);
-
-  useEffect(() => {
-    onDoneRef.current = onDone;
-  });
-
-  useEffect(() => {
-    let cancelled = false;
-    let timeoutId: ReturnType<typeof setTimeout>;
-    let settleTimeoutId: ReturnType<typeof setTimeout>;
-    let index = 0;
-
-    // Zäsur nach 4 Zeichen: "Meri" ist im Deutschen wie im Englischen exakt
-    // die ersten zwei Silben von Meritokratie/Meritocracy – danach eine
-    // kurze, deutliche Pause, als würde man kurz überlegen, wie das Wort
-    // weitergeht, bevor man zügig fertigschreibt.
-    const HESITATE_AFTER_CHAR = 4;
-    const HESITATION_MS = 560;
-
-    function scheduleNext(delay: number) {
-      timeoutId = setTimeout(tick, delay);
-    }
-
-    function tick() {
-      if (cancelled) return;
-      index += 1;
-      setRevealed(index);
-
-      if (index >= text.length) {
-        onDoneRef.current?.();
-        settleTimeoutId = setTimeout(() => {
-          if (!cancelled) setCaretSettled(true);
-        }, 500);
-        return;
-      }
-
-      const delay = index === HESITATE_AFTER_CHAR ? HESITATION_MS : 42 + Math.random() * 58;
-      scheduleNext(delay);
-    }
-
-    scheduleNext(280);
-
-    return () => {
-      cancelled = true;
-      clearTimeout(timeoutId);
-      clearTimeout(settleTimeoutId);
-    };
-  }, [text]);
-
-  return (
-    <div className="inline-flex items-center gap-2.5 rounded-full border border-[#8F3A1F]/16 bg-white px-4 py-2.5 shadow-[0_10px_26px_rgba(86,34,18,0.08)]">
-      <svg viewBox="0 0 24 24" aria-hidden="true" className="h-4 w-4 shrink-0 text-[#8F3A1F]/40">
-        <circle cx="10.5" cy="10.5" r="6.5" fill="none" stroke="currentColor" strokeWidth="1.8" />
-        <path d="M15.5 15.5 21 21" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
-      </svg>
-      <span className="min-h-[1.6em] font-serif text-lg text-[#1C120C]">
-        {text.slice(0, revealed)}
-        <span
-          aria-hidden="true"
-          className={`ml-0.5 inline-block h-[0.85em] w-[2px] translate-y-[0.1em] rounded-full bg-[#F26A21] align-middle transition-opacity duration-500 ${
-            caretSettled ? "opacity-0" : "animate-caret-blink"
-          }`}
-        />
-      </span>
-    </div>
-  );
-}
-
-/**
- * Vertikale Verbindungslinie zwischen zwei Mindmap-Ebenen. Animiert per
- * `height` statt `transform: scaleY` – ein Transform würde den Layout-Raum
- * sofort in voller Höhe reservieren (sichtbare Lücke, bevor die Linie
- * "wächst"), eine wachsende Höhe nimmt ihren Platz erst während der
- * Animation tatsächlich ein.
- */
-function MindConnector({ show, delayMs = 0 }: { show: boolean; delayMs?: number }) {
-  return (
-    <div
-      aria-hidden="true"
-      className="w-px bg-gradient-to-b from-[#F26A21]/55 to-[#F26A21]/15 transition-[height] duration-500 ease-out"
-      style={{ height: show ? "20px" : "0px", transitionDelay: show ? `${delayMs}ms` : "0ms" }}
-    />
-  );
-}
-
-/**
- * Eine Verzweigung der Mindmap: ein horizontaler Ast wächst aus der Mitte,
- * darunter poppen die einzelnen Knoten nacheinander auf (leichtes
- * Überschwingen per cubic-bezier statt linearem ease-out – wirkt organischer,
- * eher "hingesetzt" als "eingeblendet"). Trägt beliebige Node-Inhalte
- * (schmale Chips für die freien Assoziationen, breitere Karten für die
- * Zielgruppen), die Ast-Mechanik bleibt identisch.
- */
-function MindBranchRow({
-  show,
-  items,
-  branchWidthPx = 260,
-}: {
-  show: boolean;
-  items: { key: string; node: ReactNode }[];
-  branchWidthPx?: number;
-}) {
-  return (
-    <div className="flex flex-col items-center">
-      <div
-        aria-hidden="true"
-        className="h-px bg-[#F26A21]/35 transition-[width] duration-500 ease-out"
-        style={{ width: show ? `${branchWidthPx}px` : "0px", maxWidth: "92%" }}
-      />
-      <div className="mt-0 flex flex-wrap justify-center gap-x-3 gap-y-3">
-        {items.map((item, i) => (
-          <div key={item.key} className="flex flex-col items-center">
-            <div
-              aria-hidden="true"
-              className="w-px bg-[#F26A21]/35 transition-[height] duration-300 ease-out"
-              style={{ height: show ? "10px" : "0px", transitionDelay: show ? `${260 + i * 100}ms` : "0ms" }}
-            />
-            <div
-              className="transition-all duration-500"
-              style={{
-                transitionTimingFunction: "cubic-bezier(0.34, 1.56, 0.64, 1)",
-                transitionDelay: show ? `${320 + i * 100}ms` : "0ms",
-                opacity: show ? 1 : 0,
-                transform: show ? "scale(1) translateY(0)" : "scale(0.65) translateY(-8px)",
-              }}
-            >
-              {item.node}
-            </div>
-          </div>
-        ))}
-      </div>
-    </div>
-  );
-}
-
-/**
- * Die Analogie-Zeichnung, die die Feynman-Erklärung von "Meritokratie" auf
- * EIN Bild eindampft: zwei Läufer, exakt gleich lange Laufstrecke (gleich
- * lange Balken, gleiche Dauer, gleiches Easing – also sichtbar dieselbe
- * Anstrengung), nur die Startlinie ist verschieden. Wer vorne startet, reißt
- * das Zielband; wer bei null startet, bleibt trotz identischer Anstrengung
- * auf der Strecke. Genau das ist der Einwand gegen "wer sich anstrengt,
- * kommt nach oben", ins Bild übersetzt.
- *
- * Bewegt wird ausschließlich per `transform` (scaleX für die Balken,
- * translateX für die Punkte) statt der rohen SVG-Attribute x2/cx – Browser
- * unterstützen CSS-Transitions auf Transforms zuverlässig, auf rohen
- * Linien-Attributen dagegen nicht einheitlich. `transformBox: fill-box`
- * verankert den Ursprung am Element selbst statt am viewBox-Ursprung.
- */
-function MeritRaceVisual({
-  visible,
-  start,
-  effortLabel,
-  headStartLabel,
-}: {
-  /** Card selbst sichtbar (Fade/Slide-in) – unabhängig davon, ob die Läufer
-   *  bereits losgelaufen sind. Getrennt von `start`, damit die Karte erst in
-   *  Ruhe ankommt, bevor irgendetwas darin sich bewegt. */
-  visible: boolean;
-  start: boolean;
-  effortLabel: string;
-  headStartLabel: string;
-}) {
-  const t = useT();
-
-  const FINISH_X = 200;
-  const RUN = 76; // beide laufen exakt gleich weit
-  const HEAD_Y = 22;
-  const EFFORT_Y = 44;
-  const HEAD_START_X = FINISH_X - RUN; // 124 – endet genau auf der Ziellinie
-  const EFFORT_START_X = 22; // startet bei ~null
-  const EFFORT_END_X = EFFORT_START_X + RUN; // 98 – weit vom Ziel
-
-  return (
-    <div
-      className="mt-4 transition-all duration-500 ease-out"
-      style={{ opacity: visible ? 1 : 0, transform: visible ? "translateY(0)" : "translateY(10px)" }}
-    >
-      <svg viewBox="0 0 220 64" className="w-full" aria-hidden="true">
-        <defs>
-          <linearGradient id="meritRaceGradient" x1="0" y1="0" x2="1" y2="0">
-            <stop offset="0%" stopColor="#D92F16" />
-            <stop offset="100%" stopColor="#F26A21" />
-          </linearGradient>
-        </defs>
-
-        {/* zwei Bahnen */}
-        <line x1="12" y1={HEAD_Y} x2={FINISH_X} y2={HEAD_Y} stroke="#8F3A1F" strokeOpacity="0.12" strokeWidth="1.5" strokeDasharray="1 5" strokeLinecap="round" />
-        <line x1="12" y1={EFFORT_Y} x2={FINISH_X} y2={EFFORT_Y} stroke="#8F3A1F" strokeOpacity="0.12" strokeWidth="1.5" strokeDasharray="1 5" strokeLinecap="round" />
-
-        {/* Ziellinie über beide Bahnen */}
-        <line x1={FINISH_X} y1="8" x2={FINISH_X} y2="58" stroke="#1C120C" strokeOpacity="0.35" strokeWidth="2" strokeLinecap="round" />
-
-        {/* Startmarken – die ungleichen Startlinien sind schon vor dem Lauf da */}
-        <line x1={HEAD_START_X} y1={HEAD_Y - 7} x2={HEAD_START_X} y2={HEAD_Y + 7} stroke="#8F3A1F" strokeOpacity="0.4" strokeWidth="1.5" strokeLinecap="round" />
-        <line x1={EFFORT_START_X} y1={EFFORT_Y - 7} x2={EFFORT_START_X} y2={EFFORT_Y + 7} stroke="#8F3A1F" strokeOpacity="0.4" strokeWidth="1.5" strokeLinecap="round" />
-
-        {/* Vorsprung: gleich langer Balken, startet aber direkt vor dem Ziel */}
-        <line
-          x1={HEAD_START_X}
-          y1={HEAD_Y}
-          x2={FINISH_X}
-          y2={HEAD_Y}
-          stroke="#8F3A1F"
-          strokeOpacity="0.5"
-          strokeWidth="3"
-          strokeLinecap="round"
-          style={{
-            transform: start ? "scaleX(1)" : "scaleX(0)",
-            transformOrigin: "0% 50%",
-            transformBox: "fill-box",
-            transition: "transform 1200ms cubic-bezier(0.22,1,0.36,1)",
-          }}
-        />
-        <circle
-          cx={HEAD_START_X}
-          cy={HEAD_Y}
-          r="4.5"
-          fill="#FFFBF4"
-          stroke="#8F3A1F"
-          strokeOpacity="0.55"
-          strokeWidth="2"
-          style={{
-            transform: start ? `translateX(${RUN}px)` : "translateX(0px)",
-            transformBox: "fill-box",
-            transition: "transform 1200ms cubic-bezier(0.22,1,0.36,1)",
-          }}
-        />
-
-        {/* Leistung: exakt gleich langer Balken, gleiche Dauer – nur von null */}
-        <line
-          x1={EFFORT_START_X}
-          y1={EFFORT_Y}
-          x2={EFFORT_END_X}
-          y2={EFFORT_Y}
-          stroke="url(#meritRaceGradient)"
-          strokeWidth="3"
-          strokeLinecap="round"
-          style={{
-            transform: start ? "scaleX(1)" : "scaleX(0)",
-            transformOrigin: "0% 50%",
-            transformBox: "fill-box",
-            transition: "transform 1200ms cubic-bezier(0.22,1,0.36,1)",
-          }}
-        />
-        <circle
-          cx={EFFORT_START_X}
-          cy={EFFORT_Y}
-          r="5"
-          fill="#D7352A"
-          style={{
-            transform: start ? `translateX(${RUN}px)` : "translateX(0px)",
-            transformBox: "fill-box",
-            transition: "transform 1200ms cubic-bezier(0.22,1,0.36,1)",
-          }}
-        />
-
-        {/* was Leistung trotz gleicher Anstrengung noch fehlt */}
-        <line
-          x1={EFFORT_END_X}
-          y1={EFFORT_Y}
-          x2={FINISH_X}
-          y2={EFFORT_Y}
-          stroke="#D7352A"
-          strokeOpacity="0.5"
-          strokeWidth="2"
-          strokeDasharray="3 3"
-          strokeLinecap="round"
-          style={{
-            opacity: start ? 1 : 0,
-            transition: "opacity 400ms ease-out",
-            transitionDelay: start ? "1250ms" : "0ms",
-          }}
-        />
-
-        {/* Vorsprung reißt das Band – zwei kurze Flicks rechts der Ziellinie */}
-        <path
-          d={`M203 ${HEAD_Y - 5} l7 -3 M203 ${HEAD_Y + 5} l7 3 M205 ${HEAD_Y} l6 0`}
-          stroke="#F26A21"
-          strokeWidth="2.2"
-          strokeLinecap="round"
-          fill="none"
-          style={{
-            opacity: start ? 1 : 0,
-            transition: "opacity 300ms ease-out",
-            transitionDelay: start ? "1150ms" : "0ms",
-          }}
-        />
-      </svg>
-
-      <div className="relative mt-1.5 h-8 text-[0.6rem] font-semibold uppercase tracking-[0.09em]">
-        <span className="absolute -translate-x-1/2 text-[#8F3A1F]/55" style={{ left: `${(HEAD_START_X / 220) * 100}%` }}>
-          {headStartLabel}
-        </span>
-        <span className="absolute -translate-x-1/2 text-[#D7352A]" style={{ left: `${(EFFORT_START_X / 220) * 100}%` }}>
-          {effortLabel}
-        </span>
-      </div>
-
-      <p className="mt-1 text-center text-[0.72rem] leading-4 text-[#6B3B24]">
-        {t(
-          "Gleich lange Strecke, gleiche Anstrengung – nur die Startlinie war anders.",
-          "Same distance, same effort – only the starting line was different.",
-        )}
-      </p>
-    </div>
-  );
-}
-
-/**
- * Feynman-Technik als eine einzige, durchgehend animierte Mindmap statt
- * separater Textkarten: Alles hängt an EINEM Stamm, der sich Stufe für Stufe
- * aufbaut – exakt in der Reihenfolge, in der man die Technik auch wirklich
- * anwendet. Jede Stufe steuert GENAU EIN Element; keine verschachtelten,
- * zusätzlich verzögerten Wrapper-Divs, deren eigene Verzögerung sich mit der
- * internen Verzögerung des Kindelements überlagern könnte (führte in einer
- * Zwischenversion dazu, dass die Rennlinien schon fertig gewachsen waren,
- * bevor ihr Container überhaupt sichtbar wurde) – jede Stufe schaltet ihr
- * Element stattdessen erst GENAU DANN frei, wenn es an der Reihe ist.
- *
- *   0 → 1  Begriff eingetippt (TypingConceptInput, wartet auf echtes Ende).
- *   1 → 2  Ideen-Ast (3 freie Assoziationen) fertig aufgeblüht.
- *   2 → 3  Verbindungslinie zum Bild fertig gewachsen.
- *   3 → 4  Renngrafik fertig gelaufen.
- *   4 → 5  Verbindungslinie zur Zielgruppen-Verzweigung fertig gewachsen.
- *   5      Zielgruppen-Ast (3 Karten) blüht auf.
- */
-function FeynmanMeritocracyDemo({ onPulse }: { onPulse?: (region: BrainRegionId) => void }) {
-  const t = useT();
-  const { locale } = useLocale();
-  const [ref, visible] = useRevealOnScroll<HTMLDivElement>();
-  const [stage, setStage] = useState(0);
-
-  useEffect(() => {
-    if (!visible) return undefined;
-
-    const ADVANCE_AFTER: Partial<Record<number, number>> = {
-      1: 900, // Ideen-Ast braucht bis ~ (260+2*100+500)ms zum vollen Aufblühen
-      2: 500, // Verbindungslinie zum Bild
-      3: 1900, // volle Renn-Animation (1200ms Lauf) + Zielband + Rest-Distanz
-      4: 500, // Verbindungslinie zur Zielgruppen-Verzweigung
-    };
-    const delay = ADVANCE_AFTER[stage];
-    if (delay === undefined) return undefined;
-
-    const id = window.setTimeout(() => {
-      setStage((s) => s + 1);
-      if (stage === 2) onPulse?.("broca");
-      if (stage === 4) onPulse?.("praefrontal");
-    }, delay);
-    return () => window.clearTimeout(id);
-  }, [stage, visible, onPulse]);
-
-  const ideaItems = [t("Leistung zählt", "merit counts"), t("fair?", "fair?"), t("… Startlinie?", "… starting line?")].map(
-    (label) => ({
-      key: label,
-      node: (
-        <span className="rounded-full border border-dashed border-[#F26A21]/40 bg-white px-3.5 py-1.5 text-xs font-semibold text-[#8F3A1F]">
-          {label}
-        </span>
-      ),
-    }),
-  );
-
-  const audienceItems = meritocracyAudiences.map((a) => ({
-    key: a.label,
-    node: (
-      <div className="flex h-full w-[13.5rem] max-w-[80vw] items-start gap-2 rounded-2xl border border-[#F26A21]/16 bg-white px-3.5 py-3 text-left shadow-[0_10px_24px_rgba(86,34,18,0.06)]">
-        <span className="text-lg" aria-hidden="true">
-          {a.icon}
-        </span>
-        <p className="text-xs leading-5 text-[#6B3B24]">
-          <span className="font-semibold text-[#1C120C]">{t(a.label, a.labelEn)}: </span>
-          {t(a.text, a.textEn)}
-        </p>
-      </div>
-    ),
-  }));
-
-  return (
-    <div ref={ref} className="mt-6 flex flex-col items-center">
-      <TypingConceptInput
-        key={locale}
-        text={t("Meritokratie", "Meritocracy")}
-        onDone={() => {
-          setStage(1);
-          onPulse?.("wernicke");
-        }}
-      />
-
-      <MindConnector show={stage >= 1} />
-      <MindBranchRow show={stage >= 1} items={ideaItems} branchWidthPx={200} />
-
-      <MindConnector show={stage >= 2} />
-      <div className="w-full max-w-xs">
-        <MeritRaceVisual
-          visible={stage >= 2}
-          start={stage >= 3}
-          effortLabel={t("Leistung", "Effort")}
-          headStartLabel={t("Vorsprung", "Head start")}
-        />
-      </div>
-
-      <MindConnector show={stage >= 4} />
-      <MindBranchRow show={stage >= 5} items={audienceItems} branchWidthPx={340} />
-    </div>
-  );
-}
-
-// --- Situiertes Lernen: isolierte Grammatik-Formel vs. dieselbe Konstruktion
-// --- in einem echten Projekt. Der Schüler schreibt einen kurzen Text über
-// --- die eigene "Startlinie" – Vorteile und Nachteile, mit denen er in die
-// --- Meritokratie gestartet ist. Der irreale Konditional entsteht dabei von
-// --- selbst, weil man ihn zum Durchdenken des eigenen Wegs braucht – nicht,
-// --- weil er in der Tabelle steht. --------------------------------------
-
-function SituatedLearningDemo({ onPulse }: { onPulse?: (region: BrainRegionId) => void }) {
-  const t = useT();
-  const [ref, visible] = useRevealOnScroll<HTMLDivElement>();
-
-  // Der Moment, in dem der eigene Satz nach der Struktur verlangt (delayMs 300,
-  // siehe unten): Bedeutung, Erinnerung und die selbst erlebte Situation docken
-  // gleichzeitig an – anders als bei der isolierten Formel links. Die drei
-  // beteiligten Areale pulsen deshalb kurz nacheinander statt alle auf einmal,
-  // um genau dieses Zusammenspiel spürbar zu machen.
-  useEffect(() => {
-    if (!visible || !onPulse) return;
-    const timeouts = [
-      window.setTimeout(() => onPulse("temporal"), 300),
-      window.setTimeout(() => onPulse("hippocampus"), 460),
-      window.setTimeout(() => onPulse("motor"), 620),
-    ];
-    return () => timeouts.forEach(window.clearTimeout);
-  }, [visible, onPulse]);
-
-  return (
-    <div ref={ref} className="mt-7">
-      <div className="grid gap-4 md:grid-cols-[0.8fr_auto_1.2fr] md:items-center">
-        <RevealIn show={visible} className="rounded-2xl border border-[#8F3A1F]/10 bg-[#F3EAE0] p-5">
-          <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[#8F3A1F]/45">{t("So nicht: isoliert", "Not like this: isolated")}</p>
-          <p className="mt-3 font-serif text-[0.95rem] leading-snug text-[#7A5B4C] sm:text-lg">„If I hadn&apos;t …, I would have …“</p>
-          <p className="mt-1 text-sm text-[#7A5B4C]/75">{t("= die Wenn-dann-Formel für den Rückblick – auswendig, ohne eigenen Fall", "= the if-then formula for looking back – memorized, with no case of your own")}</p>
-        </RevealIn>
-
-        <RevealIn show={visible} delayMs={150} className="flex items-center justify-center gap-2 md:flex-col">
-          <span aria-hidden="true" className="h-px w-8 bg-[#F26A21]/40 md:h-8 md:w-px" />
-          <span className="text-[0.6rem] font-semibold uppercase tracking-[0.18em] text-[#C65220]">{t("im Projekt", "in a project")}</span>
-          <span aria-hidden="true" className="h-px w-8 bg-[#F26A21]/40 md:h-8 md:w-px" />
-        </RevealIn>
-
-        <RevealIn show={visible} delayMs={300}>
-          <div className="mx-auto max-w-sm overflow-hidden rounded-[1.5rem] border border-[#F26A21]/20 bg-white shadow-[0_18px_40px_rgba(86,34,18,0.10)]">
-            <div className="flex items-center justify-between gap-3 border-b border-[#8F3A1F]/10 bg-[#FFF6EC] px-4 py-2.5">
-              <p className="text-xs font-semibold uppercase tracking-[0.14em] text-[#F26A21]/70">
-                {t("Projekt · „Meine Startlinie“", "Project · “My starting line”")}
-              </p>
-              <span className="shrink-0 text-[0.6rem] font-semibold uppercase tracking-[0.12em] text-[#8F3A1F]/45">
-                {t("1 Absatz", "1 paragraph")}
-              </span>
-            </div>
-
-            <div
-              className="px-4 py-4 font-serif text-[0.95rem] leading-7 text-[#3A1D12]"
-              style={{
-                backgroundImage:
-                  "repeating-linear-gradient(to bottom, transparent 0, transparent 27px, rgba(143,58,31,0.10) 27px, rgba(143,58,31,0.10) 28px)",
-              }}
-            >
-              <RevealIn show={visible} delayMs={520}>
-                <span className="block">Dad lost his job the year I turned sixteen, so I&apos;ve stacked shelves every weekend since.</span>
-              </RevealIn>
-              <RevealIn show={visible} delayMs={900}>
-                <span className="block">
-                  My classmates spent those Saturdays at revision workshops.{" "}
-                  <span className="rounded bg-[#F26A21]/14 px-1 font-semibold text-[#8F3A1F] underline decoration-[#F26A21]/50 decoration-2 underline-offset-2">
-                    If I hadn&apos;t needed that money, I&apos;d have had the same shot
-                  </span>{" "}
-                  they did.
-                </span>
-              </RevealIn>
-            </div>
-
-            <div className="border-t border-[#8F3A1F]/10 bg-[#FFFBF4] px-4 py-2.5 text-[0.7rem] leading-4 text-[#6B3B24]">
-              {t("Liest du nächste Stunde vor – daraus wird eine echte Diskussion.", "You read it aloud next lesson – it turns into a real discussion.")}
-            </div>
-          </div>
-        </RevealIn>
-      </div>
-
-      <RevealIn show={visible} delayMs={1200}>
-        <p className="mt-5 border-l-2 border-[#F26A21]/30 pl-4 text-sm leading-7 text-[#6B3B24]">
-          {t(
-            "Kein Lückentext. Du denkst deinen eigenen Weg durch – und brauchst das „hätte … gehabt“ genau dann, um zu sagen, was ohne den Startnachteil möglich gewesen wäre. So sitzt die Konstruktion.",
-            "No fill-in-the-blank. You think through your own path – and you need the “would have” exactly when you say what would have been possible without the head start you didn't get. That's what makes the construction stick.",
-          )}
-        </p>
-      </RevealIn>
-    </div>
-  );
-}
-
-type ConceptId = "recall" | "situiert" | "feynman";
-
-/**
- * Kleines Hinweis-Badge, das an jeder nicht-aktiven Orbit-Bubble am Rand
- * aufblitzt und per `group-hover` einblendet: hier steckt eine
- * Tap-Interaktion, die nicht sofort sichtbar ist (Kartenauswahl, Flip-Karte,
- * …). `hideWhenClass` steuert, wann es wieder verschwinden soll – je
- * nachdem, ob der Elternknoten über `aria-pressed` oder `disabled` "erledigt"
- * signalisiert.
- */
-function TapHint({
-  hideWhenClass = "group-aria-pressed:hidden",
-}: {
-  hideWhenClass?: string;
-}) {
-  return (
-    <span
-      aria-hidden="true"
-      className={`pointer-events-none absolute -bottom-1 -right-1 flex h-6 w-6 items-center justify-center rounded-full border border-[#F26A21]/25 bg-white text-[#F26A21] opacity-0 shadow-[0_6px_16px_rgba(86,34,18,0.14)] transition duration-300 group-hover:opacity-100 ${hideWhenClass}`}
-    >
-      <svg viewBox="0 0 24 24" className="h-3.5 w-3.5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-        <path d="M9 4.5v9.6M9 4.5 5.5 8M9 4.5 12.5 8" />
-        <path d="M4 16.5c1.5 2 3.5 3 5 3s3.2-.6 4.4-2.1c.8-1 1.1-2.2.9-3.6l-.6-3.6a1.6 1.6 0 0 0-3.1.4" />
-      </svg>
-    </span>
-  );
-}
-
-function ConceptOrbit({
-  active,
-  onActiveChange,
-  onPulse,
-}: {
-  active: ConceptId;
-  onActiveChange: (id: ConceptId) => void;
-  onPulse: (region: BrainRegionId) => void;
-}) {
-  const t = useT();
-
-  const nodeBase =
-    "group absolute flex cursor-pointer flex-col items-center justify-center rounded-full border text-center transition duration-500 will-change-transform focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#F26A21]/60";
-  const nodeInactive =
-    "animate-invite-pulse border-[#8F3A1F]/14 bg-[#FFFBF4] shadow-[0_14px_34px_rgba(86,34,18,0.10)] hover:-translate-y-1 hover:bg-white hover:shadow-[0_22px_46px_rgba(86,34,18,0.16)]";
-  const nodeActive =
-    "border-[#F26A21]/40 bg-white shadow-[0_26px_58px_rgba(86,34,18,0.18)] scale-[1.04]";
-
-  return (
-    <div>
-      <p className="mx-auto max-w-[440px] text-center text-xs font-semibold uppercase tracking-[0.18em] text-[#8F3A1F]/55">
-        {t("Tippe eine Technik an – alle drei am selben Beispiel: Meritokratie", "Tap a technique – all three on one example: meritocracy")}
-      </p>
-
-      {/* Orbit-Auswahl: zwei Satelliten (Techniken), ein Kern (Prinzip) */}
-      <div
-        className="relative mx-auto mt-5 w-full max-w-[420px]"
-        style={{ aspectRatio: "4 / 3" }}
-      >
-        <svg
-          className="pointer-events-none absolute inset-0 h-full w-full"
-          viewBox="0 0 400 300"
-          fill="none"
-          aria-hidden="true"
-        >
-          <line
-            x1="110" y1="118" x2="196" y2="152"
-            stroke="#F26A21" strokeOpacity={active === "recall" ? 0.55 : 0.25}
-            strokeWidth="1.5"
-          />
-          <line
-            x1="290" y1="118" x2="204" y2="152"
-            stroke="#F26A21" strokeOpacity={active === "feynman" ? 0.55 : 0.25}
-            strokeWidth="1.5"
-          />
-        </svg>
-
-        {/* Satellit A: Active Recall */}
-        <button
-          type="button"
-          onClick={() => onActiveChange("recall")}
-          aria-pressed={active === "recall"}
-          className={`${nodeBase} h-24 w-24 sm:h-32 sm:w-32 ${active === "recall" ? nodeActive : nodeInactive}`}
-          style={{ left: "27.5%", top: "23.3%", transform: "translate(-50%, -50%)" }}
-        >
-          <span className="text-[0.55rem] font-semibold uppercase tracking-[0.16em] text-[#F26A21]/65">A</span>
-          <span className="mt-1 px-2 text-[0.7rem] font-semibold leading-tight text-[#1C120C] sm:text-sm">
-            Active Recall
-          </span>
-          <TapHint />
-        </button>
-
-        {/* Satellit C: Feynman Technique */}
-        <button
-          type="button"
-          onClick={() => onActiveChange("feynman")}
-          aria-pressed={active === "feynman"}
-          className={`${nodeBase} h-24 w-24 sm:h-32 sm:w-32  ${active === "feynman" ? nodeActive : nodeInactive}`}
-          style={{ left: "72.5%", top: "23.3%", transform: "translate(-50%, -50%)" }}
-        >
-          <span className="text-[0.55rem] font-semibold uppercase tracking-[0.16em] text-[#F26A21]/65">C</span>
-          <span className="mt-1 px-2 text-[0.7rem] font-semibold leading-tight text-[#1C120C] sm:text-sm">
-            Feynman Technique
-          </span>
-          <TapHint />
-        </button>
-
-        {/* Kern B: Situiertes Lernen */}
-        <button
-          type="button"
-          onClick={() => onActiveChange("situiert")}
-          aria-pressed={active === "situiert"}
-          className={`${nodeBase} h-36 w-36 sm:h-40 sm:w-40  ${active === "situiert" ? nodeActive : nodeInactive}`}
-          style={{ left: "50%", top: "73.3%", transform: "translate(-50%, -50%)" }}
-        >
-          <span className="text-[0.55rem] font-semibold uppercase tracking-[0.18em] text-[#F26A21]/70">
-            {t("Kernprinzip", "Core principle")}
-          </span>
-          <span className="mt-1.5 font-serif text-lg leading-[1.05] tracking-[-0.03em] sm:text-2xl">
-            <span className="bg-gradient-to-r from-[#D92F16] via-[#D7352A] to-[#F26A21] bg-clip-text text-transparent">
-              {t("Situiertes", "Situated")}
-            </span>
-            <span className="block text-[#1C120C]">{t("Lernen", "Learning")}</span>
-          </span>
-          <TapHint />
-        </button>
-      </div>
-
-      {/* Gemeinsames Detail-Panel – wechselt Inhalt, Kreise bleiben immer rund */}
-      <div className="relative z-10 mt-8 rounded-[2rem] border border-[#8F3A1F]/12 bg-[#FFFBF4] p-8 shadow-[0_34px_78px_rgba(86,34,18,0.14)] transition-all duration-300">
-        {active === "recall" && (
-          <div>
-            <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[#F26A21]/62">
-              {t("A · Aktives Testen", "A · Active testing")}
-            </p>
-            <h3 className="mt-4 text-3xl font-semibold leading-[1.02] tracking-[-0.045em] text-[#1C120C]">
-              Active{" "}
-              <span className="bg-gradient-to-r from-[#D92F16] via-[#D7352A] to-[#F26A21] bg-clip-text text-transparent">
-                Recall
-              </span>
-            </h3>
-
-            <ActiveRecallDemo onPulse={onPulse} />
-
-            <TheoryAccordion>
-              {t(
-                "Aktives Abrufen und gezielte Wiederholung machen Wissen langfristig verfügbar – der kurze Moment des Sich-Erinnern-Müssens ist selbst schon der Lerneffekt, nicht nur die Kontrolle danach. Spaced-Repetition-Software wie Anki setzt genau darauf: Je leichter dir eine Karte fiel, desto später taucht sie wieder auf.",
-                "Active recall and targeted repetition make knowledge available long-term – the brief moment of having to remember is itself the learning effect, not just the check afterward. Spaced-repetition software like Anki relies on exactly this: the easier a card felt, the later it comes back around.",
-              )}
-            </TheoryAccordion>
-          </div>
-        )}
-
-        {active === "feynman" && (
-          <div>
-            <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[#F26A21]/62">
-              {t("C · Kreatives Erklären", "C · Creative explaining")}
-            </p>
-            <h3 className="mt-4 text-3xl font-semibold leading-[1.02] tracking-[-0.045em] text-[#1C120C]">
-              <span className="bg-gradient-to-r from-[#D92F16] via-[#D7352A] to-[#F26A21] bg-clip-text text-transparent">
-                Feynman
-              </span>{" "}
-              Technique
-            </h3>
-
-            <FeynmanMeritocracyDemo onPulse={onPulse} />
-
-            <TheoryAccordion>
-              {t(
-                "Die Feynman-Technik hat vier Schritte: einen Begriff wählen, ihn in einfachen Worten erklären – als würde man ihn einem Kind beibringen –, die eigenen Erklärungslücken aufspüren (genau dort, wo man ins Stocken gerät oder auf Fachbegriffe ausweicht), und dann mit einem konkreten Bild oder einer Analogie so lange vereinfachen, bis nichts Abstraktes mehr übrig bleibt. Wer einen Begriff nur wiedergeben, aber nicht in einfachen Worten weitergeben kann, hat ihn noch nicht wirklich verstanden.",
-                "The Feynman Technique has four steps: choose a concept, explain it in plain language – as if teaching it to a child –, hunt down the gaps in your own explanation (exactly where you stall or reach for jargon), and then simplify with a concrete picture or analogy until nothing abstract is left. If you can only repeat a term but not pass it on in simple words, you haven't really understood it yet.",
-              )}
-            </TheoryAccordion>
-          </div>
-        )}
-
-        {active === "situiert" && (
-          <div>
-            <div className="flex flex-col gap-5 md:flex-row md:items-start md:justify-between">
-              <div>
-                <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[#F26A21]/70">
-                  {t("B · Kernprinzip", "B · Core principle")}
-                </p>
-                <h3 className="mt-5 text-4xl font-semibold leading-[0.94] tracking-[-0.06em] text-[#1C120C] md:text-5xl">
-                  <span className="bg-gradient-to-r from-[#D92F16] via-[#D7352A] to-[#F26A21] bg-clip-text text-transparent">
-                    {t("Situiertes", "Situated")}
-                  </span>
-                  <span className="block text-[#1C120C]">{t("Lernen", "Learning")}</span>
-                </h3>
-              </div>
-              <div className="rounded-2xl border border-[#F26A21]/18 bg-[#F26A21]/9 px-4 py-2 text-xs font-semibold uppercase tracking-[0.18em] text-[#8F3A1F]">
-                {t("Zentrum", "Core")}
-              </div>
-            </div>
-
-            <SituatedLearningDemo onPulse={onPulse} />
-
-            <TheoryAccordion>
-              {t(
-                "Situiertes Lernen heißt: Sprache entsteht an einem echten Projekt. Statt Regeln abzufragen, arbeitest du an einer Aufgabe mit sichtbarem Ergebnis – einem Text, einer Szene, einem Schild, das wirklich jemand liest oder sieht. Die Struktur, die du dafür brauchst, holst du dir selbst; sie bleibt hängen, weil sie an deiner eigenen Arbeit klebt und nicht an einer Vokabelliste.",
-                "Situated learning means language grows out of a real project. Instead of being quizzed on rules, you work on a task with a visible result – a text, a scene, a sign that someone actually reads or sees. The structure you need for it, you reach for yourself; it sticks because it's bound to your own work, not to a vocabulary list.",
-              )}
-            </TheoryAccordion>
-
-            <div className="mt-6 flex flex-wrap gap-3">
-              <ToolChip name={learningTools.sudowrite.name} />
-              <ToolChip name={learningTools.chatgpt.name} />
-              <ToolChip name={learningTools.deepl.name} />
-            </div>
-          </div>
-        )}
-      </div>
-    </div>
-  );
-}
-
 type SessionDuration = 50 | 80;
 type SessionFrequency = "single" | "x4" | "x6" | "x8";
 
@@ -3073,6 +1937,7 @@ const brainRegions: Record<BrainRegionId, { label: string; labelEn: string; note
 // ---------------------------------------------------------------------------
 
 type Polarity = "positive" | "negative";
+type ConceptId = "recall" | "situiert" | "feynman";
 type FactorId = ConceptId | "sleep" | "exercise" | "reading" | "social";
 
 interface NeuroFactor {
@@ -3505,58 +2370,15 @@ function NeuroFactorOrb({
   );
 }
 
-function NeuroplasticityModel({
-  technique,
-  pulse,
-}: {
-  technique: ConceptId;
-  /** Einmaliger Ausschlag aus einer Live-Demo (Karte geflippt, Bewertung
-   *  gewählt, …) – zusätzlich zum dauerhaften Glühen des aktiven Faktors. */
-  pulse: { region: BrainRegionId; key: number } | null;
-}) {
+function NeuroplasticityModel() {
   const t = useT();
   const [tilt, setTilt] = useState(BRAIN_BASE_TILT);
   const [sheen, setSheen] = useState({ x: 30, y: 22 });
-  const [spiking, setSpiking] = useState<BrainRegionId | null>(null);
-  // Alle sieben Habits laufen rein lokal, auch die drei Sprachtechniken
-  // (siehe selectFactor unten) – nur der Anfangszustand kommt von außen
-  // (`technique`, geteilt mit ConceptOrbit). `null` heißt "zeig, was
-  // `technique` gerade sagt".
-  const [localFactor, setLocalFactor] = useState<FactorId | null>(null);
+  // Alle sieben Habits laufen rein lokal; beim Laden zeigt das Gehirn das
+  // Kernprinzip (situiertes Lernen).
+  const [activeFactorId, setActiveFactorId] = useState<FactorId>("situiert");
   const stageRef = useRef<HTMLDivElement>(null);
-  // Eine der drei Sprachdemos oben feuert ihre Pulse-Kaskade automatisch beim
-  // Sichtbarwerden – bis zu drei Ausschläge über ~650ms verteilt, nicht ein
-  // einzelner. Klickt man währenddessen unten einen anderen Faktor (z. B.
-  // "Schlaf") an, soll diese schon laufende Kaskade ihn nicht mehr
-  // zurücküberschreiben können, auch wenn ihr letzter Ausschlag erst danach
-  // feuert. Ein einfacher Riegel statt eines Zeitstempel-Vergleichs: sobald
-  // manuell weggeklickt wurde, ist die aktuelle Kaskade stummgeschaltet – bis
-  // die nächste Technik (ob per Klick hier oder in ConceptOrbit) sie neu
-  // auslöst. Echter State statt eines Refs: er entscheidet mit, was in
-  // diesem Durchlauf gerendert wird – genau dafür sind Refs nicht gedacht.
-  const [suppressPulse, setSuppressPulse] = useState(false);
 
-  // Zwei Props von außen ändern, was hier angezeigt wird – ein lokal
-  // gewählter Faktor darf beiden nicht im Weg stehen. Reagiert wird beim
-  // Rendern selbst (Vergleich mit dem zuletzt gesehenen Wert), nicht in
-  // einem Effect: so passiert der Reset im selben Durchlauf, kein
-  // zusätzlicher, kaskadierender Render danach.
-  const [prevTechnique, setPrevTechnique] = useState(technique);
-  if (technique !== prevTechnique) {
-    setPrevTechnique(technique);
-    setLocalFactor(null);
-    if (suppressPulse) setSuppressPulse(false);
-  }
-  const [prevPulseKey, setPrevPulseKey] = useState<number | null>(pulse?.key ?? null);
-  if (pulse && pulse.key !== prevPulseKey) {
-    setPrevPulseKey(pulse.key);
-    if (!suppressPulse) {
-      setLocalFactor(null);
-      setSpiking(pulse.region);
-    }
-  }
-
-  const activeFactorId: FactorId = localFactor ?? technique;
   const activeFactor =
     NEURO_FACTORS.find((f) => f.id === activeFactorId) ?? NEURO_FACTORS[0];
   const isOn = (region: BrainRegionId) => activeFactor.regions.includes(region);
@@ -3564,41 +2386,15 @@ function NeuroplasticityModel({
   const pulseColor = isPositiveFactor ? POSITIVE_COLOR : NEGATIVE_COLOR;
   const synapsePairs = regionChainPairs(activeFactor.regions);
 
-  // Der eigentliche Seiteneffekt hier ist nur der Timer: er räumt den
-  // Ausschlag 900ms nach dem jeweils letzten Pulse wieder ab. `pulse` selbst
-  // bleibt danach unverändert stehen (Home löscht es nie), deshalb hängt der
-  // Timer an `pulse` (referenzwechselt bei jedem neuen Ausschlag) statt an
-  // `spiking` (könnte bei zwei Pulsen derselben Region unverändert bleiben).
-  useEffect(() => {
-    if (!pulse) return;
-    const timeout = window.setTimeout(() => setSpiking(null), 900);
-    return () => window.clearTimeout(timeout);
-  }, [pulse]);
-
-  // Rein lokal für alle sieben Habits, auch die drei Sprachtechniken: ein
-  // Klick hier darf NICHT `onTechniqueChange` nach oben melden. Das würde
-  // `brainTechnique` in Home() setzen und damit ConceptOrbit weiter oben
-  // (aktuell außerhalb des Viewports) neu rendern lassen – dessen
-  // Demo-Panel wechselt dabei je nach Technik spürbar die Höhe, wodurch
-  // sich der gesamte Seiteninhalt unterhalb (inklusive dieser Sektion, die
-  // man gerade ansieht) lautlos nach oben oder unten verschiebt. Ohne
-  // sichtbaren Auslöser wirkt das wie ein Sprung an eine andere Stelle der
-  // Seite. Die Sync-Richtung ConceptOrbit -> Gehirn (über die `technique`-
-  // Prop) bleibt bestehen: dort passiert der Klick sichtbar an Ort und
-  // Stelle, kein verstecktes Reflow-Risiko.
   function selectFactor(id: FactorId) {
-    setLocalFactor(id);
-    setSuppressPulse(true);
+    setActiveFactorId(id);
   }
 
   // Klassen statt Inline-Opacity, damit dieselbe Regel die Puls-Animation
   // trägt und `prefers-reduced-motion` sie zentral abschalten kann. Anders
   // als die anatomische Einfärbung darunter bedeutet Farbe hier ausschließlich
   // Wirkrichtung: grün fördert, rot belastet.
-  const overlayClass = (region: BrainRegionId) =>
-    `factor-overlay${isOn(region) ? " factor-overlay--on" : ""}${
-      spiking === region ? " factor-overlay--spike" : ""
-    }`;
+  const overlayClass = (region: BrainRegionId) => `factor-overlay${isOn(region) ? " factor-overlay--on" : ""}`;
 
   // Zeigerposition -> Neigung + Glanzlicht-Position. Reine State-Updates,
   // die CSS-Transition auf `.brain-stage` erledigt das Abfedern – keine
@@ -3636,9 +2432,6 @@ function NeuroplasticityModel({
         .brain-sheen {
           transition: background-position 480ms cubic-bezier(0.22,1,0.36,1);
         }
-        .brain-caption {
-          transition: opacity 400ms ease, transform 400ms cubic-bezier(0.22,1,0.36,1);
-        }
         .factor-overlay {
           fill-opacity: 0;
           transition: fill-opacity 400ms ease;
@@ -3649,17 +2442,6 @@ function NeuroplasticityModel({
         @keyframes factorPulse {
           0%, 100% { fill-opacity: 0.22; }
           50%      { fill-opacity: 0.58; }
-        }
-        /* Kurzer, deutlich kräftigerer Ausschlag oben auf dem Dauerglühen –
-           die Reaktion auf eine konkrete Aktion (Karte geflippt, Bewertung
-           gewählt) statt des trägen "dieser Faktor ist gerade aktiv". Läuft
-           per "both" einmal durch, keine Schleife. */
-        .factor-overlay--spike {
-          animation: factorSpike 900ms cubic-bezier(0.16,1,0.3,1) both;
-        }
-        @keyframes factorSpike {
-          0%   { fill-opacity: 0.95; }
-          100% { fill-opacity: 0.22; }
         }
         .factor-path {
           fill: none;
@@ -3725,9 +2507,8 @@ function NeuroplasticityModel({
           50%      { opacity: 0.1; transform: scale(0.6); }
         }
         [data-motion="reduce"] .factor-overlay--on { animation: none; fill-opacity: 0.45; }
-        [data-motion="reduce"] .factor-overlay--spike { animation: none; fill-opacity: 0.7; }
         [data-motion="reduce"] .factor-path--on { animation: none; }
-        [data-motion="reduce"] .brain-stage, [data-motion="reduce"] .brain-sheen, [data-motion="reduce"] .brain-caption { transition: none; }
+        [data-motion="reduce"] .brain-stage, [data-motion="reduce"] .brain-sheen { transition: none; }
         [data-motion="reduce"] .synapse-link--positive { animation: none; stroke-dasharray: none; opacity: 0.55; }
         [data-motion="reduce"] .synapse-link--negative { animation: none; opacity: 0.25; }
         [data-motion="reduce"] .synapse-node--positive, [data-motion="reduce"] .synapse-node--negative { animation: none; opacity: 0.5; transform: none; }
@@ -4121,22 +2902,6 @@ function NeuroplasticityModel({
               />
             </div>
           </div>
-
-          {/* Live-Caption: benennt, welches Areal gerade wegen einer
-              konkreten Aktion in einer der drei Demos ausgeschlagen hat.
-              Bewusst außerhalb des `role="img"`-Knotens (der sein eigenes
-              statisches Label trägt) und als eigene aria-live-Region, sonst
-              würde ein Screenreader den Text nie zu hören bekommen. */}
-          {pulse ? (
-            <div
-              aria-live="polite"
-              className={`brain-caption pointer-events-none absolute left-1/2 top-0 z-20 -translate-x-1/2 whitespace-nowrap rounded-full border border-[#F26A21]/30 bg-white px-3.5 py-1.5 text-xs font-semibold text-[#8F3A1F] shadow-[0_12px_28px_rgba(86,34,18,0.18)] ${
-                spiking ? "-translate-y-[130%] opacity-100" : "-translate-y-1/2 opacity-0"
-              }`}
-            >
-              {t(`${brainRegions[pulse.region].label} aktiv`, `${brainRegions[pulse.region].labelEn} active`)}
-            </div>
-          ) : null}
 
           {/* Lenguini schaut nach oben rechts in sein eigenes Gehirn – Position
               und Größe unverändert gegenüber der bisherigen Komposition,
@@ -4816,7 +3581,7 @@ function KonzeptFlow() {
                 onClick={() => scrollToStage(index)}
                 aria-label={t(`Ursache ${index + 1} anzeigen`, `Show cause ${index + 1}`)}
                 aria-current={activeStage === index}
-                className="flex h-6 items-center px-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F26A21]/50"
+                className="flex h-10 items-center px-1.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F26A21]/50"
               >
                 <span
                   aria-hidden="true"
@@ -5325,30 +4090,6 @@ export default function Home() {
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
   const t = useT();
 
-  // Ein Technik-Zustand für ConceptOrbit UND LenguiniBrain: beide zeigten
-  // vorher unabhängig voneinander dieselben drei Techniken, mit zwei
-  // getrennten Auswahl-UIs, die nie voneinander wussten. Jetzt treibt jede
-  // Interaktion in einer der beiden Komponenten auch die andere – wer die
-  // Karte in der Active-Recall-Demo flippt, sieht ohne weiteren Klick auch
-  // das Gehirn reagieren.
-  const [brainTechnique, setBrainTechnique] = useState<ConceptId>("situiert");
-  const [brainPulse, setBrainPulse] = useState<{ region: BrainRegionId; key: number } | null>(
-    null,
-  );
-
-  // `key: Date.now()` statt eines reinen Region-Strings, damit zwei
-  // aufeinanderfolgende Pulse derselben Region (z. B. zweimal "Nochmal"
-  // hintereinander bewertet) jeweils einen neuen Effekt-Durchlauf in
-  // LenguiniBrain auslösen, statt wegen identischen States ignoriert zu werden.
-  // `useCallback` hält die Funktionsidentität über Re-Renders von `Home`
-  // hinweg stabil (z. B. wenn `bookingOpen` wechselt) – sonst würden die
-  // `useEffect`s in den Feynman-/Situiert-Demos, die `onPulse` in ihrer
-  // Dependency-Liste führen, bei jedem unabhängigen Re-Render erneut
-  // auslösen und ihre Puls-Kaskade grundlos wiederholen.
-  const pulseBrain = useCallback((region: BrainRegionId) => {
-    setBrainPulse({ region, key: Date.now() });
-  }, []);
-
   // Kicker-Zeile blendet sofort nach dem Mount ein (Übergang statt Sprung),
   // die H1 tippt sich parallel, Absatz + CTAs folgen erst wenn sie fertig ist.
   useEffect(() => {
@@ -5666,64 +4407,110 @@ export default function Home() {
         </div>
       </section>
 
+      {/* Konzept-Einstieg: die Aussage in einem Satz und die drei Unterschiede zur
+          üblichen Nachhilfe auf einen Blick. Direkt darunter beginnt die
+          Strategie-Szene (StrategyScroll), die jede Technik am Wort "Meritokratie"
+          durchläuft. Der untere Rand der Sektion ist flaches #EFE0CC – in genau
+          diesem Ton beginnt die Szene. */}
       <section
         id="konzept"
-        className="relative -mt-px overflow-hidden bg-[#EFE0CC] px-6 pb-14 pt-14 text-[#1C120C] sm:pb-24 sm:pt-24 lg:pb-32 lg:pt-28"
+        className="relative -mt-px overflow-hidden bg-[#EFE0CC] px-6 pb-12 pt-14 text-[#1C120C] sm:pb-16 sm:pt-24 lg:pt-28"
       >
-        <div className="absolute inset-0 bg-[linear-gradient(180deg,#EFE0CC_0%,#F9C89A_52%,#EFE0CC_100%)]" />
-        {/* Maske: der untere Rand der Sektion muss flaches #EFE0CC sein – darunter
-            beginnt die Stunden-Szene (LessonScroll) in genau diesem Ton. */}
-        <div className="absolute inset-0 bg-[radial-gradient(circle_at_20%_12%,rgba(255,255,255,0.6)_0%,transparent_44%),radial-gradient(circle_at_76%_68%,rgba(198,82,32,0.16)_0%,transparent_48%)] [-webkit-mask-image:linear-gradient(to_bottom,#000_calc(100%_-_200px),transparent_100%)] [mask-image:linear-gradient(to_bottom,#000_calc(100%_-_200px),transparent_100%)]" />
-        <div className="relative mx-auto max-w-7xl">
-          <div className="grid gap-10 lg:grid-cols-[0.72fr_1.28fr] lg:items-center lg:gap-16">
-            <div>
-              <p className="text-sm font-semibold uppercase tracking-[0.2em] text-[#F26A21]/65">
-                {t("Konzept", "Concept")}
-              </p>
+        <div className="absolute inset-0 bg-[linear-gradient(180deg,#EFE0CC_0%,#F9C89A_46%,#EFE0CC_100%)]" />
+        <div className="absolute inset-0 bg-[radial-gradient(circle_at_20%_12%,rgba(255,255,255,0.6)_0%,transparent_44%),radial-gradient(circle_at_76%_68%,rgba(198,82,32,0.16)_0%,transparent_48%)] [-webkit-mask-image:linear-gradient(to_bottom,#000_calc(100%_-_160px),transparent_100%)] [mask-image:linear-gradient(to_bottom,#000_calc(100%_-_160px),transparent_100%)]" />
+        <div className="relative mx-auto max-w-5xl">
+          <p className="text-sm font-semibold uppercase tracking-[0.2em] text-[#F26A21]/65">{t("Konzept", "Concept")}</p>
 
-              <h2 className="mt-6 max-w-4xl text-[2rem] font-semibold leading-[1.03] tracking-[-0.04em] text-[#1C120C] sm:text-6xl sm:leading-[0.95]">
-                {t(
-                  "Individuelle Lernstrategie statt zufälliger Nachhilfe.",
-                  "An individual learning strategy instead of random tutoring.",
-                )}
-              </h2>
+          <h2 className="mt-6 max-w-4xl text-[2rem] font-semibold leading-[1.03] tracking-[-0.04em] text-[#1C120C] sm:text-6xl sm:leading-[0.95]">
+            {t("Individuelle Lernstrategie statt zufälliger Nachhilfe.", "An individual learning strategy instead of random tutoring.")}
+          </h2>
 
-              <div className="mt-10 inline-flex rounded-2xl border border-[#F26A21]/16 bg-white px-5 py-3 text-sm font-semibold text-[#8F3A1F] shadow-[0_18px_44px_rgba(239,65,53,0.10)]">
-                {t("Science-based learning strategies", "Science-based learning strategies")}
-              </div>
+          <p className="mt-6 max-w-2xl text-lg leading-8 text-[#6B3B24]">
+            {t(
+              "Übliche Nachhilfe wiederholt den Stoff, den du gerade hattest. Wir bauen dir eine Strategie aus drei Techniken, die in jeder Stunde zusammenspielen. Wie das aussieht, zeigen wir an einem einzigen Wort.",
+              "Usual tutoring repeats the material you just had. We build you a strategy from three techniques that work together in every lesson. Here is what that looks like, on a single word.",
+            )}
+          </p>
+
+          <div className="mt-10 overflow-hidden rounded-[1.5rem] border border-[#8F3A1F]/14 bg-[#FFFBF4]/92 shadow-[0_24px_60px_rgba(86,34,18,0.10)] sm:mt-12">
+            <div className="hidden grid-cols-[0.8fr_1fr_1.2fr] gap-6 border-b border-[#8F3A1F]/10 bg-[#FFF6EC] px-6 py-3 font-mono text-[0.68rem] font-semibold uppercase tracking-[0.16em] text-[#8F3A1F]/60 md:grid">
+              <span />
+              <span>{t("Üblich", "The usual way")}</span>
+              <span className="text-[#C65220]">{t("Bei Lenguini", "At Lenguini")}</span>
             </div>
-
-            <ConceptOrbit
-              active={brainTechnique}
-              onActiveChange={setBrainTechnique}
-              onPulse={pulseBrain}
-            />
+            {[
+              {
+                k: "A",
+                name: "Feynman-Technik",
+                usual: t("Die Nachhilfe erklärt, du nickst.", "The tutor explains, you nod."),
+                ours: t("Du erklärst zuerst, in drei Versionen. Wo du stockst, ist die Lücke, und wir schließen sie.", "You explain first, in three versions. Where you stall is the gap, and we close it."),
+              },
+              {
+                k: "B",
+                name: t("Situiertes Lernen", "Situated learning"),
+                usual: t("Regel lernen, Lückentext ausfüllen.", "Learn the rule, fill in the blanks."),
+                ours: t("Du schreibst ein Projekt über dein eigenes Thema und holst dir die Grammatik dabei selbst.", "You write a project about your own topic and pick up the grammar as you need it."),
+              },
+              {
+                k: "C",
+                name: "Active Recall",
+                usual: t("Vor der Klausur nochmal alles lesen.", "Re-read everything before the exam."),
+                ours: t("Erst die Frage, dann die Antwort. Die Wiederholung kommt, kurz bevor du vergisst.", "Question first, answer second. The review comes just before you forget."),
+              },
+            ].map((row, i) => (
+              <div
+                key={row.k}
+                className={`grid gap-1.5 px-5 py-4 md:grid-cols-[0.8fr_1fr_1.2fr] md:items-baseline md:gap-6 md:px-6 md:py-5 ${i > 0 ? "border-t border-[#8F3A1F]/10" : ""}`}
+              >
+                <p className="flex items-center gap-3 text-base font-semibold text-[#1C120C]">
+                  <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[#F26A21] font-mono text-[0.78rem] font-bold text-white">{row.k}</span>
+                  {row.name}
+                </p>
+                <p className="text-[0.95rem] leading-6 text-[#6B3B24]/70 md:line-through md:decoration-[#C1432B]/45">
+                  <span className="mr-2 font-mono text-[0.62rem] font-semibold uppercase tracking-[0.14em] text-[#8F3A1F]/50 md:hidden">{t("Üblich", "Usual")}</span>
+                  {row.usual}
+                </p>
+                <p className="text-[0.95rem] font-medium leading-6 text-[#1C120C]">
+                  <span className="mr-2 font-mono text-[0.62rem] font-semibold uppercase tracking-[0.14em] text-[#C65220] md:hidden">{t("Bei uns", "Ours")}</span>
+                  {row.ours}
+                </p>
+              </div>
+            ))}
           </div>
 
-          {/* Neurowissenschaftliche Einordnung: von den drei Techniken zum
-              vollständigen Neuroplastizitäts-Modell. Zentriert statt
-              linksbündig, und bewusst knapper als die Sektion oben – das
-              Modell selbst trägt hier den Raum. */}
-          <div className="mt-8 border-t border-[#8F3A1F]/12 pt-6 sm:mt-12 sm:pt-8">
-            <div className="mx-auto max-w-xl text-center">
-              <h3 className="text-3xl font-semibold leading-[0.98] tracking-[-0.045em] text-[#1C120C] sm:text-4xl">
-                Lenguini&apos;s{" "}
-                <span className="bg-gradient-to-r from-[#D92F16] via-[#D7352A] to-[#F26A21] bg-clip-text text-transparent">
-                  Brain
-                </span>
-              </h3>
+          <p className="mt-6 text-sm leading-6 text-[#3A1D12]/60">
+            {t("Jetzt weiterscrollen: dasselbe Wort, drei Techniken.", "Keep scrolling: the same word, three techniques.")}
+          </p>
+        </div>
+      </section>
 
-              <p className="mt-3 text-base leading-7 text-[#6B3B24]">
-                {t(
-                  "Manche Gewohnheiten stärken die Verbindungen im Gehirn, andere schwächen sie. Einen Faktor anklicken und sehen, welches Areal reagiert.",
-                  "Some habits strengthen the brain's connections, others weaken them. Click a factor to see which region responds.",
-                )}
-              </p>
-            </div>
+      {/* Szene 2 – Strategy Scroll: die drei Techniken am Beispiel Meritokratie.
+          Ersetzt die frühere Orbit-Auswahl. */}
+      <StrategyScroll />
 
-            <div className="mt-6">
-              <NeuroplasticityModel technique={brainTechnique} pulse={brainPulse} />
-            </div>
+      <section className="relative -mt-px overflow-hidden bg-[#EFE0CC] px-6 pb-16 pt-14 text-[#1C120C] sm:pb-24 sm:pt-20 lg:pb-32">
+        <div className="absolute inset-0 bg-[linear-gradient(180deg,#EFE0CC_0%,#F9C89A_55%,#EFE0CC_100%)]" />
+        <div className="absolute inset-0 bg-[radial-gradient(circle_at_20%_12%,rgba(255,255,255,0.6)_0%,transparent_44%),radial-gradient(circle_at_76%_68%,rgba(198,82,32,0.16)_0%,transparent_48%)] [-webkit-mask-image:linear-gradient(to_bottom,#000_calc(100%_-_200px),transparent_100%)] [mask-image:linear-gradient(to_bottom,#000_calc(100%_-_200px),transparent_100%)]" />
+        <div className="relative mx-auto max-w-7xl">
+          {/* Neurowissenschaftliche Einordnung: wie Gewohnheiten die Verbindungen im
+              Gehirn stärken oder schwächen. Der untere Rand ist flaches #EFE0CC –
+              darunter beginnt die Stunden-Szene (LessonScroll) in genau diesem Ton. */}
+          <div className="mx-auto max-w-xl text-center">
+            <h3 className="text-3xl font-semibold leading-[0.98] tracking-[-0.045em] text-[#1C120C] sm:text-4xl">
+              Lenguini&apos;s{" "}
+              <span className="bg-gradient-to-r from-[#D92F16] via-[#D7352A] to-[#F26A21] bg-clip-text text-transparent">Brain</span>
+            </h3>
+
+            <p className="mt-3 text-base leading-7 text-[#6B3B24]">
+              {t(
+                "Manche Gewohnheiten stärken die Verbindungen im Gehirn, andere schwächen sie. Einen Faktor anklicken und sehen, welches Areal reagiert.",
+                "Some habits strengthen the brain's connections, others weaken them. Click a factor to see which region responds.",
+              )}
+            </p>
+          </div>
+
+          <div className="mt-6">
+            <NeuroplasticityModel />
           </div>
         </div>
       </section>

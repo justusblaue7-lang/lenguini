@@ -54,6 +54,13 @@ export interface PinnedStageProps {
   srContent: ReactNode;
   /** Ambiente Zeitanimation erlauben (Standard: ja). */
   ambient?: boolean;
+  /**
+   * Fortschrittsschwellen der Stationen: `holder.dataset.step` ist der Index der letzten
+   * erreichten Schwelle (für Schrittanzeigen per CSS).
+   */
+  steps?: number[];
+  /** Ersetzt bei reduzierter Bewegung die ganze Sektion (statt Standbild der Szene). */
+  reducedFallback?: ReactNode;
   className?: string;
 }
 
@@ -69,6 +76,8 @@ export function PinnedStage({
   staticOverlay,
   srContent,
   ambient = true,
+  steps,
+  reducedFallback,
   className = "",
 }: PinnedStageProps) {
   const reduced = usePrefersReducedMotion();
@@ -125,6 +134,7 @@ export function PinnedStage({
       }
       if (Math.abs(m - bottomInset) > 0.5) {
         bottomInset = m;
+        holder.style.setProperty("--inset-b", `${m}px`);
         scene?.setInsets?.({ bottom: m });
         dirty = true;
       }
@@ -160,6 +170,13 @@ export function PinnedStage({
         }
         el.style.visibility = "visible";
         el.style.opacity = vis.toFixed(3);
+        if (el.dataset.scrub !== undefined) {
+          // Bühnenelement (kein Textblock): Sichtbarkeit wie beim Beat, dazu der lokale
+          // Fortschritt --k (0 bei from, 1 bei to) und --e (Einblendung) für CSS.
+          el.style.setProperty("--k", clamp((p - from) / Math.max(1e-6, to - from)).toFixed(4));
+          el.style.setProperty("--e", enter.toFixed(4));
+          continue;
+        }
         el.style.transform = `translate3d(0, ${((1 - enter) * 24 - (1 - exit) * 18).toFixed(1)}px, 0)`;
         const words = el.querySelectorAll<HTMLElement>("[data-w]");
         const n = words.length;
@@ -177,6 +194,11 @@ export function PinnedStage({
       if (!reduced) {
         holder.style.setProperty("--p", shown.toFixed(4));
         updateBeats(shown);
+        if (steps) {
+          let step = 0;
+          for (let i = 0; i < steps.length; i++) if (shown >= steps[i]) step = i;
+          if (holder.dataset.step !== String(step)) holder.dataset.step = String(step);
+        }
       }
       dirty = false;
     };
@@ -276,9 +298,17 @@ export function PinnedStage({
       bodyRo.disconnect();
       scene?.dispose?.();
     };
-  }, [reduced, createScene, staticProgress, ambient]);
+  }, [reduced, createScene, staticProgress, ambient, steps]);
 
   const sr = <div className="sr-only">{srContent}</div>;
+
+  if (reduced && reducedFallback) {
+    return (
+      <section id={id} aria-label={label} className={className}>
+        {reducedFallback}
+      </section>
+    );
+  }
 
   if (reduced) {
     return (
