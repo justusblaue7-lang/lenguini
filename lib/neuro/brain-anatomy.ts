@@ -182,6 +182,42 @@ export function makeFolia(): Path2D {
   return path;
 }
 
+/**
+ * Feines Netz über der Hemisphäre (Punkte mit Mindestabstand, jeder mit seinen nächsten Nachbarn
+ * verbunden): derselbe Charakter wie das leuchtende Netz im Gehirn der Startseiten-Illustration.
+ * Rein dekorativ; Rückgabe in Weltkoordinaten.
+ */
+export function makeMesh(): { pts: Pt[]; edges: Array<[number, number]> } {
+  const poly = outlinePolygon();
+  const rng = mulberry32(4711);
+  const pts: Pt[] = [];
+  const minD = 21;
+  let guard = 0;
+  while (pts.length < 110 && guard++ < 6000) {
+    const x = 110 + rng() * 430;
+    const y = 90 + rng() * 270;
+    if (!inside(poly, x, y) || !inside(poly, x + 8, y) || !inside(poly, x - 8, y) || !inside(poly, x, y + 8) || !inside(poly, x, y - 8)) continue;
+    if (pts.some((q) => Math.hypot(q[0] - x, q[1] - y) < minD)) continue;
+    pts.push([x, y]);
+  }
+  const edges: Array<[number, number]> = [];
+  const seen = new Set<number>();
+  pts.forEach((a, i) => {
+    const near = pts
+      .map((b, j) => ({ j, d: Math.hypot(a[0] - b[0], a[1] - b[1]) }))
+      .filter((o) => o.j !== i && o.d < 38)
+      .sort((u, v) => u.d - v.d)
+      .slice(0, 3);
+    for (const o of near) {
+      const key = Math.min(i, o.j) * 1000 + Math.max(i, o.j);
+      if (seen.has(key)) continue;
+      seen.add(key);
+      edges.push([i, o.j]);
+    }
+  });
+  return { pts: pts.map((q) => w2(q[0], q[1])), edges };
+}
+
 // ---------------------------------------------------------------------------
 // Lage der Strukturen (Weltkoordinaten)
 // ---------------------------------------------------------------------------

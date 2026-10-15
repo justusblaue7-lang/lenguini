@@ -1,11 +1,15 @@
 /**
  * Inhalte der Lerntechniken-Szene (lib/neuro/learning-scene.ts).
  *
- * Alles, was die Lernenden "im Englischunterricht" zu sehen bekommen – der Begriff, seine
- * Bruchstücke, die drei Erklärungen, das Projekt, die Abruffragen, die neuen Kontexte und die
- * Schlusszeilen –, steht hier bewusst auf Englisch und ist nicht an die Seitensprache
- * gekoppelt. Die Erklärungen zu den Techniken und alle Beschriftungen drumherum stehen auf
- * der Seite selbst (components/scroll/TechniquesScroll.tsx) und folgen dem Sprachschalter.
+ * Alles, was die Lernenden "im Englischunterricht" zu sehen bekommen – der Begriff, die
+ * Grundpfeiler, die drei Erklärungen, das Projekt, die Abruffragen, die neuen Lagen und die
+ * Schlusszeilen –, steht bewusst auf Englisch und ist nicht an die Seitensprache gekoppelt.
+ * Die Erklärungen zu den Techniken und alle Beschriftungen drumherum stehen auf der Seite
+ * selbst (components/scroll/TechniquesScroll.tsx) und folgen dem Sprachschalter.
+ *
+ * Inhaltlich orientiert sich die Auswahl der Grundpfeiler an der Politikwissenschaft
+ * (freie und faire Wahlen, Meinungs-, Presse- und Versammlungsfreiheit, Gewaltenteilung und
+ * unabhängige Gerichte, Schutz von Minderheiten) und am Grundgesetz.
  */
 
 export const WORD = "Democracy";
@@ -19,45 +23,36 @@ export const WORD_PARTS = [
 export type FragmentId =
   | "people"
   | "vote"
-  | "equal"
-  | "power"
-  | "law"
-  | "courts"
   | "majority"
+  | "power"
+  | "courts"
+  | "separation"
   | "minority"
   | "speech"
-  | "protest"
   | "press"
-  | "opposition";
-
-export type IconKind = "people" | "ballot" | "equal" | "crown" | "scales" | "gavel" | "bars" | "dot" | "bubble" | "sign" | "paper" | "arrows";
+  | "assembly";
 
 export interface Fragment {
   id: FragmentId;
   word: string;
-  icon: IconKind;
   /** Innerer Ring (Sechseck um den Kern) oder äußerer Ring. */
   ring: "inner" | "outer";
   /** Winkel im Ring in Grad (0 = rechts, 90 = unten). */
   angle: number;
-  /** Auf welcher Erklärstufe (1 Kleinkind, 2 junger Erwachsener, 3 Professor) die Verbindungen wachsen. */
-  level: 1 | 2 | 3;
 }
 
-/** Die Bruchstücke des Begriffs: das, was beim ersten Assoziieren auf dem Tisch liegt. */
+/** Die Bruchstücke des Begriffs: die Grundpfeiler, wie sie beim ersten Sammeln auf dem Tisch liegen. */
 export const FRAGMENTS: Fragment[] = [
-  { id: "people", word: "the people", icon: "people", ring: "inner", angle: 180, level: 1 },
-  { id: "vote", word: "vote", icon: "ballot", ring: "inner", angle: 240, level: 1 },
-  { id: "equal", word: "equal rights", icon: "equal", ring: "inner", angle: 120, level: 1 },
-  { id: "power", word: "power", icon: "crown", ring: "inner", angle: 0, level: 3 },
-  { id: "law", word: "rule of law", icon: "scales", ring: "inner", angle: 300, level: 3 },
-  { id: "courts", word: "independent courts", icon: "gavel", ring: "inner", angle: 60, level: 3 },
-  { id: "majority", word: "majority", icon: "bars", ring: "outer", angle: 200, level: 2 },
-  { id: "minority", word: "minority rights", icon: "dot", ring: "outer", angle: 160, level: 2 },
-  { id: "speech", word: "free speech", icon: "bubble", ring: "outer", angle: 245, level: 2 },
-  { id: "protest", word: "protest", icon: "sign", ring: "outer", angle: 115, level: 2 },
-  { id: "press", word: "free press", icon: "paper", ring: "outer", angle: 295, level: 3 },
-  { id: "opposition", word: "opposition", icon: "arrows", ring: "outer", angle: 340, level: 3 },
+  { id: "people", word: "the people", ring: "inner", angle: 180 },
+  { id: "vote", word: "free elections", ring: "inner", angle: 240 },
+  { id: "majority", word: "majority rule", ring: "inner", angle: 300 },
+  { id: "courts", word: "independent courts", ring: "inner", angle: 0 },
+  { id: "power", word: "power", ring: "inner", angle: 60 },
+  { id: "separation", word: "separation of powers", ring: "inner", angle: 120 },
+  { id: "minority", word: "minority rights", ring: "outer", angle: 330 },
+  { id: "speech", word: "free speech", ring: "outer", angle: 210 },
+  { id: "press", word: "free press", ring: "outer", angle: 270 },
+  { id: "assembly", word: "freedom of assembly", ring: "outer", angle: 150 },
 ];
 
 export type Audience = "toddler" | "adult" | "professor";
@@ -72,36 +67,32 @@ export interface Explanation {
 export const EXPLANATIONS: Explanation[] = [
   {
     audience: "toddler",
-    quote: "Everybody gets a turn to choose. Even the quiet ones.",
+    quote: "Everybody gets a vote, and the most votes win.",
     links: [
       ["people", "vote"],
-      ["vote", "equal"],
-      ["equal", "people"],
+      ["vote", "majority"],
     ],
   },
   {
     audience: "adult",
-    quote: "The group decides, but nobody can just overrule you. You can speak up, protest, and vote again next time.",
+    quote: "The group decides, but you can still speak up, meet other people and read what you like.",
     links: [
-      ["vote", "majority"],
-      ["equal", "minority"],
-      ["minority", "speech"],
-      ["speech", "protest"],
-      ["protest", "vote"],
+      ["people", "speech"],
+      ["people", "assembly"],
+      ["vote", "speech"],
+      ["vote", "press"],
+      ["majority", "press"],
     ],
   },
   {
     audience: "professor",
-    quote: "Popular sovereignty, bound by law: independent courts, a free press and an opposition keep power accountable.",
+    quote: "Popular sovereignty, limited by law: independent courts and the separation of powers protect rights from the majority.",
     links: [
-      ["people", "power"],
-      ["power", "law"],
-      ["law", "courts"],
-      ["law", "majority"],
-      ["law", "minority"],
-      ["courts", "press"],
-      ["press", "opposition"],
-      ["opposition", "power"],
+      ["people", "separation"],
+      ["separation", "power"],
+      ["power", "courts"],
+      ["courts", "majority"],
+      ["courts", "minority"],
     ],
   },
 ];
@@ -110,56 +101,59 @@ export const EXPLANATIONS: Explanation[] = [
 export const GAP = {
   between: ["majority", "minority"] as [FragmentId, FragmentId],
   question: "Why can't the majority decide everything?",
-  answer: "Rights are not up for a vote: the law protects the minority.",
+  answer: "Courts protect rights from the majority.",
 };
 
 /** Verbindungen vom Kern (dem wiederkehrenden Begriff) in das fertige Netz. */
-export const HUB_SPOKES: FragmentId[] = ["people", "power", "vote", "law", "equal", "courts"];
+export const HUB_SPOKES: FragmentId[] = ["people", "vote", "majority", "courts", "power", "separation"];
 
+/**
+ * Das Projekt: Perspektivwechsel in eine erfundene Dystopie im Deutschland von heute. Jede
+ * Rahmenbedingung entspricht einem fehlenden Pfeiler, damit die Lernenden das Wissen aus A
+ * anwenden und aus der Sicht der Figur reflektieren.
+ */
 export const PROJECT = {
   minutes: "30–40",
-  title: "Customer review: Democracy™",
-  brief:
-    "Perspective: you live in a country where nobody can vote (yet). A parcel marked “Democracy™” arrives, and you are its first customer. Write your review in about 200 words: What is in the box? What do you try first? What is missing from the manual? Bonus: what would you tell people who own one but use it as a doorstop?",
-  blocks: ["vote", "free press", "minority rights"],
-  draft: [
-    "★★★★★  Day 1: I voted.",
-    "Nothing exploded. A tiny slip of paper, and the government had to listen. Would absolutely vote again.",
+  title: "A diary from a fictional dystopia",
+  setting: "A fictional dystopia set in Germany today: an authoritarian state has taken the pillars apart.",
+  conditions: [
+    "The election has been postponed until further notice.",
+    "Only one state-licensed news channel is allowed.",
+    "Judges must consult the ministry before a ruling.",
+    "Meetings of more than five people need a permit.",
   ],
-  /** Gefühle, die beim Schreiben aus dieser Perspektive hochkommen (fließen in die Amygdala). */
-  emotions: ["hope", "longing", "anger", "pride"],
+  task: "You are Alex, 34, a nurse in Leipzig. Write one diary entry (200–250 words) about an ordinary Tuesday. Show how each missing pillar changes your day. End with the pillar you would rebuild first, and why.",
+  /** Kurzform für kleine Bildschirme. */
+  taskShort: "You are Alex, 34, a nurse in Leipzig. Write one diary entry (200–250 words) about an ordinary Tuesday: what does each missing pillar change? Which would you rebuild first?",
 };
 
 export interface RecallRound {
-  day: string;
+  round: string;
   question: string;
   answer: string;
 }
 
+/** Die Abruffragen greifen die Rahmenbedingungen des Projekts auf: Welcher Pfeiler fehlt? */
 export const RECALL: RecallRound[] = [
   {
-    day: "Day 1",
-    question: "Why can't a majority simply vote away your rights?",
-    answer: "Because rights are not up for a vote. Democracy protects the minority too.",
+    round: "1",
+    question: "Judges must consult the ministry before a ruling. Which pillar is missing?",
+    answer: "Independent courts: they protect rights from the majority.",
   },
   {
-    day: "Day 3",
-    question: "Name two things that keep power in check.",
-    answer: "A free press and independent courts.",
+    round: "2",
+    question: "Only one state-licensed news channel is allowed. Which pillar is missing?",
+    answer: "A free press: it lets people check those in power.",
   },
   {
-    day: "Day 8",
+    round: "3",
     question: "What does “democracy” literally mean?",
     answer: "Rule (kratos) by the people (demos).",
   },
 ];
 
-/** Neue Lagen, in die das Verständnis mitgenommen wird: jede dockt an andere Bruchstücke an. */
-export const TRANSFER = [
-  { label: "a class vote on the trip", links: ["vote", "majority", "minority"] as FragmentId[] },
-  { label: "a club picks a new captain", links: ["vote", "speech", "equal"] as FragmentId[] },
-  { label: "a country writes its first constitution", links: ["law", "courts", "people"] as FragmentId[] },
-];
+/** Neue Lagen, in die das Verständnis mitgenommen wird; jede dockt an die nächsten Pfeiler des Netzes an. */
+export const TRANSFER = [{ label: "a class vote on the trip" }, { label: "a club elects its board" }, { label: "a new state writes its constitution" }];
 
 /** Die Schlusszeilen: die Bedeutung von Democracy, in drei Sätzen zum Merken. */
-export const MEANING = ["Power to the people.", "All of them.", "Use it, or lose it."];
+export const MEANING = ["The people hold the power.", "Rights protect everyone.", "The pillars keep it that way."];

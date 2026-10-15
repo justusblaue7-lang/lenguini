@@ -224,27 +224,27 @@ html {
 .pin-sticky[data-step="3"] .ls-step[data-i="0"],
 .pin-sticky[data-step="3"] .ls-step[data-i="1"],
 .pin-sticky[data-step="4"] .ls-step {
-  color: #ffc47e;
+  color: #c65220;
 }
 .pin-sticky[data-step="2"] .ls-step[data-i="0"] .ls-step-dot,
 .pin-sticky[data-step="3"] .ls-step[data-i="0"] .ls-step-dot,
 .pin-sticky[data-step="3"] .ls-step[data-i="1"] .ls-step-dot,
 .pin-sticky[data-step="4"] .ls-step .ls-step-dot {
-  border-color: rgba(255, 196, 126, 0.7);
+  border-color: rgba(242, 106, 33, 0.7);
 }
 .pin-sticky[data-step="1"] .ls-step[data-i="0"],
 .pin-sticky[data-step="2"] .ls-step[data-i="1"],
 .pin-sticky[data-step="3"] .ls-step[data-i="2"],
 .pin-sticky[data-step="4"] .ls-step[data-i="3"] {
   color: #fff;
-  background: linear-gradient(135deg, #f26a21, #d92f16);
-  box-shadow: 0 6px 18px rgba(217, 47, 22, 0.4);
+  background: linear-gradient(135deg, #f26a21, #d4521a);
+  box-shadow: 0 6px 16px rgba(212, 82, 26, 0.3);
 }
 .pin-sticky[data-step="1"] .ls-step[data-i="0"] .ls-step-dot,
 .pin-sticky[data-step="2"] .ls-step[data-i="1"] .ls-step-dot,
 .pin-sticky[data-step="3"] .ls-step[data-i="2"] .ls-step-dot,
 .pin-sticky[data-step="4"] .ls-step[data-i="3"] .ls-step-dot {
-  background-color: rgba(255, 255, 255, 0.22);
+  background-color: rgba(255, 255, 255, 0.24);
   border-color: transparent;
 }
 .pin-sticky[data-step="1"] .ls-step[data-i="0"] .ls-step-name,
@@ -255,6 +255,6 @@ html {
 }
 @media (hover: hover) {
   .ls-step:hover {
-    color: #fff;
+    color: #8f3a1f;
   }
 }
