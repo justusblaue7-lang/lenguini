@@ -14,7 +14,7 @@ import { Footer } from "@/components/Footer";
 import { LanguageSwitcher } from "@/components/LanguageSwitcher";
 import { MotionSwitch } from "@/components/MotionSwitch";
 import { LessonScroll } from "@/components/scroll/LessonScroll";
-import { StrategyScroll } from "@/components/scroll/StrategyScroll";
+import { TechniquesScroll } from "@/components/scroll/TechniquesScroll";
 import { SynapseScroll } from "@/components/scroll/SynapseScroll";
 import { useT, useLocale, LERNWELT_META_EN, type Locale } from "@/lib/i18n";
 import { reducedMotionNow, usePrefersReducedMotion } from "@/lib/motion";
@@ -4407,17 +4407,15 @@ export default function Home() {
         </div>
       </section>
 
-      {/* Konzept-Einstieg: die Aussage in einem Satz und die drei Unterschiede zur
-          üblichen Nachhilfe auf einen Blick. Direkt darunter beginnt die
-          Strategie-Szene (StrategyScroll), die jede Technik am Wort "Meritokratie"
-          durchläuft. Der untere Rand der Sektion ist flaches #EFE0CC – in genau
-          diesem Ton beginnt die Szene. */}
+      {/* Lerntechniken: Überschrift, darunter die kurze Bubble-Szene (TechniquesScroll).
+          Der untere Rand der Sektion ist flaches #EFE0CC – in genau diesem Ton beginnt
+          die Szene. */}
       <section
         id="konzept"
-        className="relative -mt-px overflow-hidden bg-[#EFE0CC] px-6 pb-12 pt-14 text-[#1C120C] sm:pb-16 sm:pt-24 lg:pt-28"
+        className="relative -mt-px overflow-hidden bg-[#EFE0CC] px-6 pb-10 pt-14 text-[#1C120C] sm:pb-14 sm:pt-24 lg:pt-28"
       >
-        <div className="absolute inset-0 bg-[linear-gradient(180deg,#EFE0CC_0%,#F9C89A_46%,#EFE0CC_100%)]" />
-        <div className="absolute inset-0 bg-[radial-gradient(circle_at_20%_12%,rgba(255,255,255,0.6)_0%,transparent_44%),radial-gradient(circle_at_76%_68%,rgba(198,82,32,0.16)_0%,transparent_48%)] [-webkit-mask-image:linear-gradient(to_bottom,#000_calc(100%_-_160px),transparent_100%)] [mask-image:linear-gradient(to_bottom,#000_calc(100%_-_160px),transparent_100%)]" />
+        <div className="absolute inset-0 bg-[linear-gradient(180deg,#EFE0CC_0%,#F9C89A_52%,#EFE0CC_100%)]" />
+        <div className="absolute inset-0 bg-[radial-gradient(circle_at_20%_12%,rgba(255,255,255,0.6)_0%,transparent_44%),radial-gradient(circle_at_76%_68%,rgba(198,82,32,0.16)_0%,transparent_48%)] [-webkit-mask-image:linear-gradient(to_bottom,#000_calc(100%_-_140px),transparent_100%)] [mask-image:linear-gradient(to_bottom,#000_calc(100%_-_140px),transparent_100%)]" />
         <div className="relative mx-auto max-w-5xl">
           <p className="text-sm font-semibold uppercase tracking-[0.2em] text-[#F26A21]/65">{t("Konzept", "Concept")}</p>
 
@@ -4425,68 +4423,13 @@ export default function Home() {
             {t("Individuelle Lernstrategie statt zufälliger Nachhilfe.", "An individual learning strategy instead of random tutoring.")}
           </h2>
 
-          <p className="mt-6 max-w-2xl text-lg leading-8 text-[#6B3B24]">
-            {t(
-              "Übliche Nachhilfe wiederholt den Stoff, den du gerade hattest. Wir bauen dir eine Strategie aus drei Techniken, die in jeder Stunde zusammenspielen. Wie das aussieht, zeigen wir an einem einzigen Wort.",
-              "Usual tutoring repeats the material you just had. We build you a strategy from three techniques that work together in every lesson. Here is what that looks like, on a single word.",
-            )}
-          </p>
-
-          <div className="mt-10 overflow-hidden rounded-[1.5rem] border border-[#8F3A1F]/14 bg-[#FFFBF4]/92 shadow-[0_24px_60px_rgba(86,34,18,0.10)] sm:mt-12">
-            <div className="hidden grid-cols-[0.8fr_1fr_1.2fr] gap-6 border-b border-[#8F3A1F]/10 bg-[#FFF6EC] px-6 py-3 font-mono text-[0.68rem] font-semibold uppercase tracking-[0.16em] text-[#8F3A1F]/60 md:grid">
-              <span />
-              <span>{t("Üblich", "The usual way")}</span>
-              <span className="text-[#C65220]">{t("Bei Lenguini", "At Lenguini")}</span>
-            </div>
-            {[
-              {
-                k: "A",
-                name: "Feynman-Technik",
-                usual: t("Die Nachhilfe erklärt, du nickst.", "The tutor explains, you nod."),
-                ours: t("Du erklärst zuerst, in drei Versionen. Wo du stockst, ist die Lücke, und wir schließen sie.", "You explain first, in three versions. Where you stall is the gap, and we close it."),
-              },
-              {
-                k: "B",
-                name: t("Situiertes Lernen", "Situated learning"),
-                usual: t("Regel lernen, Lückentext ausfüllen.", "Learn the rule, fill in the blanks."),
-                ours: t("Du schreibst ein Projekt über dein eigenes Thema und holst dir die Grammatik dabei selbst.", "You write a project about your own topic and pick up the grammar as you need it."),
-              },
-              {
-                k: "C",
-                name: "Active Recall",
-                usual: t("Vor der Klausur nochmal alles lesen.", "Re-read everything before the exam."),
-                ours: t("Erst die Frage, dann die Antwort. Die Wiederholung kommt, kurz bevor du vergisst.", "Question first, answer second. The review comes just before you forget."),
-              },
-            ].map((row, i) => (
-              <div
-                key={row.k}
-                className={`grid gap-1.5 px-5 py-4 md:grid-cols-[0.8fr_1fr_1.2fr] md:items-baseline md:gap-6 md:px-6 md:py-5 ${i > 0 ? "border-t border-[#8F3A1F]/10" : ""}`}
-              >
-                <p className="flex items-center gap-3 text-base font-semibold text-[#1C120C]">
-                  <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[#F26A21] font-mono text-[0.78rem] font-bold text-white">{row.k}</span>
-                  {row.name}
-                </p>
-                <p className="text-[0.95rem] leading-6 text-[#6B3B24]/70 md:line-through md:decoration-[#C1432B]/45">
-                  <span className="mr-2 font-mono text-[0.62rem] font-semibold uppercase tracking-[0.14em] text-[#8F3A1F]/50 md:hidden">{t("Üblich", "Usual")}</span>
-                  {row.usual}
-                </p>
-                <p className="text-[0.95rem] font-medium leading-6 text-[#1C120C]">
-                  <span className="mr-2 font-mono text-[0.62rem] font-semibold uppercase tracking-[0.14em] text-[#C65220] md:hidden">{t("Bei uns", "Ours")}</span>
-                  {row.ours}
-                </p>
-              </div>
-            ))}
+          <div className="mt-8 inline-flex rounded-2xl border border-[#F26A21]/16 bg-white px-5 py-3 text-sm font-semibold text-[#8F3A1F] shadow-[0_18px_44px_rgba(239,65,53,0.10)]">
+            {t("Science-based learning strategies", "Science-based learning strategies")}
           </div>
-
-          <p className="mt-6 text-sm leading-6 text-[#3A1D12]/60">
-            {t("Jetzt weiterscrollen: dasselbe Wort, drei Techniken.", "Keep scrolling: the same word, three techniques.")}
-          </p>
         </div>
       </section>
 
-      {/* Szene 2 – Strategy Scroll: die drei Techniken am Beispiel Meritokratie.
-          Ersetzt die frühere Orbit-Auswahl. */}
-      <StrategyScroll />
+      <TechniquesScroll />
 
       <section className="relative -mt-px overflow-hidden bg-[#EFE0CC] px-6 pb-16 pt-14 text-[#1C120C] sm:pb-24 sm:pt-20 lg:pb-32">
         <div className="absolute inset-0 bg-[linear-gradient(180deg,#EFE0CC_0%,#F9C89A_55%,#EFE0CC_100%)]" />
