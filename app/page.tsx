@@ -1145,22 +1145,24 @@ const frequencyOptions: { value: SessionFrequency; label: string; labelEn: strin
   { value: "x8", label: "8×", labelEn: "8×" },
 ];
 
-// Preise: Einzelstunde 25 € (50 Min.) bzw. 35 € (80 Min.). Die Pakete (4×, 6×, 8×
-// im Monat) bestehen aus 50-Minuten-Einheiten: 89 €, 129 € und 159 €.
-const singlePrice: Record<SessionDuration, number> = { 50: 25, 80: 35 };
-const packagePrice: Record<Exclude<SessionFrequency, "single">, number> = { x4: 89, x6: 129, x8: 159 };
-const packageSessions: Record<Exclude<SessionFrequency, "single">, number> = { x4: 4, x6: 6, x8: 8 };
+// Preise je Einheit und Dauer. Einzelstunde: 25 € (50 Min.) bzw. 35 € (80 Min.); Monatspakete
+// (4×, 6×, 8×): 50 Min. 89 €, 129 €, 159 € und 80 Min. 119 €, 189 €, 219 €.
+const pricingTable: Record<SessionFrequency, Record<SessionDuration, number>> = {
+  single: { 50: 25, 80: 35 },
+  x4: { 50: 89, 80: 119 },
+  x6: { 50: 129, 80: 189 },
+  x8: { 50: 159, 80: 219 },
+};
+const sessionsPerPackage: Record<SessionFrequency, number> = { single: 1, x4: 4, x6: 6, x8: 8 };
 
 function SegmentedToggle<T extends string | number>({
   options,
   value,
   onChange,
-  disabled = false,
 }: {
   options: { value: T; label: string }[];
   value: T;
   onChange: (value: T) => void;
-  disabled?: boolean;
 }) {
   const activeIndex = Math.max(
     0,
@@ -1189,7 +1191,7 @@ function SegmentedToggle<T extends string | number>({
   }, [activeIndex, options.length]);
 
   return (
-    <div ref={containerRef} className={`relative inline-flex w-full rounded-full bg-white/10 p-1 transition-opacity duration-300 ${disabled ? "opacity-45" : ""}`}>
+    <div ref={containerRef} className="relative inline-flex w-full rounded-full bg-white/10 p-1">
       {indicator ? (
         <div
           aria-hidden="true"
@@ -1205,7 +1207,6 @@ function SegmentedToggle<T extends string | number>({
           }}
           type="button"
           onClick={() => onChange(option.value)}
-          disabled={disabled}
           aria-pressed={value === option.value}
           className={`relative z-10 flex-1 whitespace-nowrap rounded-full px-3 py-2 text-xs font-semibold transition sm:text-sm ${
             value === option.value ? "text-[#14100D]" : "text-white/75 hover:text-white"
@@ -1223,11 +1224,9 @@ function PricingCalculator() {
   const [duration, setDuration] = useState<SessionDuration>(50);
   const [frequency, setFrequency] = useState<SessionFrequency>("x4");
 
-  // Pakete bestehen aus 50-Minuten-Einheiten; die Dauer ist nur bei Einzelstunden wählbar.
   const isSingle = frequency === "single";
-  const shownDuration: SessionDuration = isSingle ? duration : 50;
-  const price = isSingle ? singlePrice[duration] : packagePrice[frequency];
-  const sessions = isSingle ? 1 : packageSessions[frequency];
+  const price = pricingTable[frequency][duration];
+  const sessions = sessionsPerPackage[frequency];
   const localizedDurationOptions = durationOptions.map((o) => ({ value: o.value, label: t(o.label, o.labelEn) }));
   const localizedFrequencyOptions = frequencyOptions.map((o) => ({ value: o.value, label: t(o.label, o.labelEn) }));
 
@@ -1251,7 +1250,7 @@ function PricingCalculator() {
               {t("Dauer", "Duration")}
             </span>
             <div className="max-w-[220px]">
-              <SegmentedToggle options={localizedDurationOptions} value={shownDuration} onChange={setDuration} disabled={!isSingle} />
+              <SegmentedToggle options={localizedDurationOptions} value={duration} onChange={setDuration} />
             </div>
           </div>
 
@@ -1264,7 +1263,7 @@ function PricingCalculator() {
             </div>
           </div>
           <p className="mt-2 text-xs text-white/40">
-            {t("4×, 6× oder 8× im Monat – du wählst die Taktung. Pakete bestehen aus 50-Min.-Einheiten.", "4×, 6×, or 8× a month – you choose the cadence. Packages consist of 50-minute sessions.")}
+            {t("4×, 6× oder 8× im Monat – du wählst die Taktung.", "4×, 6×, or 8× a month – you choose the cadence.")}
           </p>
         </div>
 
@@ -1276,7 +1275,7 @@ function PricingCalculator() {
             </span>
           </p>
           <p className="mt-2 text-sm text-white/50">
-            {sessions} × {shownDuration} {t("Min.", "min")}
+            {sessions} × {duration} {t("Min.", "min")}
           </p>
         </div>
       </div>
