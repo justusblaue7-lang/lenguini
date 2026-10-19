@@ -1960,12 +1960,10 @@ interface NeuroFactor {
   /** Ausführlicherer Absatz für das Detail-Panel. */
   detail: string;
   detailEn: string;
-  study: { citation: string; source: string; sourceEn: string };
 }
 
 // Reihenfolge und Buchstaben folgen der Lerntechniken-Szene weiter oben auf der
 // Seite (A Feynman, B Projekt, C Active Recall) – derselbe Ablauf, dieselben Namen.
-// Quellen: nur Arbeiten ab 2015.
 const NEURO_FACTORS: NeuroFactor[] = [
   {
     id: "feynman",
@@ -1982,11 +1980,6 @@ const NEURO_FACTORS: NeuroFactor[] = [
       "Wer einen Sachverhalt adressatengerecht erklärt, muss Bedeutung neu ordnen und in eigene Sätze bringen. Dabei greifen Sprachareale und präfrontaler Cortex ineinander.",
     detailEn:
       "Explaining a subject in a way that fits the audience means reorganizing meaning and putting it into one's own sentences. Language areas and the prefrontal cortex work together in the process.",
-    study: {
-      citation: "Bisra et al., 2018",
-      source: "Educational Psychology Review – Meta-Analyse: Sich Inhalte selbst zu erklären verbessert das Lernen deutlich.",
-      sourceEn: "Educational Psychology Review – meta-analysis: explaining material to oneself clearly improves learning.",
-    },
   },
   {
     id: "situiert",
@@ -2003,11 +1996,6 @@ const NEURO_FACTORS: NeuroFactor[] = [
       "Wird Sprache in einem Projekt angewendet, entstehen zusätzlich zur Vokabelliste Verknüpfungen zu Handlung, Bild und Gefühl. Der Hippocampus legt sie zusammen mit dem Wort ab, und beim Abruf stehen mehrere Wege offen.",
     detailEn:
       "When language is applied in a project, connections to action, image and feeling form in addition to the vocabulary list. The hippocampus stores them together with the word, and several routes stay open for retrieval.",
-    study: {
-      citation: "Mayer et al., 2015",
-      source: "Current Biology – Gesten und Bilder beim Wörterlernen beteiligen motorische und visuelle Areale am späteren Abruf.",
-      sourceEn: "Current Biology – gestures and pictures during word learning involve motor and visual areas in later retrieval.",
-    },
   },
   {
     id: "recall",
@@ -2024,11 +2012,6 @@ const NEURO_FACTORS: NeuroFactor[] = [
       "Beim aktiven Abruf sucht der präfrontale Cortex gezielt nach der Spur, die der Hippocampus angelegt hat. Diese Suche festigt die Verbindung – das bloße Wiederlesen tut das nicht.",
     detailEn:
       "During active recall, the prefrontal cortex deliberately searches for the trace the hippocampus laid down. That search consolidates the connection – simply re-reading does not.",
-    study: {
-      citation: "Adesope et al., 2017",
-      source: "Review of Educational Research – Meta-Analyse: Abrufübungen schlagen erneutes Lesen und andere Vergleichsbedingungen.",
-      sourceEn: "Review of Educational Research – meta-analysis: practice tests beat restudying and other comparison conditions.",
-    },
   },
   {
     id: "sleep",
@@ -2045,11 +2028,6 @@ const NEURO_FACTORS: NeuroFactor[] = [
       "Im Tiefschlaf spielt der Hippocampus die Erlebnisse des Tages noch einmal ab und schiebt sie in die Großhirnrinde – das macht das Gelernte dauerhaft abrufbar.",
     detailEn:
       "During deep sleep, the hippocampus replays the day's experiences and pushes them into the neocortex – making what was learned reliably retrievable long-term.",
-    study: {
-      citation: "Klinzing, Niethard & Born, 2019",
-      source: "Nature Neuroscience – im Schlaf wird Hippocampus-Aktivität wiederholt abgespielt und schrittweise in Netzwerke der Großhirnrinde eingebaut.",
-      sourceEn: "Nature Neuroscience – during sleep, hippocampal activity is replayed repeatedly and gradually integrated into cortical networks.",
-    },
   },
   {
     id: "exercise",
@@ -2066,11 +2044,6 @@ const NEURO_FACTORS: NeuroFactor[] = [
       "Studien an überwiegend älteren Erwachsenen zeigen: Aerobes Training schützt das Volumen des Hippocampus, vor allem links. Tennis verbindet Ausdauer mit Technik und fordert zusätzlich das Kleinhirn, das Bewegungsabläufe feinabstimmt.",
     detailEn:
       "Studies in mostly older adults show that aerobic exercise protects the volume of the hippocampus, especially on the left. Tennis combines endurance with technique and additionally challenges the cerebellum, which fine-tunes movement sequences.",
-    study: {
-      citation: "Firth et al., 2018",
-      source: "NeuroImage – Meta-Analyse: aerobes Training schützt das (linke) Hippocampusvolumen vor Abbau, überwiegend bei älteren Erwachsenen.",
-      sourceEn: "NeuroImage – meta-analysis: aerobic exercise protects (left) hippocampal volume from decline, mostly in older adults.",
-    },
   },
   {
     id: "reading",
@@ -2087,11 +2060,6 @@ const NEURO_FACTORS: NeuroFactor[] = [
       "Lesen trainiert das Wernicke-Areal beim Verstehen von Bedeutung und baut im Temporallappen Wortschatz auf – wer viel liest, liest dadurch leichter.",
     detailEn:
       "Reading trains Wernicke's area in understanding meaning and builds vocabulary in the temporal lobe – the more is read, the easier reading gets.",
-    study: {
-      citation: "Sullivan & Brown, 2015",
-      source: "British Educational Research Journal – wer als Kind regelmäßig zum Vergnügen liest, hat mit 16 einen größeren Wortschatz (Längsschnitt, Zusammenhang).",
-      sourceEn: "British Educational Research Journal – children who read for pleasure regularly have a larger vocabulary at 16 (longitudinal, association).",
-    },
   },
   {
     id: "social",
@@ -2108,11 +2076,6 @@ const NEURO_FACTORS: NeuroFactor[] = [
       "Likes und neue Beiträge sprechen das Belohnungssystem an, in dem Dopamin eine Schlüsselrolle spielt: viel Reiz, kaum Anstrengung. Eine wichtige Aufgabe bietet das nicht. Dem präfrontalen Cortex fällt es dann schwerer, die Aufmerksamkeit nach einer Unterbrechung wieder auf sie zu richten, etwa auf einen Text, dessen Sprache verstanden werden soll.",
     detailEn:
       "Likes and new posts engage the reward system, where dopamine plays a key role: plenty of stimulus, hardly any effort. An important task offers none of that. The prefrontal cortex then finds it harder to bring attention back to it after an interruption, for example to a text whose language is to be understood.",
-    study: {
-      citation: "Sherman et al., 2016 · Uncapher & Wagner, 2018",
-      source: "Psychological Science und PNAS – Likes aktivieren das Belohnungssystem Jugendlicher; viel Medien-Multitasking geht mit mehr Mühe einher, bei einer Aufgabe zu bleiben und nach Ablenkung zu ihr zurückzufinden (Zusammenhang, kein Beleg für Ursache).",
-      sourceEn: "Psychological Science and PNAS – likes activate adolescents' reward system; heavy media multitasking goes with more difficulty staying on a task and returning to it after distraction (association, not proof of cause).",
-    },
   },
 ];
 
@@ -3053,31 +3016,25 @@ function NeuroplasticityModel() {
           </p>
           <p className="mt-2 text-base leading-7 text-[#6B3B24]">{t(activeFactor.detail, activeFactor.detailEn)}</p>
 
-          {/* Studie: die Legitimation, die eine reine Behauptung nicht hätte –
-              die konkrete Arbeit zu genau diesem Faktor (ändert sich mit der
-              Auswahl). Nur Quellen ab 2015. */}
-          <div className="mt-4 rounded-2xl border border-[#8F3A1F]/14 bg-[#FFFBF4] p-3.5">
-            <div className="flex items-start gap-3">
-              <svg
-                aria-hidden="true"
-                viewBox="0 0 24 24"
-                className="mt-0.5 h-5 w-5 shrink-0 text-[#8F3A1F]/50"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="1.7"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              >
-                <path d="M4 5.4c2.1-1 5-1 7 0v13.2c-2-1-4.9-1-7 0V5.4Z" />
-                <path d="M20 5.4c-2.1-1-5-1-7 0v13.2c2-1 4.9-1 7 0V5.4Z" />
-              </svg>
-              <p className="text-sm leading-6 text-[#3A1D12]/80">
-                <span className="font-semibold text-[#1C120C]">{activeFactor.study.citation}</span>
-                {" · "}
-                {t(activeFactor.study.source, activeFactor.study.sourceEn)}
-              </p>
+          {/* Einzige Quellenangabe der Seite: die neuroanatomische Grundlage der Areal-
+              Zuordnung im ganzen Modell (dieselbe Quelle trägt alle Faktoren). Echtes
+              Buchcover statt Icon: leicht angeschrägt mit weichem Schatten, wie ein
+              Buch, das gegen die Karte lehnt – das einzige fotografische Element der
+              Sektion. */}
+          <div className="mt-4 flex items-center gap-3 rounded-2xl border border-[#8F3A1F]/14 bg-[#FFFBF4] p-3.5">
+            <div
+              className="relative h-14 w-10 shrink-0 overflow-hidden rounded-[3px] shadow-[0_8px_16px_rgba(58,29,18,0.28)] ring-1 ring-black/10"
+              style={{ transform: "rotate(-4deg)" }}
+            >
+              <Image src="/kandel1.png" alt="" aria-hidden="true" fill sizes="40px" className="scale-[1.06] object-cover" />
             </div>
-
+            <p className="text-xs leading-5 text-[#3A1D12]/60">
+              <span className="font-semibold text-[#8F3A1F]/80">{t("Neuroanatomische Grundlage:", "Neuroanatomical basis:")}</span>{" "}
+              {t(
+                "Kandel, Schwartz, Jessell, Siegelbaum & Hudspeth – Principles of Neural Science, 5. Auflage (2013).",
+                "Kandel, Schwartz, Jessell, Siegelbaum & Hudspeth – Principles of Neural Science, 5th edition (2013).",
+              )}
+            </p>
           </div>
 
           {/* Kompakte Pillen statt Titel+Beschreibung pro Areal: die
@@ -4452,9 +4409,10 @@ export default function Home() {
             {t("Individuelle Lernstrategie statt zufälliger Nachhilfe.", "An individual learning strategy instead of random tutoring.")}
           </h2>
 
-          <div className="mt-8 inline-flex rounded-2xl border border-[#F26A21]/16 bg-white px-5 py-3 text-sm font-semibold text-[#8F3A1F] shadow-[0_18px_44px_rgba(239,65,53,0.10)]">
-            {t("Science-based learning strategies", "Science-based learning strategies")}
-          </div>
+          <p className="mt-7 max-w-xl font-serif text-xl leading-[1.45] tracking-[-0.02em] text-[#4A2A18] sm:text-2xl sm:leading-[1.4]">
+            {t("Innovative Bildungspraxis, ", "Innovative educational practice, ")}
+            <span className="text-[#C65220]">{t("informiert von neurowissenschaftlichen Erkenntnissen.", "informed by neuroscience.")}</span>
+          </p>
 
           <div className="mt-14 sm:mt-20">
             <TechniqueTrio />

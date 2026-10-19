@@ -26,7 +26,6 @@ import { Beat, PinnedStage } from "./PinnedStage";
  * Erklärungen, Projekt und Fragen englisch. Die Texte hier und alle Beschriftungen folgen dem
  * Sprachschalter und sprechen niemanden direkt an. Die Zeitfenster der Textblöcke hängen an TL.
  *
- * Aussagen beschränken sich auf Belegtes; die Studienlage steht unten in der Bühne.
  *
  * Bei reduzierter Bewegung gibt es keine Pin-Strecke: erst die drei Strategien als getrennte
  * Karten, danach das Endprodukt (Standbild, darunter der Text) – dieselbe Trennung wie im
@@ -127,20 +126,6 @@ const BEATS: BeatDef[] = [
   },
 ];
 
-/** Studienlage je Technik – steht unten in der Bühne und in den statischen Karten (nur Arbeiten ab 2015). */
-const EVIDENCE = {
-  A: "Bisra et al. 2018 · Lachner et al. 2022",
-  B: "Chen & Yang 2019 · Tyng et al. 2017",
-  C: "Adesope et al. 2017 · Latimier et al. 2021",
-} as const;
-
-const EVIDENCE_WINDOWS: Array<{ key: keyof typeof EVIDENCE | null; from: number; to: number }> = [
-  { key: "A", from: 0.085, to: 0.45 },
-  { key: "B", from: 0.46, to: 0.665 },
-  { key: "C", from: 0.67, to: 0.85 },
-  { key: null, from: 0.875, to: 1.02 },
-];
-
 /** Stationen des Steppers: Schwelle (Fortschritt), ab der die Station aktiv ist. */
 const STATIONS = [
   { key: "A", de: "Feynman", en: "Feynman", p: TL.split[0] + 0.004 },
@@ -223,31 +208,21 @@ function Stepper() {
   );
 }
 
-/** Studienlage unten rechts in der Bühne (wechselt mit der Technik). */
-function Evidence() {
+/** Hinweis unten rechts in der Bühne: schematisch, keine Messung. */
+function SchematicNote() {
   const t = useT();
   return (
-    <>
-      {EVIDENCE_WINDOWS.map((e) => (
-        <div
-          key={e.key ?? "result"}
-          data-beat=""
-          data-from={e.from}
-          data-to={e.to}
-          data-in="0.02"
-          data-out="0.02"
-          aria-hidden="true"
-          className="pointer-events-none absolute bottom-[clamp(1rem,3vh,1.75rem)] right-[clamp(1.25rem,5vw,4.5rem)] z-10 max-w-[26rem] text-right font-mono text-[0.68rem] font-medium uppercase leading-relaxed tracking-[0.12em] text-[#8F3A1F]/70 opacity-0 max-lg:bottom-[calc(var(--inset-b,220px)+4px)] max-lg:left-[clamp(1.25rem,5vw,4.5rem)] max-lg:right-auto max-lg:text-left [@media(max-height:520px)]:hidden"
-        >
-          <span className="block">{t("Schematische Darstellung, keine Messung", "Schematic illustration, not a measurement")}</span>
-          {e.key && (
-            <span className="block">
-              {t("Studienlage", "Evidence")}: {EVIDENCE[e.key]}
-            </span>
-          )}
-        </div>
-      ))}
-    </>
+    <div
+      data-beat=""
+      data-from="0.085"
+      data-to="1.02"
+      data-in="0.02"
+      data-out="0.02"
+      aria-hidden="true"
+      className="pointer-events-none absolute bottom-[clamp(1rem,3vh,1.75rem)] right-[clamp(1.25rem,5vw,4.5rem)] z-10 max-w-[26rem] text-right font-mono text-[0.68rem] font-medium uppercase leading-relaxed tracking-[0.12em] text-[#8F3A1F]/70 opacity-0 max-lg:bottom-[calc(var(--inset-b,220px)+4px)] max-lg:left-[clamp(1.25rem,5vw,4.5rem)] max-lg:right-auto max-lg:text-left [@media(max-height:520px)]:hidden"
+    >
+      {t("Schematische Darstellung, keine Messung", "Schematic illustration, not a measurement")}
+    </div>
   );
 }
 
@@ -270,7 +245,6 @@ function StaticStrategies() {
       ),
       tag: t("Erklärt einem Kleinkind", "Explained to a toddler"),
       sample: EXPLANATIONS[0].quote,
-      evidence: EVIDENCE.A,
     },
     {
       k: "B",
@@ -282,7 +256,6 @@ function StaticStrategies() {
       ),
       tag: `${t("Projekt", "Project")} · ${PROJECT.minutes} min`,
       sample: PROJECT.title,
-      evidence: EVIDENCE.B,
     },
     {
       k: "C",
@@ -294,7 +267,6 @@ function StaticStrategies() {
       ),
       tag: t("Frage", "Question"),
       sample: RECALL[0].question,
-      evidence: EVIDENCE.C,
     },
   ];
   const quote = (text: string) => t(`„${text}“`, `“${text}”`);
@@ -316,9 +288,6 @@ function StaticStrategies() {
               <div className="border-t border-[#8F3A1F]/12" />
               <p className="mt-4 font-mono text-[0.6rem] font-semibold uppercase tracking-[0.14em] text-[#C65220]">{g.tag}</p>
               <p className="mt-1 font-serif text-[1rem] italic leading-snug">{quote(g.sample)}</p>
-              <p className="mt-3 font-mono text-[0.64rem] uppercase leading-relaxed tracking-[0.12em] text-[#8F3A1F]/70">
-                {t("Studienlage", "Evidence")}: {g.evidence}
-              </p>
             </div>
           </div>
         ))}
@@ -400,7 +369,7 @@ export function TechniquesScroll() {
         staticOverlay={<StaticEnd />}
       >
         <Stepper />
-        <Evidence />
+        <SchematicNote />
 
         {BEATS.map((b) => (
           <Beat
