@@ -1,13 +1,15 @@
 "use client";
 
 import Link from "next/link";
+import { setConsent } from "@/lib/consent";
 import { useT } from "@/lib/i18n";
 import { MotionSwitch } from "./MotionSwitch";
 
 /**
  * Ein einziger, immer gleicher Footer für die ganze Seite (Landingpage +
- * alle vier Lernwelten). Bewusst schmal gehalten: drei symmetrisch
- * angeordnete Links, eine Copyright-Zeile – mehr braucht ein Impressum an
+ * alle vier Lernwelten). Bewusst schmal gehalten: drei Rechtslinks plus
+ * "Cookie-Einstellungen" (öffnet den Hinweis zur Reichweitenmessung erneut),
+ * eine Copyright-Zeile – mehr braucht ein Impressum an
  * Sichtbarkeit nicht, mehr würde von den eigentlichen Inhalten ablenken.
  *
  * Die Linkbeschriftungen selbst (Impressum/Datenschutz/AGB) bleiben bewusst
@@ -39,6 +41,13 @@ export function Footer() {
               {link.label}
             </Link>
           ))}
+          <button
+            type="button"
+            onClick={() => setConsent(null)}
+            className="inline-block py-2.5 text-sm font-medium text-[#6B3B24] transition hover:text-[#8F3A1F]"
+          >
+            Cookie-Einstellungen
+          </button>
         </nav>
 
         <MotionSwitch />

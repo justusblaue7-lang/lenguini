@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
-import Script from "next/script";
+import { Analytics } from "@/components/Analytics";
+import { CookieBanner } from "@/components/CookieBanner";
 import { LocaleProvider } from "@/lib/i18n";
 import { MOTION_INIT_SCRIPT } from "@/lib/motion-init";
 import "./globals.css";
@@ -61,11 +62,6 @@ export const metadata: Metadata = {
   },
 };
 
-// Google-Tag (Google Analytics 4). Steht im Root-Layout und damit genau einmal auf jeder Seite;
-// next/script lädt es nach der Hydration und nur ein einziges Mal, auch bei Seitenwechseln.
-// Nur im Produktivbuild, damit lokale Entwicklung und Tests keine Besuche in die Statistik schreiben.
-const GA_MEASUREMENT_ID = "G-YP7ZYQQ86H";
-
 export default function RootLayout({
   children,
 }: {
@@ -77,18 +73,11 @@ export default function RootLayout({
         <script dangerouslySetInnerHTML={{ __html: MOTION_INIT_SCRIPT }} />
       </head>
       <body>
-        <LocaleProvider>{children}</LocaleProvider>
-        {process.env.NODE_ENV === "production" && (
-          <>
-            <Script src={`https://www.googletagmanager.com/gtag/js?id=${GA_MEASUREMENT_ID}`} strategy="afterInteractive" />
-            <Script id="google-analytics" strategy="afterInteractive">
-              {`window.dataLayer = window.dataLayer || [];
-function gtag(){dataLayer.push(arguments);}
-gtag('js', new Date());
-gtag('config', '${GA_MEASUREMENT_ID}');`}
-            </Script>
-          </>
-        )}
+        <LocaleProvider>
+          {children}
+          <Analytics />
+          <CookieBanner />
+        </LocaleProvider>
       </body>
     </html>
   );

@@ -8,7 +8,7 @@ export const metadata: Metadata = {
 
 export default function DatenschutzPage() {
   return (
-    <LegalPage title="Datenschutzerklärung" updated="Stand: August 2026">
+    <LegalPage title="Datenschutzerklärung" updated="Stand: Oktober 2026">
       <H2>1. Verantwortlicher</H2>
       <P>
         Verantwortlich für die Datenverarbeitung auf dieser Website ist:
@@ -24,10 +24,11 @@ export default function DatenschutzPage() {
       <H2>2. Übersicht der Verarbeitungen</H2>
       <P>
         Diese Website ist bewusst schlank gehalten: Es gibt kein Nutzerkonto,
-        keinen Onlineshop und keine Werbe- oder Analyse-Cookies. Personenbezogene
-        Daten fallen im Wesentlichen an drei Stellen an – beim Aufruf der
-        Seite selbst, bei einer Kontaktaufnahme und bei Nutzung der
-        interaktiven Karte auf den Lernwelt-Seiten. Alle drei sind unten
+        keinen Onlineshop und keine Werbe-Cookies. Personenbezogene Daten
+        fallen im Wesentlichen an vier Stellen an – beim Aufruf der Seite
+        selbst, bei einer Kontaktaufnahme, bei Nutzung der interaktiven Karte
+        auf den Lernwelt-Seiten und, nur mit Ihrer Einwilligung, bei der
+        Reichweitenmessung mit Google Analytics. Alle vier sind unten
         einzeln erläutert.
       </P>
 
@@ -81,12 +82,37 @@ export default function DatenschutzPage() {
         .
       </P>
 
-      <H2>6. Cookies und Tracking</H2>
+      <H2>6. Reichweitenmessung (Google Analytics) und Cookies</H2>
       <P>
-        Diese Website setzt keine Analyse-, Marketing- oder Tracking-Cookies
-        ein. Es findet keine Erstellung von Nutzungsprofilen und keine
-        automatisierte Einzelfallentscheidung im Sinne von Art. 22 DSGVO
-        statt.
+        Ohne Ihre Einwilligung setzt diese Website keine Analyse-, Marketing-
+        oder Tracking-Cookies ein und lädt keine Analyse-Skripte. Beim ersten
+        Besuch fragen wir Sie in einem Hinweis am unteren Seitenrand, ob Sie
+        der Reichweitenmessung zustimmen.
+      </P>
+      <P>
+        Wenn Sie zustimmen, verwenden wir Google Analytics 4, einen
+        Webanalysedienst der Google Ireland Limited, Gordon House, Barrow
+        Street, Dublin 4, Irland. Google Analytics setzt Cookies und erfasst
+        pseudonymisiert Informationen zur Nutzung der Website, etwa
+        aufgerufene Seiten, ungefähre Herkunftsregion, Gerätetyp und
+        Verweildauer. Dabei können Daten an Server von Google, auch in den
+        USA, übermittelt werden. Die Daten dienen ausschließlich der
+        Reichweitenmessung und der Verbesserung des Angebots. Rechtsgrundlage
+        ist Ihre Einwilligung (Art. 6 Abs. 1 lit. a DSGVO in Verbindung mit
+        § 25 Abs. 1 TDDDG).
+      </P>
+      <P>
+        Die Einwilligung ist freiwillig und kann jederzeit mit Wirkung für die
+        Zukunft widerrufen werden: Über „Cookie-Einstellungen“ im Fußbereich
+        jeder Seite lässt sich die Auswahl ändern. Ihre Entscheidung speichern
+        wir lokal in Ihrem Browser (Local Storage). Automatisierte
+        Einzelfallentscheidungen im Sinne von Art. 22 DSGVO finden nicht
+        statt. Weitere Informationen entnehmen Sie der Datenschutzerklärung
+        von Google:{" "}
+        <LegalLink href="https://policies.google.com/privacy">
+          policies.google.com/privacy
+        </LegalLink>
+        .
       </P>
 
       <H2>7. Ihre Rechte</H2>
