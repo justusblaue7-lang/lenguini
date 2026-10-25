@@ -3873,13 +3873,11 @@ function TeamMemberCard({
   name: string;
   photo: string;
   frameClass: string;
-  // Objekt-Ausrichtung des Bilds im Rahmen. Beide Karten teilen denselben
+  // Objekt-Ausrichtung des Bilds im Rahmen. Alle Karten teilen denselben
   // Rahmen (aspect 150/207), damit die Namenszeilen auf einer Höhe stehen.
-  // leopold-portrait.png ist genau auf dieses Format zugeschnitten (ohne die
-  // Haare seitlich zu beschneiden) und füllt ihn per `object-cover`; Justus'
-  // hochformatigere Aufnahme wird per `object-contain` eingepasst – dadurch
-  // sind beide Köpfe gleich groß (je ~69 % der Rahmenhöhe), links/rechts von
-  // Justus bleibt ein schmaler Rand.
+  // justus.png, ana.png und leopold-portrait.png sind genau auf dieses Format
+  // zugeschnitten (900×1242, freigestellt, Augenlinie bei ~45 % der Höhe,
+  // ähnliche Gesichtsgröße) und füllen ihn per `object-cover`.
   imageClass?: string;
   teachesCodes: string[];
   speaks: string;
@@ -4682,9 +4680,9 @@ export default function Home() {
             <div className="mt-8 grid gap-5 lg:grid-cols-3 lg:items-stretch lg:gap-6">
               <TeamMemberCard
                 name="Justus"
-                photo="/justus-portrait.png"
+                photo="/justus.png"
                 frameClass="aspect-[150/207]"
-                imageClass="object-contain object-bottom"
+                imageClass="object-cover"
                 teachesCodes={["DE", "EN", "ES"]}
                 speaks="Deutsch, Englisch, Spanisch"
                 speaksEn="German, English, Spanish"
