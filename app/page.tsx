@@ -16,6 +16,7 @@ import { MotionSwitch } from "@/components/MotionSwitch";
 import { TechniqueTrio } from "@/components/TechniqueTrio";
 import { TechniquesScroll } from "@/components/scroll/TechniquesScroll";
 import { SynapseScroll } from "@/components/scroll/SynapseScroll";
+import { NeuroliniLauncher } from "@/components/neurolini/NeuroliniLauncher";
 import { useT, useLocale, LERNWELT_META_EN, type Locale } from "@/lib/i18n";
 import { reducedMotionNow, usePrefersReducedMotion } from "@/lib/motion";
 import type { LangKey } from "@/lib/lernwelten-data";
@@ -4444,6 +4445,8 @@ export default function Home() {
           <div className="mt-6">
             <NeuroplasticityModel />
           </div>
+
+          <NeuroliniLauncher />
         </div>
       </section>
 
