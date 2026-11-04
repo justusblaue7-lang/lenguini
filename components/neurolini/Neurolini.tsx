@@ -2,12 +2,13 @@
 
 import Image from "next/image";
 import { useEffect, useState, type FormEvent, type ReactNode } from "react";
-import { DAY, GUESTS, GUEST_IDS, analyse, clockNow, englishFor, guestChecks, pairKey, type Analysis, type Guest, type Text } from "@/lib/neurolini/kitchen";
+import { DAY, GUESTS, GUEST_IDS, analyse, clockNow, englishFor, guestChecks, pairKey, sentences, type Analysis, type Guest, type Text } from "@/lib/neurolini/kitchen";
 import { COURSES, DISHES, PRODUCTS, type Dish } from "@/lib/neurolini/dishes-en";
 import { EMPTY_WORK, resetNeurolini, updateWork, useNeurolini, type Work } from "@/lib/neurolini/store";
 import { useT } from "@/lib/i18n";
 import { ConceptNet, NetLegend, type Lens, type NetLink, type NetNode } from "./ConceptNet";
 import { Glyph, type IconId } from "./icons";
+import { KitchenStage, type Jar } from "./KitchenStage";
 import { ProductScene } from "./ProductScene";
 
 /*
@@ -735,6 +736,41 @@ export function Neurolini() {
     />
   );
 
+  // --- Küche: Gläser und was Lenguini sagt ---------------------------------------
+  const jars: Jar[] = nodes.map((node, i) => ({
+    label: node.label,
+    used: node.used,
+    project: node.project,
+    active: step === "collect" ? i === ing.length - 1 : node.active,
+    pruned: node.pruned,
+  }));
+  const clip = (text: string, max = 120) => (text.length > max ? `${text.slice(0, max - 1).trimEnd()}…` : text);
+  const lastOf = (text: string) => sentences(text).at(-1) ?? "";
+  const GUEST_EN: Record<Guest, string> = { toddler: "a toddler", teen: "a teenager", professor: "a professor" };
+  const prompt = step === "recall" && recall ? recall.prompts[recall.i] : undefined;
+  const speech =
+    step === "collect"
+      ? ing.length
+        ? `${dish.word} … ${ing.slice(-3).join(", ")} … what else?`
+        : `${dish.word}? Tell me everything that comes to mind!`
+      : step === "explain"
+        ? work.explain[guest]?.trim()
+          ? `“${clip(lastOf(work.explain[guest] ?? ""))}”`
+          : `Now explain “${dish.word}” to ${GUEST_EN[guest]}.`
+        : step === "project"
+          ? work.project.trim()
+            ? `“${clip(lastOf(work.project))}”`
+            : `Let's cook something real: ${dish.project.title}.`
+          : step === "served"
+            ? `“${clip(sentences(work.project)[0] ?? "")}”`
+            : prompt
+              ? prompt.kind === "link"
+                ? `How are “${prompt.a}” and “${prompt.b}” connected?`
+                : `Explain “${dish.word}” to a toddler – from memory.`
+              : recall
+                ? `${recall.known} of ${recall.prompts.length} from memory. That's how cooking turns into talking.`
+                : "Ready to re-cook from memory?";
+
   const progressOf = (d: Dish) => {
     const w = data.work[d.id];
     if (!w) return null;
@@ -745,39 +781,30 @@ export function Neurolini() {
 
   return (
     <div className="text-left">
-      {/* Kopf: Lenguini kocht */}
-      <div className="flex flex-col items-center gap-5 sm:flex-row sm:items-center sm:gap-7">
-        <Image
-          src="/neurolini/chef.png"
-          width={164}
-          height={197}
-          alt={t(
-            "Lenguini als Koch rührt im Lenguini-Topf und denkt an vier Zutaten in den Farben Deutschlands, Großbritanniens, Frankreichs und Spaniens.",
-            "Lenguini as a chef stirs the Lenguini pot, thinking of four ingredients in the colours of Germany, Britain, France and Spain.",
-          )}
-          className="h-auto w-32 shrink-0 sm:w-40"
-        />
-        <div className="max-w-2xl text-center sm:text-left">
-          <h4 className="font-serif text-[1.7rem] leading-tight tracking-[-0.02em] text-[#1C120C] sm:text-3xl">{t("Vom ersten Einfall zum eigenen Werk.", "From the first idea to your own work.")}</h4>
+      {/* Lenguinis Küche */}
+      <KitchenStage dish={dish} jars={jars} speech={speech} steps={STEPS.map((x) => ({ label: x.name, tech: x.tech, done: x.done }))} heat={heat} served={Boolean(work.served)} focus={focus} onFocus={setFocus} />
+      <div className="mt-5 flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
+        <div className="max-w-2xl">
+          <h4 className="font-serif text-[1.6rem] leading-tight tracking-[-0.02em] text-[#1C120C] sm:text-3xl">{t("Lenguini kocht mit deinen Wörtern.", "Lenguini cooks with your words.")}</h4>
           <p className="mt-2 text-sm leading-7 text-[#3A1D12]/80 sm:text-base">
             {t(
-              "Gekocht wird nach den drei Lenguini-Lerntechniken: frei Zutaten zu einem Begriff sammeln und ihn drei Gästen erklären – dabei wachsen Verbindungen. Daraus entsteht ein Projekt mit fertigem Ergebnis. Zum Schluss werden die schwierigsten Verbindungen aus dem Gedächtnis nachgekocht.",
-              "Cooking follows the three Lenguini learning techniques: gather ingredients for a concept freely and explain it to three guests – links grow along the way. Out of that comes a project with a finished result. Finally, the hardest links are re-cooked from memory.",
+              "Koch und Meister der Sprachen: Lenguini mischt Zutaten, bis daraus ein großartiges Gericht wird – ein spontanes Gespräch. Gekocht wird nach den drei Lenguini-Lerntechniken: frei sammeln und drei Gästen erklären, ein eigenes Projekt servieren, aus dem Gedächtnis nachkochen.",
+              "Chef and master of languages: Lenguini mixes ingredients until they become a great dish – a spontaneous conversation. Cooking follows the three Lenguini learning techniques: gather freely and explain to three guests, serve your own project, re-cook from memory.",
             )}
           </p>
-          <ul className="mt-4 flex flex-wrap justify-center gap-2 sm:justify-start" aria-label={t("Sprache", "Language")}>
-            {LANGS.map((l) => (
-              <li
-                key={l.id}
-                className={`flex items-center gap-1.5 rounded-full py-1 pl-1.5 pr-3 text-xs font-semibold ${l.ready ? "bg-[#1C120C] text-white" : "border border-dashed border-[#8F3A1F]/25 text-[#8F3A1F]/60"}`}
-              >
-                <Image src={`/neurolini/flag-${l.id}.png`} width={24} height={24} alt="" className={`h-6 w-6 object-contain ${l.ready ? "" : "opacity-60 grayscale-[40%]"}`} />
-                {tt(l.name)}
-                {!l.ready && <span className="font-normal">· {t("bald", "soon")}</span>}
-              </li>
-            ))}
-          </ul>
         </div>
+        <ul className="flex shrink-0 flex-wrap gap-2" aria-label={t("Sprache", "Language")}>
+          {LANGS.map((l) => (
+            <li
+              key={l.id}
+              className={`flex items-center gap-1.5 rounded-full py-1 pl-1.5 pr-3 text-xs font-semibold ${l.ready ? "bg-[#1C120C] text-white" : "border border-dashed border-[#8F3A1F]/25 text-[#8F3A1F]/60"}`}
+            >
+              <Image src={`/neurolini/flag-${l.id}.png`} width={24} height={24} alt="" className={`h-6 w-6 object-contain ${l.ready ? "" : "opacity-60 grayscale-[40%]"}`} />
+              {tt(l.name)}
+              {!l.ready && <span className="font-normal">· {t("bald", "soon")}</span>}
+            </li>
+          ))}
+        </ul>
       </div>
 
       {/* Speisekarte: Begriffe */}

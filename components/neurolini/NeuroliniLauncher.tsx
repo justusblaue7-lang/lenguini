@@ -28,7 +28,7 @@ export function NeuroliniLauncher() {
           className="flex w-full items-center gap-4 rounded-[2rem] p-5 text-left transition hover:bg-white/50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#F26A21] sm:gap-5 sm:p-6"
         >
           <span className="relative h-14 w-14 shrink-0 overflow-hidden rounded-full bg-[#F26A21] shadow-[0_10px_24px_rgba(242,106,33,0.35)] ring-2 ring-white sm:h-16 sm:w-16">
-            <Image src="/neurolini/chef-face.png" width={64} height={64} alt="" className="h-full w-full translate-y-1 scale-110 object-cover" />
+            <Image src="/neurolini/chef-face.png" width={64} height={64} alt="" className="h-full w-full object-cover" />
           </span>
           <span className="min-w-0 flex-1">
             <span className="block text-[0.65rem] font-semibold uppercase tracking-[0.2em] text-[#8F3A1F]/65">
