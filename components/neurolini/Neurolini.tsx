@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import {
   COURSES,
@@ -15,25 +16,31 @@ import {
   review,
   runNetwork,
   type Dish,
-  type SpiceId,
   type Text,
 } from "@/lib/neurolini/kitchen";
 import { addSpice, resetNeurolini, updateNeurolini, useNeurolini } from "@/lib/neurolini/store";
 import { WORDS, WORD_INDEX, type ShelfKey, type Word } from "@/lib/neurolini/words-en";
 import { useLocale, useT } from "@/lib/i18n";
-import { KitchenNetwork, type Focus, type Lens } from "./KitchenNetwork";
+import { KitchenNetwork, NetLegend, type Focus, type Lens } from "./KitchenNetwork";
 
 /*
- * Neurolini – die Sprachküche. Aufklappbares Werkzeug in „Lenguini's Brain“.
+ * Neurolini – Lenguinis Sprachküche. Aufklappbares Werkzeug in „Lenguini's Brain“.
  *
  * Ablauf für Lernende: Gericht (Gesprächssituation) wählen → Zutaten
  * vorbereiten (Active Recall: deutsches Wort sehen, englisches abrufen) →
- * zusehen, wie die Verbindungen im Netz dicker werden → servieren (das
- * Gespräch lesen und anhören). Drei Erklär-Level: Küche, Gehirn, KI.
+ * zusehen, wie die Wege im Netz dicker werden → servieren (das Gespräch
+ * lesen und anhören). Drei Erklär-Level: Küche, Gehirn, KI.
  */
 
 const ROUND = 8;
 const QUICK_MS = 4000;
+
+const LANGS: { id: string; name: Text; ready: boolean }[] = [
+  { id: "en", name: ["Englisch", "English"], ready: true },
+  { id: "de", name: ["Deutsch", "German"], ready: false },
+  { id: "es", name: ["Spanisch", "Spanish"], ready: false },
+  { id: "fr", name: ["Französisch", "French"], ready: false },
+];
 
 interface Session {
   source: "dish" | "pantry";
@@ -92,10 +99,10 @@ function SpeakButton({ text, label }: { text: string; label: string }) {
   );
 }
 
-function Bar({ value, color = "#F26A21", className = "h-2" }: { value: number; color?: string; className?: string }) {
+function Bar({ value, className = "h-2" }: { value: number; className?: string }) {
   return (
     <div className={`overflow-hidden rounded-full bg-[#8F3A1F]/12 ${className}`}>
-      <div className="h-full rounded-full transition-[width] duration-700" style={{ width: `${Math.round(Math.max(0, Math.min(1, value)) * 100)}%`, backgroundColor: color }} />
+      <div className="h-full rounded-full bg-[#F26A21] transition-[width] duration-700" style={{ width: `${Math.round(Math.max(0, Math.min(1, value)) * 100)}%` }} />
     </div>
   );
 }
@@ -104,6 +111,7 @@ const primaryBtn =
   "rounded-full bg-[#F26A21] px-5 py-2.5 text-sm font-bold text-white shadow-[0_10px_24px_rgba(242,106,33,0.3)] transition hover:bg-[#D4521A] disabled:cursor-not-allowed disabled:bg-[#8F3A1F]/25 disabled:shadow-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1C120C]";
 const secondaryBtn =
   "rounded-full border border-[#8F3A1F]/25 bg-white px-4 py-2 text-sm font-semibold text-[#3A1D12] transition hover:border-[#F26A21] disabled:cursor-not-allowed disabled:opacity-40 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#F26A21]";
+const focusRing = "focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#F26A21]";
 
 /** Wörter des Dialogs, die Zutaten des Gerichts sind, hervorheben. */
 function Highlight({ text, words }: { text: string; words: string[] }) {
@@ -137,7 +145,7 @@ export function Neurolini() {
   const [session, setSession] = useState<Session | null>(null);
   const [focus, setFocus] = useState<Focus | null>(null);
   const [flash, setFlash] = useState<{ en: string; correct: boolean; n: number } | null>(null);
-  const [travel, setTravel] = useState(0);
+  const [later, setLater] = useState(false);
   const [now, setNow] = useState(0);
   const [showDe, setShowDe] = useState(false);
   const [secretOpen, setSecretOpen] = useState(false);
@@ -154,7 +162,7 @@ export function Neurolini() {
     };
   }, []);
 
-  const viewNow = now + travel * DAY;
+  const viewNow = now + (later ? 7 * DAY : 0);
   const dish = DISHES.find((d) => d.id === dishId) ?? DISHES[0];
   const net = runNetwork(dish, data.words, data.spice, viewNow);
   const readiness = (d: Dish) => runNetwork(d, data.words, data.spice, viewNow).y;
@@ -162,28 +170,10 @@ export function Neurolini() {
   const nf = (v: number) => v.toLocaleString(locale === "de" ? "de-DE" : "en-GB", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
   const status = (y: number): Text =>
-    y >= SERVE_AT ? ["Servierbereit!", "Ready to serve!"] : y >= 0.5 ? ["Fast gar", "Almost done"] : y >= 0.25 ? ["Köchelt", "Simmering"] : ["Noch roh", "Still raw"];
+    y >= SERVE_AT ? ["Servierbereit", "Ready to serve"] : y >= 0.5 ? ["Fast gar", "Almost done"] : y >= 0.25 ? ["Köchelt", "Simmering"] : ["Noch roh", "Still raw"];
 
   // --- Vorrat ---------------------------------------------------------------
-  const pantry = useMemo(() => {
-    const per = {} as Record<ShelfKey, { total: number; learned: number; fresh: number }>;
-    for (const k of ["f", "n", "v", "a"] as ShelfKey[]) per[k] = { total: 0, learned: 0, fresh: 0 };
-    let learned = 0;
-    let fresh = 0;
-    for (const w of WORDS) {
-      const ws = data.words[w.en];
-      per[w.shelf].total++;
-      if (ws && ws.s > 0) {
-        per[w.shelf].learned++;
-        learned++;
-        if (freshness(ws, viewNow) >= 0.7) {
-          per[w.shelf].fresh++;
-          fresh++;
-        }
-      }
-    }
-    return { per, learned, fresh };
-  }, [data.words, viewNow]);
+  const learned = useMemo(() => WORDS.filter((w) => (data.words[w.en]?.s ?? 0) > 0).length, [data.words]);
 
   // --- Üben -----------------------------------------------------------------
   const pickPantryWords = (): Word[] => {
@@ -197,7 +187,7 @@ export function Neurolini() {
 
   const startPractice = (source: "dish" | "pantry") => {
     const real = clockNow();
-    setTravel(0);
+    setLater(false);
     setNow(real);
     const queue =
       source === "dish"
@@ -283,21 +273,21 @@ export function Neurolini() {
     setFocus(null);
   };
 
-  // --- Bildunterschrift zum gewählten Knoten -----------------------------------
+  // --- Bildunterschrift zum gewählten Kreis ------------------------------------
   const caption = (() => {
     if (!focus) {
       const how: Record<Lens, Text> = {
         1: [
-          "So liest du die Küche: Je heller ein Werkzeug leuchtet, desto heißer arbeitet es gerade. Lichtpunkte sind Teller auf dem Weg zur nächsten Station. Dicke Ringe heißen: gut eingeübt.",
-          "How to read the kitchen: the brighter a tool glows, the harder it is working. Dots of light are plates on their way to the next station. Thick rings mean: well practised.",
+          "Jede Zutat wandert zu einem Werkzeug und von dort in den Lenguini-Topf. Je öfter du übst, desto dicker werden die Wege – und desto heißer kocht der Topf.",
+          "Every ingredient travels to a tool and from there into the Lenguini pot. The more you practise, the thicker the paths get – and the hotter the pot cooks.",
         ],
         2: [
-          "Jeder Kreis ist ein Neuron. Über die feinen Dendriten kommen Signale herein, über das dickere Axon gehen sie weiter. Die Ringe sind Synapsen: Je öfter du übst, desto dicker werden sie – das ist Neuroplastizität.",
-          "Every circle is a neuron. Signals come in through the fine dendrites and leave through the thicker axon. The rings are synapses: the more you practise, the thicker they get – that is neuroplasticity.",
+          "Jeder Kreis ist ein Neuron. Über feine Dendriten kommen Signale herein, über das dicke Axon gehen sie weiter. Üben macht die Synapsen dicker, ohne Üben verblassen sie: Das ist Neuroplastizität.",
+          "Every circle is a neuron. Signals come in through fine dendrites and move on through the thick axon. Practice thickens the synapses, and without practice they fade: that is neuroplasticity.",
         ],
         3: [
-          "Jedes Neuron rechnet a = σ(Σ w·x + b): Eingaben x mal Gewichte w, plus Bias b, dann durch die Sigmoid-Funktion σ. Training verändert die Gewichte – hier durch deine Abrufe beim Üben.",
-          "Every neuron computes a = σ(Σ w·x + b): inputs x times weights w, plus bias b, then through the sigmoid σ. Training changes the weights – here through your recall practice.",
+          "Jeder Knoten rechnet a = σ(Σ w·x + b). Dein Üben erhöht die Gewichte w. Echte KI-Netze verbinden meist jeden Knoten mit jedem – hier siehst du nur die wichtigen Wege.",
+          "Every node computes a = σ(Σ w·x + b). Your practice raises the weights w. Real AI networks usually connect every node to every other – here you only see the important paths.",
         ],
       };
       return <p>{tt(how[lens])}</p>;
@@ -310,18 +300,18 @@ export function Neurolini() {
         <div className="flex items-start gap-3">
           <SpeakButton text={w.en} label={t(`„${w.en}“ anhören`, `Listen to “${w.en}”`)} />
           <p>
-            <span className="font-bold text-[#1C120C]">{w.en}</span> – {w.de} · {tt(SHELVES[w.shelf].name)}
+            <span className="font-bold text-[#1C120C]">{w.en}</span> – {w.de} · {t("geht ins Werkzeug", "goes to the")} {inp && tt(TOOLS[inp.tool].name)}
             <br />
             {lens === 3 ? (
               <span className="font-mono text-xs">
-                x = {nf(inp?.x ?? 0)} · {t("Stärke", "strength")} g = {nf(inp?.g ?? 0.4)} · S = {nf(ws?.s ?? 0)} {t("Tage", "days")}
+                x = {nf(inp?.x ?? 0)} · w = {nf(inp?.g ?? 0.4)} · S = {nf(ws?.s ?? 0)} {t("Tage", "days")}
               </span>
             ) : !ws || ws.s <= 0 ? (
-              t("Noch nicht geübt – der Weg ist erst angedeutet.", "Not practised yet – the path is only sketched.")
+              t("Noch nicht geübt – der Weg ist erst gestrichelt.", "Not practised yet – the path is only dotted.")
             ) : (
-              `${t("Frische", "Freshness")}: ${fmtPct(inp?.x ?? 0)} · ${t(
-                lens === 1 ? "Wie gut die Zutat gerade greifbar ist." : "Wie leicht dein Gehirn das Wort gerade abruft.",
-                lens === 1 ? "How easy the ingredient is to grab right now." : "How easily your brain retrieves the word right now.",
+              `${t("Frische", "Freshness")} ${fmtPct(inp?.x ?? 0)} · ${t(
+                lens === 1 ? "Je voller der Kreis, desto leichter fällt dir das Wort ein." : "So leicht ruft dein Gehirn das Wort gerade ab.",
+                lens === 1 ? "The fuller the circle, the easier the word comes to you." : "How easily your brain retrieves the word right now.",
               )}`
             )}
           </p>
@@ -330,28 +320,26 @@ export function Neurolini() {
     }
     if (focus.kind === "tool") {
       const tool = TOOLS[focus.id];
-      const a = focus.id in net.h1 ? net.h1[focus.id as keyof typeof net.h1] : net.h2[focus.id as keyof typeof net.h2];
+      const a = net.h[focus.id];
       return (
         <p>
           <span className="font-bold text-[#1C120C]">
-            {tt(tool.name)} – {tt(tool.skill)}
-          </span>
-          : {tt(tool.what)} <span className="whitespace-nowrap font-mono text-xs text-[#8F3A1F]">{tool.example}</span>
+            {tt(tool.name)} · {tt(tool.skill)}
+          </span>{" "}
+          – {tt(tool.what)} <span className="whitespace-nowrap font-mono text-xs text-[#8F3A1F]">{tool.example}</span>
           <br />
-          {lens === 3
-            ? `a = σ(Σ w·x${focus.id === "plate" ? " + b" : ""}) = ${nf(a)}${focus.id === "plate" ? ` · b = ${nf(net.bias.plate)}` : ""}`
-            : `${lens === 1 ? t("Hitze", "Heat") : t("Aktivität", "Activity")}: ${fmtPct(a)}`}
+          {lens === 3 ? <span className="font-mono text-xs">a = σ(Σ w·x) = {nf(a)}</span> : `${lens === 1 ? t("Hitze", "Heat") : t("Aktivität", "Activity")}: ${fmtPct(a)}`}
         </p>
       );
     }
     if (focus.kind === "spice") {
-      const sp = SPICES[focus.id as SpiceId];
+      const sp = SPICES[focus.id];
       return (
         <p>
-          <span className="font-bold text-[#1C120C]">{tt(sp.name)}</span>: {tt(sp.how)} ({fmtPct(data.spice[focus.id])})
+          <span className="font-bold text-[#1C120C]">{tt(sp.name)}</span> ({fmtPct(data.spice[focus.id])}) – {tt(sp.how)}
           <br />
           {lens === 1
-            ? t("Gewürze stehen in keinem Vokabelheft – aber ohne sie schmeckt kein Gespräch.", "Spices aren't in any vocabulary book – but no conversation tastes good without them.")
+            ? t("Gewürze stehen in keinem Vokabelheft, aber ohne sie schmeckt kein Gespräch.", "Spices aren't in any vocabulary book, but no conversation tastes good without them.")
             : lens === 2
               ? t("Wie eine Grundspannung macht ein Gewürz das Neuron leichter erregbar.", "Like a resting tone, a spice makes the neuron easier to excite.")
               : t("Im Netz ist ein Gewürz ein Bias b: ein fester Wert, der zur Summe dazukommt.", "In the network a spice is a bias b: a fixed value added to the sum.")}
@@ -360,11 +348,15 @@ export function Neurolini() {
     }
     return (
       <p>
-        <span className="font-bold text-[#1C120C]">{tt(dish.title)}</span>: {fmtPct(net.y)} – {tt(status(net.y))}
+        <span className="font-bold text-[#1C120C]">{tt(dish.title)}</span>: {fmtPct(net.y)} · {tt(status(net.y))}
         <br />
-        {lens === 3
-          ? `y = σ(Σ v·a + b) · b = ${nf(net.bias.out)}`
-          : t("Das Abendessen ist das Ziel: ein Gespräch, das spontan und mit Freude gelingt.", "Dinner is the goal: a conversation that flows spontaneously and with joy.")}
+        {lens === 3 ? (
+          <span className="font-mono text-xs">
+            y = σ(Σ v·a + b) · b = {nf(net.bias)}
+          </span>
+        ) : (
+          t(`Ab ${fmtPct(SERVE_AT)} kannst du servieren: Dann klappt das Gespräch spontan.`, `From ${fmtPct(SERVE_AT)} you can serve: the conversation then flows on its own.`)
+        )}
       </p>
     );
   })();
@@ -384,7 +376,7 @@ export function Neurolini() {
               {right} / {session.queue.length} {t("richtig", "correct")}
             </h4>
             <p className="mt-2 text-sm leading-6 text-[#3A1D12]/75">
-              {t("Schau aufs Netz: Die Wege deiner Zutaten sind dicker geworden. Morgen wieder üben macht sie noch stärker – mit Pause dazwischen merkt sich dein Gehirn mehr.", "Look at the network: the paths of your ingredients got thicker. Practising again tomorrow makes them even stronger – with a break in between, your brain keeps more.")}
+              {t("Die Wege deiner Zutaten sind dicker geworden. Morgen noch einmal üben – mit Pause dazwischen merkt sich dein Gehirn mehr.", "The paths of your ingredients got thicker. Practise again tomorrow – with a break in between, your brain keeps more.")}
             </p>
             <div className="mt-4">
               <div className="flex justify-between text-xs font-semibold text-[#6B3B24]">
@@ -415,13 +407,18 @@ export function Neurolini() {
       const correct = session.picked === current.en;
       return (
         <div>
-          <div className="flex items-center justify-between">
+          <div className="flex items-center justify-between gap-3">
             <Kicker>
               {session.source === "dish" ? t("Zutaten vorbereiten", "Preparing ingredients") : t("Vorrat auffüllen", "Restocking")} · {session.i + 1}/{session.queue.length}
             </Kicker>
-            <span className="rounded-full px-2 py-0.5 text-[0.65rem] font-bold text-white" style={{ backgroundColor: SHELVES[current.shelf].color }}>
-              {tt(SHELVES[current.shelf].name)}
-            </span>
+            <div className="flex gap-1" aria-hidden="true">
+              {session.queue.map((w, k) => (
+                <span
+                  key={w.en}
+                  className={`h-1.5 w-3 rounded-full ${k < session.results.length ? (session.results[k] ? "bg-[#F26A21]" : "bg-[#8F3A1F]/40") : k === session.i ? "bg-[#1C120C]/60" : "bg-[#8F3A1F]/15"}`}
+                />
+              ))}
+            </div>
           </div>
           <p className="mt-4 text-sm text-[#6B3B24]">{t("Wie heißt das auf Englisch?", "What is this in English?")}</p>
           <p className="mt-1 font-serif text-3xl leading-tight text-[#1C120C]">{current.de}</p>
@@ -436,7 +433,7 @@ export function Neurolini() {
                   type="button"
                   disabled={Boolean(session.picked)}
                   onClick={() => answer(opt)}
-                  className={`flex items-center gap-3 rounded-xl border px-3.5 py-2.5 text-left text-base font-semibold transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#F26A21] ${
+                  className={`flex items-center gap-3 rounded-xl border px-3.5 py-2.5 text-left text-base font-semibold transition ${focusRing} ${
                     state === "right"
                       ? "border-[#F26A21] bg-[#FDE3C8] text-[#1C120C]"
                       : state === "wrong"
@@ -452,18 +449,18 @@ export function Neurolini() {
               );
             })}
           </div>
-          <div aria-live="polite" className="min-h-[5.5rem]">
+          <div aria-live="polite" className="min-h-[4.5rem]">
             {session.picked && (
               <div className="mt-4 flex items-start gap-3 rounded-xl bg-white/80 p-3">
                 <SpeakButton text={current.en} label={t(`„${current.en}“ anhören`, `Listen to “${current.en}”`)} />
                 <p className="text-sm leading-6 text-[#3A1D12]">
                   <span className="font-bold">{correct ? t("Richtig!", "Correct!") : t("Fast.", "Almost.")}</span>{" "}
                   {correct
-                    ? lens === 1
-                      ? t("Der Weg dieser Zutat ist dicker geworden.", "This ingredient's path just got thicker.")
-                      : lens === 2
-                        ? t("Abruf gelungen – die Synapsen dieses Wortes werden stärker.", "Recall worked – this word's synapses get stronger.")
-                        : t("Gewichte dieses Inputs steigen (S wächst).", "This input's weights go up (S grows).")
+                    ? lens === 2
+                      ? t("Die Synapse dieses Wortes wird stärker.", "This word's synapse gets stronger.")
+                      : lens === 3
+                        ? t("Das Gewicht w dieses Worts steigt.", "This word's weight w goes up.")
+                        : t("Der Weg dieser Zutat ist dicker geworden.", "This ingredient's path just got thicker.")
                     : t(`Richtig ist „${current.en}“. Beim nächsten Mal sitzt es besser.`, `The answer is “${current.en}”. It will stick better next time.`)}
                 </p>
               </div>
@@ -477,8 +474,8 @@ export function Neurolini() {
               {t("Abbrechen", "Stop")}
             </button>
           </div>
-          <p className="mt-3 text-xs text-[#3A1D12]/50">
-            {t("Tipp: Tasten 1–4 zum Antworten, Enter für weiter. Wer schnell antwortet, bekommt eine Prise Mut.", "Tip: keys 1–4 to answer, Enter for next. Quick answers earn a pinch of courage.")}
+          <p className="mt-3 hidden text-xs text-[#3A1D12]/50 sm:block">
+            {t("Tasten 1–4 zum Antworten, Enter für weiter. Schnelle Antworten geben eine Prise Mut.", "Keys 1–4 to answer, Enter for next. Quick answers add a pinch of courage.")}
           </p>
         </div>
       );
@@ -503,14 +500,14 @@ export function Neurolini() {
           </ol>
           <div className="mt-4 flex flex-wrap gap-2">
             <button type="button" className={primaryBtn} onClick={() => listen(dish.dialogue.map((l) => l.en).join(" "))}>
-              {t("Ganzes Gespräch anhören", "Play the whole conversation")}
+              {t("Gespräch anhören", "Play the conversation")}
             </button>
             <button type="button" className={secondaryBtn} onClick={() => setShowDe((v) => !v)} aria-pressed={showDe}>
               {showDe ? t("Deutsch ausblenden", "Hide German") : t("Deutsch zeigen", "Show German")}
             </button>
           </div>
           <p className="mt-4 text-sm leading-6 text-[#3A1D12]/75">
-            {t("Jetzt du: Lies die Rolle B laut – erst mit, dann ohne Text. So wird aus dem Rezept ein echtes Gespräch.", "Your turn: read part B out loud – first with, then without the text. That's how a recipe turns into a real conversation.")}
+            {t("Jetzt du: Lies Rolle B laut – erst mit, dann ohne Text.", "Your turn: read part B out loud – first with, then without the text.")}
           </p>
           <button type="button" className={`${secondaryBtn} mt-4`} onClick={() => setPanel("dish")}>
             {t("Zurück zum Gericht", "Back to the dish")}
@@ -523,48 +520,37 @@ export function Neurolini() {
     const ready = net.y >= SERVE_AT;
     return (
       <div>
-        <Kicker>{tt(COURSES[dish.course])} · Level {dish.course}</Kicker>
+        <Kicker>
+          {tt(COURSES[dish.course])} · Level {dish.course}
+        </Kicker>
         <h4 className="mt-2 font-serif text-2xl leading-tight text-[#1C120C]">{tt(dish.title)}</h4>
         <p className="mt-1 text-sm text-[#6B3B24]">{tt(dish.situation)}</p>
-        <div className="mt-4">
+        <div className="mt-5">
           <div className="flex items-baseline justify-between text-sm">
             <span className="font-semibold text-[#3A1D12]">{t("Gesprächsbereit", "Ready to talk")}</span>
-            <span className="font-mono font-bold text-[#1C120C]">
+            <span className="font-bold text-[#1C120C]">
               {fmtPct(net.y)} · {tt(status(net.y))}
             </span>
           </div>
           <Bar value={net.y} className="mt-1.5 h-2.5" />
         </div>
-        <div className="mt-4">
-          <Kicker>{t("Zutaten", "Ingredients")}</Kicker>
-          <ul className="mt-2 flex flex-wrap gap-1.5">
-            {net.inputs.map((inp) => (
-              <li key={inp.word.en}>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setFocus({ kind: "word", en: inp.word.en });
-                    listen(inp.word.en);
-                  }}
-                  className="flex items-center gap-1.5 rounded-full border border-[#8F3A1F]/15 bg-white py-1 pl-1.5 pr-2.5 text-xs transition hover:border-[#F26A21] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#F26A21]"
-                  title={inp.word.de}
-                >
-                  <span className="h-2.5 w-2.5 rounded-full" style={{ backgroundColor: `rgba(242,106,33,${0.15 + 0.85 * inp.x})`, boxShadow: `0 0 0 1.5px ${SHELVES[inp.word.shelf].color}` }} />
-                  <span className="font-semibold text-[#1C120C]">{inp.word.en}</span>
-                  <span className="text-[#6B3B24]/70">{inp.word.de.split(",")[0]}</span>
-                </button>
-              </li>
-            ))}
-          </ul>
-        </div>
         <div className="mt-5 flex flex-wrap gap-2">
           <button type="button" className={ready ? secondaryBtn : primaryBtn} onClick={() => startPractice("dish")}>
             {t("Zutaten vorbereiten", "Prepare ingredients")}
           </button>
-          <button type="button" className={ready ? primaryBtn : secondaryBtn} disabled={!ready} onClick={() => setPanel("dinner")} title={ready ? undefined : t(`Ab ${fmtPct(SERVE_AT)} servierbereit`, `Ready from ${fmtPct(SERVE_AT)}`)}>
+          <button
+            type="button"
+            className={ready ? primaryBtn : secondaryBtn}
+            disabled={!ready}
+            onClick={() => setPanel("dinner")}
+            title={ready ? undefined : t(`Ab ${fmtPct(SERVE_AT)} servierbereit`, `Ready from ${fmtPct(SERVE_AT)}`)}
+          >
             {t("Servieren", "Serve")}
           </button>
         </div>
+        <p className="mt-3 text-xs leading-5 text-[#3A1D12]/55">
+          {t(`${dish.ingredients.length} Zutaten · ab ${fmtPct(SERVE_AT)} wird serviert`, `${dish.ingredients.length} ingredients · served from ${fmtPct(SERVE_AT)}`)}
+        </p>
         <div className="mt-5 border-t border-[#8F3A1F]/10 pt-4">
           {secretOpen ? (
             <p className="text-sm leading-6 text-[#3A1D12]/80">
@@ -581,67 +567,55 @@ export function Neurolini() {
     );
   })();
 
-  // --- Erklär-Level ----------------------------------------------------------
-  const LENSES: { id: Lens; name: Text; hint: Text }[] = [
-    { id: 1, name: ["Küche", "Kitchen"], hint: ["Alles in Kochbegriffen – für alle verständlich.", "Everything in cooking terms – clear for everyone."] },
-    { id: 2, name: ["Gehirn", "Brain"], hint: ["Dazu die Biologie: Neuronen, Dendriten, Axon, Synapsen.", "Plus the biology: neurons, dendrites, axon, synapses."] },
-    { id: 3, name: ["KI", "AI"], hint: ["Dazu die Mathematik eines künstlichen neuronalen Netzes.", "Plus the maths of an artificial neural network."] },
-  ];
-
-  const TRAVEL = [
-    { days: 0, label: ["Heute", "Today"] as Text },
-    { days: 1, label: ["+1 Tag", "+1 day"] as Text },
-    { days: 7, label: ["+1 Woche", "+1 week"] as Text },
-    { days: 30, label: ["+1 Monat", "+1 month"] as Text },
+  const LENSES: { id: Lens; name: Text }[] = [
+    { id: 1, name: ["Küche", "Kitchen"] },
+    { id: 2, name: ["Gehirn", "Brain"] },
+    { id: 3, name: ["KI", "AI"] },
   ];
 
   return (
     <div className="text-left">
-      {/* Kopf */}
-      <div className="flex flex-col gap-5 lg:flex-row lg:items-end lg:justify-between">
-        <div className="max-w-2xl">
-          <p className="text-sm leading-7 text-[#3A1D12]/80 sm:text-base">
+      {/* Kopf: Lenguini kocht */}
+      <div className="flex flex-col items-center gap-5 sm:flex-row sm:items-center sm:gap-7">
+        <Image
+          src="/neurolini/chef.png"
+          width={164}
+          height={197}
+          alt={t(
+            "Lenguini als Koch rührt im Lenguini-Topf und denkt an vier Zutaten in den Farben Deutschlands, Großbritanniens, Frankreichs und Spaniens.",
+            "Lenguini as a chef stirs the Lenguini pot, thinking of four ingredients in the colours of Germany, Britain, France and Spain.",
+          )}
+          className="h-auto w-32 shrink-0 sm:w-40"
+        />
+        <div className="max-w-2xl text-center sm:text-left">
+          <h4 className="font-serif text-[1.7rem] leading-tight tracking-[-0.02em] text-[#1C120C] sm:text-3xl">{t("Aus Wörtern wird ein Gespräch.", "Words become a conversation.")}</h4>
+          <p className="mt-2 text-sm leading-7 text-[#3A1D12]/80 sm:text-base">
             {t(
-              "Ein gutes Gespräch ist wie ein gutes Abendessen: Du brauchst Zutaten (Wörter), Werkzeuge (Grammatik) und Gewürze (Aussprache, Mut, Kultur). Dein Gehirn ist die Küche – und jedes Mal, wenn du übst, werden die Wege darin dicker.",
-              "A good conversation is like a good dinner: you need ingredients (words), tools (grammar) and spices (pronunciation, courage, culture). Your brain is the kitchen – and every time you practise, the paths inside get thicker.",
+              "Wörter sind deine Zutaten, Grammatik ist dein Werkzeug, und das Gespräch ist das fertige Essen. Dein Kopf ist die Küche: Jedes Mal, wenn du übst, werden die Wege darin dicker.",
+              "Words are your ingredients, grammar is your tool, and the conversation is the finished meal. Your head is the kitchen: every time you practise, the paths inside get thicker.",
             )}
           </p>
-          <div className="mt-3 flex flex-wrap items-center gap-1.5 text-xs">
-            <span className="font-semibold text-[#8F3A1F]/70">{t("Sprache:", "Language:")}</span>
-            <span className="rounded-full bg-[#1C120C] px-2.5 py-1 font-semibold text-white">{t("Englisch · 1000 Wörter", "English · 1000 words")}</span>
-            {[t("Deutsch", "German"), t("Spanisch", "Spanish"), t("Französisch", "French")].map((l) => (
-              <span key={l} className="rounded-full border border-dashed border-[#8F3A1F]/25 px-2.5 py-1 text-[#8F3A1F]/55">
-                {l} · {t("bald", "soon")}
-              </span>
-            ))}
-          </div>
-        </div>
-        <div>
-          <Kicker>{t("Erklär-Level", "Explanation level")}</Kicker>
-          <div role="radiogroup" aria-label={t("Erklär-Level", "Explanation level")} className="mt-2 inline-flex rounded-full border border-[#8F3A1F]/15 bg-white p-1 shadow-sm">
-            {LENSES.map((l) => (
-              <button
+          <ul className="mt-4 flex flex-wrap justify-center gap-2 sm:justify-start" aria-label={t("Sprache", "Language")}>
+            {LANGS.map((l) => (
+              <li
                 key={l.id}
-                type="button"
-                role="radio"
-                aria-checked={lens === l.id}
-                onClick={() => setLens(l.id)}
-                className={`rounded-full px-3.5 py-1.5 text-xs font-bold transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#F26A21] ${
-                  lens === l.id ? "bg-[#F26A21] text-white" : "text-[#6B3B24] hover:text-[#1C120C]"
+                className={`flex items-center gap-1.5 rounded-full py-1 pl-1.5 pr-3 text-xs font-semibold ${
+                  l.ready ? "bg-[#1C120C] text-white" : "border border-dashed border-[#8F3A1F]/25 text-[#8F3A1F]/60"
                 }`}
               >
-                {l.id} · {tt(l.name)}
-              </button>
+                <Image src={`/neurolini/flag-${l.id}.png`} width={24} height={24} alt="" className={`h-6 w-6 object-contain ${l.ready ? "" : "opacity-60 grayscale-[40%]"}`} />
+                {tt(l.name)}
+                {l.ready ? <span className="font-normal text-white/60">· 1000 {t("Wörter", "words")}</span> : <span className="font-normal">· {t("bald", "soon")}</span>}
+              </li>
             ))}
-          </div>
-          <p className="mt-1.5 max-w-xs text-xs text-[#3A1D12]/55">{tt(LENSES[lens - 1].hint)}</p>
+          </ul>
         </div>
       </div>
 
       {/* Speisekarte */}
-      <div className="mt-6">
-        <Kicker>{t("Speisekarte – such dir ein Gericht aus", "Menu – pick a dish")}</Kicker>
-        <div className="-mx-1 mt-2 flex snap-x gap-2.5 overflow-x-auto px-1 pb-2 lg:grid lg:grid-cols-6 lg:overflow-visible">
+      <div className="mt-8">
+        <Kicker>{t("Was kochen wir heute?", "What are we cooking today?")}</Kicker>
+        <div className="-mx-1 mt-2 flex snap-x gap-2 overflow-x-auto px-1 pb-2 lg:grid lg:grid-cols-6 lg:overflow-visible">
           {DISHES.map((d) => {
             const y = readiness(d);
             const active = d.id === dish.id;
@@ -651,18 +625,13 @@ export function Neurolini() {
                 type="button"
                 onClick={() => chooseDish(d.id)}
                 aria-pressed={active}
-                className={`min-w-[10.5rem] snap-start rounded-2xl border p-3 text-left transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#F26A21] lg:min-w-0 ${
-                  active ? "border-[#F26A21] bg-white shadow-[0_10px_24px_rgba(242,106,33,0.18)]" : "border-[#8F3A1F]/12 bg-white/60 hover:border-[#F26A21]/50"
+                className={`min-w-[9.5rem] snap-start rounded-2xl border px-3 py-2.5 text-left transition ${focusRing} lg:min-w-0 ${
+                  active ? "border-[#F26A21] bg-white shadow-[0_10px_24px_rgba(242,106,33,0.16)]" : "border-[#8F3A1F]/10 bg-white/55 hover:border-[#F26A21]/50"
                 }`}
               >
-                <div className="text-[0.6rem] font-semibold uppercase tracking-[0.14em] text-[#8F3A1F]/60">
-                  {tt(COURSES[d.course])} · L{d.course}
-                </div>
-                <div className="mt-1 text-sm font-semibold leading-snug text-[#1C120C]">{tt(d.title)}</div>
-                <div className="mt-2 flex items-center gap-2">
-                  <Bar value={y} className="h-1.5 flex-1" />
-                  <span className="font-mono text-[0.68rem] font-bold text-[#6B3B24]">{fmtPct(y)}</span>
-                </div>
+                <div className="text-[0.58rem] font-semibold uppercase tracking-[0.14em] text-[#8F3A1F]/55">{tt(COURSES[d.course])}</div>
+                <div className="mt-0.5 text-sm font-semibold leading-snug text-[#1C120C]">{tt(d.title)}</div>
+                <Bar value={y} className="mt-2 h-1" />
               </button>
             );
           })}
@@ -670,102 +639,116 @@ export function Neurolini() {
       </div>
 
       {/* Küche + Seitenleiste */}
-      <div className="mt-4 grid gap-4 lg:grid-cols-[minmax(0,2.1fr)_minmax(0,1fr)] lg:items-start">
-        <Card className="order-2 p-3 sm:p-5 lg:order-1">
-          <KitchenNetwork net={net} dish={dish} lens={lens} spices={data.spice} focus={focus} onFocus={setFocus} flash={flash} />
-          <div className="mt-2 min-h-[4.5rem] rounded-xl bg-white/70 px-3.5 py-3 text-sm leading-6 text-[#3A1D12]/80">{caption}</div>
-          <div className="mt-3 flex flex-wrap items-center gap-2">
-            <span className="text-xs font-semibold text-[#8F3A1F]/70">{t("Zeitreise – was passiert ohne Üben?", "Time travel – what happens without practice?")}</span>
-            <div role="radiogroup" aria-label={t("Zeitreise", "Time travel")} className="inline-flex rounded-full border border-[#8F3A1F]/15 bg-white p-0.5">
-              {TRAVEL.map((tr) => (
+      <div className="mt-3 grid gap-4 lg:grid-cols-[minmax(0,1.9fr)_minmax(0,1fr)] lg:items-start">
+        <Card className="p-3 sm:p-5">
+          <div className="flex flex-wrap items-center justify-between gap-2 px-1">
+            <div role="radiogroup" aria-label={t("Erklären als", "Explain as")} className="inline-flex items-center rounded-full border border-[#8F3A1F]/15 bg-white p-0.5">
+              <span className="px-2 text-[0.68rem] font-semibold text-[#8F3A1F]/65">{t("Erklärt als", "Explained as")}</span>
+              {LENSES.map((l) => (
                 <button
-                  key={tr.days}
+                  key={l.id}
                   type="button"
                   role="radio"
-                  aria-checked={travel === tr.days}
-                  onClick={() => setTravel(tr.days)}
-                  className={`rounded-full px-2.5 py-1 text-[0.7rem] font-bold transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#F26A21] ${
-                    travel === tr.days ? "bg-[#1C120C] text-white" : "text-[#6B3B24] hover:text-[#1C120C]"
-                  }`}
+                  aria-checked={lens === l.id}
+                  onClick={() => setLens(l.id)}
+                  className={`rounded-full px-3 py-1 text-xs font-bold transition ${focusRing} ${lens === l.id ? "bg-[#F26A21] text-white" : "text-[#6B3B24] hover:text-[#1C120C]"}`}
                 >
-                  {tt(tr.label)}
+                  {tt(l.name)}
                 </button>
               ))}
             </div>
+            <button
+              type="button"
+              aria-pressed={later}
+              onClick={() => setLater((v) => !v)}
+              className={`rounded-full border px-3 py-1.5 text-xs font-bold transition ${focusRing} ${
+                later ? "border-[#1C120C] bg-[#1C120C] text-white" : "border-[#8F3A1F]/15 bg-white text-[#6B3B24] hover:text-[#1C120C]"
+              }`}
+            >
+              {later ? t("Zurück zu heute", "Back to today") : t("Eine Woche nicht üben?", "Skip practice for a week?")}
+            </button>
           </div>
-          {travel > 0 && (
-            <p className="mt-2 rounded-xl border border-dashed border-[#8F3A1F]/25 px-3 py-2 text-xs leading-5 text-[#6B3B24]" aria-live="polite">
-              {lens === 1
-                ? t("So sähe deine Küche ohne Üben aus: Zutaten werden welk, Wege verblassen, ganz vergessene verschwinden. Geübte Wörter halten länger.", "This is your kitchen without practice: ingredients wilt, paths fade, fully forgotten ones disappear. Well-practised words last longer.")
-                : lens === 2
-                  ? t("Ohne Abruf schwächen sich Synapsen ab (Vergessen); kaum genutzte Verbindungen baut das Gehirn ganz ab (Pruning).", "Without recall, synapses weaken (forgetting); barely used connections are removed entirely (pruning).")
-                  : t("Frische x = e^(−t/S) sinkt mit der Zeit t; je größer die Stabilität S, desto langsamer.", "Freshness x = e^(−t/S) drops over time t; the larger the stability S, the slower.")}
+
+          <div className="mt-2">
+            <KitchenNetwork net={net} lens={lens} spices={data.spice} focus={focus} onFocus={setFocus} flash={flash} />
+          </div>
+
+          {later && (
+            <p className="mb-2 rounded-xl border border-dashed border-[#8F3A1F]/25 px-3 py-2 text-xs leading-5 text-[#6B3B24]" aria-live="polite">
+              {lens === 3
+                ? t("Frische x = e^(−t/S) sinkt mit der Zeit t – je größer die Stabilität S, desto langsamer.", "Freshness x = e^(−t/S) drops over time t – the larger the stability S, the slower.")
+                : t(
+                    "Eine Woche später: Ohne Üben verblassen die Wege, ganz vergessene verschwinden. Wörter, die du mit Pausen mehrmals geübt hast, halten länger.",
+                    "A week later: without practice the paths fade, and fully forgotten ones disappear. Words you practised several times with breaks in between last longer.",
+                  )}
             </p>
           )}
+
+          <div className="min-h-[4.5rem] rounded-xl bg-white/70 px-3.5 py-3 text-sm leading-6 text-[#3A1D12]/80">{caption}</div>
+          <div className="mt-3 px-1">
+            <NetLegend lens={lens} />
+          </div>
         </Card>
 
-        <Card className="order-1 lg:order-2">{sidePanel}</Card>
+        <Card>{sidePanel}</Card>
       </div>
 
       {/* Vorratskammer */}
-      <Card className="mt-4">
-        <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
-          <div>
-            <Kicker>{t("Vorratskammer", "Pantry")}</Kicker>
-            <h4 className="mt-1.5 font-serif text-2xl text-[#1C120C]">
-              {pantry.learned} / {WORDS.length} {t("Zutaten im Vorrat", "ingredients in stock")}
-            </h4>
-            <p className="mt-1 text-sm text-[#6B3B24]">
-              {t("Die 1000 häufigsten englischen Wörter. Davon frisch:", "The 1000 most common English words. Fresh right now:")} {pantry.fresh}
+      <Card className="mt-4 py-4">
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:gap-5">
+          <div className="min-w-0 flex-1">
+            <div className="flex items-baseline justify-between gap-3">
+              <Kicker>{t("Vorratskammer", "Pantry")}</Kicker>
+              <span className="text-sm font-semibold text-[#1C120C]">
+                {learned} / {WORDS.length} {t("Wörter", "words")}
+              </span>
+            </div>
+            <Bar value={learned / WORDS.length} className="mt-2 h-2" />
+            <p className="mt-1.5 text-xs text-[#3A1D12]/60">
+              {t("Die 1000 häufigsten englischen Wörter – fällige Wiederholungen kommen zuerst.", "The 1000 most common English words – words due for review come first.")}
             </p>
           </div>
-          <button type="button" className={primaryBtn} onClick={() => startPractice("pantry")}>
-            {t(`Vorrat auffüllen · ${ROUND} Wörter`, `Restock · ${ROUND} words`)}
+          <button type="button" className={`${primaryBtn} shrink-0`} onClick={() => startPractice("pantry")}>
+            {t(`${ROUND} Zutaten holen`, `Fetch ${ROUND} ingredients`)}
           </button>
         </div>
-        <Bar value={pantry.learned / WORDS.length} className="mt-4 h-2" />
-        <div className="mt-4 grid gap-2.5 sm:grid-cols-2 lg:grid-cols-4">
-          {(["f", "n", "v", "a"] as ShelfKey[]).map((k) => (
-            <button
-              key={k}
-              type="button"
-              onClick={() => setShelfView(k)}
-              aria-pressed={shelfView === k}
-              className={`rounded-2xl border p-3.5 text-left transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#F26A21] ${
-                shelfView === k ? "border-[#F26A21] bg-white" : "border-[#8F3A1F]/10 bg-white/50 hover:border-[#F26A21]/50"
-              }`}
-            >
-              <div className="flex items-center gap-2">
-                <span className="h-3 w-3 rounded-full" style={{ backgroundColor: SHELVES[k].color }} />
-                <span className="font-semibold text-[#1C120C]">{tt(SHELVES[k].name)}</span>
-                <span className="ml-auto font-mono text-xs text-[#6B3B24]">
-                  {pantry.per[k].learned}/{pantry.per[k].total}
-                </span>
-              </div>
-              <p className="mt-1.5 text-xs leading-5 text-[#3A1D12]/65">{tt(SHELVES[k].what)}</p>
-              <Bar value={pantry.per[k].learned / Math.max(1, pantry.per[k].total)} color={SHELVES[k].color} className="mt-2 h-1.5" />
-            </button>
-          ))}
-        </div>
-        <details className="group mt-4">
-          <summary className="cursor-pointer list-none text-sm font-semibold text-[#8F3A1F] hover:text-[#F26A21]">
+        <details className="group mt-3">
+          <summary className={`cursor-pointer list-none rounded text-sm font-semibold text-[#8F3A1F] hover:text-[#F26A21] ${focusRing}`}>
             <span className="mr-1 inline-block transition group-open:rotate-90">›</span>
-            {t(`Regal „${tt(SHELVES[shelfView].name)}“ ansehen`, `Browse the “${tt(SHELVES[shelfView].name)}” shelf`)}
+            {t("Vorrat ansehen", "Browse the pantry")}
           </summary>
-          <ul className="mt-3 flex max-h-64 flex-wrap gap-1.5 overflow-y-auto pr-1">
+          <div className="mt-3 flex flex-wrap gap-1.5" role="radiogroup" aria-label={t("Regal", "Shelf")}>
+            {(["f", "n", "v", "a"] as ShelfKey[]).map((k) => (
+              <button
+                key={k}
+                type="button"
+                role="radio"
+                aria-checked={shelfView === k}
+                onClick={() => setShelfView(k)}
+                className={`flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-semibold transition ${focusRing} ${
+                  shelfView === k ? "border-[#F26A21] bg-white text-[#1C120C]" : "border-[#8F3A1F]/12 text-[#6B3B24] hover:border-[#F26A21]/50"
+                }`}
+              >
+                <span className="h-2.5 w-2.5 rounded-full" style={{ backgroundColor: SHELVES[k].color }} />
+                {tt(SHELVES[k].name)}
+              </button>
+            ))}
+          </div>
+          <p className="mt-2 text-xs text-[#3A1D12]/60">{tt(SHELVES[shelfView].what)}</p>
+          <ul className="mt-2 flex max-h-56 flex-wrap gap-1.5 overflow-y-auto pr-1">
             {WORDS.filter((w) => w.shelf === shelfView).map((w) => {
               const x = freshness(data.words[w.en], viewNow);
-              const learned = (data.words[w.en]?.s ?? 0) > 0;
+              const known = (data.words[w.en]?.s ?? 0) > 0;
               return (
                 <li key={w.en}>
                   <button
                     type="button"
                     onClick={() => listen(w.en)}
-                    title={`#${w.rank} · ${w.de}`}
-                    className={`rounded-full border px-2.5 py-1 text-xs transition hover:border-[#F26A21] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#F26A21] ${
-                      learned ? "border-[#F26A21]/40 text-[#1C120C]" : "border-[#8F3A1F]/12 text-[#3A1D12]/60"
+                    title={w.de}
+                    className={`rounded-full border px-2.5 py-1 text-xs transition hover:border-[#F26A21] ${focusRing} ${
+                      known ? "border-[#F26A21]/40 text-[#1C120C]" : "border-[#8F3A1F]/12 text-[#3A1D12]/60"
                     }`}
-                    style={{ backgroundColor: learned ? `rgba(242,106,33,${0.08 + 0.3 * x})` : "#FFFFFF" }}
+                    style={{ backgroundColor: known ? `rgba(242,106,33,${0.08 + 0.3 * x})` : "#FFFFFF" }}
                   >
                     {w.en}
                   </button>
@@ -775,9 +758,6 @@ export function Neurolini() {
           </ul>
         </details>
       </Card>
-
-      {/* Was ist was? */}
-      <Glossary lens={lens} />
 
       <p className="mt-4 text-center text-xs text-[#3A1D12]/45">
         {t("Dein Lernstand bleibt nur in diesem Browser gespeichert.", "Your progress is stored only in this browser.")}{" "}
@@ -796,135 +776,5 @@ export function Neurolini() {
         </button>
       </p>
     </div>
-  );
-}
-
-// ---------------------------------------------------------------------------
-// Was ist was? – die Neurolini-Syntax als Tabelle
-// ---------------------------------------------------------------------------
-const GLOSSARY: { kitchen: Text; brain: Text; ai: Text; see: Text; language: Text }[] = [
-  {
-    kitchen: ["Zutaten", "Ingredients"],
-    brain: ["Sinneseindrücke & Erinnerungen", "Senses & memories"],
-    ai: ["Eingabewerte x", "Input values x"],
-    see: ["Wortkreise links: Je voller, desto frischer", "Word circles on the left: the fuller, the fresher"],
-    language: ["Die Wörter, die du kennst", "The words you know"],
-  },
-  {
-    kitchen: ["Werkzeug / Kochstelle", "Tool / station"],
-    brain: ["Neuron (Zellkörper)", "Neuron (cell body)"],
-    ai: ["Knoten (Node)", "Node (unit)"],
-    see: ["Leuchtender Kreis, pulsiert, je mehr er arbeitet", "Glowing circle that pulses the harder it works"],
-    language: ["Eine Fähigkeit, z. B. Zeitformen bilden", "A skill, e.g. forming tenses"],
-  },
-  {
-    kitchen: ["Trichter", "Funnel"],
-    brain: ["Dendriten", "Dendrites"],
-    ai: ["Eingangskanäle (Inputs)", "Input channels"],
-    see: ["Feine Linien, die in den Kreis zusammenlaufen", "Fine lines that run together into the circle"],
-    language: ["Wörter fließen in eine Fähigkeit ein", "Words flow into a skill"],
-  },
-  {
-    kitchen: ["Durchreiche", "Serving hatch"],
-    brain: ["Axon", "Axon"],
-    ai: ["Ausgangskanal (Output)", "Output channel"],
-    see: ["Dicke Linie mit wandernden Lichtpunkten", "Thick line with travelling dots of light"],
-    language: ["Was fertig ist, geht zur nächsten Station", "What's ready goes to the next station"],
-  },
-  {
-    kitchen: ["Rezeptmenge", "Recipe amount"],
-    brain: ["Synapse", "Synapse"],
-    ai: ["Gewicht w", "Weight w"],
-    see: ["Ring an der Kontaktstelle – dicker heißt stärker", "Ring at the contact point – thicker means stronger"],
-    language: ["Wie gut eine Verbindung eingeübt ist", "How well a connection is practised"],
-  },
-  {
-    kitchen: ["Gewürze", "Spices"],
-    brain: ["Grundspannung", "Resting tone"],
-    ai: ["Bias b", "Bias b"],
-    see: ["Gewürzgläser, die sich füllen", "Spice jars that fill up"],
-    language: ["Aussprache, Mut, Kultur", "Pronunciation, courage, culture"],
-  },
-  {
-    kitchen: ["Hitze ab einer Mindesttemperatur", "Heat above a minimum temperature"],
-    brain: ["Feuerschwelle des Neurons", "The neuron's firing threshold"],
-    ai: ["Aktivierungsfunktion σ", "Activation function σ"],
-    see: ["Erst ab genug Zutaten wird es hell", "It only lights up once enough comes in"],
-    language: ["Erst mit genug Wörtern klappt ein Satz", "A sentence only works with enough words"],
-  },
-  {
-    kitchen: ["Üben macht den Koch", "Practice makes the chef"],
-    brain: ["Neuroplastizität", "Neuroplasticity"],
-    ai: ["Training", "Training"],
-    see: ["Wege werden dicker, verblassen ohne Übung oder verschwinden", "Paths thicken, fade without practice or disappear"],
-    language: ["Active Recall und Wiederholen mit Pausen", "Active recall and spaced repetition"],
-  },
-  {
-    kitchen: ["Abendessen", "Dinner"],
-    brain: ["Sprechen", "Speaking"],
-    ai: ["Ausgabe y", "Output y"],
-    see: ["Großer Kreis rechts mit Prozentzahl", "Big circle on the right with a percentage"],
-    language: ["Ein echtes, spontanes Gespräch", "A real, spontaneous conversation"],
-  },
-];
-
-function Glossary({ lens }: { lens: Lens }) {
-  const t = useT();
-  const tt = (x: Text) => t(x[0], x[1]);
-  const cols: { key: keyof (typeof GLOSSARY)[number]; head: Text }[] = [
-    { key: "kitchen", head: ["Küche", "Kitchen"] },
-    ...(lens >= 2 ? [{ key: "brain" as const, head: ["Gehirn", "Brain"] as Text }] : []),
-    ...(lens >= 3 ? [{ key: "ai" as const, head: ["KI (künstliches Netz)", "AI (artificial network)"] as Text }] : []),
-    { key: "see", head: ["Was du siehst", "What you see"] },
-    { key: "language", head: ["Für dein Englisch", "For your English"] },
-  ];
-  return (
-    <Card className="mt-4">
-      <Kicker>{t("Was ist was?", "What is what?")}</Kicker>
-      <p className="mt-1.5 text-sm text-[#6B3B24]">
-        {lens === 1
-          ? t("Die Küche erklärt in einem Satz.", "The kitchen explained in one line each.")
-          : lens === 2
-            ? t("Küche und Gehirn nebeneinander.", "Kitchen and brain side by side.")
-            : t("Küche, Gehirn und künstliches neuronales Netz nebeneinander.", "Kitchen, brain and artificial neural network side by side.")}
-      </p>
-      <div className="mt-3 hidden overflow-x-auto md:block">
-        <table className="w-full border-collapse text-left text-sm">
-          <thead>
-            <tr>
-              {cols.map((c) => (
-                <th key={c.key} className="border-b border-[#8F3A1F]/15 px-3 py-2 text-[0.68rem] font-semibold uppercase tracking-[0.12em] text-[#8F3A1F]/70">
-                  {tt(c.head)}
-                </th>
-              ))}
-            </tr>
-          </thead>
-          <tbody>
-            {GLOSSARY.map((row) => (
-              <tr key={row.kitchen[0]} className="align-top">
-                {cols.map((c, i) => (
-                  <td key={c.key} className={`border-b border-[#8F3A1F]/8 px-3 py-2.5 leading-6 ${i === 0 ? "font-semibold text-[#1C120C]" : "text-[#3A1D12]/75"}`}>
-                    {tt(row[c.key])}
-                  </td>
-                ))}
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
-      <ul className="mt-3 space-y-2.5 md:hidden">
-        {GLOSSARY.map((row) => (
-          <li key={row.kitchen[0]} className="rounded-xl bg-white/70 p-3 text-sm leading-6">
-            <div className="font-semibold text-[#1C120C]">
-              {tt(row.kitchen)}
-              {lens >= 2 && <span className="font-normal text-[#8F3A1F]"> · {tt(row.brain)}</span>}
-              {lens >= 3 && <span className="font-normal text-[#8F3A1F]"> · {tt(row.ai)}</span>}
-            </div>
-            <div className="text-[#3A1D12]/75">{tt(row.see)}</div>
-            <div className="text-xs text-[#6B3B24]">→ {tt(row.language)}</div>
-          </li>
-        ))}
-      </ul>
-    </Card>
   );
 }

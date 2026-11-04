@@ -1,9 +1,9 @@
 "use client";
 
 import dynamic from "next/dynamic";
+import Image from "next/image";
 import { useId, useState } from "react";
 import { useT } from "@/lib/i18n";
-import { Icon } from "./icons";
 
 // Erst beim Aufklappen laden: Die Startseite bleibt so schlank wie bisher.
 const Neurolini = dynamic(() => import("./Neurolini").then((m) => m.Neurolini), {
@@ -27,20 +27,18 @@ export function NeuroliniLauncher() {
           aria-controls={panelId}
           className="flex w-full items-center gap-4 rounded-[2rem] p-5 text-left transition hover:bg-white/50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#F26A21] sm:gap-5 sm:p-6"
         >
-          <span className="relative flex h-14 w-14 shrink-0 items-center justify-center rounded-full bg-[#F26A21] shadow-[0_10px_24px_rgba(242,106,33,0.35)] sm:h-16 sm:w-16">
-            <svg viewBox="0 0 48 48" className="h-9 w-9 sm:h-10 sm:w-10" aria-hidden="true">
-              <Icon id="dinner" x={24} y={24} size={30} color="#FFFFFF" width={2} />
-            </svg>
+          <span className="relative h-14 w-14 shrink-0 overflow-hidden rounded-full bg-[#F26A21] shadow-[0_10px_24px_rgba(242,106,33,0.35)] ring-2 ring-white sm:h-16 sm:w-16">
+            <Image src="/neurolini/chef-face.png" width={64} height={64} alt="" className="h-full w-full translate-y-1 scale-110 object-cover" />
           </span>
           <span className="min-w-0 flex-1">
             <span className="block text-[0.65rem] font-semibold uppercase tracking-[0.2em] text-[#8F3A1F]/65">
-              {t("Interaktives Werkzeug", "Interactive tool")}
+              {t("Lenguinis Sprachküche", "Lenguini's language kitchen")}
             </span>
             <span className="mt-0.5 block font-serif text-2xl font-semibold tracking-[-0.02em] text-[#1C120C] sm:text-3xl">Neurolini</span>
             <span className="mt-1 block text-sm leading-6 text-[#6B3B24]">
               {t(
-                "Die Sprachküche: Sieh zu, wie in deinem Kopf aus Wörtern ein Gespräch wird – und übe dabei die 1000 häufigsten englischen Wörter.",
-                "The language kitchen: watch words turn into a conversation in your head – and practise the 1000 most common English words along the way.",
+                "Sieh zu, wie in deinem Kopf aus Wörtern ein Gespräch wird – und übe dabei die 1000 häufigsten englischen Wörter.",
+                "Watch words turn into a conversation in your head – and practise the 1000 most common English words along the way.",
               )}
             </span>
           </span>

@@ -1,14 +1,17 @@
 import { WORD_INDEX, type ShelfKey, type Word } from "./words-en";
 
 /*
- * Neurolini – die Sprachküche.
+ * Neurolini – Lenguinis Sprachküche.
  *
  * Ein kleines, echtes neuronales Netz in Küchenbildern:
- *   Zutaten (Wörter)          → Eingabeschicht   (Werte x = wie frisch ein Wort gerade im Gedächtnis ist)
- *   Vorbereiten (3 Werkzeuge) → versteckte Schicht 1
- *   Kochen (3 Kochstellen)    → versteckte Schicht 2
- *   Abendessen (Gespräch)     → Ausgabe y
- *   Gewürze                   → Bias (Aussprache, Mut, Kultur)
+ *   Zutaten (Wörter)     → Eingabeschicht    (Werte x = wie frisch ein Wort gerade im Gedächtnis ist)
+ *   Werkzeuge (3)        → versteckte Schicht (Messer, Schüssel, Pfanne)
+ *   Lenguini-Topf        → Ausgabe y          (bereit für ein echtes Gespräch)
+ *   Gewürze              → Bias               (Aussprache, Mut, Kultur)
+ *
+ * Bewusst übersichtlich: Jede Zutat läuft nur zu dem Werkzeug, das sie
+ * verarbeitet (Tu-Wörter zum Messer, Dinge- und Wie-Wörter in die Schüssel,
+ * kleine Wörter in die Pfanne). Echte Netze verbinden meist alles mit allem.
  *
  * Gelernt wird wie im Gehirn (Neuroplastizität): Jede richtige Antwort beim
  * Abrufen stärkt die Verbindungen eines Wortes; ohne Übung verblassen sie
@@ -61,51 +64,32 @@ export const SHELVES: Record<ShelfKey, { name: Text; what: Text; color: string }
 // ---------------------------------------------------------------------------
 // Werkzeuge (versteckte Neuronen)
 // ---------------------------------------------------------------------------
-export type PrepTool = "knife" | "bowl" | "pan";
-export type Station = "stove" | "pot" | "plate";
-export type ToolId = PrepTool | Station;
-
-export const PREP_TOOLS: PrepTool[] = ["knife", "bowl", "pan"];
-export const STATIONS: Station[] = ["stove", "pot", "plate"];
+export type ToolId = "knife" | "bowl" | "pan";
+export const TOOL_IDS: ToolId[] = ["knife", "bowl", "pan"];
 
 export const TOOLS: Record<ToolId, { name: Text; skill: Text; what: Text; example: string }> = {
   knife: {
     name: ["Messer", "Knife"],
     skill: ["Wortformen", "Word forms"],
-    what: ["Schneidet Wörter in die passende Form.", "Cuts words into the right shape."],
-    example: "go → went · friend → friends",
+    what: ["Schneidet Tu-Wörter in die passende Form.", "Cuts doing words into the right shape."],
+    example: "go → went · like → likes",
   },
   bowl: {
     name: ["Schüssel", "Bowl"],
-    skill: ["Wortpartner", "Word partners"],
-    what: ["Mischt, was zusammengehört.", "Mixes what belongs together."],
-    example: "a cup of tea · make a plan",
+    skill: ["Wortpaare", "Word pairs"],
+    what: ["Mischt Dinge- und Wie-Wörter, die zusammenpassen.", "Mixes thing and describing words that go together."],
+    example: "a big city · a cup of tea",
   },
   pan: {
     name: ["Pfanne", "Pan"],
     skill: ["Satzbau", "Word order"],
-    what: ["Brät alles in der richtigen Reihenfolge an.", "Fries everything in the right order."],
+    what: ["Brät die kleinen Wörter in der richtigen Reihenfolge an.", "Fries the little words in the right order."],
     example: "I · like · music",
   },
-  stove: {
-    name: ["Herd", "Stove"],
-    skill: ["Zeitformen", "Tenses"],
-    what: ["Die Garzeit bestimmt die Zeit: jetzt, gestern, morgen.", "Cooking time sets the tense: now, yesterday, tomorrow."],
-    example: "I go · I went · I will go",
-  },
-  pot: {
-    name: ["Topf", "Pot"],
-    skill: ["Verbinden", "Linking"],
-    what: ["Schmort einzelne Gedanken zu einem Eintopf zusammen.", "Stews single thoughts together."],
-    example: "and · but · because · so",
-  },
-  plate: {
-    name: ["Anrichten", "Plating"],
-    skill: ["Fragen & Höflichkeit", "Questions & manners"],
-    what: ["Macht das Gericht einladend für dein Gegenüber.", "Makes the dish inviting for the other person."],
-    example: "Could you …? · please · thank you",
-  },
 };
+
+/** Welches Werkzeug eine Zutat verarbeitet – nach ihrem Regal. */
+export const ROUTE: Record<ShelfKey, ToolId> = { v: "knife", n: "bowl", a: "bowl", f: "pan" };
 
 // ---------------------------------------------------------------------------
 // Gewürze (Bias)
@@ -130,24 +114,6 @@ export const SPICES: Record<SpiceId, { name: Text; how: Text; color: string }> =
 };
 
 // ---------------------------------------------------------------------------
-// Rezeptmengen (Grundgewichte)
-// ---------------------------------------------------------------------------
-/** Wie stark ein Wort je nach Regal in ein Werkzeug fließt (Grundgewicht vor dem Üben). */
-export const BASE_IN: Record<ShelfKey, Record<PrepTool, number>> = {
-  f: { knife: 0.2, bowl: 0.7, pan: 0.9 },
-  n: { knife: 0.6, bowl: 0.8, pan: 0.4 },
-  v: { knife: 0.9, bowl: 0.5, pan: 0.8 },
-  a: { knife: 0.3, bowl: 0.8, pan: 0.5 },
-};
-
-/** Vom Vorbereiten zum Kochen: welche Vorarbeit welche Kochstelle braucht. */
-export const PREP_TO_STATION: Record<PrepTool, Record<Station, number>> = {
-  knife: { stove: 0.9, pot: 0.3, plate: 0.3 },
-  bowl: { stove: 0.3, pot: 0.8, plate: 0.6 },
-  pan: { stove: 0.5, pot: 0.6, plate: 0.9 },
-};
-
-// ---------------------------------------------------------------------------
 // Gerichte (Gesprächssituationen)
 // ---------------------------------------------------------------------------
 export interface Dish {
@@ -156,8 +122,6 @@ export interface Dish {
   title: Text;
   situation: Text;
   ingredients: string[];
-  /** Wie wichtig jede Kochstelle für dieses Gericht ist (Gewichte zur Ausgabe). */
-  stations: Record<Station, number>;
   dialogue: { speaker: "A" | "B"; en: string; de: string }[];
   secret: Text;
 }
@@ -175,7 +139,6 @@ export const DISHES: Dish[] = [
     title: ["Hallo, wer bist du?", "Hi, who are you?"],
     situation: ["Du lernst jemanden kennen.", "You meet someone new."],
     ingredients: ["hello", "name", "my", "your", "what", "where", "from", "live"],
-    stations: { stove: 0.3, pot: 0.4, plate: 1 },
     dialogue: [
       { speaker: "A", en: "Hello! My name is Mia. What is your name?", de: "Hallo! Ich heiße Mia. Wie heißt du?" },
       { speaker: "B", en: "Hi, I am Tom. Where are you from?", de: "Hi, ich bin Tom. Woher kommst du?" },
@@ -193,7 +156,6 @@ export const DISHES: Dish[] = [
     title: ["Was magst du?", "What do you like?"],
     situation: ["Ihr erzählt euch von euren Hobbys.", "You tell each other about your hobbies."],
     ingredients: ["like", "love", "play", "game", "music", "very", "much", "too"],
-    stations: { stove: 0.3, pot: 0.7, plate: 0.7 },
     dialogue: [
       { speaker: "A", en: "What do you like to do?", de: "Was machst du gern?" },
       { speaker: "B", en: "I love music, and I like to play games.", de: "Ich liebe Musik, und ich spiele gern Spiele." },
@@ -211,7 +173,6 @@ export const DISHES: Dish[] = [
     title: ["Im Restaurant bestellen", "Ordering at a restaurant"],
     situation: ["Du bestellst dein Abendessen.", "You order your dinner."],
     ingredients: ["would", "please", "water", "fish", "some", "thank", "evening", "all"],
-    stations: { stove: 0.3, pot: 0.5, plate: 1 },
     dialogue: [
       { speaker: "A", en: "Good evening! What would you like?", de: "Guten Abend! Was möchten Sie?" },
       { speaker: "B", en: "I would like the fish, please. And some water.", de: "Ich hätte gern den Fisch, bitte. Und etwas Wasser." },
@@ -228,8 +189,7 @@ export const DISHES: Dish[] = [
     course: 2,
     title: ["Von gestern erzählen", "Talking about yesterday"],
     situation: ["Du erzählst, was du erlebt hast.", "You tell someone what you did."],
-    ingredients: ["yesterday", "did", "went", "was", "friend", "city", "then", "home"],
-    stations: { stove: 1, pot: 0.7, plate: 0.4 },
+    ingredients: ["yesterday", "did", "went", "was", "friend", "city", "then", "with"],
     dialogue: [
       { speaker: "A", en: "What did you do yesterday?", de: "Was hast du gestern gemacht?" },
       { speaker: "B", en: "I went to the city with a friend.", de: "Ich bin mit einem Freund in die Stadt gegangen." },
@@ -247,7 +207,6 @@ export const DISHES: Dish[] = [
     title: ["Pläne machen", "Making plans"],
     situation: ["Ihr verabredet euch.", "You arrange to meet."],
     ingredients: ["tomorrow", "going", "will", "visit", "family", "together", "next", "week"],
-    stations: { stove: 1, pot: 0.6, plate: 0.6 },
     dialogue: [
       { speaker: "A", en: "What are you going to do tomorrow?", de: "Was hast du morgen vor?" },
       { speaker: "B", en: "I am going to visit my family. We will cook together.", de: "Ich besuche meine Familie. Wir werden zusammen kochen." },
@@ -265,7 +224,6 @@ export const DISHES: Dish[] = [
     title: ["Deine Meinung sagen", "Saying what you think"],
     situation: ["Ihr diskutiert über ein Thema.", "You discuss a topic."],
     ingredients: ["think", "because", "important", "really", "but", "sometimes", "need", "every"],
-    stations: { stove: 0.4, pot: 1, plate: 0.6 },
     dialogue: [
       { speaker: "A", en: "What do you think about learning languages?", de: "Was hältst du davon, Sprachen zu lernen?" },
       { speaker: "B", en: "I think it is really important, because you can talk to more people.", de: "Ich finde es wirklich wichtig, weil man mit mehr Menschen reden kann." },
@@ -344,18 +302,19 @@ export interface Spices {
 
 export interface NetInput {
   word: Word;
+  tool: ToolId;
   x: number; // Frische
-  g: number; // Verbindungsstärke
+  g: number; // Verbindungsstärke (Gewicht w)
   state: LinkState;
 }
 
 export interface NetResult {
   inputs: NetInput[];
-  /** Gewicht jeder Verbindung Wort → Werkzeug (Grundmenge × Stärke). */
-  w1: Record<string, Record<PrepTool, number>>;
-  h1: Record<PrepTool, number>;
-  h2: Record<Station, number>;
-  bias: { plate: number; out: number };
+  /** Aktivierung jedes Werkzeugs (versteckte Schicht). */
+  h: Record<ToolId, number>;
+  /** Gewicht Werkzeug → Topf: Anteil der Zutaten, die durch dieses Werkzeug gehen. */
+  share: Record<ToolId, number>;
+  bias: number;
   y: number;
 }
 
@@ -365,47 +324,25 @@ export function runNetwork(dish: Dish, words: Record<string, WordState>, spices:
     .filter((w): w is Word => Boolean(w))
     .map((word) => {
       const ws = words[word.en];
-      return { word, x: freshness(ws, now), g: connection(ws), state: linkState(ws, now) };
+      return { word, tool: ROUTE[word.shelf], x: freshness(ws, now), g: connection(ws), state: linkState(ws, now) };
     });
 
-  const w1: NetResult["w1"] = {};
-  const h1 = {} as Record<PrepTool, number>;
-  for (const tool of PREP_TOOLS) {
-    let sum = 0;
-    let norm = 0;
-    for (const inp of inputs) {
-      const base = BASE_IN[inp.word.shelf][tool];
-      const w = base * inp.g;
-      (w1[inp.word.en] ??= {} as Record<PrepTool, number>)[tool] = w;
-      sum += w * inp.x;
-      norm += base;
-    }
+  const h = {} as Record<ToolId, number>;
+  const share = {} as Record<ToolId, number>;
+  for (const tool of TOOL_IDS) {
+    const own = inputs.filter((i) => i.tool === tool);
+    share[tool] = own.length / Math.max(1, inputs.length);
+    const mean = own.length ? own.reduce((sum, i) => sum + i.g * i.x, 0) / own.length : 0;
     // Aktivierung: Unter einer Mindesthitze passiert wenig, darüber „brutzelt“ es.
-    h1[tool] = sigmoid(6 * (sum / norm - 0.45));
+    h[tool] = sigmoid(6 * (mean - 0.4));
   }
 
-  const biasPlate = 1.2 * spices.culture;
-  const h2 = {} as Record<Station, number>;
-  for (const st of STATIONS) {
-    let sum = 0;
-    let norm = 0;
-    for (const tool of PREP_TOOLS) {
-      sum += PREP_TO_STATION[tool][st] * h1[tool];
-      norm += PREP_TO_STATION[tool][st];
-    }
-    h2[st] = sigmoid(6 * (sum / norm - 0.5) + (st === "plate" ? biasPlate : 0));
-  }
+  // Gewürze allein machen noch kein Gespräch, geben ihm aber den letzten Schub.
+  const bias = 0.5 * (spices.say + spices.brave + spices.culture);
+  const sum = TOOL_IDS.reduce((acc, tool) => acc + share[tool] * h[tool], 0);
+  const y = sigmoid(7 * (sum - 0.55) + bias);
 
-  const biasOut = 0.9 * spices.say + 0.9 * spices.brave;
-  let sum = 0;
-  let norm = 0;
-  for (const st of STATIONS) {
-    sum += dish.stations[st] * h2[st];
-    norm += dish.stations[st];
-  }
-  const y = sigmoid(7 * (sum / norm - 0.6) + biasOut);
-
-  return { inputs, w1, h1, h2, bias: { plate: biasPlate, out: biasOut }, y };
+  return { inputs, h, share, bias, y };
 }
 
 // ---------------------------------------------------------------------------
