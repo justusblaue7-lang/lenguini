@@ -1,14 +1,13 @@
-import type { ToolId } from "@/lib/neurolini/kitchen";
-
-/** Schlichte Linien-Symbole (24 × 24) für die Werkzeuge und den Topf. */
-const PATHS: Record<ToolId | "pot", string[]> = {
-  stove: ["M12 3.2c.9 2.9 4 4.4 4 8.3a4 4 0 0 1-8 0c0-1.9.9-3.1 1.6-4 .4 1.4 1.3 2.1 2.3 2.1-.2-2 .9-3.9.1-6.4z", "M5 20.5h14"],
-  knife: ["M4.5 19.5 9 15", "M9 15 19 5c1.2 3.6-.6 7.8-6.2 10.4L11 16.5"],
-  spice: ["M8.5 3.5h7v3h-7z", "M7.5 6.5h9v12a2 2 0 0 1-2 2h-5a2 2 0 0 1-2-2z", "M10 11h.01M14 13h.01M11 15.5h.01"],
-  whisk: ["M12 21.5v-6", "M12 15.5c-3.4-1.6-4.8-6-3.6-9.4C9.2 3.9 10.5 3 12 3s2.8.9 3.6 3.1c1.2 3.4-.2 7.8-3.6 9.4z", "M12 15.5c-1.3-2.4-1.5-8.6 0-12.5M12 15.5c1.3-2.4 1.5-8.6 0-12.5"],
-  pan: ["M2.5 10.5h13v1.8a4 4 0 0 1-4 4h-5a4 4 0 0 1-4-4z", "M15.5 11.4h6"],
+/** Schlichte Linien-Symbole (24 × 24): Topf und die drei Lerntechniken. */
+const PATHS = {
   pot: ["M4.5 9.5h15v6.5a4 4 0 0 1-4 4h-7a4 4 0 0 1-4-4z", "M2.5 9.5h19", "M10 6.5h4", "M12 6.5v-1.5"],
-};
+  /** A: Begriffe um einen Kern */
+  net: ["M12 9.8a2.2 2.2 0 1 0 0 4.4a2.2 2.2 0 1 0 0-4.4z", "M12 4.4v3.2M12 16.4v3.2M4.4 12h3.2M16.4 12h3.2", "M6.3 6.3l2.3 2.3M15.4 15.4l2.3 2.3M17.7 6.3l-2.3 2.3M8.6 15.4l-2.3 2.3"],
+  /** B: Projektblatt */
+  sheet: ["M6.5 3.5h8l3 3v14h-11z", "M14.5 3.5v3h3", "M9 11h6M9 14h6M9 17h4"],
+  /** C: Abruf */
+  recall: ["M19 12a7 7 0 1 1-2.05-4.95", "M19 4.5V8h-3.5", "M12 9v3l2 1.5"],
+} as const;
 
 export type IconId = keyof typeof PATHS;
 

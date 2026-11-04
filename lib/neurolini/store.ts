@@ -1,37 +1,44 @@
 "use client";
 
 import { useSyncExternalStore } from "react";
-import type { Heat, ToolId, WordState } from "./kitchen";
+import type { Guest } from "./kitchen";
 
 /*
  * Lernstand von Neurolini – nur im Browser des Lernenden (localStorage),
  * kein Konto, kein Server. Über useSyncExternalStore angebunden: Server und
  * erster Client-Render sehen denselben leeren Stand (kein Hydration-Mismatch),
- * danach übernimmt der gespeicherte Stand.
+ * danach übernimmt der gespeicherte Stand. Gespeichert wird bei jeder Eingabe,
+ * damit nichts verloren geht.
  */
 
-export interface Served {
-  /** Zeitpunkt des Servierens (ms). */
-  at: number;
-  heat: Heat;
-  predicted: number;
-  firstTry: number;
-  steps: number;
+export interface Work {
+  /** A: frei assoziierte Zutaten. */
+  ingredients: string[];
+  /** A: Erklärungen für die drei Gäste. */
+  explain: Partial<Record<Guest, string>>;
+  /** A: Verbindungen, die am schwersten zu erklären waren (für C). */
+  hard: string[];
+  /** B: der Projekttext und die selbst abgehakten Vorgaben. */
+  project: string;
+  checks: boolean[];
+  /** Zeitpunkt des Servierens (ms) – ab dann ist das Produkt fertig. */
+  served?: number;
+  /** C: letzter Abruf. */
+  recall?: { at: number; known: number; total: number };
+  /** C: Stärkung (+) oder Schwächung (−) einzelner Verbindungen durch den Abruf. */
+  boost: Record<string, number>;
 }
 
 export interface NeuroliniData {
-  v: 2;
-  /** Gedächtnis je Zutat (Wort oder Wortgruppe). */
-  words: Record<string, WordState>;
-  /** Gedächtnis je Werkzeug – die „Grammatik-Neuronen“. */
-  tools: Partial<Record<ToolId, WordState>>;
-  /** Servierte Geschichten – das Kochbuch. */
-  served: Record<string, Served>;
+  v: 3;
+  work: Record<string, Work>;
 }
 
-const KEY = "neurolini-v2";
+export const EMPTY_WORK: Work = { ingredients: [], explain: {}, hard: [], project: "", checks: [], boost: {} };
+
+const KEY = "neurolini-v3";
 const EVENT = "neurolini-change";
-const EMPTY: NeuroliniData = { v: 2, words: {}, tools: {}, served: {} };
+const EMPTY: NeuroliniData = { v: 3, work: {} };
 
 let cache: NeuroliniData | null = null;
 
@@ -40,8 +47,10 @@ function load(): NeuroliniData {
     const raw = window.localStorage.getItem(KEY);
     if (!raw) return EMPTY;
     const data = JSON.parse(raw) as Partial<NeuroliniData>;
-    if (data.v !== 2) return EMPTY;
-    return { v: 2, words: data.words ?? {}, tools: data.tools ?? {}, served: data.served ?? {} };
+    if (data.v !== 3 || typeof data.work !== "object" || !data.work) return EMPTY;
+    const work: Record<string, Work> = {};
+    for (const [id, w] of Object.entries(data.work)) work[id] = { ...EMPTY_WORK, ...w };
+    return { v: 3, work };
   } catch {
     return EMPTY;
   }
@@ -70,7 +79,7 @@ function subscribe(onChange: () => void) {
   };
 }
 
-export function updateNeurolini(fn: (data: NeuroliniData) => NeuroliniData) {
+function update(fn: (data: NeuroliniData) => NeuroliniData) {
   cache = fn(getSnapshot());
   try {
     window.localStorage.setItem(KEY, JSON.stringify(cache));
@@ -80,8 +89,12 @@ export function updateNeurolini(fn: (data: NeuroliniData) => NeuroliniData) {
   window.dispatchEvent(new Event(EVENT));
 }
 
+export function updateWork(id: string, fn: (w: Work) => Work) {
+  update((d) => ({ ...d, work: { ...d.work, [id]: fn(d.work[id] ?? EMPTY_WORK) } }));
+}
+
 export function resetNeurolini() {
-  updateNeurolini(() => EMPTY);
+  update(() => EMPTY);
 }
 
 export function useNeurolini(): NeuroliniData {

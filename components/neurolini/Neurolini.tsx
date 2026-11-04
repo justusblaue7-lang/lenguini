@@ -2,46 +2,39 @@
 
 import Image from "next/image";
 import { useEffect, useState, type FormEvent, type ReactNode } from "react";
-import {
-  COURSES,
-  HEATS,
-  TOOL_IDS,
-  TOOLS,
-  checkTyped,
-  clockNow,
-  linkState,
-  review,
-  strength,
-  tileKey,
-  words,
-  type Heat,
-  type Step,
-  type Story,
-  type Text,
-  type ToolId,
-} from "@/lib/neurolini/kitchen";
-import { STORIES } from "@/lib/neurolini/stories-en";
-import { resetNeurolini, updateNeurolini, useNeurolini } from "@/lib/neurolini/store";
-import { WORD_INDEX } from "@/lib/neurolini/words-en";
+import { DAY, GUESTS, GUEST_IDS, analyse, clockNow, englishFor, guestChecks, pairKey, type Analysis, type Guest, type Text } from "@/lib/neurolini/kitchen";
+import { COURSES, DISHES, PRODUCTS, type Dish } from "@/lib/neurolini/dishes-en";
+import { EMPTY_WORK, resetNeurolini, updateWork, useNeurolini, type Work } from "@/lib/neurolini/store";
 import { useT } from "@/lib/i18n";
-import { KitchenNetwork, NetLegend, type Focus, type Lens, type NetIn, type NetTool } from "./KitchenNetwork";
-import { Glyph } from "./icons";
-import { ServeScene, type CookResult } from "./ServeScene";
+import { ConceptNet, NetLegend, type Lens, type NetLink, type NetNode } from "./ConceptNet";
+import { Glyph, type IconId } from "./icons";
+import { ProductScene } from "./ProductScene";
 
 /*
- * Neurolini – Lenguinis Erzählküche. Aufklappbares Werkzeug in „Lenguini's Brain“.
+ * Neurolini – Lenguinis Küche. Aufklappbares Werkzeug in „Lenguini's Brain“.
  *
- * Ablauf (selbstgesteuertes Lernen):
- *   1. Vorher: Geschichte wählen, Schärfe wählen, einschätzen, wie viele Sätze
- *      beim ersten Versuch gelingen.
- *   2. Kochen: Satz für Satz aus Zutaten bauen. Werkzeug-Zutaten (Herd,
- *      Messer, Gewürze, Schneebesen) verlangen eine Grammatik-Entscheidung.
- *      Tipps nur auf Wunsch; nach jedem Satz die eigene Sicherheit angeben.
- *   3. Servieren: Die Geschichte kommt auf den Teller – mit ihrem Schluss –,
- *      danach der Rückblick.
- * Das Netz daneben zeigt live, welche Zutat zu welchem Werkzeug läuft, und
- * wie dick die Wege durch richtiges Benutzen geworden sind.
+ * Gebaut nach den drei Lerntechniken der Seite, nicht als Lückentext:
+ *   A Feynman-Technik  Zutaten frei sammeln, dann den Begriff für drei Gäste erklären –
+ *                      Verbindungen entstehen und vertiefen sich im Netz.
+ *   B Projekt          Perspektivwechsel mit fertigem Produkt.
+ *   C Active Recall    Die schwierigsten eigenen Verbindungen aus dem Gedächtnis nachkochen.
+ * Die Schritte bauen aufeinander auf, sind aber frei begehbar: Zutaten lassen sich jederzeit
+ * nachlegen, Erklärungen jederzeit verfeinern.
  */
+
+type Step = "collect" | "explain" | "project" | "served" | "recall";
+type Prompt = { kind: "link"; a: string; b: string } | { kind: "core" };
+interface Recall {
+  prompts: Prompt[];
+  i: number;
+  answer: string;
+  revealed: boolean;
+  known: number;
+}
+
+const MIN_INGREDIENTS = 5;
+const MAX_INGREDIENTS = 16;
+const SPRINT_MS = 120_000;
 
 const LANGS: { id: string; name: Text; ready: boolean }[] = [
   { id: "en", name: ["Englisch", "English"], ready: true },
@@ -49,103 +42,6 @@ const LANGS: { id: string; name: Text; ready: boolean }[] = [
   { id: "es", name: ["Spanisch", "Spanish"], ready: false },
   { id: "fr", name: ["Französisch", "French"], ready: false },
 ];
-
-interface TrayTile {
-  id: number;
-  /** Index der Zutat im Satz; bei der falschen Zusatz-Zutat (mild) die Zutat, von der sie abgeleitet ist. */
-  tile: number;
-  text: string;
-  /** Fertige Form – oder null, wenn erst ein Werkzeug sie herstellen muss. */
-  form: string | null;
-  fake: boolean;
-}
-
-interface Placed {
-  id: number;
-  form: string;
-}
-
-type Rating = "sure" | "unsure" | "guess";
-type Phase = "intro" | "cook" | "ready" | "serve";
-
-interface Cook {
-  story: string;
-  heat: Heat;
-  predicted: number;
-  i: number;
-  tray: TrayTile[];
-  placed: Placed[];
-  choosing: { id: number; options: string[] } | null;
-  typed: string;
-  attempts: number;
-  hint: boolean;
-  /** Zutaten (Position im Satz), die beim letzten Abschmecken nicht stimmten. */
-  wrong: number[];
-  missedTiles: number[];
-  missedTools: ToolId[];
-  verdict: "right" | "failed" | null;
-  note: Text | null;
-  firstTry: number;
-  used: Partial<Record<ToolId, number>>;
-  missed: Partial<Record<ToolId, number>>;
-}
-
-function shuffle<T>(list: T[]): T[] {
-  const a = [...list];
-  for (let i = a.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1));
-    [a[i], a[j]] = [a[j], a[i]];
-  }
-  return a;
-}
-
-/** Zutaten für einen Satz bereitlegen – je nach Schärfe fertig oder roh, bei „mild“ mit einer falschen dazu. */
-function makeTray(step: Step, heat: Heat, i: number): TrayTile[] {
-  const tray: TrayTile[] = step.tiles.map((tile, k) => {
-    const ready = heat === "mild" || tile.tool === "pan";
-    return { id: k, tile: k, text: ready ? tile.w : (tile.base ?? "?"), form: ready ? tile.w : null, fake: false };
-  });
-  if (heat === "mild") {
-    const withOptions = step.tiles.map((_, k) => k).filter((k) => step.tiles[k].options);
-    if (withOptions.length) {
-      const k = withOptions[i % withOptions.length];
-      const wrong = step.tiles[k].options!.filter((o) => o !== step.tiles[k].w);
-      const w = wrong[i % wrong.length];
-      tray.push({ id: step.tiles.length, tile: k, text: w, form: w, fake: true });
-    }
-  }
-  return shuffle(tray);
-}
-
-const freshStep = (story: Story, heat: Heat, i: number) => ({
-  i,
-  tray: makeTray(story.steps[i], heat, i),
-  placed: [] as Placed[],
-  choosing: null,
-  typed: "",
-  attempts: 0,
-  hint: false,
-  wrong: [] as number[],
-  missedTiles: [] as number[],
-  missedTools: [] as ToolId[],
-  verdict: null,
-  note: null,
-});
-
-const unique = <T,>(list: T[]) => [...new Set(list)];
-
-function speak(text: string) {
-  try {
-    if (!("speechSynthesis" in window)) return;
-    const u = new SpeechSynthesisUtterance(text);
-    u.lang = "en-US";
-    u.rate = 0.9;
-    window.speechSynthesis.cancel();
-    window.speechSynthesis.speak(u);
-  } catch {
-    // keine Sprachausgabe
-  }
-}
 
 // ---------------------------------------------------------------------------
 // Kleine Bausteine
@@ -158,58 +54,26 @@ function Kicker({ children }: { children: ReactNode }) {
   return <div className="text-[0.62rem] font-semibold uppercase tracking-[0.18em] text-[#8F3A1F]/65">{children}</div>;
 }
 
-function SpeakButton({ text, label }: { text: string; label: string }) {
-  return (
-    <button
-      type="button"
-      onClick={() => speak(text)}
-      aria-label={label}
-      title={label}
-      className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-[#8F3A1F]/20 bg-white text-[#8F3A1F] transition hover:border-[#F26A21] hover:text-[#F26A21] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#F26A21]"
-    >
-      <svg viewBox="0 0 20 20" className="h-3.5 w-3.5" aria-hidden="true">
-        <path d="M3 8v4h3l4 3.5V4.5L6 8H3z" fill="currentColor" />
-        <path d="M13 7.2a4 4 0 0 1 0 5.6M15.2 5a7 7 0 0 1 0 10" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
-      </svg>
-    </button>
-  );
-}
-
 const focusRing = "focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#F26A21]";
 const primaryBtn = `rounded-full bg-[#F26A21] px-5 py-2.5 text-sm font-bold text-white shadow-[0_10px_24px_rgba(242,106,33,0.3)] transition hover:bg-[#D4521A] disabled:cursor-not-allowed disabled:bg-[#8F3A1F]/25 disabled:shadow-none ${focusRing}`;
 const secondaryBtn = `rounded-full border border-[#8F3A1F]/25 bg-white px-4 py-2 text-sm font-semibold text-[#3A1D12] transition hover:border-[#F26A21] disabled:cursor-not-allowed disabled:opacity-40 ${focusRing}`;
-const chip = `inline-flex items-center gap-1.5 rounded-xl border px-3 py-1.5 text-[0.95rem] font-semibold transition ${focusRing}`;
+const field = "w-full rounded-xl border border-[#8F3A1F]/20 bg-white px-3.5 py-3 text-base leading-7 text-[#1C120C] outline-none transition placeholder:text-[#3A1D12]/35 focus:border-[#F26A21]";
 
-/** Welche Werkzeuge dieser Satz braucht – als Tipp (ohne Lösung) oder als Rezept (mit Lösung). */
-function Recipe({ step, solved }: { step: Step; solved: boolean }) {
-  const t = useT();
-  const tools = step.tiles.filter((tile) => tile.tool !== "pan" && tile.label);
-  if (!tools.length)
-    return (
-      <p className="text-sm text-[#3A1D12]/80">
-        <Glyph id="pan" className="mr-1 inline h-4 w-4 align-[-3px] text-[#8F3A1F]" />
-        {t("Nur die Pfanne: Hier kommt es auf die Reihenfolge an.", "Just the pan: this one is all about word order.")}
-      </p>
-    );
+function Check({ ok, children }: { ok: boolean; children: ReactNode }) {
   return (
-    <ul className="space-y-1.5">
-      {tools.map((tile, k) => (
-        <li key={k} className="flex items-start gap-2 text-sm leading-6 text-[#3A1D12]/85">
-          <Glyph id={tile.tool} className="mt-1 h-4 w-4 text-[#8F3A1F]" />
-          <span>
-            <span className="font-semibold text-[#1C120C]">{t(TOOLS[tile.tool].name[0], TOOLS[tile.tool].name[1])}</span> · {t(tile.label![0], tile.label![1])}
-            {solved ? (
-              <span className="ml-1 whitespace-nowrap font-semibold text-[#D85A21]">
-                {tile.base && tile.base !== tile.w ? `${tile.base} → ` : "→ "}
-                {tile.w}
-              </span>
-            ) : (
-              tile.base && <span className="ml-1 text-[#6B3B24]">({tile.base})</span>
-            )}
-          </span>
-        </li>
-      ))}
-    </ul>
+    <li className={`flex items-start gap-2 text-sm leading-6 ${ok ? "text-[#1C120C]" : "text-[#3A1D12]/60"}`}>
+      <span className={`mt-1 flex h-4 w-4 shrink-0 items-center justify-center rounded-full border ${ok ? "border-[#F26A21] bg-[#F26A21] text-white" : "border-[#8F3A1F]/30"}`} aria-hidden="true">
+        {ok && (
+          <svg viewBox="0 0 12 12" className="h-2.5 w-2.5">
+            <path d="M2.5 6.2 5 8.5l4.5-5" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
+          </svg>
+        )}
+      </span>
+      <span>
+        <span className="sr-only">{ok ? "✓ " : "○ "}</span>
+        {children}
+      </span>
+    </li>
   );
 }
 
@@ -220,584 +84,664 @@ export function Neurolini() {
   const t = useT();
   const tt = (x: Text) => t(x[0], x[1]);
   const data = useNeurolini();
+  const [dishId, setDishId] = useState(DISHES[0].id);
+  const [step, setStep] = useState<Step>("collect");
+  const [guest, setGuest] = useState<Guest>("toddler");
   const [lens, setLens] = useState<Lens>("kitchen");
-  const [storyId, setStoryId] = useState(STORIES[0].id);
-  const [phase, setPhase] = useState<Phase>("intro");
-  const [heat, setHeat] = useState<Heat>("medium");
-  const [predicted, setPredicted] = useState<number | null>(null);
-  const [cook, setCook] = useState<Cook | null>(null);
-  const [result, setResult] = useState<CookResult | null>(null);
-  const [focus, setFocus] = useState<Focus | null>(null);
-  const [flash, setFlash] = useState<{ n: number; ok: boolean } | null>(null);
+  const [focus, setFocus] = useState<string | null>(null);
+  const [entry, setEntry] = useState("");
+  const [deHelp, setDeHelp] = useState<{ raw: string; en: string[] } | null>(null);
+  const [addNote, setAddNote] = useState<Text | null>(null);
+  const [sprintEnd, setSprintEnd] = useState<number | null>(null);
+  const [recall, setRecall] = useState<Recall | null>(null);
   const [now, setNow] = useState(0);
 
-  // Uhr: einmal nach dem Laden, dann jede Minute (Frische hängt von der Zeit ab)
+  // Uhr: im Sprint jede halbe Sekunde, sonst jede Minute
   useEffect(() => {
     const tick = () => setNow(clockNow());
     const raf = requestAnimationFrame(tick);
-    const id = window.setInterval(tick, 60_000);
+    const id = window.setInterval(tick, sprintEnd ? 500 : 60_000);
     return () => {
       cancelAnimationFrame(raf);
       window.clearInterval(id);
     };
-  }, []);
+  }, [sprintEnd]);
 
-  const story = STORIES.find((s) => s.id === storyId) ?? STORIES[0];
-  const n = story.steps.length;
-  const stepIndex = phase === "cook" && cook ? cook.i : phase === "ready" ? n - 1 : 0;
-  const step = story.steps[stepIndex];
-  const solved = phase === "ready" || (phase === "cook" && cook?.verdict != null);
-  const viewHeat = cook && phase !== "intro" ? cook.heat : heat;
+  const dish = DISHES.find((d) => d.id === dishId) ?? DISHES[0];
+  const work: Work = data.work[dish.id] ?? EMPTY_WORK;
+  const ing = work.ingredients;
 
-  // --- Was gerade auf dem Brett liegt ----------------------------------------
-  const inUse = new Set<number>();
-  if (phase === "cook" && cook) {
-    if (cook.heat === "hot") {
-      const typed = new Set(words(cook.typed));
-      step.tiles.forEach((tile, k) => {
-        if (words(tile.w).every((w) => typed.has(w))) inUse.add(k);
-      });
-    } else {
-      for (const p of cook.placed) {
-        const tray = cook.tray.find((x) => x.id === p.id);
-        if (tray && !tray.fake) inUse.add(tray.tile);
-      }
-    }
-  }
-
-  const showForm = (k: number) => solved || viewHeat === "mild" || step.tiles[k].tool === "pan";
-  const inputs: NetIn[] = step.tiles.map((tile, k) => {
-    const ws = data.words[tileKey(tile)];
+  // --- Was im Netz passiert ------------------------------------------------------
+  const explained = Object.fromEntries(GUEST_IDS.map((g) => [g, analyse(work.explain[g] ?? "", ing)])) as Record<Guest, Analysis>;
+  const proj = analyse(work.project, ing);
+  const weights = new Map<string, number>();
+  for (const a of [...GUEST_IDS.map((g) => explained[g]), proj]) for (const p of a.pairs) weights.set(p, (weights.get(p) ?? 0) + 1);
+  for (const [k, b] of Object.entries(work.boost)) if (weights.has(k)) weights.set(k, weights.get(k)! + b);
+  const links: NetLink[] = [...weights].map(([k, w]) => {
+    const [a, b] = k.split("|");
+    return { a, b, w };
+  });
+  const liveLinks = links.filter((l) => l.w > 0);
+  const usedExplain = new Set(GUEST_IDS.flatMap((g) => explained[g].used));
+  const usedProject = new Set(proj.used);
+  const active = new Set(step === "explain" ? explained[guest].used : step === "project" ? proj.used : []);
+  const nodes: NetNode[] = ing.map((label, i) => {
+    const degree = liveLinks.filter((l) => l.a === label || l.b === label).length;
     return {
-      key: String(k),
-      label: showForm(k) ? tile.w : (tile.base ?? "?"),
-      tool: tile.tool,
-      g: strength(ws, now),
-      state: linkState(ws, now),
-      active: solved || inUse.has(k) ? 1 : 0.15,
-      wrong: !solved && phase === "cook" && Boolean(cook?.wrong.includes(k)),
+      label,
+      used: usedExplain.has(i),
+      project: usedProject.has(i),
+      active: active.has(i),
+      pruned: Boolean(work.served) && !usedExplain.has(i) && !usedProject.has(i) && degree === 0,
+      degree,
     };
   });
 
-  const tools = Object.fromEntries(
-    TOOL_IDS.map((id) => {
-      const own = inputs.filter((i) => i.tool === id);
-      const label = step.tiles.find((tile) => tile.tool === id && tile.label)?.label;
-      const reveal = label && (solved || (phase === "cook" && cook?.hint));
-      const tool: NetTool = {
-        used: own.length > 0,
-        active: phase === "intro" || own.length === 0 ? 0 : own.filter((i) => i.active > 0.5).length / own.length,
-        g: strength(data.tools[id], now),
-        setting: reveal ? tt(label).split(" – ")[0] : null,
-      };
-      return [id, tool];
-    }),
-  ) as Record<ToolId, NetTool>;
+  // --- Fortschritt -----------------------------------------------------------------
+  const guestOk = (g: Guest) => guestChecks(g, explained[g]).every((c) => c.ok);
+  const guestsDone = GUEST_IDS.filter(guestOk).length;
+  const canExplain = ing.length >= MIN_INGREDIENTS;
+  const canProject = canExplain && guestsDone === 3;
+  const [minWords, maxWords] = dish.project.words;
+  const checksDone = dish.project.conditions.every((_, k) => work.checks[k]);
+  const canServe = canProject && proj.words >= minWords && checksDone;
+  const heat =
+    step === "collect"
+      ? Math.min(0.3, (ing.length / MIN_INGREDIENTS) * 0.3)
+      : step === "explain"
+        ? 0.3 + 0.4 * (guestsDone / 3)
+        : step === "project"
+          ? 0.7 + 0.3 * Math.min(1, proj.words / minWords)
+          : 1;
 
-  const done = phase === "ready" || phase === "serve" ? n : phase === "cook" && cook ? cook.i + (cook.verdict === "right" ? 1 : 0) : 0;
-  const partial = phase === "cook" && cook && !cook.verdict ? (inUse.size / step.tiles.length) * 0.6 : 0;
-  const out = { value: (done + partial) / n, big: `${done}/${n}`, small: t("Sätze im Topf", "sentences in the pot") };
-
-  // --- Ablauf ------------------------------------------------------------------
-  const chooseStory = (id: string) => {
-    setStoryId(id);
-    setPhase("intro");
-    setCook(null);
-    setPredicted(null);
-    setResult(null);
-    setFocus(null);
-    setFlash(null);
-    const last = data.served[id];
-    if (last) setHeat(last.heat);
+  // --- Handlungen ----------------------------------------------------------------
+  const startFor = (id: string): Step => {
+    const w = { ...EMPTY_WORK, ...data.work[id] };
+    if (w.served) return "served";
+    const g = Object.fromEntries(GUEST_IDS.map((x) => [x, analyse(w.explain[x] ?? "", w.ingredients)])) as Record<Guest, Analysis>;
+    if (w.ingredients.length >= MIN_INGREDIENTS && GUEST_IDS.every((x) => guestChecks(x, g[x]).every((c) => c.ok))) return "project";
+    if (w.ingredients.length >= MIN_INGREDIENTS && w.ingredients.length > 0 && Object.keys(w.explain).length > 0) return "explain";
+    return "collect";
   };
 
-  const startCooking = () => {
-    if (predicted === null) return;
-    setCook({ story: story.id, heat, predicted, firstTry: 0, used: {}, missed: {}, ...freshStep(story, heat, 0) });
-    setPhase("cook");
+  const chooseDish = (id: string) => {
+    setDishId(id);
+    setStep(startFor(id));
     setFocus(null);
-    setFlash(null);
+    setRecall(null);
+    setDeHelp(null);
+    setEntry("");
+    setAddNote(null);
+    setSprintEnd(null);
   };
 
-  const patch = (p: Partial<Cook>) => cook && setCook({ ...cook, ...p });
-
-  const pick = (tray: TrayTile) => {
-    if (!cook || cook.verdict || cook.placed.some((p) => p.id === tray.id)) return;
-    if (tray.form) {
-      patch({ placed: [...cook.placed, { id: tray.id, form: tray.form }], choosing: null, wrong: [], note: null });
+  const add = (raw: string, force = false) => {
+    const w = raw.replace(/\|/g, "").replace(/\s+/g, " ").trim().toLowerCase().slice(0, 32);
+    if (!w) return;
+    if (w === dish.word.toLowerCase()) {
+      setAddNote(["Das ist der Begriff selbst – was fällt dir dazu ein?", "That's the concept itself – what does it make you think of?"]);
       return;
     }
-    const tile = step.tiles[tray.tile];
-    patch({ choosing: { id: tray.id, options: shuffle(tile.options ?? [tile.w]) }, note: null });
-  };
-
-  const choose = (form: string) => {
-    if (!cook?.choosing) return;
-    patch({ placed: [...cook.placed, { id: cook.choosing.id, form }], choosing: null, wrong: [], note: null });
-  };
-
-  const unplace = (pos: number) => {
-    if (!cook || cook.verdict) return;
-    patch({ placed: cook.placed.filter((_, k) => k !== pos), wrong: [], note: null });
-  };
-
-  const taste = () => {
-    if (!cook || cook.verdict) return;
-    let wrongTiles: number[] = [];
-    let tools: ToolId[] = [];
-    if (cook.heat === "hot") {
-      if (!cook.typed.trim()) return;
-      const res = checkTyped(step, cook.typed);
-      if (!res.ok) {
-        wrongTiles = res.wrongTiles;
-        tools = unique([...wrongTiles.map((k) => step.tiles[k].tool), ...(res.orderOff ? (["pan"] as ToolId[]) : [])]);
-      }
-    } else {
-      if (cook.placed.length < step.tiles.length) {
-        patch({ note: ["Es fehlen noch Zutaten.", "Some ingredients are still missing."] });
-        return;
-      }
-      if (cook.placed.length > step.tiles.length) {
-        patch({ note: ["Eine Zutat ist zu viel – eine gehört nicht in diesen Satz.", "One ingredient too many – one doesn't belong in this sentence."] });
-        return;
-      }
-      step.tiles.forEach((tile, k) => {
-        const p = cook.placed[k];
-        if (p.form === tile.w) return;
-        wrongTiles.push(k);
-        const src = cook.tray.find((x) => x.id === p.id)!;
-        const srcTile = step.tiles[src.tile];
-        tools.push(src.fake || (srcTile.tool !== "pan" && p.form !== srcTile.w) ? srcTile.tool : "pan");
-      });
-      tools = unique(tools);
-    }
-
-    const ok = wrongTiles.length === 0 && tools.length === 0;
-    setFlash((f) => ({ n: (f?.n ?? 0) + 1, ok }));
-    if (ok) {
-      patch({ verdict: "right", wrong: [], note: null, choosing: null });
+    if (ing.includes(w)) {
+      setEntry("");
+      setDeHelp(null);
       return;
     }
-    const attempts = cook.attempts + 1;
-    patch({
-      attempts,
-      wrong: wrongTiles,
-      missedTiles: unique([...cook.missedTiles, ...wrongTiles]),
-      missedTools: unique([...cook.missedTools, ...tools]),
-      verdict: attempts >= 2 ? "failed" : null,
-      choosing: null,
-      note:
-        attempts >= 2
-          ? null
-          : [
-              `Noch nicht ganz. Schau auf ${tools.map((x) => TOOLS[x].name[0]).join(" und ")} – die markierten Zutaten passen noch nicht.`,
-              `Not quite. Check the ${tools.map((x) => TOOLS[x].name[1].toLowerCase()).join(" and ")} – the marked ingredients don't fit yet.`,
-            ],
-    });
+    if (ing.length >= MAX_INGREDIENTS) {
+      setAddNote([`Der Ring ist voll – ${MAX_INGREDIENTS} Zutaten reichen für ein gutes Gericht.`, `The ring is full – ${MAX_INGREDIENTS} ingredients are plenty for a good dish.`]);
+      return;
+    }
+    if (!force) {
+      const en = englishFor(w);
+      if (en.length) {
+        setDeHelp({ raw: w, en });
+        return;
+      }
+    }
+    updateWork(dish.id, (x) => ({ ...x, ingredients: [...x.ingredients, w] }));
+    setEntry("");
+    setDeHelp(null);
+    setAddNote(null);
   };
 
-  const finishStep = (rating: Rating | null) => {
-    if (!cook || !cook.verdict) return;
-    const ok = cook.verdict === "right";
-    const real = clockNow();
-    const usedTools = unique(step.tiles.map((tile) => tile.tool));
-    const damp = rating === "unsure" ? 0.6 : 1;
-    updateNeurolini((d) => {
-      // Jede Zutat einmal pro Satz – auch wenn sie (wie „I“) doppelt vorkommt.
-      const right = new Map<string, boolean>();
-      step.tiles.forEach((tile, k) => right.set(tileKey(tile), (right.get(tileKey(tile)) ?? true) && ok && !cook.missedTiles.includes(k)));
-      const wordsNext = { ...d.words };
-      for (const [key, good] of right) wordsNext[key] = review(wordsNext[key], good, real, damp);
-      const toolsNext = { ...d.tools };
-      for (const id of usedTools) {
-        const good = ok && !cook.missedTools.includes(id) && !cook.hint && rating !== "guess";
-        toolsNext[id] = review(toolsNext[id], good, real, damp);
-      }
-      return { ...d, words: wordsNext, tools: toolsNext };
-    });
-    const used = { ...cook.used };
-    const missed = { ...cook.missed };
-    for (const id of usedTools) {
-      used[id] = (used[id] ?? 0) + 1;
-      if (cook.missedTools.includes(id)) missed[id] = (missed[id] ?? 0) + 1;
-    }
-    const firstTry = cook.firstTry + (ok && cook.attempts === 0 && !cook.hint ? 1 : 0);
-    setFlash(null);
-    setFocus(null);
-    if (cook.i + 1 < n) {
-      setCook({ ...cook, ...freshStep(story, cook.heat, cook.i + 1), firstTry, used, missed });
-    } else {
-      setCook({ ...cook, firstTry, used, missed });
-      setPhase("ready");
-    }
+  const remove = (label: string) => {
+    updateWork(dish.id, (x) => ({ ...x, ingredients: x.ingredients.filter((i) => i !== label), hard: x.hard.filter((k) => !k.split("|").includes(label)) }));
+    if (focus === label) setFocus(null);
   };
 
   const serve = () => {
-    if (!cook) return;
-    const entry = { at: clockNow(), heat: cook.heat, predicted: cook.predicted, firstTry: cook.firstTry, steps: n };
-    updateNeurolini((d) => ({ ...d, served: { ...d.served, [story.id]: entry } }));
-    setResult({ ...entry, used: cook.used, missed: cook.missed });
-    setPhase("serve");
+    if (!canServe) return;
+    updateWork(dish.id, (x) => ({ ...x, served: clockNow() }));
+    setStep("served");
+    setFocus(null);
   };
 
-  const replay = (id: string) => {
-    setStoryId(id);
-    setResult(null);
-    setCook(null);
-    setPhase("serve");
+  const startRecall = () => {
+    const hard = work.hard.filter((k) => (weights.get(k) ?? 0) > 0);
+    const weakest = liveLinks
+      .map((l) => pairKey(l.a, l.b))
+      .filter((k) => !hard.includes(k))
+      .sort((x, y) => (weights.get(x) ?? 0) - (weights.get(y) ?? 0));
+    const prompts: Prompt[] = [
+      ...[...hard, ...weakest].slice(0, 2).map((k) => {
+        const [a, b] = k.split("|");
+        return { kind: "link" as const, a, b };
+      }),
+      { kind: "core" },
+    ];
+    setRecall({ prompts, i: 0, answer: "", revealed: false, known: 0 });
+    setStep("recall");
+    setFocus(null);
+  };
+
+  const rate = (score: 1 | 0 | -1) => {
+    if (!recall) return;
+    const p = recall.prompts[recall.i];
+    if (p.kind === "link" && score !== 0) {
+      const k = pairKey(p.a, p.b);
+      updateWork(dish.id, (x) => ({ ...x, boost: { ...x.boost, [k]: (x.boost[k] ?? 0) + score } }));
+    }
+    const known = recall.known + (score === 1 ? 1 : 0);
+    if (recall.i + 1 < recall.prompts.length) {
+      setRecall({ ...recall, i: recall.i + 1, answer: "", revealed: false, known });
+    } else {
+      const total = recall.prompts.length;
+      updateWork(dish.id, (x) => ({ ...x, recall: { at: clockNow(), known, total } }));
+      setRecall({ ...recall, i: total, known });
+    }
   };
 
   // --- Bildunterschrift ------------------------------------------------------------
+  const netFocus = focus ?? (step === "recall" && recall && recall.prompts[recall.i]?.kind === "link" ? (recall.prompts[recall.i] as { a: string }).a : null);
   const caption = (() => {
-    if (!focus) {
+    if (focus) {
+      const node = nodes.find((x) => x.label === focus);
+      if (!node) return null;
+      const partners = liveLinks.filter((l) => l.a === focus || l.b === focus).map((l) => (l.a === focus ? l.b : l.a));
       return (
         <p>
-          {lens === "kitchen"
-            ? t(
-                "So kocht dein Kopf einen Satz: Jede Zutat läuft zu dem Werkzeug, das sie braucht. Der Herd stellt die Zeit ein, das Messer die Form, Gewürze geben den Geschmack, der Schneebesen verbindet, die Pfanne bringt alles in Reihenfolge. Was du gerade benutzt, leuchtet – was du oft richtig benutzt, bekommt einen dicken Weg.",
-                "This is how your head cooks a sentence: every ingredient runs to the tool it needs. The stove sets the time, the knife the form, spices add flavour, the whisk links, the pan puts everything in order. What you're using lights up – what you often use correctly gets a thick path.",
-              )
-            : t(
-                "Jede Zutat ist ein Signal aus deinem Gedächtnis. Über feine Dendriten erreicht es eine Neuronen-Gruppe, die ein Grammatik-Muster gelernt hat – etwa „Vergangenheit“. Ihr Axon trägt es weiter in deinen Satz. Jedes richtige Benutzen macht die Synapsen dicker; ohne Übung verblassen sie wieder.",
-                "Every ingredient is a signal from your memory. Through fine dendrites it reaches a group of neurons that has learned a grammar pattern – say, “past”. Their axon carries it on into your sentence. Every correct use thickens the synapses; without practice they fade again.",
-              )}
+          <span className="font-bold text-[#1C120C]">{focus}</span> ·{" "}
+          {partners.length
+            ? t(`verbunden mit ${partners.join(", ")}`, `linked with ${partners.join(", ")}`)
+            : node.pruned
+              ? t("nie verbunden – verblasst", "never linked – fading")
+              : t("noch nicht verbunden: Benutz die Zutat in einem Satz mit einer anderen.", "not linked yet: use it in one sentence with another ingredient.")}
+          {node.project && t(" · steckt im Projekt", " · part of the project")}
         </p>
       );
     }
-    if (focus.kind === "input") {
-      const k = Number(focus.key);
-      const tile = step.tiles[k];
-      const inp = inputs[k];
-      if (!tile || !inp) return null;
-      return (
-        <p>
-          <span className="font-bold text-[#1C120C]">{inp.label}</span> → {tt(TOOLS[tile.tool].name)} ({tt(TOOLS[tile.tool].short)})
-          <br />
-          {inp.state === "new"
-            ? t("Noch nie gekocht – der Weg ist erst gestrichelt.", "Never cooked yet – the path is only dotted.")
-            : lens === "kitchen"
-              ? t(`Wegstärke ${Math.round(inp.g * 100)} % – je öfter du die Zutat richtig verwendest, desto dicker.`, `Path strength ${Math.round(inp.g * 100)} % – the more often you use it correctly, the thicker.`)
-              : t(`Gedächtnisspur ${Math.round(inp.g * 100)} % – sie wird mit jedem richtigen Abruf stabiler.`, `Memory trace ${Math.round(inp.g * 100)} % – every correct recall makes it more stable.`)}
-        </p>
-      );
-    }
-    if (focus.kind === "tool") {
-      const tool = TOOLS[focus.id];
-      const g = tools[focus.id].g;
-      return (
-        <p>
-          <span className="font-bold text-[#1C120C]">
-            {tt(tool.name)} · {tt(tool.skill)}
-          </span>{" "}
-          – {lens === "kitchen" ? tt(tool.what) : tt(tool.brain)} <span className="whitespace-nowrap text-xs font-semibold text-[#D85A21]">{tool.example}</span>
-          <br />
-          {g > 0
-            ? t(`Stärke dieses Werkzeugs bei dir: ${Math.round(g * 100)} %.`, `Your strength with this tool: ${Math.round(g * 100)} %.`)
-            : t("Dieses Werkzeug hast du noch nicht benutzt.", "You haven't used this tool yet.")}
-        </p>
-      );
-    }
-    return (
-      <p>
-        <span className="font-bold text-[#1C120C]">{story.title[1]}</span>: {out.big} {out.small}.
-        <br />
-        {t("Wenn alle Sätze im Topf sind, wird serviert – und erst dann erfährst du, wie die Geschichte ausgeht.", "Once every sentence is in the pot, you serve – and only then do you find out how the story ends.")}
-      </p>
-    );
+    const text: Record<Exclude<Step, "served">, Record<Lens, Text>> = {
+      collect: {
+        kitchen: [
+          "Freie Assoziation: Jeder Einfall wird eine Zutat im Ring um den Begriff. Verbunden ist noch nichts – das passiert beim Erklären.",
+          "Free association: every idea becomes an ingredient in the ring around the concept. Nothing is linked yet – that happens when explaining.",
+        ],
+        brain: ["Jeder Einfall aktiviert ein Neuron rund um den Begriff. Verbunden sind sie noch nicht.", "Every idea activates a neuron around the concept. They aren't connected yet."],
+      },
+      explain: {
+        kitchen: [
+          "Zutaten im selben Satz werden verrührt: Es wächst eine Verbindung. Taucht sie in einer weiteren Erklärung wieder auf, wird sie dicker.",
+          "Ingredients in the same sentence get mixed: a link grows. When it comes back in another explanation, it gets thicker.",
+        ],
+        brain: [
+          "Was zusammen feuert, verbindet sich: Begriffe im selben Satz bilden eine Synapse. Jede weitere Erklärung verstärkt sie.",
+          "What fires together wires together: concepts in the same sentence form a synapse. Every further explanation strengthens it.",
+        ],
+      },
+      project: {
+        kitchen: ["Jede Zutat, die im Projekt steckt, schickt Lichtpunkte in den Kern: Aus Wissen wird ein eigenes Gericht.", "Every ingredient in the project sends dots of light into the core: knowledge becomes your own dish."],
+        brain: [
+          "Im Projekt bekommen die Verbindungen Bedeutung – persönlich und mit Gefühl. Beides hilft dem Gehirn, sie zu behalten.",
+          "In the project, the links gain meaning – personal and emotional. Both help the brain keep them.",
+        ],
+      },
+      recall: {
+        kitchen: ["Nachkochen aus dem Gedächtnis: Gewusste Verbindungen werden dicker, vergessene gestrichelt.", "Re-cooking from memory: links you knew get thicker, forgotten ones turn dashed."],
+        brain: [
+          "Abrufen stärkt die Bahn zwischen Hippocampus und präfrontalem Cortex – am meisten, wenn es etwas Mühe kostet.",
+          "Retrieval strengthens the pathway between hippocampus and prefrontal cortex – most of all when it takes some effort.",
+        ],
+      },
+    };
+    return <p>{tt(text[step === "served" ? "project" : step][lens])}</p>;
   })();
 
-  // --- Seitenleiste ------------------------------------------------------------------
-  const storyTools = unique(story.steps.flatMap((s) => s.tiles.map((tile) => tile.tool))).filter((id) => id !== "pan");
-  const last = data.served[story.id];
+  // --- Schritte --------------------------------------------------------------------
+  const STEPS: { id: Exclude<Step, "served">; tech: string; name: Text; icon: IconId; open: boolean; done: boolean }[] = [
+    { id: "collect", tech: "A", name: ["Zutaten sammeln", "Gather ingredients"], icon: "net", open: true, done: canExplain },
+    { id: "explain", tech: "A", name: ["Für drei Gäste erklären", "Explain to three guests"], icon: "net", open: canExplain, done: guestsDone === 3 },
+    { id: "project", tech: "B", name: ["Projekt", "Project"], icon: "sheet", open: canProject, done: Boolean(work.served) },
+    { id: "recall", tech: "C", name: ["Nachkochen", "Re-cook"], icon: "recall", open: Boolean(work.served), done: Boolean(work.recall) },
+  ];
+
+  const ingredientInput = (compact: boolean) => (
+    <form
+      className={compact ? "flex gap-2" : "mt-4 flex gap-2"}
+      onSubmit={(e: FormEvent) => {
+        e.preventDefault();
+        add(entry);
+      }}
+    >
+      <input
+        type="text"
+        value={entry}
+        onChange={(e) => {
+          setEntry(e.target.value);
+          setDeHelp(null);
+          setAddNote(null);
+        }}
+        autoComplete="off"
+        autoCapitalize="off"
+        spellCheck={false}
+        maxLength={40}
+        aria-label={t("Neue Zutat (englisches Wort)", "New ingredient (English word)")}
+        placeholder={compact ? t("Zutat nachlegen …", "Add an ingredient …") : t("Ein englisches Wort …", "An English word …")}
+        className={`${field} ${compact ? "py-2 text-sm" : ""}`}
+      />
+      <button type="submit" className={`${compact ? secondaryBtn : primaryBtn} shrink-0`}>
+        {t("Dazu", "Add")}
+      </button>
+    </form>
+  );
+
+  const helpRow = (deHelp || addNote) && (
+    <div className="mt-2 text-sm leading-6 text-[#8F3A1F]" aria-live="polite">
+      {addNote && tt(addNote)}
+      {deHelp && (
+        <div className="flex flex-wrap items-center gap-1.5">
+          <span>{t(`„${deHelp.raw}“ auf Englisch:`, `“${deHelp.raw}” in English:`)}</span>
+          {deHelp.en.map((w) => (
+            <button key={w} type="button" onClick={() => add(w, true)} className={`rounded-full border border-[#F26A21] bg-white px-2.5 py-0.5 font-semibold text-[#1C120C] ${focusRing}`}>
+              {w}
+            </button>
+          ))}
+          <button type="button" onClick={() => add(deHelp.raw, true)} className="text-xs underline underline-offset-2">
+            {t("so übernehmen", "keep as is")}
+          </button>
+        </div>
+      )}
+    </div>
+  );
 
   const panel = (() => {
-    if (phase === "ready" && cook) {
+    // ---------------- C · Nachkochen ----------------
+    if (step === "recall") {
+      if (!recall) {
+        return (
+          <div>
+            <Kicker>C · Active Recall</Kicker>
+            <h4 className="mt-2 font-serif text-2xl text-[#1C120C]">{t("Nachkochen", "Re-cook")}</h4>
+            <p className="mt-2 text-sm leading-6 text-[#3A1D12]/80">
+              {t("Drei Fragen zu deinem eigenen Netz – aus dem Gedächtnis, ohne nachzusehen.", "Three questions about your own network – from memory, without looking.")}
+            </p>
+            <button type="button" className={`${primaryBtn} mt-4`} onClick={startRecall}>
+              {t("Los geht's", "Let's go")}
+            </button>
+          </div>
+        );
+      }
+      if (recall.i >= recall.prompts.length) {
+        return (
+          <div aria-live="polite">
+            <Kicker>C · Active Recall</Kicker>
+            <h4 className="mt-2 font-serif text-2xl text-[#1C120C]">
+              {recall.known} / {recall.prompts.length} {t("gewusst", "recalled")}
+            </h4>
+            <p className="mt-2 text-sm leading-6 text-[#3A1D12]/80">
+              {t(
+                "Gewusste Verbindungen sind jetzt dicker, vergessene gestrichelt – die kommen beim nächsten Nachkochen zuerst. Am meisten bringt es mit ein paar Tagen Abstand.",
+                "Links you knew are thicker now, forgotten ones dashed – they come first next time. It works best with a few days in between.",
+              )}
+            </p>
+            <div className="mt-4 flex flex-wrap gap-2">
+              <button type="button" className={primaryBtn} onClick={() => setStep("served")}>
+                {t("Zum fertigen Produkt", "To the finished product")}
+              </button>
+              <button type="button" className={secondaryBtn} onClick={startRecall}>
+                {t("Noch einmal", "Once more")}
+              </button>
+            </div>
+          </div>
+        );
+      }
+      const p = recall.prompts[recall.i];
+      const own =
+        p.kind === "link"
+          ? [...GUEST_IDS.map((g) => explained[g]), proj].flatMap((a) =>
+              a.sentences.filter((s) => s.hits.map((h) => ing[h]).includes(p.a) && s.hits.map((h) => ing[h]).includes(p.b)).map((s) => s.text),
+            )
+          : [work.explain.toddler ?? ""];
       return (
         <div>
-          <Kicker>{t("Alles gar", "All cooked")}</Kicker>
-          <h4 className="mt-2 font-serif text-2xl leading-tight text-[#1C120C]">{story.title[1]}</h4>
-          <p className="mt-2 text-sm leading-6 text-[#3A1D12]/80">
-            {t(`Alle ${n} Sätze sind im Topf, ${cook.firstTry} davon beim ersten Versuch ohne Tipp.`, `All ${n} sentences are in the pot, ${cook.firstTry} of them on the first try without a hint.`)}
+          <div className="flex items-center justify-between">
+            <Kicker>C · Active Recall</Kicker>
+            <span className="text-xs font-semibold text-[#6B3B24]">
+              {recall.i + 1} / {recall.prompts.length}
+            </span>
+          </div>
+          <p className="mt-3 font-serif text-xl leading-snug text-[#1C120C]">
+            {p.kind === "link" ? (
+              <>
+                How are <span className="text-[#D85A21]">“{p.a}”</span> and <span className="text-[#D85A21]">“{p.b}”</span> connected?
+              </>
+            ) : (
+              <>Explain “{dish.word}” to a toddler.</>
+            )}
           </p>
-          <p className="mt-2 text-sm leading-6 text-[#3A1D12]/80">{t("Beim Servieren kommt die ganze Geschichte auf den Teller – mit ihrem Schluss.", "When you serve, the whole story comes onto the plate – with its ending.")}</p>
-          <button type="button" className={`${primaryBtn} mt-5 px-7 py-3 text-base`} onClick={serve}>
-            {t("Servieren", "Serve")}
-          </button>
+          <p className="mt-1 text-xs text-[#3A1D12]/60">{t("Aus dem Gedächtnis – ein, zwei Sätze.", "From memory – one or two sentences.")}</p>
+          <textarea
+            value={recall.answer}
+            onChange={(e) => setRecall({ ...recall, answer: e.target.value })}
+            rows={3}
+            disabled={recall.revealed}
+            aria-label={t("Deine Antwort", "Your answer")}
+            className={`${field} mt-3`}
+          />
+          {!recall.revealed ? (
+            <button type="button" className={`${primaryBtn} mt-3`} disabled={recall.answer.trim().length < 3} onClick={() => setRecall({ ...recall, revealed: true })}>
+              {t("Aufdecken", "Reveal")}
+            </button>
+          ) : (
+            <div className="mt-3" aria-live="polite">
+              <div className="rounded-xl bg-white/80 p-3">
+                <div className="text-xs font-semibold text-[#8F3A1F]">{t("So hattest du es selbst erklärt:", "This is how you explained it yourself:")}</div>
+                <ul className="mt-1.5 space-y-1">
+                  {own.slice(0, 3).map((s, k) => (
+                    <li key={k} className="font-serif text-[0.98rem] leading-relaxed text-[#1C120C]">
+                      {s}
+                    </li>
+                  ))}
+                </ul>
+              </div>
+              <p className="mt-3 text-sm font-semibold text-[#3A1D12]">{t("Und heute?", "And today?")}</p>
+              <div className="mt-2 flex flex-wrap gap-2">
+                <button type="button" className={primaryBtn} onClick={() => rate(1)}>
+                  {t("Gewusst", "Knew it")}
+                </button>
+                <button type="button" className={secondaryBtn} onClick={() => rate(0)}>
+                  {t("Halb", "Partly")}
+                </button>
+                <button type="button" className={secondaryBtn} onClick={() => rate(-1)}>
+                  {t("Vergessen", "Forgot")}
+                </button>
+              </div>
+            </div>
+          )}
         </div>
       );
     }
 
-    if (phase === "cook" && cook) {
-      const placedIds = new Set(cook.placed.map((p) => p.id));
-      const choosingTray = cook.choosing ? cook.tray.find((x) => x.id === cook.choosing!.id) : null;
-      const choosingTile = choosingTray ? step.tiles[choosingTray.tile] : null;
+    // ---------------- B · Projekt ----------------
+    if (step === "project") {
+      const pct = Math.min(1, proj.words / maxWords);
       return (
         <div>
-          <div className="flex items-center justify-between gap-3">
-            <Kicker>
-              {t(`Satz ${cook.i + 1} von ${n}`, `Sentence ${cook.i + 1} of ${n}`)} · {tt(HEATS.find((h) => h.id === cook.heat)!.name)}
-            </Kicker>
-            <div className="flex gap-1" aria-hidden="true">
-              {story.steps.map((_, k) => (
-                <span key={k} className={`h-1.5 w-3 rounded-full ${k < cook.i ? "bg-[#F26A21]" : k === cook.i ? "bg-[#1C120C]/60" : "bg-[#8F3A1F]/15"}`} />
+          <Kicker>
+            B · {t("Projekt", "Project")} · {dish.project.minutes} min · {tt(PRODUCTS[dish.project.product])}
+          </Kicker>
+          <h4 className="mt-2 font-serif text-2xl leading-tight text-[#1C120C]">{dish.project.title}</h4>
+          <p className="mt-2 font-serif text-[0.98rem] italic leading-relaxed text-[#4A2A18]">{dish.project.setting}</p>
+          <p className="mt-2 text-[0.95rem] font-semibold leading-relaxed text-[#1C120C]">{dish.project.task}</p>
+          <fieldset className="mt-3">
+            <legend className="text-xs font-semibold text-[#8F3A1F]">{t("Deine Vorgaben – abhaken, wenn erledigt", "Your brief – tick off when done")}</legend>
+            <ul className="mt-1.5 space-y-1.5">
+              {dish.project.conditions.map((c, k) => (
+                <li key={k}>
+                  <label className="flex cursor-pointer items-start gap-2 text-sm leading-6 text-[#1C120C]">
+                    <input
+                      type="checkbox"
+                      checked={Boolean(work.checks[k])}
+                      onChange={(e) =>
+                        updateWork(dish.id, (x) => {
+                          const checks = [...x.checks];
+                          checks[k] = e.target.checked;
+                          return { ...x, checks };
+                        })
+                      }
+                      className="mt-1 h-4 w-4 accent-[#F26A21]"
+                    />
+                    {c}
+                  </label>
+                </li>
               ))}
-            </div>
+            </ul>
+          </fieldset>
+          <textarea
+            value={work.project}
+            onChange={(e) => updateWork(dish.id, (x) => ({ ...x, project: e.target.value }))}
+            rows={10}
+            spellCheck
+            lang="en"
+            aria-label={dish.project.title}
+            placeholder={t("Hier entsteht dein Text …", "Your text grows here …")}
+            className={`${field} mt-3 font-serif`}
+          />
+          <div className="mt-2 flex items-center gap-3 text-xs text-[#6B3B24]">
+            <span className="h-1.5 flex-1 overflow-hidden rounded-full bg-[#8F3A1F]/12">
+              <span className={`block h-full rounded-full transition-[width] ${proj.words > maxWords ? "bg-[#8F3A1F]" : "bg-[#F26A21]"}`} style={{ width: `${Math.round(pct * 100)}%` }} />
+            </span>
+            <span className="shrink-0 font-semibold">
+              {proj.words} / {minWords}–{maxWords} {t("Wörter", "words")}
+            </span>
           </div>
-          <p className="mt-3 text-sm text-[#6B3B24]">{t("Koch diesen Satz auf Englisch:", "Cook this sentence in English:")}</p>
-          <p className="mt-1 font-serif text-xl leading-snug text-[#1C120C]">{step.de}</p>
+          <div className="mt-3 flex flex-wrap gap-1.5" aria-label={t("Zutaten im Text", "Ingredients in the text")}>
+            {ing.map((w, i) => (
+              <span
+                key={w}
+                className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${usedProject.has(i) ? "bg-[#F26A21] text-white" : "border border-[#8F3A1F]/15 text-[#3A1D12]/55"}`}
+              >
+                {w}
+              </span>
+            ))}
+          </div>
+          <p className="mt-1.5 text-xs text-[#3A1D12]/55">
+            {t(`${usedProject.size} von ${ing.length} Zutaten stecken im Text.`, `${usedProject.size} of ${ing.length} ingredients are in the text.`)}
+          </p>
+          <div className="mt-4 flex flex-wrap items-center gap-3">
+            <button type="button" className={`${primaryBtn} px-7`} disabled={!canServe} onClick={serve}>
+              {work.served ? t("Neu servieren", "Serve again") : t("Servieren", "Serve")}
+            </button>
+            {!canServe && (
+              <span className="text-xs leading-5 text-[#3A1D12]/60">
+                {proj.words < minWords
+                  ? t(`Noch ${minWords - proj.words} Wörter.`, `${minWords - proj.words} more words.`)
+                  : t("Hak alle Vorgaben ab, die du erfüllt hast.", "Tick off every point of the brief you've covered.")}
+              </span>
+            )}
+            {canServe && proj.words > maxWords && <span className="text-xs text-[#8F3A1F]">{t("Etwas lang – kürzen macht es stärker.", "A bit long – trimming makes it stronger.")}</span>}
+          </div>
+        </div>
+      );
+    }
 
-          {cook.heat === "hot" ? (
-            <form
-              className="mt-4"
-              onSubmit={(e: FormEvent) => {
-                e.preventDefault();
-                taste();
-              }}
-            >
-              <div className="flex flex-wrap gap-1.5" role="group" aria-label={t("Rohe Zutaten", "Raw ingredients")}>
-                {cook.tray.map((x) => {
-                  const tile = step.tiles[x.tile];
+    // ---------------- A · Erklären ----------------
+    if (step === "explain") {
+      const a = explained[guest];
+      const checks = guestChecks(guest, a);
+      return (
+        <div>
+          <Kicker>A · {t("Feynman-Technik", "Feynman technique")}</Kicker>
+          <h4 className="mt-2 font-serif text-2xl leading-tight text-[#1C120C]">{t("Für drei Gäste erklären", "Explain to three guests")}</h4>
+          <p className="mt-1.5 text-sm leading-6 text-[#3A1D12]/80">
+            {t(
+              `Erklär „${dish.word}“ auf Englisch – dreimal, jedes Mal anders. Benutz deine Zutaten: Was im selben Satz steht, verbindet sich.`,
+              `Explain “${dish.word}” in English – three times, each time differently. Use your ingredients: whatever shares a sentence gets linked.`,
+            )}
+          </p>
+          <div className="mt-4 grid grid-cols-3 gap-1.5" role="tablist" aria-label={t("Gäste", "Guests")}>
+            {GUEST_IDS.map((g) => (
+              <button
+                key={g}
+                type="button"
+                role="tab"
+                aria-selected={guest === g}
+                onClick={() => setGuest(g)}
+                className={`flex items-center justify-center gap-1.5 rounded-xl border px-2 py-2 text-xs font-bold transition ${focusRing} ${
+                  guest === g ? "border-[#F26A21] bg-white text-[#1C120C]" : "border-[#8F3A1F]/12 bg-white/50 text-[#6B3B24] hover:border-[#F26A21]/50"
+                }`}
+              >
+                <span className={`h-2 w-2 rounded-full ${guestOk(g) ? "bg-[#F26A21]" : "bg-[#8F3A1F]/20"}`} aria-hidden="true" />
+                {tt(GUESTS[g].name)}
+              </button>
+            ))}
+          </div>
+          <p className="mt-3 text-xs leading-5 text-[#6B3B24]">{tt(GUESTS[guest].tip)}</p>
+          <textarea
+            key={guest}
+            value={work.explain[guest] ?? ""}
+            onChange={(e) => updateWork(dish.id, (x) => ({ ...x, explain: { ...x.explain, [guest]: e.target.value } }))}
+            rows={5}
+            spellCheck
+            lang="en"
+            aria-label={t(`Erklärung für: ${GUESTS[guest].name[0]}`, `Explanation for: ${GUESTS[guest].name[1]}`)}
+            placeholder={`${dish.word} is …`}
+            className={`${field} mt-2 font-serif`}
+          />
+          <ul className="mt-3 space-y-1">
+            {checks.map((c) => (
+              <Check key={c.label[0]} ok={c.ok}>
+                {tt(c.label)}
+              </Check>
+            ))}
+          </ul>
+          {a.pairs.length > 0 && (
+            <p className="mt-3 text-xs leading-5 text-[#6B3B24]">
+              <span className="font-semibold">{t("Verbunden in diesem Text:", "Linked in this text:")}</span> {a.pairs.map((k) => k.replace("|", " – ")).join(" · ")}
+            </p>
+          )}
+
+          {guestsDone === 3 && (
+            <div className="mt-5 rounded-xl border border-[#F26A21]/25 bg-white/80 p-3.5">
+              <p className="text-sm font-semibold text-[#1C120C]">{t("Welche Verbindung war am schwersten zu erklären?", "Which link was the hardest to explain?")}</p>
+              <p className="mt-0.5 text-xs text-[#3A1D12]/60">{t("Bis zu zwei – sie kommen beim Nachkochen zuerst dran.", "Up to two – they come first when you re-cook.")}</p>
+              <div className="mt-2 flex flex-wrap gap-1.5">
+                {liveLinks.map((l) => {
+                  const k = pairKey(l.a, l.b);
+                  const on = work.hard.includes(k);
                   return (
-                    <span key={x.id} className="inline-flex items-center gap-1 rounded-lg border border-dashed border-[#8F3A1F]/25 px-2 py-0.5 text-xs font-semibold text-[#6B3B24]">
-                      {tile.tool !== "pan" && <Glyph id={tile.tool} className="h-3.5 w-3.5" />}
-                      {x.text}
-                    </span>
+                    <button
+                      key={k}
+                      type="button"
+                      aria-pressed={on}
+                      onClick={() =>
+                        updateWork(dish.id, (x) => ({ ...x, hard: on ? x.hard.filter((h) => h !== k) : [...x.hard, k].slice(-2) }))
+                      }
+                      className={`rounded-full border px-2.5 py-0.5 text-xs font-semibold transition ${focusRing} ${on ? "border-[#1C120C] bg-[#1C120C] text-white" : "border-[#8F3A1F]/20 bg-white text-[#3A1D12] hover:border-[#F26A21]"}`}
+                    >
+                      {l.a} – {l.b}
+                    </button>
                   );
                 })}
               </div>
-              <input
-                type="text"
-                value={cook.typed}
-                disabled={Boolean(cook.verdict)}
-                onChange={(e) => patch({ typed: e.target.value, wrong: [], note: null })}
-                autoComplete="off"
-                autoCapitalize="off"
-                spellCheck={false}
-                aria-label={t("Dein Satz auf Englisch", "Your sentence in English")}
-                placeholder={t("Schreib den Satz auf Englisch …", "Write the sentence in English …")}
-                className={`mt-3 w-full rounded-xl border bg-white px-3.5 py-3 text-base text-[#1C120C] outline-none transition focus:border-[#F26A21] ${cook.wrong.length ? "border-[#8F3A1F]/60" : "border-[#8F3A1F]/20"}`}
-              />
-            </form>
-          ) : (
-            <>
-              <div
-                className={`mt-4 flex min-h-[3.25rem] flex-wrap items-center gap-1.5 rounded-xl border border-dashed p-2 ${cook.verdict === "right" ? "border-[#F26A21] bg-[#FFF3E6]" : "border-[#8F3A1F]/25 bg-white/70"}`}
-                role="group"
-                aria-label={t("Dein Satz", "Your sentence")}
-              >
-                {cook.placed.length === 0 && <span className="px-1.5 text-sm text-[#3A1D12]/45">{t("Tipp die Zutaten in der richtigen Reihenfolge an.", "Tap the ingredients in the right order.")}</span>}
-                {cook.placed.map((p, pos) => (
-                  <button
-                    key={`${p.id}-${pos}`}
-                    type="button"
-                    onClick={() => unplace(pos)}
-                    disabled={Boolean(cook.verdict)}
-                    className={`${chip} ${cook.wrong.includes(pos) ? "border-[#8F3A1F] bg-[#8F3A1F]/10 text-[#8F3A1F]" : "border-[#F26A21]/40 bg-white text-[#1C120C] hover:border-[#F26A21]"}`}
-                  >
-                    {p.form}
-                  </button>
-                ))}
-              </div>
-              {!cook.verdict && (
-                <div className="mt-3 flex flex-wrap gap-1.5" role="group" aria-label={t("Zutaten", "Ingredients")}>
-                  {cook.tray
-                    .filter((x) => !placedIds.has(x.id))
-                    .map((x) => {
-                      const tile = step.tiles[x.tile];
-                      const raw = x.form === null;
-                      return (
-                        <button
-                          key={x.id}
-                          type="button"
-                          onClick={() => pick(x)}
-                          aria-expanded={raw ? cook.choosing?.id === x.id : undefined}
-                          className={`${chip} ${
-                            raw
-                              ? cook.choosing?.id === x.id
-                                ? "border-[#F26A21] bg-[#FDE3C8] text-[#1C120C]"
-                                : "border-[#8F3A1F]/30 bg-[#FFF3E6] text-[#4A2A18] hover:border-[#F26A21]"
-                              : "border-[#8F3A1F]/15 bg-white text-[#1C120C] hover:border-[#F26A21]"
-                          }`}
-                        >
-                          {raw && <Glyph id={tile.tool} className="h-4 w-4 text-[#8F3A1F]" />}
-                          <span className={raw ? "italic" : undefined}>{x.text}</span>
-                        </button>
-                      );
-                    })}
-                </div>
-              )}
-              {cook.choosing && choosingTile && (
-                <div className="mt-3 rounded-xl bg-[#FDE3C8]/60 p-3">
-                  <p className="flex items-center gap-1.5 text-sm font-semibold text-[#4A2A18]">
-                    <Glyph id={choosingTile.tool} className="h-4 w-4" />
-                    {tt(TOOLS[choosingTile.tool].ask)}
-                    {choosingTile.base && <span className="font-normal italic">({choosingTile.base})</span>}
-                  </p>
-                  <div className="mt-2 flex flex-wrap gap-1.5" role="group" aria-label={tt(TOOLS[choosingTile.tool].ask)}>
-                    {cook.choosing.options.map((o) => (
-                      <button key={o} type="button" onClick={() => choose(o)} className={`${chip} border-[#8F3A1F]/20 bg-white text-[#1C120C] hover:border-[#F26A21]`}>
-                        {o}
-                      </button>
-                    ))}
-                  </div>
-                </div>
-              )}
-            </>
-          )}
-
-          {cook.hint && !cook.verdict && (
-            <div className="mt-3 rounded-xl border border-[#F26A21]/25 bg-white/80 p-3">
-              <div className="mb-1.5 text-xs font-semibold text-[#8F3A1F]">{t("Rezept-Tipp: Diese Werkzeuge braucht der Satz", "Recipe tip: this sentence needs these tools")}</div>
-              <Recipe step={step} solved={false} />
             </div>
           )}
 
-          <div aria-live="polite">
-            {cook.note && <p className="mt-3 text-sm leading-6 text-[#8F3A1F]">{tt(cook.note)}</p>}
-            {cook.verdict && (
-              <div className={`mt-4 rounded-xl p-3.5 ${cook.verdict === "right" ? "bg-[#FFF3E6]" : "bg-white/80"}`}>
-                <p className="text-sm font-bold text-[#1C120C]">{cook.verdict === "right" ? t("Gekocht!", "Cooked!") : t("Hier ist das Rezept:", "Here's the recipe:")}</p>
-                <div className="mt-1 flex items-start gap-2.5">
-                  <SpeakButton text={step.en} label={t("Satz anhören", "Listen to the sentence")} />
-                  <p className="font-serif text-lg leading-snug text-[#1C120C]">{step.en}</p>
-                </div>
-                <div className="mt-3">
-                  <Recipe step={step} solved />
-                </div>
-              </div>
-            )}
-          </div>
-
-          {!cook.verdict ? (
-            <div className="mt-4 flex flex-wrap items-center gap-2">
-              <button type="button" className={primaryBtn} onClick={taste}>
-                {t("Abschmecken", "Taste it")}
-              </button>
-              <button type="button" className={secondaryBtn} disabled={cook.hint} onClick={() => patch({ hint: true })}>
-                {t("Rezept-Tipp", "Recipe tip")}
-              </button>
-              {cook.heat !== "hot" && cook.placed.length > 0 && (
-                <button
-                  type="button"
-                  className="px-2 text-sm font-semibold text-[#8F3A1F] underline decoration-[#8F3A1F]/30 underline-offset-4 hover:text-[#F26A21]"
-                  onClick={() => patch({ placed: [], wrong: [], choosing: null, note: null })}
-                >
-                  {t("Leeren", "Clear")}
-                </button>
-              )}
-            </div>
-          ) : cook.verdict === "right" ? (
-            <div className="mt-4">
-              <p className="text-sm font-semibold text-[#3A1D12]">{t("Wie sicher warst du?", "How sure were you?")}</p>
-              <div className="mt-2 flex flex-wrap gap-2">
-                <button type="button" className={primaryBtn} onClick={() => finishStep("sure")}>
-                  {t("Sicher", "Sure")}
-                </button>
-                <button type="button" className={secondaryBtn} onClick={() => finishStep("unsure")}>
-                  {t("Unsicher", "Unsure")}
-                </button>
-                <button type="button" className={secondaryBtn} onClick={() => finishStep("guess")}>
-                  {t("Geraten", "Guessed")}
-                </button>
-              </div>
-              <p className="mt-2 text-xs leading-5 text-[#3A1D12]/55">
-                {t("Deine ehrliche Einschätzung entscheidet, wie stark der Weg wächst – Geratenes kommt bald wieder.", "Your honest answer decides how much the path grows – guesses come back soon.")}
-              </p>
-            </div>
-          ) : (
-            <button type="button" className={`${primaryBtn} mt-4`} onClick={() => finishStep(null)}>
-              {cook.i + 1 < n ? t("Nächster Satz", "Next sentence") : t("Weiter", "Continue")}
-            </button>
-          )}
+          <button type="button" className={`${primaryBtn} mt-5`} disabled={!canProject} onClick={() => setStep("project")}>
+            {t("Weiter: B · Projekt", "Next: B · Project")}
+          </button>
+          {!canProject && <p className="mt-2 text-xs text-[#3A1D12]/55">{t(`${guestsDone} von 3 Gästen sind zufrieden.`, `${guestsDone} of 3 guests are satisfied.`)}</p>}
         </div>
       );
     }
 
-    // Vorher: Schärfe wählen und einschätzen
+    // ---------------- A · Sammeln ----------------
+    const sprintLeft = sprintEnd ? Math.max(0, sprintEnd - now) : 0;
+    const pantry = dish.pantry.filter((w) => !ing.includes(w.toLowerCase()));
     return (
       <div>
-        <Kicker>
-          {tt(COURSES[story.level])} · Level {story.level}
-        </Kicker>
-        <h4 className="mt-2 font-serif text-2xl leading-tight text-[#1C120C]">{story.title[1]}</h4>
-        <p className="mt-1 text-sm leading-6 text-[#6B3B24]">{tt(story.teaser)}</p>
-        <div className="mt-3 flex flex-wrap items-center gap-1.5 text-xs text-[#4A2A18]">
-          <span className="font-semibold text-[#8F3A1F]/70">{t("Werkzeuge in dieser Geschichte:", "Tools in this story:")}</span>
-          {storyTools.map((id) => (
-            <span key={id} className="inline-flex items-center gap-1 rounded-full bg-white px-2 py-0.5 font-semibold">
-              <Glyph id={id} className="h-3.5 w-3.5 text-[#8F3A1F]" />
-              {tt(TOOLS[id].name)}
-            </span>
+        <Kicker>A · {t("Feynman-Technik", "Feynman technique")}</Kicker>
+        <h4 className="mt-2 font-serif text-2xl leading-tight text-[#1C120C]">{t("Zutaten sammeln", "Gather ingredients")}</h4>
+        <p className="mt-2 font-serif text-lg italic leading-snug text-[#4A2A18]">{dish.prompt}</p>
+        <p className="mt-2 text-sm leading-6 text-[#3A1D12]/75">
+          {t(
+            "Schreib jedes englische Wort auf, das dir einfällt – ohne zu bewerten. Fehlt dir ein Wort, tipp es auf Deutsch.",
+            "Write down every English word that comes to mind – without judging. Missing a word? Type it in German.",
+          )}
+        </p>
+        {ingredientInput(false)}
+        {helpRow}
+        <ul className="mt-3 flex flex-wrap gap-1.5">
+          {ing.map((w) => (
+            <li key={w} className="flex items-center gap-1 rounded-full border border-[#F26A21]/40 bg-white py-0.5 pl-2.5 pr-1 text-sm font-semibold text-[#1C120C]">
+              {w}
+              <button type="button" onClick={() => remove(w)} aria-label={t(`${w} entfernen`, `Remove ${w}`)} className={`flex h-5 w-5 items-center justify-center rounded-full text-[#8F3A1F]/60 hover:bg-[#FDE3C8] hover:text-[#8F3A1F] ${focusRing}`}>
+                ×
+              </button>
+            </li>
           ))}
+        </ul>
+        <div className="mt-3 flex flex-wrap items-center gap-3 text-xs text-[#6B3B24]">
+          <span className="font-semibold">
+            {ing.length} {t("Zutaten · gut sind 6–12", "ingredients · 6–12 is good")}
+          </span>
+          {sprintEnd === null ? (
+            <button type="button" className={`rounded-full border border-[#8F3A1F]/20 bg-white px-3 py-1 font-semibold text-[#3A1D12] hover:border-[#F26A21] ${focusRing}`} onClick={() => setSprintEnd(clockNow() + SPRINT_MS)}>
+              {t("2-Minuten-Sprint", "2-minute sprint")}
+            </button>
+          ) : sprintLeft > 0 ? (
+            <span className="rounded-full bg-[#1C120C] px-3 py-1 font-mono font-bold text-white" aria-live="off">
+              {Math.floor(sprintLeft / 60000)}:{String(Math.floor((sprintLeft % 60000) / 1000)).padStart(2, "0")}
+            </span>
+          ) : (
+            <span className="font-semibold text-[#D85A21]" aria-live="polite">
+              {t("Zeit! Alles, was jetzt im Ring liegt, ist dein Rohstoff.", "Time! Everything in the ring now is your raw material.")}
+            </span>
+          )}
         </div>
-        <p className="mt-1.5 text-xs text-[#3A1D12]/60">{tt(story.focus)}</p>
-
-        <fieldset className="mt-5">
-          <legend className="text-sm font-semibold text-[#3A1D12]">{t("Wie scharf soll es sein?", "How hot do you want it?")}</legend>
-          <div className="mt-2 inline-flex rounded-full border border-[#8F3A1F]/15 bg-white p-0.5" role="radiogroup" aria-label={t("Schärfe", "Heat")}>
-            {HEATS.map((h, k) => (
-              <button
-                key={h.id}
-                type="button"
-                role="radio"
-                aria-checked={heat === h.id}
-                onClick={() => setHeat(h.id)}
-                className={`inline-flex items-center gap-1 rounded-full px-3 py-1.5 text-xs font-bold transition ${focusRing} ${heat === h.id ? "bg-[#F26A21] text-white" : "text-[#6B3B24] hover:text-[#1C120C]"}`}
-              >
-                <Chili count={k + 1} />
-                {tt(h.name)}
-              </button>
-            ))}
-          </div>
-          <p className="mt-1.5 text-xs leading-5 text-[#3A1D12]/65">{tt(HEATS.find((h) => h.id === heat)!.what)}</p>
-        </fieldset>
-
-        <fieldset className="mt-4">
-          <legend className="text-sm font-semibold text-[#3A1D12]">
-            {t(`Wie viele der ${n} Sätze schaffst du beim ersten Versuch ohne Tipp?`, `How many of the ${n} sentences will you get right first time, without a hint?`)}
-          </legend>
-          <div className="mt-2 flex flex-wrap gap-1.5" role="radiogroup" aria-label={t("Deine Einschätzung", "Your estimate")}>
-            {Array.from({ length: n + 1 }, (_, k) => (
-              <button
-                key={k}
-                type="button"
-                role="radio"
-                aria-checked={predicted === k}
-                onClick={() => setPredicted(k)}
-                className={`h-9 w-9 rounded-full border text-sm font-bold transition ${focusRing} ${predicted === k ? "border-[#1C120C] bg-[#1C120C] text-white" : "border-[#8F3A1F]/20 bg-white text-[#3A1D12] hover:border-[#F26A21]"}`}
-              >
-                {k}
-              </button>
-            ))}
-          </div>
-        </fieldset>
-
-        {last && (
-          <p className="mt-4 text-xs leading-5 text-[#3A1D12]/65">
-            {t(
-              `Schon im Kochbuch: zuletzt ${last.firstTry} von ${last.steps} beim ersten Versuch (${HEATS.find((h) => h.id === last.heat)!.name[0]}). Diesmal schärfer?`,
-              `Already in your cookbook: last time ${last.firstTry} of ${last.steps} first try (${HEATS.find((h) => h.id === last.heat)!.name[1]}). Hotter this time?`,
-            )}
-          </p>
+        {pantry.length > 0 && (
+          <details className="group mt-4">
+            <summary className={`cursor-pointer list-none rounded text-sm font-semibold text-[#8F3A1F] hover:text-[#F26A21] ${focusRing}`}>
+              <span className="mr-1 inline-block transition group-open:rotate-90">›</span>
+              {t("Nichts fällt mehr ein? Ein Blick in die Vorratskammer", "Stuck? A look into the pantry")}
+            </summary>
+            <div className="mt-2 flex flex-wrap gap-1.5">
+              {pantry.map((w) => (
+                <button key={w} type="button" onClick={() => add(w, true)} className={`rounded-full border border-dashed border-[#8F3A1F]/30 px-2.5 py-0.5 text-xs font-semibold text-[#6B3B24] hover:border-[#F26A21] ${focusRing}`}>
+                  + {w}
+                </button>
+              ))}
+            </div>
+          </details>
         )}
-
-        <button type="button" className={`${primaryBtn} mt-5`} disabled={predicted === null} onClick={startCooking}>
-          {t("Loskochen", "Start cooking")}
+        <button type="button" className={`${primaryBtn} mt-5`} disabled={!canExplain} onClick={() => setStep("explain")}>
+          {t("Weiter: Für drei Gäste erklären", "Next: explain to three guests")}
         </button>
-        {predicted === null && <p className="mt-2 text-xs text-[#3A1D12]/50">{t("Erst einschätzen, dann kochen.", "Make your guess first, then cook.")}</p>}
+        {!canExplain && <p className="mt-2 text-xs text-[#3A1D12]/55">{t(`Mindestens ${MIN_INGREDIENTS} Zutaten.`, `At least ${MIN_INGREDIENTS} ingredients.`)}</p>}
       </div>
     );
   })();
 
-  // --- Kochbuch ------------------------------------------------------------------
-  const servedStories = STORIES.filter((s) => data.served[s.id]);
-  const cookedWords = new Set(servedStories.flatMap((s) => s.steps.flatMap((st) => words(st.en))).filter((w) => WORD_INDEX.has(w) || WORD_INDEX.has(w.toUpperCase())));
-  const nextStory = STORIES.find((s) => s.id !== story.id && !data.served[s.id] && s.level >= story.level) ?? STORIES.find((s) => s.id !== story.id && !data.served[s.id]) ?? null;
+  // --- Kochbuch ----------------------------------------------------------------------
+  const served = DISHES.filter((d) => data.work[d.id]?.served);
+  const recallNote = work.recall
+    ? t(`Zuletzt nachgekocht: ${work.recall.known} von ${work.recall.total} gewusst.`, `Last re-cook: ${work.recall.known} of ${work.recall.total} recalled.`)
+    : work.served && now > 0 && now < work.served + DAY
+      ? t("Am besten ab morgen – mit etwas Abstand bleibt mehr hängen.", "Best from tomorrow – a little distance makes more of it stick.")
+      : t("Jetzt ist ein guter Zeitpunkt.", "Now is a good time.");
 
-  const LENSES: { id: Lens; name: Text }[] = [
-    { id: "kitchen", name: ["Küche", "Kitchen"] },
-    { id: "brain", name: ["Gehirn", "Brain"] },
-  ];
+  const net = (
+    <ConceptNet
+      core={dish.word}
+      coreSub={
+        lens === "kitchen"
+          ? [t(`${ing.length} Zutaten`, `${ing.length} ingredients`), t(`${liveLinks.length} Verbindungen`, `${liveLinks.length} links`)]
+          : [t(`${ing.length} Neuronen`, `${ing.length} neurons`), t(`${liveLinks.length} Synapsen`, `${liveLinks.length} synapses`)]
+      }
+      nodes={nodes}
+      links={links}
+      heat={heat}
+      focus={netFocus}
+      onFocus={setFocus}
+    />
+  );
+
+  const progressOf = (d: Dish) => {
+    const w = data.work[d.id];
+    if (!w) return null;
+    if (w.served) return t("Serviert", "Served");
+    if (w.ingredients.length) return t(`${w.ingredients.length} Zutaten`, `${w.ingredients.length} ingredients`);
+    return null;
+  };
 
   return (
     <div className="text-left">
@@ -814,11 +758,11 @@ export function Neurolini() {
           className="h-auto w-32 shrink-0 sm:w-40"
         />
         <div className="max-w-2xl text-center sm:text-left">
-          <h4 className="font-serif text-[1.7rem] leading-tight tracking-[-0.02em] text-[#1C120C] sm:text-3xl">{t("Aus Wörtern wird eine Geschichte.", "Words become a story.")}</h4>
+          <h4 className="font-serif text-[1.7rem] leading-tight tracking-[-0.02em] text-[#1C120C] sm:text-3xl">{t("Vom ersten Einfall zum eigenen Werk.", "From the first idea to your own work.")}</h4>
           <p className="mt-2 text-sm leading-7 text-[#3A1D12]/80 sm:text-base">
             {t(
-              "Jede Geschichte ist ein Gericht. Wörter sind die Zutaten, Grammatik ist das Werkzeug: Der Herd stellt die Zeit ein, Gewürze wie would und could geben den Geschmack. Koch Satz für Satz – erst beim Servieren erfährst du, wie die Geschichte endet.",
-              "Every story is a dish. Words are the ingredients, grammar is the tool: the stove sets the time, spices like would and could add the flavour. Cook it sentence by sentence – only when you serve do you find out how the story ends.",
+              "Gekocht wird nach den drei Lenguini-Lerntechniken: frei Zutaten zu einem Begriff sammeln und ihn drei Gästen erklären – dabei wachsen Verbindungen. Daraus entsteht ein Projekt mit fertigem Ergebnis. Zum Schluss werden die schwierigsten Verbindungen aus dem Gedächtnis nachgekocht.",
+              "Cooking follows the three Lenguini learning techniques: gather ingredients for a concept freely and explain it to three guests – links grow along the way. Out of that comes a project with a finished result. Finally, the hardest links are re-cooked from memory.",
             )}
           </p>
           <ul className="mt-4 flex flex-wrap justify-center gap-2 sm:justify-start" aria-label={t("Sprache", "Language")}>
@@ -829,86 +773,122 @@ export function Neurolini() {
               >
                 <Image src={`/neurolini/flag-${l.id}.png`} width={24} height={24} alt="" className={`h-6 w-6 object-contain ${l.ready ? "" : "opacity-60 grayscale-[40%]"}`} />
                 {tt(l.name)}
-                {l.ready ? (
-                  <span className="font-normal text-white/60">
-                    · {STORIES.length} {t("Geschichten", "stories")}
-                  </span>
-                ) : (
-                  <span className="font-normal">· {t("bald", "soon")}</span>
-                )}
+                {!l.ready && <span className="font-normal">· {t("bald", "soon")}</span>}
               </li>
             ))}
           </ul>
         </div>
       </div>
 
-      {/* Speisekarte */}
+      {/* Speisekarte: Begriffe */}
       <div className="mt-8">
-        <Kicker>{t("Welche Geschichte kochen wir?", "Which story are we cooking?")}</Kicker>
-        <div className="-mx-1 mt-2 flex snap-x gap-2.5 overflow-x-auto px-1 pb-2 sm:grid sm:grid-cols-2 sm:overflow-visible lg:grid-cols-3">
-          {STORIES.map((s) => {
-            const active = s.id === story.id;
-            const served = data.served[s.id];
+        <Kicker>{t("Welcher Begriff kommt in den Topf?", "Which concept goes in the pot?")}</Kicker>
+        <div className="-mx-1 mt-2 flex snap-x gap-2.5 overflow-x-auto px-1 pb-2 sm:grid sm:grid-cols-2 sm:overflow-visible lg:grid-cols-4">
+          {DISHES.map((d) => {
+            const activeDish = d.id === dish.id;
+            const prog = progressOf(d);
             return (
               <button
-                key={s.id}
+                key={d.id}
                 type="button"
-                onClick={() => chooseStory(s.id)}
-                aria-pressed={active}
-                className={`min-w-[15rem] snap-start rounded-2xl border p-3.5 text-left transition ${focusRing} sm:min-w-0 ${
-                  active ? "border-[#F26A21] bg-white shadow-[0_10px_24px_rgba(242,106,33,0.16)]" : "border-[#8F3A1F]/10 bg-white/55 hover:border-[#F26A21]/50"
+                onClick={() => chooseDish(d.id)}
+                aria-pressed={activeDish}
+                className={`min-w-[14rem] snap-start rounded-2xl border p-3.5 text-left transition ${focusRing} sm:min-w-0 ${
+                  activeDish ? "border-[#F26A21] bg-white shadow-[0_10px_24px_rgba(242,106,33,0.16)]" : "border-[#8F3A1F]/10 bg-white/55 hover:border-[#F26A21]/50"
                 }`}
               >
                 <div className="flex items-center justify-between gap-2">
-                  <span className="text-[0.58rem] font-semibold uppercase tracking-[0.14em] text-[#8F3A1F]/55">
-                    {tt(COURSES[s.level])} · L{s.level}
-                  </span>
-                  {served && <span className="rounded-full bg-[#F26A21]/12 px-2 py-0.5 text-[0.6rem] font-bold text-[#D85A21]">{t("Im Kochbuch", "In your cookbook")}</span>}
+                  <span className="text-[0.58rem] font-semibold uppercase tracking-[0.14em] text-[#8F3A1F]/55">{tt(COURSES[d.level])}</span>
+                  {prog && <span className="rounded-full bg-[#F26A21]/12 px-2 py-0.5 text-[0.6rem] font-bold text-[#D85A21]">{prog}</span>}
                 </div>
-                <div className="mt-1 font-serif text-lg leading-snug text-[#1C120C]">{s.title[1]}</div>
-                <div className="mt-0.5 text-xs leading-5 text-[#6B3B24]">{tt(s.teaser)}</div>
+                <div className="mt-1 font-serif text-xl leading-snug text-[#1C120C]">
+                  {d.word} <span className="text-sm text-[#6B3B24]/70">· {tt(d.gloss)}</span>
+                </div>
+                <div className="mt-0.5 text-xs leading-5 text-[#6B3B24]">{tt(d.teaser)}</div>
+                <div className="mt-2 inline-flex items-center gap-1 text-[0.68rem] font-semibold text-[#8F3A1F]/70">
+                  <Glyph id="sheet" className="h-3.5 w-3.5" />
+                  {tt(PRODUCTS[d.project.product])}
+                </div>
               </button>
             );
           })}
         </div>
       </div>
 
-      {/* Küche + Kochstelle – oder der servierte Teller */}
-      {phase === "serve" ? (
+      {/* Die drei Lerntechniken als Schritte – frei begehbar, sobald freigeschaltet */}
+      <ol className="mt-4 flex flex-wrap gap-2" aria-label={t("Schritte", "Steps")}>
+        {STEPS.map((s) => {
+          const current = step === s.id || (s.id === "project" && step === "served");
+          return (
+            <li key={s.id}>
+              <button
+                type="button"
+                disabled={!s.open}
+                aria-current={current ? "step" : undefined}
+                onClick={() => (s.id === "project" && work.served ? setStep("served") : setStep(s.id))}
+                className={`flex items-center gap-2 rounded-full border px-3.5 py-1.5 text-xs font-bold transition ${focusRing} disabled:cursor-not-allowed disabled:opacity-40 ${
+                  current ? "border-[#1C120C] bg-[#1C120C] text-white" : "border-[#8F3A1F]/15 bg-white text-[#3A1D12] hover:border-[#F26A21]"
+                }`}
+              >
+                <span className={`flex h-5 w-5 items-center justify-center rounded-full text-[0.6rem] ${s.done ? "bg-[#F26A21] text-white" : current ? "bg-white/15" : "bg-[#8F3A1F]/10"}`}>{s.tech}</span>
+                {tt(s.name)}
+              </button>
+            </li>
+          );
+        })}
+      </ol>
+
+      {/* Netz + Arbeitsfläche – oder das fertige Produkt */}
+      {step === "served" && work.served ? (
         <div className="mt-3">
-          <ServeScene
-            key={`${story.id}-${result ? "fresh" : "replay"}`}
-            story={story}
-            result={result}
-            strengthOf={(id) => strength(data.tools[id], now)}
-            next={nextStory}
-            onMenu={() => chooseStory(story.id)}
-            onStory={chooseStory}
+          <ProductScene
+            key={`${dish.id}-${work.served}`}
+            dish={dish}
+            work={work}
+            stats={{ ingredients: ing.length, links: liveLinks.length, inProject: usedProject.size, pruned: nodes.filter((x) => x.pruned).length }}
+            net={net}
+            recallNote={recallNote}
+            onEdit={() => setStep("project")}
+            onRecall={() => {
+              setRecall(null);
+              setStep("recall");
+            }}
           />
         </div>
       ) : (
-        <div className="mt-3 grid gap-4 lg:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)] lg:items-start">
+        <div className="mt-3 grid gap-4 lg:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)] lg:items-start">
           <Card className="order-2 p-3 sm:p-5 lg:order-1">
             <div className="flex flex-wrap items-center justify-between gap-2 px-1">
               <div role="radiogroup" aria-label={t("Erklären als", "Explain as")} className="inline-flex items-center rounded-full border border-[#8F3A1F]/15 bg-white p-0.5">
                 <span className="px-2 text-[0.68rem] font-semibold text-[#8F3A1F]/65">{t("Erklärt als", "Explained as")}</span>
-                {LENSES.map((l) => (
+                {(
+                  [
+                    ["kitchen", ["Küche", "Kitchen"]],
+                    ["brain", ["Gehirn", "Brain"]],
+                  ] as [Lens, Text][]
+                ).map(([id, name]) => (
                   <button
-                    key={l.id}
+                    key={id}
                     type="button"
                     role="radio"
-                    aria-checked={lens === l.id}
-                    onClick={() => setLens(l.id)}
-                    className={`rounded-full px-3 py-1 text-xs font-bold transition ${focusRing} ${lens === l.id ? "bg-[#F26A21] text-white" : "text-[#6B3B24] hover:text-[#1C120C]"}`}
+                    aria-checked={lens === id}
+                    onClick={() => setLens(id)}
+                    className={`rounded-full px-3 py-1 text-xs font-bold transition ${focusRing} ${lens === id ? "bg-[#F26A21] text-white" : "text-[#6B3B24] hover:text-[#1C120C]"}`}
                   >
-                    {tt(l.name)}
+                    {tt(name)}
                   </button>
                 ))}
               </div>
             </div>
             <div className="mt-2">
-              <KitchenNetwork inputs={inputs} tools={tools} out={out} lens={lens} focus={focus} onFocus={setFocus} flash={flash} />
+              {net}
             </div>
+            {step !== "collect" && (
+              <div className="mb-3 px-1">
+                {ingredientInput(true)}
+                {helpRow}
+              </div>
+            )}
             <div className="min-h-[4.5rem] rounded-xl bg-white/70 px-3.5 py-3 text-sm leading-6 text-[#3A1D12]/80">{caption}</div>
             <div className="mt-3 px-1">
               <NetLegend lens={lens} />
@@ -918,30 +898,27 @@ export function Neurolini() {
         </div>
       )}
 
-      {/* Kochbuch */}
+      {/* Kochbuch: die fertigen Produkte */}
       <Card className="mt-4 py-4">
-        <div className="flex flex-wrap items-baseline justify-between gap-2">
-          <Kicker>{t("Dein Kochbuch", "Your cookbook")}</Kicker>
-          {cookedWords.size > 0 && (
-            <span className="text-xs text-[#3A1D12]/60">
-              {t(`${cookedWords.size} der 1000 häufigsten Wörter schon gekocht`, `${cookedWords.size} of the 1000 most common words cooked so far`)}
-            </span>
-          )}
-        </div>
-        {servedStories.length === 0 ? (
+        <Kicker>{t("Dein Kochbuch", "Your cookbook")}</Kicker>
+        {served.length === 0 ? (
           <p className="mt-2 text-sm leading-6 text-[#3A1D12]/65">
-            {t("Noch leer. Jede servierte Geschichte landet hier – zum Wiederlesen und Anhören.", "Still empty. Every story you serve lands here – to reread and listen to.")}
+            {t("Noch leer. Jedes servierte Projekt landet hier – als fertiges Ergebnis zum Wiederlesen.", "Still empty. Every project you serve lands here – a finished result to reread.")}
           </p>
         ) : (
           <ul className="mt-3 flex flex-wrap gap-2">
-            {servedStories.map((s) => (
-              <li key={s.id}>
-                <button type="button" onClick={() => replay(s.id)} className={`${chip} border-[#8F3A1F]/15 bg-white text-sm text-[#1C120C] hover:border-[#F26A21]`}>
-                  <Glyph id="pot" className="h-4 w-4 text-[#8F3A1F]" />
-                  {s.title[1]}
-                  <span className="text-xs font-normal text-[#6B3B24]">
-                    {data.served[s.id].firstTry}/{data.served[s.id].steps}
-                  </span>
+            {served.map((d) => (
+              <li key={d.id}>
+                <button
+                  type="button"
+                  onClick={() => {
+                    chooseDish(d.id);
+                    setStep("served");
+                  }}
+                  className={`inline-flex items-center gap-1.5 rounded-xl border border-[#8F3A1F]/15 bg-white px-3 py-1.5 text-sm font-semibold text-[#1C120C] transition hover:border-[#F26A21] ${focusRing}`}
+                >
+                  <Glyph id="sheet" className="h-4 w-4 text-[#8F3A1F]" />
+                  {d.project.title}
                 </button>
               </li>
             ))}
@@ -957,7 +934,8 @@ export function Neurolini() {
           onClick={() => {
             if (window.confirm(t("Lernstand wirklich zurücksetzen?", "Really reset your progress?"))) {
               resetNeurolini();
-              chooseStory(STORIES[0].id);
+              chooseDish(DISHES[0].id);
+              setStep("collect");
             }
           }}
         >
@@ -965,19 +943,5 @@ export function Neurolini() {
         </button>
       </p>
     </div>
-  );
-}
-
-/** Kleine Chilis für die Schärfe. */
-function Chili({ count }: { count: number }) {
-  return (
-    <span className="inline-flex" aria-hidden="true">
-      {Array.from({ length: count }, (_, k) => (
-        <svg key={k} viewBox="0 0 12 16" className="-ml-0.5 h-3 w-2.5 first:ml-0">
-          <path d="M6.5 4.2c2.6.4 3.6 2.6 2.9 5.3C8.6 12.6 5.6 15 2.6 15c-.8 0-.9-.6-.3-.9 2.3-1.3 3.3-3.3 3.3-6.2 0-1.9.2-3.4.9-3.7z" fill="currentColor" />
-          <path d="M6.6 4.3c0-1.3.6-2.4 1.8-3" fill="none" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" />
-        </svg>
-      ))}
-    </span>
   );
 }
