@@ -32,13 +32,13 @@ export function NeuroliniLauncher() {
           </span>
           <span className="min-w-0 flex-1">
             <span className="block text-[0.65rem] font-semibold uppercase tracking-[0.2em] text-[#8F3A1F]/65">
-              {t("Lenguinis Sprachküche", "Lenguini's language kitchen")}
+              {t("Lenguinis Erzählküche", "Lenguini's story kitchen")}
             </span>
             <span className="mt-0.5 block font-serif text-2xl font-semibold tracking-[-0.02em] text-[#1C120C] sm:text-3xl">Neurolini</span>
             <span className="mt-1 block text-sm leading-6 text-[#6B3B24]">
               {t(
-                "Sieh zu, wie in deinem Kopf aus Wörtern ein Gespräch wird – und übe dabei die 1000 häufigsten englischen Wörter.",
-                "Watch words turn into a conversation in your head – and practise the 1000 most common English words along the way.",
+                "Koch kleine englische Geschichten Satz für Satz – und sieh zu, wie Grammatik in deinem Kopf zum Werkzeug wird.",
+                "Cook short English stories sentence by sentence – and watch grammar become a tool in your head.",
               )}
             </span>
           </span>
