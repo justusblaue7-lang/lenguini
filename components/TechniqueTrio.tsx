@@ -7,11 +7,11 @@ import { useT } from "@/lib/i18n";
  * Die drei Lerntechniken als ein ruhiges Bild ohne Erklärtext: A Feynman-Technik, B Projektorientierte
  * Anwendung, C Active Recall – drei Kreise, durch Pfeile zu einem Ablauf verbunden.
  *
- * Jeder Kreis zeigt in flacher Linienzeichnung, was die Szene darunter erzählt (Creme, Orange,
+ * Jeder Kreis zeigt in flacher Linienzeichnung, was Neurolini darunter vorführt (Creme, Orange,
  * Tintenbraun): A ein Netz aus Begriffen, B ein Projektblatt, das mit Amygdala und Hippocampus im
- * Gehirn verbunden ist, C die Bahn zwischen Hippocampus und präfrontalem Cortex. Das Gehirn ist dieselbe Silhouette wie in der
- * Szene und im "Brain"-Modell (BRAIN_OUTLINE_D in app/page.tsx), die Areale liegen an denselben
- * Stellen wie in lib/neuro/brain-anatomy.ts. Bewegung: nur ein sanftes Einblenden (globals.css).
+ * Gehirn verbunden ist, C die Bahn zwischen Hippocampus und präfrontalem Cortex. Das Gehirn ist
+ * dieselbe Silhouette wie im "Brain"-Modell (BRAIN_OUTLINE_D in app/page.tsx). Bewegung: nur ein
+ * sanftes Einblenden (globals.css).
  */
 
 const INK = "#2A1810";

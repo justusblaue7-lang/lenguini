@@ -38,7 +38,7 @@ export function ProductScene({
   dish: Dish;
   work: Work;
   stats: { ingredients: number; links: number; inProject: number; pruned: number };
-  /** Das fertige Netz – wie am Ende der Lerntechniken-Szene. */
+  /** Das fertige Netz – das ganze Bild am Ende. */
   net: ReactNode;
   recallNote: string;
   onEdit: () => void;

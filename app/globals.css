@@ -205,60 +205,6 @@ html {
   overflow: hidden;
 }
 
-/* Lerntechniken-Szene (components/scroll/TechniquesScroll.tsx): Stepper A / B / C / Ergebnis.
-   PinnedStage setzt data-step am .pin-sticky (0 Start, 1 A, 2 B, 3 C, 4 Ergebnis); die Station
-   mit data-i = Schritt − 1 ist aktiv, davor liegende sind abgeschlossen. Auf schmalen Schirmen
-   zeigt nur die aktive Station ihren Namen. */
-.ls-step {
-  transition:
-    color 400ms ease,
-    background-color 400ms ease,
-    box-shadow 400ms ease;
-}
-.ls-step-dot {
-  transition:
-    background-color 400ms ease,
-    border-color 400ms ease;
-}
-.pin-sticky[data-step="2"] .ls-step[data-i="0"],
-.pin-sticky[data-step="3"] .ls-step[data-i="0"],
-.pin-sticky[data-step="3"] .ls-step[data-i="1"],
-.pin-sticky[data-step="4"] .ls-step {
-  color: #c65220;
-}
-.pin-sticky[data-step="2"] .ls-step[data-i="0"] .ls-step-dot,
-.pin-sticky[data-step="3"] .ls-step[data-i="0"] .ls-step-dot,
-.pin-sticky[data-step="3"] .ls-step[data-i="1"] .ls-step-dot,
-.pin-sticky[data-step="4"] .ls-step .ls-step-dot {
-  border-color: rgba(242, 106, 33, 0.7);
-}
-.pin-sticky[data-step="1"] .ls-step[data-i="0"],
-.pin-sticky[data-step="2"] .ls-step[data-i="1"],
-.pin-sticky[data-step="3"] .ls-step[data-i="2"],
-.pin-sticky[data-step="4"] .ls-step[data-i="3"] {
-  color: #fff;
-  background: linear-gradient(135deg, #f26a21, #d4521a);
-  box-shadow: 0 6px 16px rgba(212, 82, 26, 0.3);
-}
-.pin-sticky[data-step="1"] .ls-step[data-i="0"] .ls-step-dot,
-.pin-sticky[data-step="2"] .ls-step[data-i="1"] .ls-step-dot,
-.pin-sticky[data-step="3"] .ls-step[data-i="2"] .ls-step-dot,
-.pin-sticky[data-step="4"] .ls-step[data-i="3"] .ls-step-dot {
-  background-color: rgba(255, 255, 255, 0.24);
-  border-color: transparent;
-}
-.pin-sticky[data-step="1"] .ls-step[data-i="0"] .ls-step-name,
-.pin-sticky[data-step="2"] .ls-step[data-i="1"] .ls-step-name,
-.pin-sticky[data-step="3"] .ls-step[data-i="2"] .ls-step-name,
-.pin-sticky[data-step="4"] .ls-step[data-i="3"] .ls-step-name {
-  display: inline;
-}
-@media (hover: hover) {
-  .ls-step:hover {
-    color: #8f3a1f;
-  }
-}
-
 /* Die drei Lerntechniken als Bild (components/TechniqueTrio.tsx): Spalten und Pfeile blenden nacheinander
    sanft ein, sobald das Bild im Sichtfeld ist (data-on). Bei reduzierter Bewegung stehen sie sofort da. */
 .tt-col {

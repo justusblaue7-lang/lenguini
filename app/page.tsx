@@ -14,9 +14,8 @@ import { Footer } from "@/components/Footer";
 import { LanguageSwitcher } from "@/components/LanguageSwitcher";
 import { MotionSwitch } from "@/components/MotionSwitch";
 import { TechniqueTrio } from "@/components/TechniqueTrio";
-import { TechniquesScroll } from "@/components/scroll/TechniquesScroll";
 import { SynapseScroll } from "@/components/scroll/SynapseScroll";
-import { NeuroliniLauncher } from "@/components/neurolini/NeuroliniLauncher";
+import { NeuroliniSection } from "@/components/neurolini/NeuroliniSection";
 import { useT, useLocale, LERNWELT_META_EN, type Locale } from "@/lib/i18n";
 import { reducedMotionNow, usePrefersReducedMotion } from "@/lib/motion";
 import type { LangKey } from "@/lib/lernwelten-data";
@@ -777,7 +776,7 @@ function NavCategoryIcon({ id, className }: { id: NavIconId; className?: string 
 // Hinweis zur Zuordnung: id="warum" trägt inhaltlich die Konzept-Erzählung
 // (KonzeptFlow), id="konzept" die Lerntechniken (ConceptOrbit) – historisch
 // benannt, aber genau so bewusst zugeordnet. Die Lerntechniken-Sektion enthält
-// auch die Stunde: eine gepinnte Szene, die alle drei Techniken an einem Wort zeigt.
+// auch Neurolini: die drei Techniken an einem Wort, zum Zuschauen oder Selbstkochen.
 const sequenceSectionIds = [
   "warum",
   "konzept",
@@ -899,7 +898,7 @@ function LearningSequenceBar() {
   // Bewusst kein IntersectionObserver mit Prozent-Threshold mehr: der
   // brauchte z. B. 20% der SECTION-eigenen Höhe sichtbar innerhalb einer
   // (durch rootMargin verkleinerten) Trigger-Zone. Auf kurzen Mobile-
-  // Viewports bei gleichzeitig sehr hohen Sections (die Lerntechniken-Szene
+  // Viewports bei gleichzeitig sehr hohen Sections (Lerntechniken mit Neurolini
   // deutlich über 1000px) ist dieses Verhältnis geometrisch unerfüllbar –
   // der Indikator blieb dann auf der zuletzt erfolgreich getriggerten
   // Section hängen, während man längst weitergescrollt war. Stattdessen:
@@ -1963,8 +1962,8 @@ interface NeuroFactor {
   detailEn: string;
 }
 
-// Reihenfolge und Buchstaben folgen der Lerntechniken-Szene weiter oben auf der
-// Seite (A Feynman, B Projekt, C Active Recall) – derselbe Ablauf, dieselben Namen.
+// Reihenfolge und Buchstaben folgen den Lerntechniken weiter oben auf der Seite
+// (A Feynman, B Projekt, C Active Recall) – derselbe Ablauf, dieselben Namen.
 const NEURO_FACTORS: NeuroFactor[] = [
   {
     id: "feynman",
@@ -4391,10 +4390,9 @@ export default function Home() {
         </div>
       </section>
 
-      {/* Lerntechniken: Überschrift, darunter die gepinnte Szene (TechniquesScroll), die
-          alle drei Techniken an einem Wort zeigt. Der untere Rand der Sektion ist flaches
-          #EFE0CC – in genau diesem Ton beginnt die Szene (Papier, das Wort als Fenster)
-          und endet sie wieder. */}
+      {/* Lerntechniken: Überschrift und die drei Techniken als Bild, darunter Neurolini –
+          dieselben drei Techniken an einem Wort, zum Zuschauen oder Selbstkochen. Der untere
+          Rand der Sektion ist flaches #EFE0CC; in diesem Ton beginnt Lenguini's Brain. */}
       <section
         id="konzept"
         className="relative -mt-px overflow-hidden bg-[#EFE0CC] px-6 pb-16 pt-14 text-[#1C120C] sm:pb-24 sm:pt-24 lg:pt-28"
@@ -4417,9 +4415,11 @@ export default function Home() {
             <TechniqueTrio />
           </div>
         </div>
-      </section>
 
-      <TechniquesScroll />
+        <div className="relative mt-14 sm:mt-20">
+          <NeuroliniSection />
+        </div>
+      </section>
 
       <section className="relative -mt-px overflow-hidden bg-[#EFE0CC] px-6 pb-16 pt-14 text-[#1C120C] sm:pb-24 sm:pt-20 lg:pb-32">
         <div className="absolute inset-0 bg-[linear-gradient(180deg,#EFE0CC_0%,#F9C89A_55%,#EFE0CC_100%)]" />
@@ -4445,8 +4445,6 @@ export default function Home() {
           <div className="mt-6">
             <NeuroplasticityModel />
           </div>
-
-          <NeuroliniLauncher />
         </div>
       </section>
 

@@ -6,7 +6,7 @@ import { useT } from "@/lib/i18n";
 import { Icon } from "./icons";
 
 /*
- * Das Netz eines Begriffs – wie in der Lerntechniken-Szene: der Begriff im Kern, die frei
+ * Das Netz eines Begriffs: der Begriff im Kern, die frei
  * assoziierten Zutaten im Ring darum. Bildsprache nach der Neurolini-Syntax:
  *   Neuron      → leuchtender Kreis, pulsiert, solange er im gerade geschriebenen Text vorkommt
  *   Dendriten   → feine Linien von jeder Zutat in den Kern

@@ -1,10 +1,10 @@
 /**
- * Inhalte der Lerntechniken-Szene (lib/neuro/learning-scene.ts).
+ * Das Beispiel der Lerntechniken: der Begriff „Democracy“ im Englischunterricht.
  *
- * Alles, was die Lernenden "im Englischunterricht" zu sehen bekommen – der Begriff, die
- * Grundpfeiler, die drei Erklärungen, das Projekt und die Abruffragen –, steht bewusst auf Englisch und ist nicht an die Seitensprache gekoppelt.
- * Die Erklärungen zu den Techniken und alle Beschriftungen drumherum stehen auf der Seite
- * selbst (components/scroll/TechniquesScroll.tsx) und folgen dem Sprachschalter.
+ * Genutzt von Neurolini – in der Vorschau (components/neurolini/NeuroliniDemo.tsx) und als
+ * Gericht „Democracy“ (lib/neurolini/dishes-en.ts). Alles, was die Lernenden hier sehen – die
+ * Grundpfeiler, die drei Erklärungen, das Projekt und die Abruffragen –, steht bewusst auf
+ * Englisch und ist nicht an die Seitensprache gekoppelt.
  *
  * Inhaltlich orientiert sich die Auswahl der Grundpfeiler an der Politikwissenschaft
  * (freie und faire Wahlen, Meinungs-, Presse- und Versammlungsfreiheit, Gewaltenteilung und
@@ -12,12 +12,6 @@
  */
 
 export const WORD = "Democracy";
-/** Das Wort bricht zwischen diesen beiden Buchstabenfolgen: Demo | cracy. */
-export const WORD_SPLIT = 4;
-export const WORD_PARTS = [
-  { part: "Demo", greek: "δῆμος", gloss: "demos: the people" },
-  { part: "cracy", greek: "κράτος", gloss: "kratos: power, rule" },
-] as const;
 
 export type FragmentId =
   | "people"
@@ -34,24 +28,20 @@ export type FragmentId =
 export interface Fragment {
   id: FragmentId;
   word: string;
-  /** Innerer Ring (Sechseck um den Kern) oder äußerer Ring. */
-  ring: "inner" | "outer";
-  /** Winkel im Ring in Grad (0 = rechts, 90 = unten). */
-  angle: number;
 }
 
 /** Die Bruchstücke des Begriffs: die Grundpfeiler, wie sie beim ersten Sammeln auf dem Tisch liegen. */
 export const FRAGMENTS: Fragment[] = [
-  { id: "people", word: "the people", ring: "inner", angle: 180 },
-  { id: "vote", word: "free elections", ring: "inner", angle: 240 },
-  { id: "majority", word: "majority rule", ring: "inner", angle: 300 },
-  { id: "courts", word: "independent courts", ring: "inner", angle: 0 },
-  { id: "power", word: "power", ring: "inner", angle: 60 },
-  { id: "separation", word: "separation of powers", ring: "inner", angle: 120 },
-  { id: "minority", word: "minority rights", ring: "outer", angle: 330 },
-  { id: "speech", word: "free speech", ring: "outer", angle: 210 },
-  { id: "press", word: "free press", ring: "outer", angle: 270 },
-  { id: "assembly", word: "freedom of assembly", ring: "outer", angle: 150 },
+  { id: "people", word: "the people" },
+  { id: "vote", word: "free elections" },
+  { id: "majority", word: "majority rule" },
+  { id: "courts", word: "independent courts" },
+  { id: "power", word: "power" },
+  { id: "separation", word: "separation of powers" },
+  { id: "minority", word: "minority rights" },
+  { id: "speech", word: "free speech" },
+  { id: "press", word: "free press" },
+  { id: "assembly", word: "freedom of assembly" },
 ];
 
 export type Audience = "toddler" | "teen" | "professor";
@@ -96,8 +86,6 @@ export const EXPLANATIONS: Explanation[] = [
   },
 ];
 
-/** Verbindungen vom Kern (dem wiederkehrenden Begriff) in das fertige Netz. */
-export const HUB_SPOKES: FragmentId[] = ["people", "vote", "majority", "courts", "power", "separation"];
 
 /**
  * Das Projekt: Perspektivwechsel in eine erfundene Dystopie im Deutschland von heute. Jede

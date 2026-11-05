@@ -3,9 +3,9 @@ import type { Text } from "./kitchen";
 
 /*
  * Die Gerichte: je ein Begriff und ein Projekt mit fertigem Produkt. Alles, was die Lernenden
- * „im Englischunterricht“ sehen (Begriff, Impuls, Projekt), steht auf Englisch – wie in der
- * Lerntechniken-Szene. „Democracy“ ist genau das Beispiel aus dieser Szene, mit demselben
- * Projekt (Alex, Leipzig) und denselben Bruchstücken als Vorrat.
+ * „im Englischunterricht“ sehen (Begriff, Impuls, Projekt), steht auf Englisch. „Democracy“ ist
+ * das Beispiel der Vorschau (components/neurolini/NeuroliniDemo.tsx), mit demselben Projekt
+ * (Alex, Leipzig) und denselben Bruchstücken als Vorrat.
  */
 
 export type Product = "recipe" | "letter" | "diary";
@@ -103,7 +103,7 @@ export const DISHES: Dish[] = [
     level: 3,
     word: WORD,
     gloss: ["Demokratie", "Democracy"],
-    teaser: ["Das Beispiel aus den Lerntechniken: ein Tagebuch aus einer Dystopie.", "The example from the learning techniques: a diary from a dystopia."],
+    teaser: ["Das Beispiel aus der Vorschau: ein Tagebuch aus einer Dystopie.", "The example from the preview: a diary from a dystopia."],
     prompt: "What is democracy? Think of people, rules, rights and power – any English word.",
     pantry: FRAGMENTS.map((f) => f.word),
     project: {

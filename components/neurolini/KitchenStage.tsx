@@ -50,8 +50,8 @@ const WIDE: Layout = {
   h: 500,
   img: { x: 515, y: 84, w: 300 },
   counter: 432,
-  shelves: { x0: 852, x1: 1180, y: [128, 228, 328], per: 6, gap: 52, first: 885 },
-  jar: { w: 42, h: 58, font: 12 },
+  shelves: { x0: 852, x1: 1180, y: [118, 234, 350], per: 5, gap: 64, first: 888 },
+  jar: { w: 44, h: 58, font: 12 },
   bubble: { x: 318, y: 198, w: 282, h: 86 },
   plate: { x: 1015 },
   window: { x: 40, y: 58, w: 160, h: 186 },
@@ -63,15 +63,15 @@ const WIDE: Layout = {
 
 const NARROW: Layout = {
   w: 600,
-  h: 720,
-  img: { x: 312, y: 356, w: 270 },
-  counter: 672,
-  shelves: { x0: 12, x1: 588, y: [96, 214], per: 8, gap: 71, first: 52 },
-  jar: { w: 50, h: 58, font: 15 },
-  bubble: { x: 20, y: 364, w: 368, h: 104 },
+  h: 852,
+  img: { x: 312, y: 488, w: 270 },
+  counter: 804,
+  shelves: { x0: 12, x1: 588, y: [92, 218, 344], per: 5, gap: 112, first: 76 },
+  jar: { w: 60, h: 62, font: 20 },
+  bubble: { x: 20, y: 496, w: 368, h: 104 },
   plate: { x: 140 },
   window: null,
-  board: { x: 20, y: 262, w: 262, h: 90, big: false },
+  board: { x: 20, y: 394, w: 262, h: 90, big: false },
   rail: null,
   lamp: null,
   narrow: true,
@@ -80,7 +80,14 @@ const NARROW: Layout = {
 /** Maße des Maskottchen-Bilds (public/neurolini/chef.png) und markante Punkte darin. */
 const CHEF = { w: 329, h: 395, mouth: { x: 128, y: 168 }, pot: { x: 129, y: 284 }, potL: 22, potR: 236 };
 
-const fit = (label: string, width: number, max: number) => Math.max(7.5, Math.min(max, width / (0.58 * Math.max(1, label.length))));
+/** Lange Zutaten auf zwei Zeilen umbrechen, am Leerzeichen nahe der Mitte. */
+function wrapJar(label: string): string[] {
+  if (label.length <= 10 || !label.includes(" ")) return [label];
+  const mid = label.length / 2;
+  let best = -1;
+  for (let i = 0; i < label.length; i++) if (label[i] === " " && (best < 0 || Math.abs(i - mid) < Math.abs(best - mid))) best = i;
+  return [label.slice(0, best), label.slice(best + 1)];
+}
 
 export function KitchenStage({
   dish,
@@ -318,7 +325,10 @@ export function KitchenStage({
           const { w, h } = L.jar;
           const fill = jar.pruned ? 0 : jar.project ? 0.86 : jar.used ? 0.6 : 0.24;
           const on = focus === jar.label;
-          const font = fit(jar.label, w + (L.narrow ? 14 : 8), L.jar.font);
+          const lines = wrapJar(jar.label);
+          const longest = Math.max(...lines.map((x) => x.length));
+          const font = Math.max(L.narrow ? 15 : 9, Math.min(L.jar.font, (L.shelves.gap - 8) / (0.56 * longest)));
+          const lx = p.x;
           return (
             <g
               key={jar.label}
@@ -362,8 +372,12 @@ export function KitchenStage({
                 )}
                 <rect x={p.x - w / 2 + 6} y={p.y - h + 8} width="5" height={h * 0.45} rx="2.5" fill="#FFFFFF" opacity="0.7" />
               </g>
-              <text x={p.x} y={p.y + (L.narrow ? 30 : 26)} textAnchor="middle" fill={jar.pruned ? RUST : INK} style={{ fontSize: font, fontWeight: jar.used || jar.project ? 700 : 600 }}>
-                {jar.label}
+              <text x={lx} y={p.y + (L.narrow ? 34 : 24)} textAnchor="middle" fill={jar.pruned ? RUST : INK} style={{ fontSize: font, fontWeight: jar.used || jar.project ? 700 : 600 }}>
+                {lines.map((line, k) => (
+                  <tspan key={k} x={lx} dy={k === 0 ? 0 : font * 1.15}>
+                    {line}
+                  </tspan>
+                ))}
               </text>
             </g>
           );

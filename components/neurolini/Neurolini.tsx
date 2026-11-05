@@ -34,7 +34,8 @@ interface Recall {
 }
 
 const MIN_INGREDIENTS = 5;
-const MAX_INGREDIENTS = 16;
+/** So viele Gläser passen ins Regal. */
+const MAX_INGREDIENTS = 15;
 const SPRINT_MS = 120_000;
 
 const LANGS: { id: string; name: Text; ready: boolean }[] = [
@@ -81,11 +82,11 @@ function Check({ ok, children }: { ok: boolean; children: ReactNode }) {
 // ---------------------------------------------------------------------------
 // Neurolini
 // ---------------------------------------------------------------------------
-export function Neurolini() {
+export function Neurolini({ initialDish }: { initialDish?: string } = {}) {
   const t = useT();
   const tt = (x: Text) => t(x[0], x[1]);
   const data = useNeurolini();
-  const [dishId, setDishId] = useState(DISHES[0].id);
+  const [dishId, setDishId] = useState(DISHES.some((d) => d.id === initialDish) ? initialDish! : DISHES[0].id);
   const [step, setStep] = useState<Step>("collect");
   const [guest, setGuest] = useState<Guest>("toddler");
   const [lens, setLens] = useState<Lens>("kitchen");
@@ -788,8 +789,8 @@ export function Neurolini() {
           <h4 className="font-serif text-[1.6rem] leading-tight tracking-[-0.02em] text-[#1C120C] sm:text-3xl">{t("Lenguini kocht mit deinen Wörtern.", "Lenguini cooks with your words.")}</h4>
           <p className="mt-2 text-sm leading-7 text-[#3A1D12]/80 sm:text-base">
             {t(
-              "Koch und Meister der Sprachen: Lenguini mischt Zutaten, bis daraus ein großartiges Gericht wird – ein spontanes Gespräch. Gekocht wird nach den drei Lenguini-Lerntechniken: frei sammeln und drei Gästen erklären, ein eigenes Projekt servieren, aus dem Gedächtnis nachkochen.",
-              "Chef and master of languages: Lenguini mixes ingredients until they become a great dish – a spontaneous conversation. Cooking follows the three Lenguini learning techniques: gather freely and explain to three guests, serve your own project, re-cook from memory.",
+              "Koch und Meister der Sprachen: Lenguini mischt deine Zutaten, bis daraus ein großartiges Gericht wird – ein spontanes Gespräch. Such dir einen Begriff aus und koch ihn in drei Schritten selbst.",
+              "Chef and master of languages: Lenguini mixes your ingredients until they become a great dish – a spontaneous conversation. Pick a concept and cook it yourself in three steps.",
             )}
           </p>
         </div>
