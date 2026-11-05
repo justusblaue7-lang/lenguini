@@ -16,6 +16,7 @@ import { MotionSwitch } from "@/components/MotionSwitch";
 import { TechniqueTrio } from "@/components/TechniqueTrio";
 import { SynapseScroll } from "@/components/scroll/SynapseScroll";
 import { NeuroliniSection } from "@/components/neurolini/NeuroliniSection";
+import { BRAINSTEM_D, BRAIN_OUTLINE_D, CEREBELLUM_D, HIPPOCAMPUS_D } from "@/lib/neuro/brain-shape";
 import { useT, useLocale, LERNWELT_META_EN, type Locale } from "@/lib/i18n";
 import { reducedMotionNow, usePrefersReducedMotion } from "@/lib/motion";
 import type { LangKey } from "@/lib/lernwelten-data";
@@ -2176,34 +2177,16 @@ const SYNAPSE_NODE_OFFSETS = [
   { dx: -4, dy: 13 },
 ];
 
-// Gemeinsamer Umriss aller Ebenen: die Silhouette bleibt exakt die des
-// ursprünglichen Profils, damit Lenguinis Blick nach oben rechts weiterhin
-// an derselben Stelle "in" das Gehirn trifft. Die Tiefenwirkung entsteht
-// nicht durch eine neue Form, sondern durch Schichtung + Schattierung.
-const BRAIN_OUTLINE_D =
-  "M104 226 C106 178, 146 134, 206 112 C270 88, 350 90, 416 122 " +
-  "C478 152, 528 198, 538 244 C544 274, 530 296, 502 306 " +
-  "C488 312, 476 316, 466 322 C446 338, 418 352, 388 358 " +
-  "C352 364, 312 356, 284 340 C264 328, 250 314, 246 300 " +
-  "C243 288, 249 279, 260 275 C242 268, 202 262, 168 258 " +
-  "C134 254, 102 250, 104 226 Z";
-
-const CEREBELLUM_D =
-  "M466 322 C498 310, 532 318, 546 340 C560 364, 540 390, 508 396 " +
-  "C474 402, 446 390, 436 370 C428 352, 444 330, 466 322 Z";
-
-const BRAINSTEM_D =
-  "M388 358 C392 382, 400 406, 412 424 C418 434, 432 432, 434 420 " +
-  "C438 398, 434 370, 428 350";
+// Gemeinsamer Umriss aller Ebenen (BRAIN_OUTLINE_D, CEREBELLUM_D, BRAINSTEM_D,
+// HIPPOCAMPUS_D aus lib/neuro/brain-shape.ts – dasselbe Gehirn wie in Neurolini):
+// die Silhouette bleibt exakt die des ursprünglichen Profils, damit Lenguinis
+// Blick nach oben rechts weiterhin an derselben Stelle "in" das Gehirn trifft.
+// Die Tiefenwirkung entsteht durch Schichtung + Schattierung.
 
 /** Striatum (Belohnungssystem): liegt tief unter der Stirnhirnrinde, in dieser
  *  Seitenansicht wie der Hippocampus verdeckt – deshalb ebenfalls gestrichelt. */
 const STRIATUM_D =
   "M222 224 C223 208, 246 201, 263 210 C277 218, 275 238, 258 244 C240 250, 224 241, 222 224 Z";
-
-const HIPPOCAMPUS_D =
-  "M306 322 C320 306, 350 304, 366 316 C378 326, 376 342, 362 346 " +
-  "C348 350, 336 342, 338 332";
 
 /** Ruhelage der 3D-Neigung – ein dezenter Dreiviertel-Blick statt der
  *  flachen Profilansicht. Bewusst klein gehalten, damit die Silhouette

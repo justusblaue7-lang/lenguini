@@ -81,7 +81,7 @@ const NARROW: Layout = {
 const CHEF = { w: 329, h: 395, mouth: { x: 128, y: 168 }, pot: { x: 129, y: 284 }, potL: 22, potR: 236 };
 
 /** Lange Zutaten auf zwei Zeilen umbrechen, am Leerzeichen nahe der Mitte. */
-function wrapJar(label: string): string[] {
+export function wrapJar(label: string): string[] {
   if (label.length <= 10 || !label.includes(" ")) return [label];
   const mid = label.length / 2;
   let best = -1;

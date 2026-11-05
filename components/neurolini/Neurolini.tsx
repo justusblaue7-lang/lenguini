@@ -9,7 +9,8 @@ import { EMPTY_WORK, resetNeurolini, updateWork, useNeurolini, workKey, type Wor
 import { useT } from "@/lib/i18n";
 import { ConceptNet, NetLegend, type Lens, type NetLink, type NetNode } from "./ConceptNet";
 import { Glyph, type IconId } from "./icons";
-import { KitchenStage, type Jar } from "./KitchenStage";
+import type { Jar } from "./KitchenStage";
+import { Scene } from "./Scene";
 import { ProductScene } from "./ProductScene";
 
 /*
@@ -90,11 +91,16 @@ function Check({ ok, children }: { ok: boolean; children: ReactNode }) {
 // ---------------------------------------------------------------------------
 export function Neurolini({
   lang,
+  lens,
+  onLens,
   initialDish,
   onDish,
   onSwitch,
 }: {
   lang: Lang;
+  /** Küche oder Gehirn – gilt für Bühne, Netz und Legende. */
+  lens: Lens;
+  onLens: (lens: Lens) => void;
   initialDish?: string;
   /** Meldet das gewählte Gericht, damit es beim Sprachwechsel erhalten bleibt. */
   onDish?: (id: string) => void;
@@ -110,7 +116,6 @@ export function Neurolini({
   const [dishId, setDishId] = useState(dishes.some((d) => d.id === initialDish) ? initialDish! : dishes[0].id);
   const [step, setStep] = useState<Step>(() => startStep(data.work[workKey(lang, dishId)], lang));
   const [guest, setGuest] = useState<Guest>("toddler");
-  const [lens, setLens] = useState<Lens>("kitchen");
   const [focus, setFocus] = useState<string | null>(null);
   const [entry, setEntry] = useState("");
   const [deHelp, setDeHelp] = useState<{ raw: string; words: string[] } | null>(null);
@@ -796,7 +801,20 @@ export function Neurolini({
   return (
     <div className="text-left">
       {/* Lenguinis Küche */}
-      <KitchenStage dish={dish} jars={jars} speech={speech} steps={STEPS.map((x) => ({ label: x.name, tech: x.tech, done: x.done }))} heat={heat} served={Boolean(work.served)} focus={focus} onFocus={setFocus} />
+      <Scene
+        lens={lens}
+        onLens={onLens}
+        dish={dish}
+        jars={jars}
+        links={links}
+        speech={speech}
+        steps={STEPS.map((x) => ({ label: x.name, tech: x.tech, done: x.done }))}
+        phase={step}
+        heat={heat}
+        served={Boolean(work.served)}
+        focus={netFocus}
+        onFocus={setFocus}
+      />
       <div className="mt-5 max-w-2xl">
         <h4 className="font-serif text-[1.6rem] leading-tight tracking-[-0.02em] text-[#1C120C] sm:text-3xl">{t("Lenguini kocht mit deinen Wörtern.", "Lenguini cooks with your words.")}</h4>
         <p className="mt-2 text-sm leading-7 text-[#3A1D12]/80 sm:text-base">
@@ -885,31 +903,7 @@ export function Neurolini({
       ) : (
         <div className="mt-3 grid gap-4 lg:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)] lg:items-start">
           <Card className="order-2 p-3 sm:p-5 lg:order-1">
-            <div className="flex flex-wrap items-center justify-between gap-2 px-1">
-              <div role="radiogroup" aria-label={t("Erklären als", "Explain as")} className="inline-flex items-center rounded-full border border-[#8F3A1F]/15 bg-white p-0.5">
-                <span className="px-2 text-[0.68rem] font-semibold text-[#8F3A1F]/65">{t("Erklärt als", "Explained as")}</span>
-                {(
-                  [
-                    ["kitchen", ["Küche", "Kitchen"]],
-                    ["brain", ["Gehirn", "Brain"]],
-                  ] as [Lens, Text][]
-                ).map(([id, name]) => (
-                  <button
-                    key={id}
-                    type="button"
-                    role="radio"
-                    aria-checked={lens === id}
-                    onClick={() => setLens(id)}
-                    className={`rounded-full px-3 py-1 text-xs font-bold transition ${focusRing} ${lens === id ? "bg-[#F26A21] text-white" : "text-[#6B3B24] hover:text-[#1C120C]"}`}
-                  >
-                    {tt(name)}
-                  </button>
-                ))}
-              </div>
-            </div>
-            <div className="mt-2">
-              {net}
-            </div>
+            <div>{net}</div>
             {step !== "collect" && (
               <div className="mb-3 px-1">
                 {ingredientInput(true)}
