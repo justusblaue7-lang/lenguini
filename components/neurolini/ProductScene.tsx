@@ -2,9 +2,10 @@
 
 import { useState, type CSSProperties, type ReactNode } from "react";
 import { sentences } from "@/lib/neurolini/kitchen";
-import { PRODUCTS, type Dish } from "@/lib/neurolini/dishes-en";
+import { PRODUCTS, type Dish } from "@/lib/neurolini/dishes";
+import { LANGS, VOICE } from "@/lib/neurolini/lang";
 import type { Work } from "@/lib/neurolini/store";
-import { useLocale, useT } from "@/lib/i18n";
+import { useT } from "@/lib/i18n";
 import { Pot } from "./ConceptNet";
 
 /*
@@ -45,7 +46,6 @@ export function ProductScene({
   onRecall: () => void;
 }) {
   const t = useT();
-  const { locale } = useLocale();
   const [copied, setCopied] = useState(false);
 
   const paragraphs = work.project
@@ -55,7 +55,9 @@ export function ProductScene({
     .map((p) => sentences(p));
   // Laufende Nummer jedes Satzes, damit sie nacheinander erscheinen
   const offsets = paragraphs.map((_, k) => paragraphs.slice(0, k).reduce((sum, para) => sum + para.length, 0));
-  const date = work.served ? new Date(work.served).toLocaleDateString(locale === "de" ? "de-DE" : "en-GB", { day: "numeric", month: "long", year: "numeric" }) : "";
+  // Das Produkt steht ganz in der Kochsprache – auch das Datum
+  const date = work.served ? new Date(work.served).toLocaleDateString(LANGS[dish.lang].locale, { day: "numeric", month: "long", year: "numeric" }) : "";
+  const paperName = VOICE[dish.lang].paper;
   const total = paragraphs.flat().length;
   const after = START + total * GAP + 0.4;
   const type = dish.project.product;
@@ -73,7 +75,7 @@ export function ProductScene({
     const url = URL.createObjectURL(new Blob([fileText], { type: "text/plain;charset=utf-8" }));
     const a = document.createElement("a");
     a.href = url;
-    a.download = `neurolini-${dish.id}.txt`;
+    a.download = `neurolini-${dish.lang}-${dish.id}.txt`;
     a.click();
     URL.revokeObjectURL(url);
   };
@@ -120,15 +122,15 @@ export function ProductScene({
       </div>
 
       {/* Das Produkt */}
-      <article className={`nl-paper mx-auto mt-5 max-w-2xl p-6 text-left sm:p-9 ${paper[type]}`}>
+      <article lang={dish.lang} className={`nl-paper mx-auto mt-5 max-w-2xl p-6 text-left sm:p-9 ${paper[type]}`}>
         {type === "recipe" ? (
           <header className="-mx-6 -mt-6 mb-5 rounded-t-[1.75rem] bg-[#F26A21] px-6 py-4 text-white sm:-mx-9 sm:-mt-9 sm:px-9">
-            <div className="text-[0.62rem] font-semibold uppercase tracking-[0.2em] text-white/75">Recipe</div>
+            <div className="text-[0.62rem] font-semibold uppercase tracking-[0.2em] text-white/75">{paperName.recipe}</div>
             <h4 className="mt-1 font-serif text-2xl leading-tight sm:text-3xl">{dish.project.title}</h4>
           </header>
         ) : (
           <header className="mb-4 flex items-baseline justify-between gap-4">
-            <span className="text-[0.62rem] font-semibold uppercase tracking-[0.2em] text-[#8F3A1F]/70">{type === "diary" ? "Diary" : "Letter"}</span>
+            <span className="text-[0.62rem] font-semibold uppercase tracking-[0.2em] text-[#8F3A1F]/70">{paperName[type]}</span>
             <span className="font-serif text-sm italic text-[#6B3B24]">{date}</span>
           </header>
         )}

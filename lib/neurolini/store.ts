@@ -2,13 +2,15 @@
 
 import { useSyncExternalStore } from "react";
 import type { Guest } from "./kitchen";
+import { isLang, type Lang } from "./lang";
 
 /*
  * Lernstand von Neurolini – nur im Browser des Lernenden (localStorage),
  * kein Konto, kein Server. Über useSyncExternalStore angebunden: Server und
  * erster Client-Render sehen denselben leeren Stand (kein Hydration-Mismatch),
  * danach übernimmt der gespeicherte Stand. Gespeichert wird bei jeder Eingabe,
- * damit nichts verloren geht.
+ * damit nichts verloren geht. Jede Kochsprache hat ihre eigene Arbeit pro Gericht
+ * (Schlüssel „es:home“); gemerkt wird auch die zuletzt gewählte Sprache.
  */
 
 export interface Work {
@@ -31,8 +33,12 @@ export interface Work {
 
 export interface NeuroliniData {
   v: 3;
+  /** Arbeit pro Sprache und Gericht, Schlüssel workKey(lang, id). */
   work: Record<string, Work>;
+  lang?: Lang;
 }
+
+export const workKey = (lang: Lang, id: string) => `${lang}:${id}`;
 
 export const EMPTY_WORK: Work = { ingredients: [], explain: {}, hard: [], project: "", checks: [], boost: {} };
 
@@ -49,8 +55,9 @@ function load(): NeuroliniData {
     const data = JSON.parse(raw) as Partial<NeuroliniData>;
     if (data.v !== 3 || typeof data.work !== "object" || !data.work) return EMPTY;
     const work: Record<string, Work> = {};
-    for (const [id, w] of Object.entries(data.work)) work[id] = { ...EMPTY_WORK, ...w };
-    return { v: 3, work };
+    // Ältere Stände kannten nur Englisch und speicherten ohne Sprache
+    for (const [id, w] of Object.entries(data.work)) work[id.includes(":") ? id : workKey("en", id)] = { ...EMPTY_WORK, ...w };
+    return { v: 3, work, lang: isLang(data.lang) ? data.lang : undefined };
   } catch {
     return EMPTY;
   }
@@ -89,12 +96,16 @@ function update(fn: (data: NeuroliniData) => NeuroliniData) {
   window.dispatchEvent(new Event(EVENT));
 }
 
-export function updateWork(id: string, fn: (w: Work) => Work) {
-  update((d) => ({ ...d, work: { ...d.work, [id]: fn(d.work[id] ?? EMPTY_WORK) } }));
+export function updateWork(key: string, fn: (w: Work) => Work) {
+  update((d) => ({ ...d, work: { ...d.work, [key]: fn(d.work[key] ?? EMPTY_WORK) } }));
+}
+
+export function setNeuroliniLang(lang: Lang) {
+  update((d) => ({ ...d, lang }));
 }
 
 export function resetNeurolini() {
-  update(() => EMPTY);
+  update((d) => ({ ...EMPTY, lang: d.lang }));
 }
 
 export function useNeurolini(): NeuroliniData {

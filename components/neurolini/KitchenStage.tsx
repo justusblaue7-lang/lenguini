@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState, type CSSProperties, type KeyboardEvent } from "react";
 import type { Text } from "@/lib/neurolini/kitchen";
-import { PRODUCTS, type Dish } from "@/lib/neurolini/dishes-en";
+import { PRODUCTS, type Dish } from "@/lib/neurolini/dishes";
 import { useT } from "@/lib/i18n";
 
 /*
@@ -48,16 +48,16 @@ interface Layout {
 const WIDE: Layout = {
   w: 1200,
   h: 500,
-  img: { x: 515, y: 84, w: 300 },
+  img: { x: 490, y: 84, w: 300 },
   counter: 432,
-  shelves: { x0: 852, x1: 1180, y: [118, 234, 350], per: 5, gap: 64, first: 888 },
+  shelves: { x0: 822, x1: 1180, y: [118, 234, 350], per: 5, gap: 70, first: 858 },
   jar: { w: 44, h: 58, font: 12 },
-  bubble: { x: 318, y: 198, w: 282, h: 86 },
+  bubble: { x: 296, y: 198, w: 282, h: 86 },
   plate: { x: 1015 },
   window: { x: 40, y: 58, w: 160, h: 186 },
   board: { x: 232, y: 30, w: 222, h: 156, big: true },
   rail: { x0: 250, x1: 460, y: 304 },
-  lamp: { x: 732 },
+  lamp: { x: 707 },
   narrow: false,
 };
 
@@ -223,7 +223,7 @@ export function KitchenStage({
           <text x={L.board.x + 18} y={L.board.y + (L.board.big ? 30 : 26)} fill={CREAM} opacity="0.7" style={{ fontSize: L.board.big ? 11 : 15, fontWeight: 700, letterSpacing: "0.18em" }}>
             {t("HEUTE IM TOPF", "TODAY IN THE POT")}
           </text>
-          <text x={L.board.x + 18} y={L.board.y + (L.board.big ? 64 : 64)} fill={CREAM} className="font-serif" style={{ fontSize: L.board.big ? 30 : 34, fontWeight: 700 }}>
+          <text x={L.board.x + 18} y={L.board.y + (L.board.big ? 64 : 64)} fill={CREAM} className="font-serif" lang={dish.lang} style={{ fontSize: L.board.big ? 30 : 34, fontWeight: 700 }}>
             {dish.word}
           </text>
           <text x={L.board.x + 18} y={L.board.y + (L.board.big ? 84 : 78)} fill="#F9C89A" style={{ fontSize: L.board.big ? 12 : 15 }}>
@@ -327,7 +327,8 @@ export function KitchenStage({
           const on = focus === jar.label;
           const lines = wrapJar(jar.label);
           const longest = Math.max(...lines.map((x) => x.length));
-          const font = Math.max(L.narrow ? 15 : 9, Math.min(L.jar.font, (L.shelves.gap - 8) / (0.56 * longest)));
+          // So groß wie möglich, ohne in das Nachbarglas zu laufen (auch bei „tribunales independientes“)
+          const font = Math.max(L.narrow ? 13 : 8.5, Math.min(L.jar.font, (L.shelves.gap - 8) / (0.6 * longest)));
           const lx = p.x;
           return (
             <g
@@ -372,7 +373,7 @@ export function KitchenStage({
                 )}
                 <rect x={p.x - w / 2 + 6} y={p.y - h + 8} width="5" height={h * 0.45} rx="2.5" fill="#FFFFFF" opacity="0.7" />
               </g>
-              <text x={lx} y={p.y + (L.narrow ? 34 : 24)} textAnchor="middle" fill={jar.pruned ? RUST : INK} style={{ fontSize: font, fontWeight: jar.used || jar.project ? 700 : 600 }}>
+              <text x={lx} y={p.y + (L.narrow ? 34 : 24)} textAnchor="middle" lang={dish.lang} fill={jar.pruned ? RUST : INK} style={{ fontSize: font, fontWeight: jar.used || jar.project ? 700 : 600 }}>
                 {lines.map((line, k) => (
                   <tspan key={k} x={lx} dy={k === 0 ? 0 : font * 1.15}>
                     {line}
@@ -460,7 +461,7 @@ export function KitchenStage({
         style={{ left: pct(b.x + 14, L.w), top: pct(b.y + 6, L.h), width: pct(b.w - 28, L.w), height: pct(b.h - 12, L.h) }}
         aria-live="polite"
       >
-        <p key={speech} className={`ks-say line-clamp-3 font-serif leading-snug text-[#1C120C] ${L.narrow ? "text-[0.72rem]" : "text-[0.95rem]"}`}>
+        <p key={speech} lang={dish.lang} className={`ks-say line-clamp-3 font-serif leading-snug text-[#1C120C] ${L.narrow ? "text-[0.72rem]" : "text-[0.95rem]"}`}>
           {speech}
         </p>
       </div>

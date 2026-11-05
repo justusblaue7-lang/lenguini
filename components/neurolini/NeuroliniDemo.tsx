@@ -1,9 +1,10 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { EXPLANATIONS, FRAGMENTS, PROJECT, RECALL, WORD, type FragmentId } from "@/lib/neuro/learning-content";
-import { DISHES } from "@/lib/neurolini/dishes-en";
-import { pairKey, type Text } from "@/lib/neurolini/kitchen";
+import { AUDIENCES, DEMOCRACY, FRAGMENT_IDS, LINKS, type Audience, type FragmentId } from "@/lib/neurolini/democracy";
+import { findDish } from "@/lib/neurolini/dishes";
+import { pairKey } from "@/lib/neurolini/kitchen";
+import { VOICE, type Lang, type Text } from "@/lib/neurolini/lang";
 import { usePrefersReducedMotion } from "@/lib/motion";
 import { useT } from "@/lib/i18n";
 import { ConceptNet, type NetLink, type NetNode } from "./ConceptNet";
@@ -11,7 +12,7 @@ import { KitchenStage, type Jar } from "./KitchenStage";
 
 /*
  * „Zuschauen“: Die drei Lerntechniken laufen an einem Begriff (Democracy) in Lenguinis Küche
- * ab – dieselben Inhalte wie im Englischunterricht (lib/neuro/learning-content.ts):
+ * ab – in der gewählten Kochsprache, mit denselben Inhalten wie im Gericht (lib/neurolini/democracy.ts):
  *   A  Bruchstücke frei sammeln, dann für Kleinkind, Jugendlichen und Professor erklären –
  *      die Verbindungen wachsen im Netz
  *   B  das Tagebuch aus der Dystopie (Alex, Leipzig) wird serviert
@@ -33,7 +34,7 @@ const BEATS: { id: BeatId; ms: number }[] = [
 ];
 const TICK = 200;
 const ROUND_MS = 2800;
-const AUDIENCE: Record<string, Text> = {
+const AUDIENCE: Record<Audience, Text> = {
   toddler: ["Erklärt einem Kleinkind", "Explained to a toddler"],
   teen: ["Erklärt einem Jugendlichen", "Explained to a teenager"],
   professor: ["Erklärt einem Professor", "Explained to a professor"],
@@ -43,11 +44,15 @@ const PROJECT_IDS: FragmentId[] = ["vote", "press", "courts", "assembly", "peopl
 /** Worauf die Abruffragen zielen. */
 const RECALL_IDS: FragmentId[] = ["courts", "press", "people"];
 
-const word = (id: FragmentId) => FRAGMENTS.find((f) => f.id === id)!.word;
-const dish = DISHES.find((d) => d.id === "democracy")!;
+const isAudience = (b: BeatId): b is Audience => (AUDIENCES as string[]).includes(b);
 
-export function NeuroliniDemo({ onCook }: { onCook: () => void }) {
+export function NeuroliniDemo({ lang, onCook }: { lang: Lang; onCook: () => void }) {
   const t = useT();
+  const lesson = DEMOCRACY[lang];
+  const voice = VOICE[lang];
+  const dish = findDish(lang, "democracy")!;
+  const word = (id: FragmentId) => lesson.fragments[id];
+  const recallRounds = lesson.recall;
   const tt = (x: Text) => t(x[0], x[1]);
   const reduced = usePrefersReducedMotion();
   const ref = useRef<HTMLDivElement>(null);
@@ -81,14 +86,14 @@ export function NeuroliniDemo({ onCook }: { onCook: () => void }) {
   const reached = (id: BeatId) => pos.beat >= at(id);
 
   // --- Netz und Gläser aus dem Zeitpunkt ableiten ---------------------------------
-  const shownCount = beat === "collect" ? Math.min(FRAGMENTS.length, Math.floor(time / 520) + 1) : FRAGMENTS.length;
-  const fragments = FRAGMENTS.slice(0, shownCount);
-  const explained = (["toddler", "teen", "professor"] as const).filter((id) => past(id) || (beat === id && time > 500));
+  const shownCount = beat === "collect" ? Math.min(FRAGMENT_IDS.length, Math.floor(time / 520) + 1) : FRAGMENT_IDS.length;
+  const fragments = FRAGMENT_IDS.slice(0, shownCount).map((id) => ({ id, word: word(id) }));
+  const explained = AUDIENCES.filter((id) => past(id) || (beat === id && time > 500));
   const weights = new Map<string, number>();
-  for (const e of EXPLANATIONS.filter((x) => explained.includes(x.audience as (typeof explained)[number])))
-    for (const [a, b] of e.links) weights.set(pairKey(word(a), word(b)), (weights.get(pairKey(word(a), word(b))) ?? 0) + 1);
-  const round = beat === "recall" ? Math.min(RECALL.length - 1, Math.floor(time / ROUND_MS)) : -1;
-  const recalled = beat === "end" ? RECALL.length : beat === "recall" ? round + (time % ROUND_MS > ROUND_MS * 0.55 ? 1 : 0) : 0;
+  for (const aud of explained)
+    for (const [a, b] of LINKS[aud]) weights.set(pairKey(word(a), word(b)), (weights.get(pairKey(word(a), word(b))) ?? 0) + 1);
+  const round = beat === "recall" ? Math.min(recallRounds.length - 1, Math.floor(time / ROUND_MS)) : -1;
+  const recalled = beat === "end" ? recallRounds.length : beat === "recall" ? round + (time % ROUND_MS > ROUND_MS * 0.55 ? 1 : 0) : 0;
   // Abruf festigt die Verbindungen der gefragten Pfeiler
   RECALL_IDS.slice(0, recalled).forEach((id) => {
     for (const k of [...weights.keys()]) if (k.split("|").includes(word(id))) weights.set(k, weights.get(k)! + 1);
@@ -98,13 +103,13 @@ export function NeuroliniDemo({ onCook }: { onCook: () => void }) {
     return { a, b, w };
   });
 
-  const usedIds = new Set(EXPLANATIONS.filter((x) => explained.includes(x.audience as (typeof explained)[number])).flatMap((x) => x.links.flat()));
+  const usedIds = new Set(explained.flatMap((aud) => LINKS[aud].flat()));
   const inProject = reached("project");
   const current = new Set<FragmentId>(
     beat === "collect"
       ? [fragments[fragments.length - 1].id]
-      : beat === "toddler" || beat === "teen" || beat === "professor"
-        ? EXPLANATIONS.find((x) => x.audience === beat)!.links.flat()
+      : isAudience(beat)
+        ? LINKS[beat].flat()
         : beat === "project"
           ? PROJECT_IDS
           : beat === "recall"
@@ -131,21 +136,21 @@ export function NeuroliniDemo({ onCook }: { onCook: () => void }) {
   const clip = (text: string, max = 120) => (text.length > max ? `${text.slice(0, max - 1).trimEnd()}…` : text);
   const speech =
     beat === "collect"
-      ? `${WORD} … ${fragments
+      ? `${lesson.word} … ${fragments
           .slice(-3)
           .map((f) => f.word)
           .join(", ")} …`
-      : beat === "toddler" || beat === "teen" || beat === "professor"
-        ? `“${EXPLANATIONS.find((x) => x.audience === beat)!.quote}”`
+      : isAudience(beat)
+        ? voice.quote(lesson.quotes[beat])
         : beat === "project"
-          ? clip(PROJECT.taskShort, 118)
+          ? clip(lesson.project.taskShort, 118)
           : beat === "served"
-            ? `“${PROJECT.title}” – served.`
+            ? voice.served(lesson.project.title)
             : beat === "recall"
               ? time % ROUND_MS < ROUND_MS * 0.55
-                ? RECALL[round].question
-                : RECALL[round].answer
-              : `${WORD}: ${RECALL[2].answer.charAt(0).toLowerCase()}${RECALL[2].answer.slice(1)}`;
+                ? recallRounds[round].question
+                : recallRounds[round].answer
+              : lesson.essence;
 
   const chalk: { label: Text; tech: string; done: boolean }[] = [
     { label: ["Zutaten sammeln", "Gather ingredients"], tech: "A", done: past("collect") },
@@ -155,7 +160,6 @@ export function NeuroliniDemo({ onCook }: { onCook: () => void }) {
   ];
 
   // --- Text zum Schritt: die Techniken in den Worten der Seite (Substantivgruppen, ohne Anrede) ---
-  const quote = (text: string) => t(`„${text}“`, `“${text}”`);
   const card = (() => {
     if (beat === "collect")
       return {
@@ -167,7 +171,7 @@ export function NeuroliniDemo({ onCook }: { onCook: () => void }) {
         ),
         sample: null,
       };
-    if (beat === "toddler" || beat === "teen" || beat === "professor")
+    if (isAudience(beat))
       return {
         kicker: `A · ${t("Feynman-Technik", "Feynman technique")}`,
         title: t("Adressatengerechte Erklärung auf drei Komplexitätsebenen", "Audience-appropriate explanation on three levels of complexity"),
@@ -175,17 +179,17 @@ export function NeuroliniDemo({ onCook }: { onCook: () => void }) {
           "Der Begriff wird in seine Grundpfeiler zerlegt und einem Kleinkind, einem Jugendlichen und einem Professor erklärt. Wer erklärt, muss Zusammenhänge herstellen, die zum tatsächlichen Verstehen eines Sachverhaltes führen.",
           "The term is taken apart into its pillars and explained to a toddler, a teenager and a professor. Explaining means making connections that lead to genuine understanding of a subject.",
         ),
-        sample: { tag: tt(AUDIENCE[beat]), text: quote(EXPLANATIONS.find((x) => x.audience === beat)!.quote) },
+        sample: { tag: tt(AUDIENCE[beat]), text: voice.quote(lesson.quotes[beat]) },
       };
     if (beat === "project" || beat === "served")
       return {
-        kicker: `B · ${t("Projekt", "Project")} · ${PROJECT.minutes} min`,
+        kicker: `B · ${t("Projekt", "Project")} · ${lesson.project.minutes} min`,
         title: t("Projektorientierte Anwendung", "Project-based application"),
         body: t(
           "Das Wissen wird in einer erfundenen Dystopie im Deutschland von heute angewendet. Aus der Sicht einer Person wird reflektiert, was ohne die Pfeiler fehlt. Was eine emotionale Ebene adressiert, bleibt besser hängen: Die Amygdala verstärkt die Speicherung im Hippocampus.",
           "The knowledge is applied in an invented dystopia set in Germany today. From one person’s point of view, the project reflects on what is missing without the pillars. What addresses an emotional level sticks better: the amygdala strengthens storage in the hippocampus.",
         ),
-        sample: { tag: beat === "served" ? t("Das Endprodukt", "The end product") : PROJECT.title, text: beat === "served" ? PROJECT.title : PROJECT.taskShort },
+        sample: { tag: beat === "served" ? t("Das Endprodukt", "The end product") : lesson.project.title, text: beat === "served" ? lesson.project.title : lesson.project.taskShort },
       };
     if (beat === "recall")
       return {
@@ -198,7 +202,7 @@ export function NeuroliniDemo({ onCook }: { onCook: () => void }) {
           "Der präfrontale Cortex sucht die Spur, die der Hippocampus gelegt hat. Wiederholt wird zeitlich verteilt statt am Stück.",
           "The prefrontal cortex searches for the trace the hippocampus laid down. Repetition is spread out over time instead of done in one block.",
         ),
-        sample: { tag: `${t("Frage", "Question")} ${RECALL[round].round}`, text: RECALL[round].question, answer: time % ROUND_MS >= ROUND_MS * 0.55 || !playing ? RECALL[round].answer : null },
+        sample: { tag: `${t("Frage", "Question")} ${round + 1}`, text: recallRounds[round].question, answer: time % ROUND_MS >= ROUND_MS * 0.55 || !playing ? recallRounds[round].answer : null },
       };
     return {
       kicker: t("Das ganze Netz", "The whole network"),
@@ -213,7 +217,7 @@ export function NeuroliniDemo({ onCook }: { onCook: () => void }) {
 
   const CHIPS: { label: Text; tech: string; beat: number; on: boolean }[] = [
     { label: ["Sammeln", "Gather"], tech: "A", beat: at("collect"), on: beat === "collect" },
-    { label: ["Erklären", "Explain"], tech: "A", beat: at("toddler"), on: beat === "toddler" || beat === "teen" || beat === "professor" },
+    { label: ["Erklären", "Explain"], tech: "A", beat: at("toddler"), on: isAudience(beat) },
     { label: ["Projekt", "Project"], tech: "B", beat: at("project"), on: beat === "project" || beat === "served" },
     { label: ["Abruf", "Recall"], tech: "C", beat: at("recall"), on: beat === "recall" },
     { label: ["Ergebnis", "Result"], tech: "✓", beat: at("end"), on: beat === "end" },
@@ -271,8 +275,14 @@ export function NeuroliniDemo({ onCook }: { onCook: () => void }) {
           {card.sample && (
             <div key={`${beat}-${round}`} className="mt-4 rounded-xl bg-white/85 p-3.5">
               <div className="text-[0.62rem] font-semibold uppercase tracking-[0.16em] text-[#D85A21]">{card.sample.tag}</div>
-              <p className="mt-1 font-serif text-[1.02rem] leading-relaxed text-[#1C120C]">{card.sample.text}</p>
-              {"answer" in card.sample && card.sample.answer && <p className="mt-1.5 text-sm leading-6 text-[#6B3B24]">→ {card.sample.answer}</p>}
+              <p lang={lang} className="mt-1 font-serif text-[1.02rem] leading-relaxed text-[#1C120C]">
+                {card.sample.text}
+              </p>
+              {"answer" in card.sample && card.sample.answer && (
+                <p lang={lang} className="mt-1.5 text-sm leading-6 text-[#6B3B24]">
+                  → {card.sample.answer}
+                </p>
+              )}
             </div>
           )}
           <button
@@ -285,7 +295,7 @@ export function NeuroliniDemo({ onCook }: { onCook: () => void }) {
         </div>
         <div className="mx-auto w-full max-w-[30rem] rounded-[1.5rem] border border-[#8F3A1F]/12 bg-[#FFFBF4]/90 p-3 shadow-[0_18px_44px_rgba(80,45,24,0.08)] sm:p-4">
           <ConceptNet
-            core={WORD}
+            core={lesson.word}
             coreSub={[t(`${fragments.length} Begriffe`, `${fragments.length} concepts`), t(`${links.length} Verbindungen`, `${links.length} links`)]}
             nodes={nodes}
             links={links}

@@ -3,6 +3,8 @@
 import dynamic from "next/dynamic";
 import Image from "next/image";
 import { useState } from "react";
+import { LANGS, LANG_IDS, type Lang } from "@/lib/neurolini/lang";
+import { setNeuroliniLang, useNeurolini } from "@/lib/neurolini/store";
 import { useT } from "@/lib/i18n";
 import { NeuroliniDemo } from "./NeuroliniDemo";
 
@@ -12,13 +14,19 @@ const Neurolini = dynamic(() => import("./Neurolini").then((m) => m.Neurolini), 
   loading: () => <div className="h-96 animate-pulse rounded-[1.5rem] bg-white/50" aria-hidden="true" />,
 });
 
+const focusRing = "focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#F26A21]";
+
 /**
  * Neurolini im Abschnitt Lerntechniken: „Zuschauen“ zeigt die drei Techniken an Democracy in
  * Lenguinis Küche (ersetzt die frühere gepinnte Szene), „Selbst kochen“ öffnet das Werkzeug.
+ * Die Kochsprache (Englisch, Spanisch, Französisch) gilt für beides und bleibt gemerkt.
  */
 export function NeuroliniSection() {
   const t = useT();
+  const data = useNeurolini();
+  const lang: Lang = data.lang ?? "en";
   const [mode, setMode] = useState<"watch" | "cook">("watch");
+  const [cookDish, setCookDish] = useState("democracy");
 
   const tabs: { id: "watch" | "cook"; label: string }[] = [
     { id: "watch", label: t("Zuschauen", "Watch") },
@@ -41,26 +49,67 @@ export function NeuroliniSection() {
               </span>
             </span>
           </div>
-          <div role="tablist" aria-label="Neurolini" className="inline-flex shrink-0 self-start rounded-full border border-[#8F3A1F]/15 bg-white p-1 sm:self-center">
-            {tabs.map((tab) => (
-              <button
-                key={tab.id}
-                type="button"
-                role="tab"
-                aria-selected={mode === tab.id}
-                aria-controls="neurolini-panel"
-                onClick={() => setMode(tab.id)}
-                className={`rounded-full px-4 py-2 text-sm font-bold transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#F26A21] ${
-                  mode === tab.id ? "bg-[#1C120C] text-white" : "text-[#6B3B24] hover:text-[#1C120C]"
-                }`}
-              >
-                {tab.label}
-              </button>
-            ))}
+          <div className="flex shrink-0 flex-col items-start gap-2.5 sm:items-end">
+            <div role="tablist" aria-label="Neurolini" className="inline-flex rounded-full border border-[#8F3A1F]/15 bg-white p-1">
+              {tabs.map((tab) => (
+                <button
+                  key={tab.id}
+                  type="button"
+                  role="tab"
+                  aria-selected={mode === tab.id}
+                  aria-controls="neurolini-panel"
+                  onClick={() => setMode(tab.id)}
+                  className={`rounded-full px-4 py-2 text-sm font-bold transition ${focusRing} ${mode === tab.id ? "bg-[#1C120C] text-white" : "text-[#6B3B24] hover:text-[#1C120C]"}`}
+                >
+                  {tab.label}
+                </button>
+              ))}
+            </div>
+            <div role="radiogroup" aria-label={t("Kochsprache", "Cooking language")} className="flex flex-wrap gap-1.5">
+              {LANG_IDS.map((id) => {
+                const on = id === lang;
+                return (
+                  <button
+                    key={id}
+                    type="button"
+                    role="radio"
+                    aria-checked={on}
+                    lang={id}
+                    onClick={() => setNeuroliniLang(id)}
+                    title={t(LANGS[id].name[0], LANGS[id].name[1])}
+                    className={`flex items-center gap-1.5 rounded-full border py-1 pl-1 pr-3 text-xs font-bold transition ${focusRing} ${
+                      on ? "border-[#F26A21] bg-white text-[#1C120C] shadow-[0_6px_16px_rgba(242,106,33,0.18)]" : "border-transparent text-[#6B3B24] hover:border-[#8F3A1F]/20 hover:bg-white/60"
+                    }`}
+                  >
+                    <Image src={`/neurolini/flag-${id}.png`} width={22} height={22} alt="" className={`h-[22px] w-[22px] object-contain transition ${on ? "" : "opacity-70 grayscale-[35%]"}`} />
+                    {LANGS[id].own}
+                  </button>
+                );
+              })}
+            </div>
           </div>
         </div>
         <div id="neurolini-panel" role="tabpanel" className="border-t border-[#8F3A1F]/10 px-4 pb-6 pt-5 sm:px-6">
-          {mode === "watch" ? <NeuroliniDemo onCook={() => setMode("cook")} /> : <Neurolini initialDish="democracy" />}
+          {mode === "watch" ? (
+            <NeuroliniDemo
+              lang={lang}
+              onCook={() => {
+                setCookDish("democracy");
+                setMode("cook");
+              }}
+            />
+          ) : (
+            <Neurolini
+              key={lang}
+              lang={lang}
+              initialDish={cookDish}
+              onDish={setCookDish}
+              onSwitch={(l, id) => {
+                setCookDish(id);
+                setNeuroliniLang(l);
+              }}
+            />
+          )}
         </div>
       </div>
     </div>
