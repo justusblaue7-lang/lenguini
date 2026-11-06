@@ -111,10 +111,6 @@ export function NeuroliniSection() {
               onLens={setLens}
               initialDish={cookDish}
               onDish={setCookDish}
-              onSwitch={(l, id) => {
-                setCookDish(id);
-                setNeuroliniLang(l);
-              }}
             />
           )}
         </div>

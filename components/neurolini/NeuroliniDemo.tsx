@@ -8,16 +8,17 @@ import { VOICE, type Lang, type Text } from "@/lib/neurolini/lang";
 import { usePrefersReducedMotion } from "@/lib/motion";
 import { useT } from "@/lib/i18n";
 import type { Phase } from "@/lib/neurolini/brain";
-import { ConceptNet, type Lens, type NetLink, type NetNode } from "./ConceptNet";
+import { ConceptNet, LinkList, NetLegend, type Lens, type NetLink, type NetNode } from "./ConceptNet";
 import type { Jar } from "./KitchenStage";
 import { Scene } from "./Scene";
+import type { GuestMood } from "./TigerGuest";
 
 /*
  * „Zuschauen“: Die drei Lerntechniken laufen an einem Begriff (Democracy) in Lenguinis Küche
  * ab – in der gewählten Kochsprache, mit denselben Inhalten wie im Gericht (lib/neurolini/democracy.ts):
  *   A  Bruchstücke frei sammeln, dann für Kleinkind, Jugendlichen und Professor erklären –
  *      die Verbindungen wachsen im Netz
- *   B  das Tagebuch aus der Dystopie (Alex, Leipzig) wird serviert
+ *   B  das Tagebuch aus der Dystopie (Nele, Leipzig) wird serviert
  *   C  Abruffragen festigen die schwierigsten Verbindungen
  * Läuft von selbst, solange die Bühne im Bild ist; ein Klick auf einen Schritt hält an.
  * Bei reduzierter Bewegung: kein Selbstlauf, jeder Schritt vollständig.
@@ -137,6 +138,12 @@ export function NeuroliniDemo({ lang, lens, onLens, onCook }: { lang: Lang; lens
     pruned: false,
   }));
 
+  // Die Gäste: Wer gerade dran ist, hört zu; wer es verstanden hat, freut sich
+  const moodOf = (g: Audience): GuestMood => (beat === "served" || beat === "end" || past(g) ? "happy" : beat === g ? (time > BEATS[pos.beat].ms * 0.62 ? "happy" : "listen") : "wait");
+  const guests: Record<Audience, GuestMood> = { toddler: moodOf("toddler"), teen: moodOf("teen"), professor: moodOf("professor") };
+  // Worum es gerade geht: die Verbindungen dieser Erklärung bzw. die der gefragten Pfeiler
+  const emphasis = new Set(isAudience(beat) ? LINKS[beat].map(([a, b]) => pairKey(word(a), word(b))) : beat === "recall" ? [...weights.keys()].filter((k) => k.split("|").includes(word(RECALL_IDS[round]))) : []);
+
   const heat = beat === "collect" ? 0.2 : beat === "toddler" ? 0.35 : beat === "teen" ? 0.5 : beat === "professor" ? 0.65 : beat === "project" ? 0.85 : 1;
   const clip = (text: string, max = 120) => (text.length > max ? `${text.slice(0, max - 1).trimEnd()}…` : text);
   const speech =
@@ -191,8 +198,8 @@ export function NeuroliniDemo({ lang, lens, onLens, onCook }: { lang: Lang; lens
         kicker: `B · ${t("Projekt", "Project")} · ${lesson.project.minutes} min`,
         title: t("Projektorientierte Anwendung", "Project-based application"),
         body: t(
-          "Das Wissen wird in einer erfundenen Dystopie im Deutschland von heute angewendet. Aus der Sicht einer Person wird reflektiert, was ohne die Pfeiler fehlt. Was eine emotionale Ebene adressiert, bleibt besser hängen: Die Amygdala verstärkt die Speicherung im Hippocampus.",
-          "The knowledge is applied in an invented dystopia set in Germany today. From one person’s point of view, the project reflects on what is missing without the pillars. What addresses an emotional level sticks better: the amygdala strengthens storage in the hippocampus.",
+          "Das Wissen wird in einer erfundenen Dystopie im Deutschland von heute angewendet: Nele ist 18, ihr Großvater ging 1989 mit einer Kerze durch Leipzig, und nun ist die Wahl verschoben. Aus ihrer Sicht wird reflektiert, was ohne die Pfeiler fehlt. Was eine emotionale Ebene adressiert, bleibt besser hängen: Die Amygdala verstärkt die Speicherung im Hippocampus.",
+          "The knowledge is applied in an invented dystopia set in Germany today: Nele is 18, her grandfather walked through Leipzig with a candle in 1989, and now the election is postponed. From her point of view, the project reflects on what is missing without the pillars. What addresses an emotional level sticks better: the amygdala strengthens storage in the hippocampus.",
         ),
         sample: { tag: beat === "served" ? t("Das Endprodukt", "The end product") : lesson.project.title, text: beat === "served" ? lesson.project.title : lesson.project.taskShort },
       };
@@ -230,7 +237,7 @@ export function NeuroliniDemo({ lang, lens, onLens, onCook }: { lang: Lang; lens
 
   return (
     <div ref={ref}>
-      <Scene lens={lens} onLens={onLens} dish={dish} jars={jars} links={links} speech={speech} steps={chalk} phase={PHASE[beat]} heat={heat} served={reached("served")} focus={focus} onFocus={setFocus} />
+      <Scene lens={lens} onLens={onLens} dish={dish} jars={jars} links={links} emphasis={emphasis} speech={speech} steps={chalk} phase={PHASE[beat]} heat={heat} served={reached("served")} guests={guests} focus={focus} onFocus={setFocus} />
 
       {/* Schritte: springen und anhalten */}
       <div className="-mx-1 mt-4 flex items-center gap-2 overflow-x-auto px-1 pb-1">
@@ -299,19 +306,23 @@ export function NeuroliniDemo({ lang, lens, onLens, onCook }: { lang: Lang; lens
           </button>
         </div>
         <div className="mx-auto w-full max-w-[30rem] rounded-[1.5rem] border border-[#8F3A1F]/12 bg-[#FFFBF4]/90 p-3 shadow-[0_18px_44px_rgba(80,45,24,0.08)] sm:p-4">
-          <ConceptNet
-            core={lesson.word}
-            coreSub={
-              lens === "brain"
-                ? [t(`${fragments.length} Neuronen`, `${fragments.length} neurons`), t(`${links.length} Synapsen`, `${links.length} synapses`)]
-                : [t(`${fragments.length} Begriffe`, `${fragments.length} concepts`), t(`${links.length} Verbindungen`, `${links.length} links`)]
-            }
-            nodes={nodes}
-            links={links}
-            heat={heat}
-            focus={focus}
-            onFocus={setFocus}
-          />
+          {lens === "brain" ? (
+            <LinkList lens={lens} lang={lang} nodes={nodes} links={links} emphasis={emphasis} focus={focus} onFocus={setFocus} />
+          ) : (
+            <ConceptNet
+              core={lesson.word}
+              summary={[t(`${fragments.length} Begriffe`, `${fragments.length} concepts`), t(`${links.length} Verbindungen`, `${links.length} links`)]}
+              nodes={nodes}
+              links={links}
+              emphasis={emphasis}
+              heat={heat}
+              focus={focus}
+              onFocus={setFocus}
+            />
+          )}
+          <div className="mt-3 px-1">
+            <NetLegend lens={lens} />
+          </div>
         </div>
       </div>
     </div>

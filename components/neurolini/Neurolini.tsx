@@ -1,16 +1,17 @@
 "use client";
 
-import Image from "next/image";
 import { useEffect, useState, type FormEvent, type ReactNode } from "react";
 import { DAY, GUESTS, GUEST_IDS, analyse, clockNow, guestChecks, guestTip, helpFor, pairKey, sameWord, sentences, type Analysis, type Guest } from "@/lib/neurolini/kitchen";
-import { COURSES, DISHES, PRODUCTS, type Dish } from "@/lib/neurolini/dishes";
-import { LANGS, LANG_IDS, VOICE, type Lang, type Text } from "@/lib/neurolini/lang";
+import { DISHES, PRODUCTS, type Dish } from "@/lib/neurolini/dishes";
+import { LANGS, VOICE, type Lang, type Text } from "@/lib/neurolini/lang";
 import { EMPTY_WORK, resetNeurolini, updateWork, useNeurolini, workKey, type Work } from "@/lib/neurolini/store";
 import { useT } from "@/lib/i18n";
-import { ConceptNet, NetLegend, type Lens, type NetLink, type NetNode } from "./ConceptNet";
-import { Glyph, type IconId } from "./icons";
+import { ConceptNet, LinkList, NetLegend, type Lens, type NetLink, type NetNode } from "./ConceptNet";
+import { Cookbooks } from "./Cookbooks";
+import type { IconId } from "./icons";
 import type { Jar } from "./KitchenStage";
 import { Scene } from "./Scene";
+import type { GuestMood } from "./TigerGuest";
 import { ProductScene } from "./ProductScene";
 
 /*
@@ -95,7 +96,6 @@ export function Neurolini({
   onLens,
   initialDish,
   onDish,
-  onSwitch,
 }: {
   lang: Lang;
   /** Küche oder Gehirn – gilt für Bühne, Netz und Legende. */
@@ -104,8 +104,6 @@ export function Neurolini({
   initialDish?: string;
   /** Meldet das gewählte Gericht, damit es beim Sprachwechsel erhalten bleibt. */
   onDish?: (id: string) => void;
-  /** Ein Produkt aus dem Kochbuch in einer anderen Sprache öffnen. */
-  onSwitch?: (lang: Lang, id: string) => void;
 }) {
   const t = useT();
   const tt = (x: Text) => t(x[0], x[1]);
@@ -272,13 +270,17 @@ export function Neurolini({
     }
   };
 
+  const clip = (text: string, max = 120) => (text.length > max ? `${text.slice(0, max - 1).trimEnd()}…` : text);
+
   // --- Bildunterschrift ------------------------------------------------------------
-  const netFocus = focus ?? (step === "recall" && recall && recall.prompts[recall.i]?.kind === "link" ? (recall.prompts[recall.i] as { a: string }).a : null);
+  const netFocus = focus;
   const caption = (() => {
     if (focus) {
       const node = nodes.find((x) => x.label === focus);
       if (!node) return null;
       const partners = liveLinks.filter((l) => l.a === focus || l.b === focus).map((l) => (l.a === focus ? l.b : l.a));
+      const focusIdx = ing.indexOf(focus);
+      const origin = partners.length ? [...GUEST_IDS.map((g) => explained[g]), proj].flatMap((a) => a.sentences.filter((x) => x.hits.includes(focusIdx) && x.hits.length > 1).map((x) => x.text))[0] : undefined;
       return (
         <p>
           <span className="font-bold text-[#1C120C]">{focus}</span> ·{" "}
@@ -288,29 +290,34 @@ export function Neurolini({
               ? t("nie verbunden – verblasst", "never linked – fading")
               : t("noch nicht verbunden: Benutz die Zutat in einem Satz mit einer anderen.", "not linked yet: use it in one sentence with another ingredient.")}
           {node.project && t(" · steckt im Projekt", " · part of the project")}
+          {origin && (
+            <span lang={lang} className="mt-1 block font-serif italic text-[#4A2A18]">
+              {voice.quote(clip(origin, 90))}
+            </span>
+          )}
         </p>
       );
     }
     const text: Record<Exclude<Step, "served">, Record<Lens, Text>> = {
       collect: {
         kitchen: [
-          "Freie Assoziation: Jeder Einfall wird eine Zutat im Ring um den Begriff. Verbunden ist noch nichts – das passiert beim Erklären.",
-          "Free association: every idea becomes an ingredient in the ring around the concept. Nothing is linked yet – that happens when explaining.",
+          "Freie Assoziation: Jeder Einfall wird eine Zutat. Außen liegt, was noch lose ist – verbunden wird beim Erklären.",
+          "Free association: every idea becomes an ingredient. What is still loose stays on the outside – linking happens when explaining.",
         ],
         brain: ["Jeder Einfall aktiviert ein Neuron rund um den Begriff. Verbunden sind sie noch nicht.", "Every idea activates a neuron around the concept. They aren't connected yet."],
       },
       explain: {
         kitchen: [
-          "Zutaten im selben Satz werden verrührt: Es wächst eine Verbindung. Taucht sie in einer weiteren Erklärung wieder auf, wird sie dicker.",
-          "Ingredients in the same sentence get mixed: a link grows. When it comes back in another explanation, it gets thicker.",
+          "Zwei Zutaten, die im Satz aufeinanderfolgen, werden verrührt: Eine Verbindung wächst, und sie rücken zusammen. Taucht sie in einer weiteren Erklärung wieder auf, wird sie dicker.",
+          "Two ingredients that follow each other in a sentence get mixed: a link grows and they move closer. When it comes back in another explanation, it gets thicker.",
         ],
         brain: [
-          "Was zusammen feuert, verbindet sich: Begriffe im selben Satz bilden eine Synapse. Jede weitere Erklärung verstärkt sie.",
-          "What fires together wires together: concepts in the same sentence form a synapse. Every further explanation strengthens it.",
+          "Was zusammen feuert, verbindet sich: Zwei Begriffe, die im Satz aufeinanderfolgen, bilden eine Synapse. Jede weitere Erklärung verstärkt sie.",
+          "What fires together wires together: two concepts that follow each other in a sentence form a synapse. Every further explanation strengthens it.",
         ],
       },
       project: {
-        kitchen: ["Jede Zutat, die im Projekt steckt, schickt Lichtpunkte in den Kern: Aus Wissen wird ein eigenes Gericht.", "Every ingredient in the project sends dots of light into the core: knowledge becomes your own dish."],
+        kitchen: ["Jede Zutat, die im Projekt steckt, färbt sich orange: Aus Wissen wird ein eigenes Gericht.", "Every ingredient in the project turns orange: knowledge becomes your own dish."],
         brain: [
           "Im Projekt bekommen die Verbindungen Bedeutung – persönlich und mit Gefühl. Beides hilft dem Gehirn, sie zu behalten.",
           "In the project, the links gain meaning – personal and emotional. Both help the brain keep them.",
@@ -583,8 +590,8 @@ export function Neurolini({
           <h4 className="mt-2 font-serif text-2xl leading-tight text-[#1C120C]">{t("Für drei Gäste erklären", "Explain to three guests")}</h4>
           <p className="mt-1.5 text-sm leading-6 text-[#3A1D12]/80">
             {t(
-              `Erklär „${dish.word}“ ${info.inLang[0]} – dreimal, jedes Mal anders. Benutz deine Zutaten: Was im selben Satz steht, verbindet sich.`,
-              `Explain “${dish.word}” ${info.inLang[1]} – three times, each time differently. Use your ingredients: whatever shares a sentence gets linked.`,
+              `Erklär „${dish.word}“ ${info.inLang[0]} – dreimal, jedes Mal anders. Benutz deine Zutaten: Was im Satz aufeinanderfolgt, verbindet sich.`,
+              `Explain “${dish.word}” ${info.inLang[1]} – three times, each time differently. Use your ingredients: whatever follows each other in a sentence gets linked.`,
             )}
           </p>
           <div className="mt-4 grid grid-cols-3 gap-1.5" role="tablist" aria-label={t("Gäste", "Guests")}>
@@ -733,28 +740,39 @@ export function Neurolini({
   })();
 
   // --- Kochbuch ----------------------------------------------------------------------
-  const served = LANG_IDS.flatMap((l) => DISHES[l].filter((d) => data.work[workKey(l, d.id)]?.served));
   const recallNote = work.recall
     ? t(`Zuletzt nachgekocht: ${work.recall.known} von ${work.recall.total} gewusst.`, `Last re-cook: ${work.recall.known} of ${work.recall.total} recalled.`)
     : work.served && now > 0 && now < work.served + DAY
       ? t("Am besten ab morgen – mit etwas Abstand bleibt mehr hängen.", "Best from tomorrow – a little distance makes more of it stick.")
       : t("Jetzt ist ein guter Zeitpunkt.", "Now is a good time.");
 
-  const net = (
-    <ConceptNet
-      core={dish.word}
-      coreSub={
-        lens === "kitchen"
-          ? [t(`${ing.length} Zutaten`, `${ing.length} ingredients`), t(`${liveLinks.length} Verbindungen`, `${liveLinks.length} links`)]
-          : [t(`${ing.length} Neuronen`, `${ing.length} neurons`), t(`${liveLinks.length} Synapsen`, `${liveLinks.length} synapses`)]
-      }
-      nodes={nodes}
-      links={links}
-      heat={heat}
-      focus={netFocus}
-      onFocus={setFocus}
-    />
-  );
+  // Worum es gerade geht: die Verbindungen dieses Textes, beim Abruf die gefragte
+  const askedNow = step === "recall" && recall ? recall.prompts[recall.i] : undefined;
+  const emphasis = new Set(step === "explain" ? explained[guest].pairs : step === "project" ? proj.pairs : askedNow?.kind === "link" ? [pairKey(askedNow.a, askedNow.b)] : []);
+  const solo: readonly [string, string] | undefined = askedNow?.kind === "link" ? [askedNow.a, askedNow.b] : undefined;
+  const looseCount = nodes.filter((x) => x.degree === 0 && !x.pruned).length;
+  const net =
+    lens === "brain" ? (
+      <LinkList lens={lens} lang={lang} nodes={nodes} links={links} emphasis={emphasis} focus={netFocus} onFocus={setFocus} />
+    ) : (
+      <ConceptNet
+        core={dish.word}
+        summary={[t(`${ing.length} Zutaten`, `${ing.length} ingredients`), t(`${liveLinks.length} Verbindungen`, `${liveLinks.length} links`), ...(looseCount ? [t(`${looseCount} noch lose`, `${looseCount} still loose`)] : [])]}
+        nodes={nodes}
+        links={links}
+        emphasis={emphasis}
+        solo={solo}
+        heat={heat}
+        focus={netFocus}
+        onFocus={setFocus}
+      />
+    );
+
+  // --- Die Gäste an der Theke ------------------------------------------------------
+  const moodOf = (g: Guest): GuestMood => (step === "served" || work.served ? "happy" : step === "explain" && guest === g ? (guestOk(g) ? "happy" : "listen") : guestOk(g) ? "happy" : "wait");
+  const moods: Record<Guest, GuestMood> = { toddler: moodOf("toddler"), teen: moodOf("teen"), professor: moodOf("professor") };
+  // Bei jedem Tastendruck zieht der Eintopf einen Ring
+  const pulse = step === "explain" ? (work.explain[guest] ?? "").length : step === "project" ? work.project.length : ing.length;
 
   // --- Küche: Gläser und was Lenguini sagt ---------------------------------------
   const jars: Jar[] = nodes.map((node, i) => ({
@@ -764,7 +782,6 @@ export function Neurolini({
     active: step === "collect" ? i === ing.length - 1 : node.active,
     pruned: node.pruned,
   }));
-  const clip = (text: string, max = 120) => (text.length > max ? `${text.slice(0, max - 1).trimEnd()}…` : text);
   const lastOf = (text: string) => sentences(text).at(-1) ?? "";
   const prompt = step === "recall" && recall ? recall.prompts[recall.i] : undefined;
   const speech =
@@ -793,8 +810,8 @@ export function Neurolini({
   const progressOf = (d: Dish) => {
     const w = data.work[workKey(lang, d.id)];
     if (!w) return null;
-    if (w.served) return t("Serviert", "Served");
-    if (w.ingredients.length) return t(`${w.ingredients.length} Zutaten`, `${w.ingredients.length} ingredients`);
+    if (w.served) return { label: t("Serviert", "Served"), served: true };
+    if (w.ingredients.length) return { label: t(`${w.ingredients.length} Zutaten`, `${w.ingredients.length} ingredients`), served: false };
     return null;
   };
 
@@ -807,11 +824,15 @@ export function Neurolini({
         dish={dish}
         jars={jars}
         links={links}
+        emphasis={emphasis}
+        solo={solo}
         speech={speech}
         steps={STEPS.map((x) => ({ label: x.name, tech: x.tech, done: x.done }))}
         phase={step}
         heat={heat}
         served={Boolean(work.served)}
+        guests={moods}
+        pulse={pulse}
         focus={netFocus}
         onFocus={setFocus}
       />
@@ -825,43 +846,13 @@ export function Neurolini({
         </p>
       </div>
 
-      {/* Speisekarte: Begriffe */}
+      {/* Das Regal: Speisekarte und Kochbuch in einem */}
       <div className="mt-8">
-        <Kicker>{t("Welcher Begriff kommt in den Topf?", "Which concept goes in the pot?")}</Kicker>
-        <div className="-mx-1 mt-2 flex snap-x gap-2.5 overflow-x-auto px-1 pb-2 sm:grid sm:grid-cols-2 sm:overflow-visible lg:grid-cols-4">
-          {dishes.map((d) => {
-            const activeDish = d.id === dish.id;
-            const prog = progressOf(d);
-            return (
-              <button
-                key={d.id}
-                type="button"
-                onClick={() => chooseDish(d.id)}
-                aria-pressed={activeDish}
-                className={`min-w-[14rem] snap-start rounded-2xl border p-3.5 text-left transition ${focusRing} sm:min-w-0 ${
-                  activeDish ? "border-[#F26A21] bg-white shadow-[0_10px_24px_rgba(242,106,33,0.16)]" : "border-[#8F3A1F]/10 bg-white/55 hover:border-[#F26A21]/50"
-                }`}
-              >
-                <div className="flex items-center justify-between gap-2">
-                  <span className="text-[0.58rem] font-semibold uppercase tracking-[0.14em] text-[#8F3A1F]/55">{tt(COURSES[d.level])}</span>
-                  {prog && <span className="rounded-full bg-[#F26A21]/12 px-2 py-0.5 text-[0.6rem] font-bold text-[#D85A21]">{prog}</span>}
-                </div>
-                <div className="mt-1 font-serif text-xl leading-snug text-[#1C120C]">
-                  <span lang={lang}>{d.word}</span> <span className="text-sm text-[#6B3B24]/70">· {tt(d.gloss)}</span>
-                </div>
-                <div className="mt-0.5 text-xs leading-5 text-[#6B3B24]">{tt(d.teaser)}</div>
-                <div className="mt-2 inline-flex items-center gap-1 text-[0.68rem] font-semibold text-[#8F3A1F]/70">
-                  <Glyph id="sheet" className="h-3.5 w-3.5" />
-                  {tt(PRODUCTS[d.project.product])}
-                </div>
-              </button>
-            );
-          })}
-        </div>
+        <Cookbooks dishes={dishes} current={dish.id} progress={progressOf} onChoose={chooseDish} />
       </div>
 
       {/* Die drei Lerntechniken als Schritte – frei begehbar, sobald freigeschaltet */}
-      <ol className="mt-4 flex flex-wrap gap-2" aria-label={t("Schritte", "Steps")}>
+      <ol className="mt-6 flex flex-wrap gap-2" aria-label={t("Schritte", "Steps")}>
         {STEPS.map((s) => {
           const current = step === s.id || (s.id === "project" && step === "served");
           return (
@@ -918,36 +909,6 @@ export function Neurolini({
           <Card className="order-1 lg:order-2">{panel}</Card>
         </div>
       )}
-
-      {/* Kochbuch: die fertigen Produkte */}
-      <Card className="mt-4 py-4">
-        <Kicker>{t("Dein Kochbuch", "Your cookbook")}</Kicker>
-        {served.length === 0 ? (
-          <p className="mt-2 text-sm leading-6 text-[#3A1D12]/65">
-            {t("Noch leer. Jedes servierte Projekt landet hier – als fertiges Ergebnis zum Wiederlesen.", "Still empty. Every project you serve lands here – a finished result to reread.")}
-          </p>
-        ) : (
-          <ul className="mt-3 flex flex-wrap gap-2">
-            {served.map((d) => (
-              <li key={`${d.lang}-${d.id}`}>
-                <button
-                  type="button"
-                  lang={d.lang}
-                  onClick={() => {
-                    if (d.lang !== lang) return onSwitch?.(d.lang, d.id);
-                    chooseDish(d.id);
-                    setStep("served");
-                  }}
-                  className={`inline-flex items-center gap-1.5 rounded-xl border border-[#8F3A1F]/15 bg-white px-3 py-1.5 text-sm font-semibold text-[#1C120C] transition hover:border-[#F26A21] ${focusRing}`}
-                >
-                  <Image src={`/neurolini/flag-${d.lang}.png`} width={18} height={18} alt={tt(LANGS[d.lang].name)} className="h-[18px] w-[18px] object-contain" />
-                  {d.project.title}
-                </button>
-              </li>
-            ))}
-          </ul>
-        )}
-      </Card>
 
       <p className="mt-4 text-center text-xs text-[#3A1D12]/45">
         {t("Dein Lernstand bleibt nur in diesem Browser gespeichert.", "Your progress is stored only in this browser.")}{" "}

@@ -103,29 +103,6 @@ export const PHASE_NOTE: Record<Phase, readonly [Text, Text]> = {
 /** Das Neuron des Begriffs selbst. */
 export const CORE: Pt = [330, 186];
 
-/**
- * Plätze für bis zu 15 Zutaten-Neuronen: im Großhirn so verteilt, dass auch zweizeilige
- * Beschriftungen einander und dem Begriff nicht in die Quere kommen (Abstand zum Rand,
- * Platz unter jedem Neuron), sortiert nach Nähe zum Begriff – die ersten Einfälle liegen innen.
- */
-export const SLOTS: Pt[] = [
-  [418, 201],
-  [238, 171],
-  [331, 120],
-  [421, 150],
-  [361, 258],
-  [223, 222],
-  [247, 123],
-  [283, 270],
-  [439, 264],
-  [496, 210],
-  [157, 168],
-  [292, 318],
-  [130, 228],
-  [406, 318],
-  [514, 270],
-];
-
 /** Feines Netz im ganzen Großhirn – die vielen Neuronen, die schon da sind (rein dekorativ). */
 export const MESH: { dots: string; edges: string } = (() => {
   const rng = mulberry32(4711);

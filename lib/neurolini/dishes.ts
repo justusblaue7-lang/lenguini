@@ -5,9 +5,18 @@ import { LANG_IDS, frTypo, type Lang, type Text } from "./lang";
  * Die Gerichte: je ein Begriff und ein Projekt mit fertigem Produkt – auf Englisch, Spanisch
  * und Französisch, in jeder Sprache dieselben vier Gänge mit demselben Anspruch (Wortzahl,
  * Vorgaben, Zeit). Alles, was die Lernenden kochen (Begriff, Impuls, Vorrat, Projekt), steht in
- * der Kochsprache; Speisekarte und Hinweise in der Sprache der Seite. „Democracy“ ist das
- * Beispiel der Vorschau (components/neurolini/NeuroliniDemo.tsx), mit demselben Projekt
- * (Alex, Leipzig) und denselben Grundpfeilern als Vorrat.
+ * der Kochsprache; Hinweise in der Sprache der Seite.
+ *
+ * Jedes Gericht ist ein eigenes Kochbuch (components/neurolini/Cookbooks.tsx) mit einer Figur, die
+ * etwas zu verlieren hat – kein Rollenspiel „Du bist Krankenpfleger:in“, sondern eine Lage, in
+ * die man sich hineinfühlt:
+ *   Mila, 16     Oma Rosa vergisst immer mehr. Nur ihre Hände erinnern sich an die Suppe.
+ *   Tariq, 15    Hat sich versteckt, als sein bester Freund wegzog. Der Brief ist zwei Jahre überfällig.
+ *   Aylin, 13    „Das ist nicht lustig“: fünfmal getippt, fünfmal gelöscht. Gefilmt hat ihre beste Freundin.
+ *   Nele, 18     Ihr Opa ging 1989 mit einer Kerze durch Leipzig, damit sie wählen kann. Die Wahl ist verschoben.
+ *
+ * „Democracy“ ist zugleich das Beispiel der Vorschau (components/neurolini/NeuroliniDemo.tsx), mit
+ * demselben Projekt und denselben Grundpfeilern als Vorrat.
  */
 
 export type Product = "recipe" | "letter" | "diary";
@@ -18,6 +27,8 @@ export interface Dish {
   level: 1 | 2 | 3;
   word: string;
   gloss: Text;
+  /** Die Figur des Kochbuchs: Name und Alter. */
+  who: string;
   teaser: Text;
   /** Satzanfang als Platzhalter beim Erklären („Home is …“). */
   opener: string;
@@ -53,6 +64,7 @@ interface Base {
   id: string;
   level: 1 | 2 | 3;
   gloss: Text;
+  who: string;
   teaser: Text;
   product: Product;
   minutes: string;
@@ -72,14 +84,42 @@ interface Cooked {
 }
 
 const BASES: Base[] = [
-  { id: "home", level: 1, gloss: ["Zuhause", "Home"], teaser: ["Was schmeckt nach Zuhause?", "What tastes like home?"], product: "recipe", minutes: "20–30", words: [80, 130] },
-  { id: "friendship", level: 2, gloss: ["Freundschaft", "Friendship"], teaser: ["Ein Brief über den Ozean.", "A letter across the ocean."], product: "letter", minutes: "25–35", words: [120, 180] },
-  { id: "courage", level: 2, gloss: ["Mut", "Courage"], teaser: ["Der Tag, an dem jemand etwas sagt.", "The day someone speaks up."], product: "diary", minutes: "25–35", words: [150, 200] },
+  {
+    id: "home",
+    level: 1,
+    gloss: ["Zuhause", "Home"],
+    who: "Mila, 16",
+    teaser: ["Oma Rosa vergisst immer mehr. Nur ihre Hände erinnern sich noch an die Suppe.", "Grandma Rosa forgets more every week. Only her hands still remember the soup."],
+    product: "recipe",
+    minutes: "20–30",
+    words: [80, 130],
+  },
+  {
+    id: "friendship",
+    level: 2,
+    gloss: ["Freundschaft", "Friendship"],
+    who: "Tariq, 15",
+    teaser: ["Als Ben wegzog, versteckte er sich im Treppenhaus. Der Brief ist zwei Jahre überfällig.", "When Ben moved away, he hid in the stairwell. The letter is two years late."],
+    product: "letter",
+    minutes: "25–35",
+    words: [120, 180],
+  },
+  {
+    id: "courage",
+    level: 2,
+    gloss: ["Mut", "Courage"],
+    who: "Aylin, 13",
+    teaser: ["„Das ist nicht lustig.“ Fünfmal getippt, fünfmal gelöscht. Gefilmt hat ihre beste Freundin.", "“That's not funny.” Typed five times, deleted five times. Her best friend filmed it."],
+    product: "diary",
+    minutes: "25–35",
+    words: [150, 200],
+  },
   {
     id: "democracy",
     level: 3,
     gloss: ["Demokratie", "Democracy"],
-    teaser: ["Das Beispiel aus der Vorschau: ein Tagebuch aus einer Dystopie.", "The example from the preview: a diary from a dystopia."],
+    who: "Nele, 18",
+    teaser: ["Ihr Opa ging 1989 mit einer Kerze durch Leipzig, damit sie wählen kann. Jetzt ist die Wahl verschoben.", "In 1989 her grandfather walked through Leipzig with a candle so she could vote. Now the election is postponed."],
     product: "diary",
     minutes: DEMOCRACY.en.project.minutes,
     words: [200, 250],
@@ -104,31 +144,31 @@ const TEXTS: Record<Lang, Record<string, Cooked>> = {
       word: "Home",
       opener: "Home is …",
       prompt: "What comes to mind when you think of home? People, places, smells, sounds, feelings – any English word.",
-      pantry: ["family", "kitchen", "mother", "safe", "warm", "bed", "food", "door", "garden", "smell", "together", "love"],
-      title: "The recipe that tastes like home",
-      setting: "Every family has one dish that means home.",
-      conditions: ["Name the dish and three of its ingredients.", "Say who cooks it in your family.", "Describe one moment when you ate it.", "End with: “It tastes like home because …”"],
-      task: "Write the recipe card for a dish from your family – and the story behind it.",
+      pantry: ["family", "kitchen", "grandmother", "safe", "warm", "hands", "soup", "table", "smell", "memory", "together", "love"],
+      title: "What Rosa's hands remember",
+      setting: "Mila's grandmother Rosa forgets more every week: names, days, sometimes even Mila. But when she cooks her lentil soup, her hands still know every step. Last Sunday, Mila stood next to her and watched.",
+      conditions: ["Name the dish and three of its ingredients.", "Write one thing Rosa's hands do that no recipe explains.", "Describe one moment from that Sunday.", "End with: “It tastes like home because …”"],
+      task: "You are Mila, 16. Write the recipe card, so that Rosa's soup never gets lost.",
     },
     friendship: {
       word: "Friendship",
       opener: "Friendship is …",
       prompt: "What makes a friend a friend? Think of moments, promises, things you share – any English word.",
-      pantry: ["trust", "laugh", "secret", "promise", "share", "miss", "help", "listen", "together", "fight", "forgive", "phone"],
-      title: "A letter across the ocean",
-      setting: "Two years ago, Sam's best friend Noah moved to Canada. They have not written to each other for months.",
-      conditions: ["Say why you have not written for so long.", "Remember one thing you did together.", "Tell Noah one thing that has changed in your life.", "Ask one question you really want answered."],
-      task: "You are Sam, 15, from Hamburg. Write a letter to Noah.",
+      pantry: ["trust", "laugh", "secret", "promise", "share", "miss", "help", "listen", "together", "fight", "forgive", "goodbye"],
+      title: "The goodbye I never said",
+      setting: "Two years ago, Ben moved to Canada. On the morning he left, his best friend Tariq hid in the stairwell and watched the car drive away. They have not spoken since. Today Tariq found his old walkie-talkie under the bed. Ben has the other one.",
+      conditions: ["Say why you did not come out that morning.", "Remember one thing only the two of you know.", "Tell Ben one thing that has changed in your life.", "Ask the question you are most afraid to ask."],
+      task: "You are Tariq, 15, from Hamburg. Write the letter you should have written two years ago.",
     },
     courage: {
       word: "Courage",
       opener: "Courage is …",
       prompt: "What is courage? Think of brave people, hard moments, fear and what helps – any English word.",
       pantry: ["fear", "brave", "heart", "voice", "stand", "risk", "strong", "alone", "friend", "truth", "help", "decide"],
-      title: "The day I spoke up",
-      setting: "Lena is new in class 7b. Today at break, a group laughed at Jonas, a quiet boy, and filmed him with a phone.",
-      conditions: ["Describe what happened at break.", "Write what you felt in your body.", "Say what you did – or did not do.", "Write what you would do next time, and why."],
-      task: "You are Lena, 13. Write tonight's diary entry.",
+      title: "Typed five times, deleted five times",
+      setting: "At break today, Milo, who stutters, got stuck on a word in front of the whole class. Aylin's best friend filmed it. Now it is 9 p.m., the video is in the class chat, and everyone is sending laughing faces. Aylin has typed “That's not funny” five times – and deleted it five times.",
+      conditions: ["Describe what happened at break.", "Write what you felt in your body when the video arrived.", "Say what you did – or did not do.", "Write what you would do tomorrow, and why."],
+      task: "You are Aylin, 13. Write tonight's diary entry.",
     },
     democracy: fromLesson(DEMOCRACY.en, "Democracy is …", "What is democracy? Think of people, rules, rights and power – any English word."),
   },
@@ -137,31 +177,31 @@ const TEXTS: Record<Lang, Record<string, Cooked>> = {
       word: "Hogar",
       opener: "El hogar es …",
       prompt: "¿Qué te viene a la mente cuando piensas en tu hogar? Personas, lugares, olores, sonidos, sentimientos – cualquier palabra en español.",
-      pantry: ["familia", "cocina", "madre", "seguro", "cálido", "cama", "comida", "puerta", "jardín", "olor", "juntos", "amor"],
-      title: "La receta que sabe a hogar",
-      setting: "Cada familia tiene un plato que significa hogar.",
-      conditions: ["Di cómo se llama el plato y nombra tres de sus ingredientes.", "Di quién lo cocina en tu familia.", "Describe un momento en el que lo comiste.", "Termina con: «Sabe a hogar porque …»"],
-      task: "Escribe la receta de un plato de tu familia – y la historia que hay detrás.",
+      pantry: ["familia", "cocina", "abuela", "seguro", "cálido", "manos", "sopa", "mesa", "olor", "recuerdo", "juntos", "amor"],
+      title: "Lo que recuerdan las manos de Rosa",
+      setting: "Rosa, la abuela de Mila, olvida más cosas cada semana: nombres, días, a veces incluso a Mila. Pero cuando cocina su sopa de lentejas, sus manos todavía saben cada paso. El domingo pasado, Mila se quedó a su lado y miró.",
+      conditions: ["Di cómo se llama el plato y nombra tres de sus ingredientes.", "Escribe algo que hacen las manos de Rosa y que ninguna receta explica.", "Describe un momento de aquel domingo.", "Termina con: «Sabe a hogar porque …»"],
+      task: "Eres Mila, 16 años. Escribe la receta para que la sopa de Rosa nunca se pierda.",
     },
     friendship: {
       word: "Amistad",
       opener: "La amistad es …",
       prompt: "¿Qué hace que un amigo sea un amigo? Piensa en momentos, promesas, cosas que compartes – cualquier palabra en español.",
-      pantry: ["confianza", "reír", "secreto", "promesa", "compartir", "echar de menos", "ayudar", "escuchar", "juntos", "pelea", "perdonar", "teléfono"],
-      title: "Una carta al otro lado del océano",
-      setting: "Hace dos años, Noah, el mejor amigo de Sam, se mudó a México. Hace meses que no se escriben.",
-      conditions: ["Explica por qué llevas tanto tiempo sin escribir.", "Recuerda algo que hicisteis juntos.", "Cuéntale a Noah algo que ha cambiado en tu vida.", "Hazle una pregunta cuya respuesta de verdad quieras saber."],
-      task: "Eres Sam, 15 años, de Hamburgo. Escribe una carta a Noah.",
+      pantry: ["confianza", "reír", "secreto", "promesa", "compartir", "echar de menos", "ayudar", "escuchar", "juntos", "pelea", "perdonar", "despedida"],
+      title: "La despedida que nunca di",
+      setting: "Hace dos años, Ben se mudó a México. La mañana en que se fue, Tariq, su mejor amigo, se escondió en la escalera y vio cómo se alejaba el coche. Desde entonces no han vuelto a hablar. Hoy Tariq ha encontrado su viejo walkie-talkie debajo de la cama. El otro lo tiene Ben.",
+      conditions: ["Explica por qué no saliste aquella mañana.", "Recuerda algo que solo sabéis vosotros dos.", "Cuéntale a Ben algo que ha cambiado en tu vida.", "Hazle la pregunta que más miedo te da."],
+      task: "Eres Tariq, 15 años, de Hamburgo. Escribe la carta que deberías haber escrito hace dos años.",
     },
     courage: {
       word: "Valentía",
       opener: "La valentía es …",
       prompt: "¿Qué es la valentía? Piensa en personas valientes, momentos difíciles, el miedo y lo que ayuda – cualquier palabra en español.",
       pantry: ["miedo", "valiente", "corazón", "voz", "defender", "riesgo", "fuerte", "solo", "amigo", "verdad", "ayudar", "decidir"],
-      title: "El día en que alcé la voz",
-      setting: "Lena es nueva en la clase 7b. Hoy, en el recreo, un grupo se ha reído de Jonas, un chico callado, y lo ha grabado con el móvil.",
-      conditions: ["Describe lo que ha pasado en el recreo.", "Escribe lo que has sentido en el cuerpo.", "Di lo que has hecho – o lo que no has hecho.", "Escribe qué harías la próxima vez, y por qué."],
-      task: "Eres Lena, 13 años. Escribe la entrada de tu diario de esta noche.",
+      title: "Cinco veces escrito, cinco veces borrado",
+      setting: "Hoy, en el recreo, Milo, que tartamudea, se ha quedado atascado en una palabra delante de toda la clase. La mejor amiga de Aylin lo ha grabado. Ahora son las nueve de la noche, el vídeo está en el chat de la clase y todos mandan caritas riéndose. Aylin ha escrito «No tiene gracia» cinco veces, y cinco veces lo ha borrado.",
+      conditions: ["Describe lo que ha pasado en el recreo.", "Escribe lo que has sentido en el cuerpo cuando ha llegado el vídeo.", "Di lo que has hecho – o lo que no has hecho.", "Escribe qué harías mañana, y por qué."],
+      task: "Eres Aylin, 13 años. Escribe la entrada de tu diario de esta noche.",
     },
     democracy: fromLesson(DEMOCRACY.es, "La democracia es …", "¿Qué es la democracia? Piensa en personas, reglas, derechos y poder – cualquier palabra en español."),
   },
@@ -170,31 +210,31 @@ const TEXTS: Record<Lang, Record<string, Cooked>> = {
       word: "Maison",
       opener: "La maison, c’est …",
       prompt: "À quoi penses-tu quand tu penses à la maison ? Des personnes, des lieux, des odeurs, des bruits, des sentiments – n’importe quel mot en français.",
-      pantry: ["famille", "cuisine", "mère", "sécurité", "chaleur", "lit", "repas", "porte", "jardin", "odeur", "ensemble", "amour"],
-      title: "La recette qui a le goût de la maison",
-      setting: "Chaque famille a un plat qui veut dire « maison ».",
-      conditions: ["Donne le nom du plat et trois de ses ingrédients.", "Dis qui le cuisine dans ta famille.", "Décris un moment où tu l’as mangé.", "Termine par : « Ça a le goût de la maison parce que … »"],
-      task: "Écris la fiche recette d’un plat de ta famille – et l’histoire qui va avec.",
+      pantry: ["famille", "cuisine", "grand-mère", "sécurité", "chaleur", "mains", "soupe", "table", "odeur", "souvenir", "ensemble", "amour"],
+      title: "Ce que les mains de Rosa n’oublient pas",
+      setting: "Rosa, la grand-mère de Mila, oublie un peu plus chaque semaine : des noms, des jours, parfois même Mila. Mais quand elle prépare sa soupe de lentilles, ses mains connaissent encore chaque geste. Dimanche dernier, Mila est restée à côté d’elle et l’a regardée.",
+      conditions: ["Donne le nom du plat et trois de ses ingrédients.", "Écris un geste des mains de Rosa qu’aucune recette n’explique.", "Décris un moment de ce dimanche-là.", "Termine par : « Ça a le goût de la maison parce que … »"],
+      task: "Tu es Mila, 16 ans. Écris la fiche recette pour que la soupe de Rosa ne se perde jamais.",
     },
     friendship: {
       word: "Amitié",
       opener: "L’amitié, c’est …",
       prompt: "Qu’est-ce qui fait d’un ami un ami ? Pense à des moments, des promesses, des choses que vous partagez – n’importe quel mot en français.",
-      pantry: ["confiance", "rire", "secret", "promesse", "partager", "manquer", "aider", "écouter", "ensemble", "dispute", "pardonner", "téléphone"],
-      title: "Une lettre de l’autre côté de l’océan",
-      setting: "Il y a deux ans, Noah, le meilleur ami de Sam, est parti vivre à Montréal. Depuis des mois, ils ne s’écrivent plus.",
-      conditions: ["Explique pourquoi tu n’as pas écrit depuis si longtemps.", "Rappelle un moment que vous avez vécu ensemble.", "Raconte à Noah une chose qui a changé dans ta vie.", "Pose une question dont tu veux vraiment connaître la réponse."],
-      task: "Tu es Sam, 15 ans, de Hambourg. Écris une lettre à Noah.",
+      pantry: ["confiance", "rire", "secret", "promesse", "partager", "manquer", "aider", "écouter", "ensemble", "dispute", "pardonner", "adieu"],
+      title: "L’au revoir que je n’ai jamais dit",
+      setting: "Il y a deux ans, Ben est parti vivre à Montréal. Le matin de son départ, Tariq, son meilleur ami, s’est caché dans l’escalier et a regardé la voiture s’éloigner. Depuis, ils ne se sont plus parlé. Aujourd’hui, Tariq a retrouvé son vieux talkie-walkie sous son lit. C’est Ben qui a l’autre.",
+      conditions: ["Explique pourquoi tu n’es pas sorti ce matin-là.", "Rappelle une chose que vous êtes les seuls à connaître.", "Raconte à Ben une chose qui a changé dans ta vie.", "Pose la question qui te fait le plus peur."],
+      task: "Tu es Tariq, 15 ans, de Hambourg. Écris la lettre que tu aurais dû écrire il y a deux ans.",
     },
     courage: {
       word: "Courage",
       opener: "Le courage, c’est …",
       prompt: "Qu’est-ce que le courage ? Pense à des personnes courageuses, à des moments difficiles, à la peur et à ce qui aide – n’importe quel mot en français.",
       pantry: ["peur", "courageux", "cœur", "voix", "défendre", "risque", "fort", "seul", "ami", "vérité", "aider", "décider"],
-      title: "Le jour où j’ai pris la parole",
-      setting: "Lena est nouvelle en 7b. Aujourd’hui, à la récré, un groupe s’est moqué de Jonas, un garçon discret, et l’a filmé avec un portable.",
-      conditions: ["Décris ce qui s’est passé à la récré.", "Écris ce que tu as ressenti dans ton corps.", "Dis ce que tu as fait – ou pas fait.", "Écris ce que tu ferais la prochaine fois, et pourquoi."],
-      task: "Tu es Lena, 13 ans. Écris la page de ton journal de ce soir.",
+      title: "Écrit cinq fois, effacé cinq fois",
+      setting: "Aujourd’hui, à la récré, Milo, qui bégaie, est resté bloqué sur un mot devant toute la classe. La meilleure amie d’Aylin a filmé la scène. Il est maintenant neuf heures du soir, la vidéo est dans le groupe de la classe et tout le monde envoie des émojis qui rient. Aylin a écrit « Ce n’est pas drôle » cinq fois, et cinq fois elle l’a effacé.",
+      conditions: ["Décris ce qui s’est passé à la récré.", "Écris ce que tu as ressenti dans ton corps quand la vidéo est arrivée.", "Dis ce que tu as fait – ou pas fait.", "Écris ce que tu ferais demain, et pourquoi."],
+      task: "Tu es Aylin, 13 ans. Écris la page de ton journal de ce soir.",
     },
     democracy: fromLesson(DEMOCRACY.fr, "La démocratie, c’est …", "Qu’est-ce que la démocratie ? Pense aux gens, aux règles, aux droits et au pouvoir – n’importe quel mot en français."),
   },
@@ -208,11 +248,12 @@ function build(b: Base, c: Cooked, lang: Lang): Dish {
     level: b.level,
     word: c.word,
     gloss: b.gloss,
+    who: b.who,
     teaser: b.teaser,
     opener: ty(c.opener),
     prompt: ty(c.prompt),
     pantry: c.pantry,
-    project: { title: c.title, product: b.product, minutes: b.minutes, setting: ty(c.setting), conditions: c.conditions.map(ty), task: ty(c.task), words: b.words },
+    project: { title: ty(c.title), product: b.product, minutes: b.minutes, setting: ty(c.setting), conditions: c.conditions.map(ty), task: ty(c.task), words: b.words },
   };
 }
 
