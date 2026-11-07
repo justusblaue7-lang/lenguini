@@ -491,12 +491,13 @@ export function Neurolini({
       return (
         <div>
           <Kicker>
-            B · {t("Projekt", "Project")} · {dish.project.minutes} min · {tt(PRODUCTS[dish.project.product])}
+            B · {t("Projekt", "Project")} · {dish.cefr} · {dish.project.minutes} min · {tt(PRODUCTS[dish.project.product])}
           </Kicker>
           <div lang={lang}>
             <h4 className="mt-2 font-serif text-2xl leading-tight text-[#1C120C]">{dish.project.title}</h4>
             <p className="mt-2 font-serif text-[0.98rem] italic leading-relaxed text-[#4A2A18]">{dish.project.setting}</p>
             <p className="mt-2 text-[0.95rem] font-semibold leading-relaxed text-[#1C120C]">{dish.project.task}</p>
+            <p className="mt-2 text-xs font-semibold text-[#D85A21]">{dish.focus}</p>
           </div>
           <fieldset className="mt-3">
             <legend className="text-xs font-semibold text-[#8F3A1F]">{t("Deine Vorgaben – abhaken, wenn erledigt", "Your brief – tick off when done")}</legend>

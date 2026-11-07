@@ -84,14 +84,14 @@ const EN: Lesson = {
   project: {
     minutes: "30–40",
     title: "The vote that never came",
-    setting: "A fictional dystopia set in Germany today: an authoritarian state has taken the pillars apart. In 1989, Nele's grandfather walked through Leipzig with a candle, so that one day she could vote. This spring, Nele turned 18.",
+    setting: "A fictional dystopia set in Germany today: an authoritarian state has taken the pillars apart, one decree at a time, while most people were looking the other way. In 1989, Nele's grandfather walked through Leipzig with a candle, so that one day she could vote. This spring, Nele turned 18; a week later, the election she had been waiting for was postponed.",
     conditions: [
       "The election you have been waiting for has been postponed until further notice.",
       "Only one state-licensed news channel is allowed. Your mother's newspaper had to close.",
       "Judges must consult the ministry before a ruling – also in your mother's case against the closure.",
       "Meetings of more than five people need a permit. Your choir has six singers.",
     ],
-    task: "You are Nele, 18, from Leipzig. Write one diary entry (200–250 words) about an ordinary Tuesday. Show how each missing pillar changes your day. End with the pillar you would rebuild first, and why.",
+    task: "You are Nele, 18, from Leipzig. Write one diary entry (200–250 words) about an ordinary Tuesday. Show how each missing pillar changes your day. Write what your grandfather would have done in 1989 if he had known. End with the pillar you would rebuild first, and why.",
     taskShort: "You are Nele, 18, from Leipzig. Write one diary entry (200–250 words) about an ordinary Tuesday: what does each missing pillar change? Which would you rebuild first?",
   },
   recall: [
@@ -124,14 +124,14 @@ const ES: Lesson = {
   project: {
     minutes: "30–40",
     title: "El voto que nunca llegó",
-    setting: "Una distopía ficticia en la Alemania de hoy: un Estado autoritario ha desmontado los pilares. En 1989, el abuelo de Nele recorrió Leipzig con una vela para que ella pudiera votar algún día. Esta primavera, Nele ha cumplido 18 años.",
+    setting: "Una distopía ficticia en la Alemania de hoy: un Estado autoritario ha ido desmontando los pilares, decreto a decreto, mientras la mayoría miraba hacia otro lado. En 1989, el abuelo de Nele recorrió Leipzig con una vela para que ella pudiera votar algún día. Esta primavera, Nele cumplió 18 años; una semana después, las elecciones que tanto había esperado quedaron aplazadas.",
     conditions: [
       "Las elecciones que esperabas se han aplazado hasta nuevo aviso.",
       "Solo se permite un canal de noticias con licencia del Estado. El periódico de tu madre ha tenido que cerrar.",
       "Los jueces deben consultar al ministerio antes de dictar sentencia, también en el recurso de tu madre contra el cierre.",
       "Las reuniones de más de cinco personas necesitan un permiso. Tu coro tiene seis voces.",
     ],
-    task: "Eres Nele, 18 años, de Leipzig. Escribe una entrada de diario (200–250 palabras) sobre un martes cualquiera. Muestra cómo cada pilar que falta cambia tu día. Termina con el pilar que reconstruirías primero, y por qué.",
+    task: "Eres Nele, 18 años, de Leipzig. Escribe una entrada de diario (200–250 palabras) sobre un martes cualquiera. Muestra cómo cada pilar que falta cambia tu día. Escribe qué habría hecho tu abuelo en 1989 si lo hubiera sabido. Termina con el pilar que reconstruirías primero, y por qué.",
     taskShort: "Eres Nele, 18 años, de Leipzig. Escribe una entrada de diario (200–250 palabras) sobre un martes cualquiera: ¿qué cambia cada pilar que falta? ¿Cuál reconstruirías primero?",
   },
   recall: [
@@ -164,14 +164,14 @@ const FR: Lesson = {
   project: {
     minutes: "30–40",
     title: "Le vote qui n’est jamais venu",
-    setting: "Une dystopie imaginaire dans l’Allemagne d’aujourd’hui : un État autoritaire a démonté les piliers. En 1989, le grand-père de Nele a traversé Leipzig une bougie à la main, pour qu’un jour elle puisse voter. Ce printemps, Nele a eu 18 ans.",
+    setting: "Une dystopie imaginaire dans l’Allemagne d’aujourd’hui : un État autoritaire a démonté les piliers, décret après décret, pendant que la plupart des gens regardaient ailleurs. En 1989, le grand-père de Nele a traversé Leipzig une bougie à la main, pour qu’un jour elle puisse voter. Ce printemps, Nele a eu 18 ans ; une semaine plus tard, les élections qu’elle attendait depuis si longtemps ont été reportées.",
     conditions: [
       "Les élections que tu attendais sont reportées jusqu’à nouvel ordre.",
       "Une seule chaîne d’information agréée par l’État est autorisée. Le journal de ta mère a dû fermer.",
       "Les juges doivent consulter le ministère avant de rendre un jugement, y compris pour le recours de ta mère contre la fermeture.",
       "Les réunions de plus de cinq personnes nécessitent une autorisation. Ta chorale compte six voix.",
     ],
-    task: "Tu es Nele, 18 ans, de Leipzig. Écris une page de journal (200 à 250 mots) sur un mardi ordinaire. Montre comment chaque pilier manquant change ta journée. Termine par le pilier que tu reconstruirais en premier, et pourquoi.",
+    task: "Tu es Nele, 18 ans, de Leipzig. Écris une page de journal (200 à 250 mots) sur un mardi ordinaire. Montre comment chaque pilier manquant change ta journée. Écris ce que ton grand-père aurait fait en 1989 s’il avait su. Termine par le pilier que tu reconstruirais en premier, et pourquoi.",
     taskShort: "Tu es Nele, 18 ans, de Leipzig. Écris une page de journal (200 à 250 mots) sur un mardi ordinaire : que change chaque pilier manquant ? Lequel reconstruirais-tu en premier ?",
   },
   recall: [
