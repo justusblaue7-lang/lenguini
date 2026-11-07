@@ -1,23 +1,19 @@
 "use client";
 
 import { useEffect, useRef, useState, type CSSProperties, type KeyboardEvent } from "react";
-import { BRAINSTEM_D, BRAIN_OUTLINE_D, CENTRAL_D, CEREBELLUM_D, FOLIA_D, GYRI_D, SYLVIAN_D, insideBrain, type Pt } from "@/lib/neuro/brain-shape";
-import { ACTIVITY, CORE, DEEP, HIPPOCAMPUS_D, MESH, METHODS, PATHWAY_D, PHASE_NOTE, REGION_NAME, REGION_SHAPE, type Phase, type Region } from "@/lib/neurolini/brain";
+import { BRAINSTEM_D, BRAIN_OUTLINE_D, CENTRAL_D, CEREBELLUM_D, FOLIA_D, GYRI_D, SYLVIAN_D, type Pt } from "@/lib/neuro/brain-shape";
+import { ACTIVITY, CORE, DEEP, HIPPOCAMPUS_D, MESH, METHODS, PATHWAY_D, PHASE_NOTE, REGION_NAME, REGION_SHAPE, SLOTS, type Phase, type Region } from "@/lib/neurolini/brain";
 import type { Dish } from "@/lib/neurolini/dishes";
-import { pairKey } from "@/lib/neurolini/kitchen";
 import type { Text } from "@/lib/neurolini/lang";
-import { layoutNet, type LayoutSpace } from "@/lib/neurolini/net-layout";
 import { useT } from "@/lib/i18n";
 import type { NetLink } from "./ConceptNet";
 import { wrapJar, type Jar } from "./KitchenStage";
-import { useTweenedPositions } from "./useTweenedPositions";
 
 /*
  * Lenguinis Gehirn: dieselbe Arbeit wie in der Küche, so gezeigt, wie sie im Gehirn aussieht.
- * Die Zutaten sind Neuronen im Großhirn, mit Namensschild. Eine Linie ist eine Synapse – je öfter
- * zusammen erklärt, desto dicker; verbundene Neuronen rücken zusammen, was noch lose ist, bleibt am
- * Rand (lib/neurolini/net-layout.ts). Was gerade wichtig ist, ist kräftig, der Rest tritt zurück.
- * Darunter arbeiten die Areale der gewählten Technik (lib/neurolini/brain.ts):
+ * Die Zutaten sind Neuronen im Großhirn (mit Dendriten), Verbindungen sind Synapsen – je öfter
+ * zusammen erklärt, desto dicker. Was gerade im Text vorkommt, feuert; Signale laufen über die
+ * Synapsen. Darunter arbeiten die Areale der gewählten Technik (lib/neurolini/brain.ts):
  * Temporallappen beim Sammeln, Broca und Wernicke beim Erklären, Amygdala und Hippocampus im
  * Projekt, präfrontaler Cortex und Hippocampus beim Abruf. Die Tafel links nennt sie.
  *
@@ -114,8 +110,6 @@ export function BrainStage({
   dish,
   jars,
   links,
-  emphasis,
-  solo,
   speech,
   phase,
   steps,
@@ -126,10 +120,6 @@ export function BrainStage({
   dish: Dish;
   jars: Jar[];
   links: NetLink[];
-  /** Synapsen, um die es gerade geht (pairKey) – der Rest tritt zurück. */
-  emphasis?: ReadonlySet<string>;
-  /** Beim Abruf: nur dieses Wortpaar zeigen. */
-  solo?: readonly [string, string];
   speech: string;
   phase: Phase;
   /** Fortschritt wie auf der Küchentafel: Sammeln, Erklären, Projekt, Abruf. */
@@ -158,67 +148,32 @@ export function BrainStage({
   const level = (r: Region) => act.regions[r] ?? 0;
 
   // --- Netz ------------------------------------------------------------------------
-  const shown = jars.slice(0, 15);
+  const shown = jars.slice(0, SLOTS.length);
+  const index = new Map(shown.map((j, i) => [j.label, i]));
+  const pos = shown.map((_, i) => S(SLOTS[i]));
   const core = S(CORE);
-  const coreP = { x: core[0], y: core[1] };
-  const inBrain = (x: number, y: number) => {
-    const bx = (x - L.tx) / L.k;
-    const by = (y - L.ty) / L.k;
-    const mx = L.narrow ? 26 : 22;
-    const my = L.narrow ? 16 : 14;
-    return insideBrain(bx, by) && insideBrain(bx + mx, by) && insideBrain(bx - mx, by) && insideBrain(bx, by + my) && insideBrain(bx, by - my);
-  };
-  const space: LayoutSpace = {
-    name: L.narrow ? "brain-narrow" : "brain-wide",
-    x0: L.tx + 104 * L.k,
-    y0: L.ty + 92 * L.k,
-    x1: L.tx + 538 * L.k,
-    y1: L.ty + 356 * L.k,
-    cx: core[0],
-    cy: core[1],
-    ringX: 178 * L.k,
-    ringY: 118 * L.k,
-    hubX: L.narrow ? 74 : 62,
-    hubY: L.narrow ? 46 : 38,
-    rest: L.narrow ? 112 : 104,
-    gap: L.narrow ? 8 : 9,
-    inside: inBrain,
-  };
-  const pillH = L.font.label + (L.narrow ? 10 : 8);
-  const measured = shown.map((j) => {
-    const lines = wrapJar(j.label);
-    const longest = Math.max(...lines.map((x) => x.length));
-    const h = (lines.length - 1) * L.font.label * 1.14 + pillH;
-    return { id: j.label, lines, w: longest * L.font.label * 0.58 + (L.narrow ? 16 : 14), h, full: h + L.soma * 2 + 2 };
-  });
-  const target = layoutNet(
-    measured.map((m) => ({ id: m.id, w: m.w, h: m.full })),
-    links,
-    space,
-  );
-  const positions = useTweenedPositions(target, coreP);
-  const mOf = new Map(measured.map((m) => [m.id, m]));
-  /** Der Zellkörper sitzt oben, das Namensschild darunter; Synapsen enden am Zellkörper. */
-  const somaOf = (id: string) => {
-    const p = positions.get(id) ?? target.get(id) ?? coreP;
-    const m = mOf.get(id);
-    return { x: p.x, y: p.y - (m ? m.full / 2 : 0) + L.soma };
-  };
   const synapses = links
-    .filter((l) => mOf.has(l.a) && mOf.has(l.b))
+    .map((l) => ({ ...l, i: index.get(l.a), j: index.get(l.b) }))
+    .filter((l): l is NetLink & { i: number; j: number } => l.i !== undefined && l.j !== undefined)
     .map((l) => {
-      const a = somaOf(l.a);
-      const b = somaOf(l.b);
-      return { ...l, key: pairKey(l.a, l.b), a0: a, b0: b, d: `M${a.x.toFixed(1)} ${a.y.toFixed(1)}L${b.x.toFixed(1)} ${b.y.toFixed(1)}` };
+      const [x1, y1] = pos[l.i];
+      const [x2, y2] = pos[l.j];
+      const len = Math.hypot(x2 - x1, y2 - y1) || 1;
+      const bow = len * 0.14 * ((l.i + l.j) % 2 ? 1 : -1);
+      const cx = (x1 + x2) / 2 + (-(y2 - y1) / len) * bow;
+      const cy = (y1 + y2) / 2 + ((x2 - x1) / len) * bow;
+      return { ...l, d: `M${x1.toFixed(1)} ${y1.toFixed(1)}Q${cx.toFixed(1)} ${cy.toFixed(1)} ${x2.toFixed(1)} ${y2.toFixed(1)}` };
     });
-  const hasEmphasis = Boolean(emphasis && emphasis.size);
-  const partnerOf = (label: string) => links.filter((l) => l.w > 0 && (l.a === label || l.b === label)).map((l) => (l.a === label ? l.b : l.a));
-  const near = focus ? new Set([focus, ...partnerOf(focus)]) : solo ? new Set(solo) : null;
-  const soloKey = solo ? pairKey(solo[0], solo[1]) : null;
+  const spoke = (i: number) => `M${core[0].toFixed(1)} ${core[1].toFixed(1)}L${pos[i][0].toFixed(1)} ${pos[i][1].toFixed(1)}`;
+  const spokeBack = (i: number) => `M${pos[i][0].toFixed(1)} ${pos[i][1].toFixed(1)}L${core[0].toFixed(1)} ${core[1].toFixed(1)}`;
 
-  // Signale: nur über die Synapsen, um die es gerade geht – und beim Sammeln vom Begriff zum neuen Einfall
-  const firing = synapses.filter((x) => x.w > 0 && (hasEmphasis ? emphasis!.has(x.key) : shown.find((j) => j.label === x.a)?.active && shown.find((j) => j.label === x.b)?.active)).slice(0, 8);
-  const newest = phase === "collect" ? shown.find((j) => j.active) : undefined;
+  // Signale: über Synapsen zwischen feuernden Neuronen, beim Sammeln vom Begriff zum neuen
+  // Einfall, im Projekt von jeder Projekt-Zutat zum Begriff
+  const signals: { d: string; key: string }[] = [];
+  for (const s of synapses) if (s.w > 0 && shown[s.i].active && shown[s.j].active) signals.push({ d: s.d, key: `s-${s.a}|${s.b}` });
+  if (phase === "collect") shown.forEach((j, i) => j.active && signals.push({ d: spoke(i), key: `c-${j.label}` }));
+  if (phase === "project" || phase === "served") shown.forEach((j, i) => j.project && signals.push({ d: spokeBack(i), key: `p-${j.label}` }));
+  const firing = signals.slice(0, 14);
 
   const anyActive = shown.some((j) => j.active);
   const activeNames = (Object.keys(act.regions) as Region[]).filter((r) => level(r) >= 0.5).map((r) => tt(REGION_NAME[r]));
@@ -326,8 +281,8 @@ export function BrainStage({
 
           {/* Die vielen Neuronen, die schon da sind */}
           <g clipPath="url(#bs-clip)">
-            <path d={MESH.edges} fill="none" stroke={CREAM} strokeOpacity={0.035 + 0.04 * heat} strokeWidth="0.8" vectorEffect="non-scaling-stroke" />
-            <path d={MESH.dots} fill="none" stroke={AMBER} strokeOpacity={0.1 + 0.08 * heat} strokeWidth="2.4" strokeLinecap="round" vectorEffect="non-scaling-stroke" />
+            <path d={MESH.edges} fill="none" stroke={CREAM} strokeOpacity={0.05 + 0.07 * heat} strokeWidth="0.8" vectorEffect="non-scaling-stroke" />
+            <path d={MESH.dots} fill="none" stroke={AMBER} strokeOpacity={0.16 + 0.12 * heat} strokeWidth="2.6" strokeLinecap="round" vectorEffect="non-scaling-stroke" />
 
             {/* Areale der Hirnrinde */}
             {(["pfc", "broca", "wernicke", "temporal"] as const).map((r) => {
@@ -352,7 +307,7 @@ export function BrainStage({
           {/* Windungen und Furchen */}
           <g fill="none" stroke={CREAM} strokeLinecap="round">
             {GYRI_D.map((d) => (
-              <path key={d} d={d} strokeOpacity="0.07" strokeWidth="1.2" vectorEffect="non-scaling-stroke" />
+              <path key={d} d={d} strokeOpacity="0.1" strokeWidth="1.2" vectorEffect="non-scaling-stroke" />
             ))}
             <path d={SYLVIAN_D} strokeOpacity="0.26" strokeWidth="1.8" vectorEffect="non-scaling-stroke" />
             <path d={CENTRAL_D} strokeOpacity="0.2" strokeWidth="1.6" vectorEffect="non-scaling-stroke" />
@@ -393,43 +348,38 @@ export function BrainStage({
 
         {/* Das Netz der Lernenden: Neuronen und Synapsen */}
         <g>
+          {shown.map((j, i) => (
+            <path key={`sp-${j.label}`} d={spoke(i)} stroke={CREAM} strokeOpacity={j.used || j.project ? 0.2 : 0.1} strokeWidth="1" strokeDasharray={j.used || j.project ? undefined : "3 5"} />
+          ))}
           <g filter="url(#bs-soft)">
-            {synapses.map((x) => {
-              const live = x.w > 0;
-              const strong = focus ? x.a === focus || x.b === focus : soloKey ? x.key === soloKey : !hasEmphasis || emphasis!.has(x.key);
+            {synapses.map((s) => {
+              const live = s.w > 0;
+              const near = focus !== null && (s.a === focus || s.b === focus);
               return (
                 <path
-                  key={x.key}
-                  d={x.d}
+                  key={`${s.a}|${s.b}`}
+                  d={s.d}
                   fill="none"
-                  stroke={(focus || soloKey) && strong ? CREAM : ORANGE}
-                  strokeOpacity={(focus || soloKey) && !strong ? 0.1 : strong ? (live ? 0.95 : 0.45) : 0.28}
-                  strokeWidth={(live ? 0.7 + 1.7 * Math.min(x.w, 4) : 1) * (L.narrow ? 1.35 : 1)}
+                  stroke={near ? CREAM : ORANGE}
+                  strokeOpacity={live ? Math.min(0.95, 0.5 + 0.12 * s.w) : 0.3}
+                  strokeWidth={(live ? 1.2 + 1.4 * Math.min(s.w, 4) : 1) * (L.narrow ? 1.35 : 1)}
                   strokeDasharray={live ? undefined : "4 5"}
                   strokeLinecap="round"
-                  style={{ transition: "stroke-opacity 300ms ease" }}
+                  style={{ transition: "stroke-width 600ms ease" }}
                 />
               );
             })}
           </g>
-          {firing.map((x, k) => (
-            <circle key={x.key} r={L.narrow ? 4.5 : 3.4} fill={CREAM} className="bs-dot">
-              <animateMotion dur="1.8s" begin={`${(k % 4) * 0.45}s`} repeatCount="indefinite" path={x.d} />
+          {firing.map((s, k) => (
+            <circle key={s.key} r={L.narrow ? 4.5 : 3.4} fill={CREAM} className="bs-dot">
+              <animateMotion dur="1.8s" begin={`${(k % 5) * 0.35}s`} repeatCount="indefinite" path={s.d} />
             </circle>
           ))}
-          {newest && (
-            <g key={newest.label}>
-              <path d={`M${core[0].toFixed(1)} ${core[1].toFixed(1)}L${somaOf(newest.label).x.toFixed(1)} ${somaOf(newest.label).y.toFixed(1)}`} stroke={AMBER} strokeOpacity="0.45" strokeWidth="1.2" strokeDasharray="3 5" />
-              <circle r={L.narrow ? 4.5 : 3.4} fill={CREAM} className="bs-dot">
-                <animateMotion dur="1.4s" repeatCount="indefinite" path={`M${core[0].toFixed(1)} ${core[1].toFixed(1)}L${somaOf(newest.label).x.toFixed(1)} ${somaOf(newest.label).y.toFixed(1)}`} />
-              </circle>
-            </g>
-          )}
 
           {/* Der Begriff */}
-          <g opacity={near ? 0.5 : 1}>
+          <g>
             {anyActive && <circle cx={core[0]} cy={core[1]} r={L.narrow ? 30 : 22} fill={ORANGE} opacity="0.4" className="bs-fire" />}
-            <path d={dendrites(core[0], core[1], 0.4, L.narrow ? 32 : 24)} stroke={AMBER} strokeOpacity="0.6" strokeWidth={L.narrow ? 2.2 : 1.8} strokeLinecap="round" fill="none" />
+            <path d={dendrites(core[0], core[1], 0.4, L.narrow ? 34 : 26)} stroke={AMBER} strokeOpacity="0.6" strokeWidth={L.narrow ? 2.2 : 1.8} strokeLinecap="round" fill="none" />
             <circle cx={core[0]} cy={core[1]} r={L.narrow ? 19 : 14} fill="url(#bs-core)" stroke={CREAM} strokeWidth="2" />
             <text x={core[0]} y={core[1] + (L.narrow ? 46 : 36)} textAnchor="middle" lang={dish.lang} className="font-serif" fill={CREAM} style={{ fontSize: L.font.core, fontWeight: 700, ...halo, strokeWidth: 5 }}>
               {dish.word}
@@ -438,13 +388,10 @@ export function BrainStage({
 
           {/* Die Neuronen der Zutaten */}
           {shown.map((j, i) => {
-            const m = measured[i];
-            const c = somaOf(j.label);
+            const [x, yy] = pos[i];
             const on = focus === j.label;
+            const lines = wrapJar(j.label);
             const lit = j.used || j.project;
-            const loose = !lit;
-            const dim = near && !near.has(j.label);
-            const py = c.y + L.soma + 2;
             return (
               <g
                 key={j.label}
@@ -452,8 +399,8 @@ export function BrainStage({
                 tabIndex={0}
                 aria-label={j.label}
                 className="bs-neuron"
-                style={{ cursor: "pointer", outline: "none", transition: "opacity 300ms ease" }}
-                opacity={j.pruned ? 0.35 : dim ? 0.3 : 1}
+                style={{ cursor: "pointer", outline: "none" }}
+                opacity={j.pruned ? 0.4 : 1}
                 onMouseEnter={() => onFocus(j.label)}
                 onMouseLeave={() => onFocus(null)}
                 onFocus={() => onFocus(j.label)}
@@ -466,28 +413,27 @@ export function BrainStage({
                 }}
               >
                 <title>{j.label}</title>
+                <circle cx={x} cy={yy} r={L.soma * 3.2} fill="transparent" />
                 <g className="bs-pop">
-                  {j.active && <circle cx={c.x} cy={c.y} r={L.soma * 2.6} fill={ORANGE} className="bs-fire" />}
-                  <path d={dendrites(c.x, c.y, i + 1, L.soma * 1.9)} stroke={lit ? AMBER : CREAM} strokeOpacity={lit ? 0.65 : 0.3} strokeWidth={L.narrow ? 1.6 : 1.2} strokeLinecap="round" fill="none" strokeDasharray={j.pruned ? "2 3" : undefined} />
-                  {on && <circle cx={c.x} cy={c.y} r={L.soma + 6} fill="none" stroke={CREAM} strokeWidth="2" />}
-                  <circle cx={c.x} cy={c.y} r={L.soma} className="bs-soma" fill={j.pruned ? "none" : j.project ? ORANGE : j.used ? AMBER : "#6A4128"} stroke={CREAM} strokeOpacity={j.pruned ? 0.5 : 0.9} strokeWidth="1.5" strokeDasharray={j.pruned ? "2 2" : undefined} />
+                  {j.active && <circle cx={x} cy={yy} r={L.soma * 2.6} fill={ORANGE} className="bs-fire" />}
+                  <path d={dendrites(x, yy, i + 1, L.soma * 2.1)} stroke={lit ? AMBER : CREAM} strokeOpacity={lit ? 0.7 : 0.38} strokeWidth={L.narrow ? 1.7 : 1.3} strokeLinecap="round" fill="none" strokeDasharray={j.pruned ? "2 3" : undefined} />
+                  {j.project && <circle cx={x} cy={yy} r={L.soma + 4} fill="none" stroke={CREAM} strokeOpacity="0.7" strokeWidth="1.2" />}
+                  {on && <circle cx={x} cy={yy} r={L.soma + 7} fill="none" stroke={ORANGE} strokeWidth="2.5" />}
+                  <circle
+                    cx={x}
+                    cy={yy}
+                    r={L.soma}
+                    className="bs-soma"
+                    fill={j.pruned ? "none" : j.project ? ORANGE : j.used ? AMBER : "#6A4128"}
+                    stroke={CREAM}
+                    strokeOpacity={j.pruned ? 0.5 : 0.9}
+                    strokeWidth="1.5"
+                    strokeDasharray={j.pruned ? "2 2" : undefined}
+                  />
                 </g>
-                <rect
-                  x={c.x - m.w / 2}
-                  y={py}
-                  width={m.w}
-                  height={m.h}
-                  rx={Math.min(m.h / 2, 11)}
-                  fill={j.project ? ORANGE : BG}
-                  fillOpacity={j.project ? 1 : 0.86}
-                  stroke={on ? CREAM : j.project ? ORANGE : lit ? AMBER : CREAM}
-                  strokeOpacity={on ? 1 : lit ? 0.75 : 0.28}
-                  strokeWidth={on ? 1.6 : 1}
-                  strokeDasharray={loose && !on ? "3 3" : undefined}
-                />
-                <text textAnchor="middle" lang={dish.lang} fill={j.project ? "#FFFFFF" : CREAM} fillOpacity={lit ? 1 : 0.72} style={{ fontSize: L.font.label, fontWeight: lit ? 700 : 500 }}>
-                  {m.lines.map((line, k) => (
-                    <tspan key={k} x={c.x} y={py + pillH / 2 + L.font.label * 0.35 + k * L.font.label * 1.14}>
+                <text x={x} y={yy + L.soma + L.font.label * 1.15} textAnchor="middle" lang={dish.lang} fill={CREAM} fillOpacity={lit ? 1 : 0.72} style={{ fontSize: L.font.label, fontWeight: lit ? 700 : 600, ...halo, strokeWidth: 3.5 }}>
+                  {lines.map((line, k) => (
+                    <tspan key={k} x={x} dy={k === 0 ? 0 : L.font.label * 1.12}>
                       {line}
                     </tspan>
                   ))}

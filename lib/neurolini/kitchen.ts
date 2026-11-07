@@ -9,8 +9,8 @@ export type { Text } from "./lang";
  *
  *   A Feynman-Technik    Ein Begriff ist das Gericht. Erst freie Assoziation: eigene Wörter
  *                        als Zutaten. Dann für drei Gäste erklären (Kleinkind, Jugendlicher,
- *                        Professor) – Zutaten, die im Satz aufeinanderfolgen, verbinden sich,
- *                        wiederholte Verbindungen werden dicker.
+ *                        Professor) – Zutaten im selben Satz verbinden sich, wiederholte
+ *                        Verbindungen werden dicker.
  *   B Projekt            Perspektivwechsel mit fertigem Produkt (Rezeptkarte, Brief,
  *                        Tagebucheintrag). Was im Projekt verwendet wird, leuchtet im Netz.
  *   C Active Recall      Die schwierigsten eigenen Verbindungen aus dem Gedächtnis
@@ -172,19 +172,19 @@ export function stem(word: string, lang: Lang = "en"): string {
 
 const stems = (s: string, lang: Lang) => words(s, lang).map((w) => stem(w, lang));
 
-/** Welche Zutaten kommen in diesem Satz vor – in der Reihenfolge des Satzes? */
+/** Welche Zutaten kommen in diesem Satz vor? */
 function hits(sentenceStems: string[], ingredientStems: string[][]): number[] {
-  const found: { i: number; at: number }[] = [];
+  const found: number[] = [];
   ingredientStems.forEach((ing, i) => {
     if (!ing.length) return;
     for (let p = 0; p + ing.length <= sentenceStems.length; p++) {
       if (ing.every((x, k) => sentenceStems[p + k] === x)) {
-        found.push({ i, at: p });
+        found.push(i);
         return;
       }
     }
   });
-  return found.sort((a, b) => a.at - b.at || a.i - b.i).map((f) => f.i);
+  return found;
 }
 
 /** Verbindungswörter im Text – mehrteilige zuerst, damit „alors que“ nicht auch als „alors“ zählt. */
@@ -200,7 +200,7 @@ function linkersIn(list: string[], lang: Lang): string[] {
   return [...found];
 }
 
-/** Zerlegt einen Satz in Stücke und markiert, wo eine der Zutaten steht (auch mehrteilige, auch gebeugt). */
+/** Zerlegt einen Satz in Stücke und markiert, wo eine der Zutaten steht (auch mehrteilige, auch gebeugt). Für das Kochbuch. */
 export function markWords(sentence: string, ingredients: string[], lang: Lang = "en"): { text: string; hit: boolean }[] {
   const pieces = sentence.split(/(\s+)/);
   const wordIdx = pieces.map((p, i) => (p.trim() ? i : -1)).filter((i) => i >= 0);
@@ -227,11 +227,7 @@ export function markWords(sentence: string, ingredients: string[], lang: Lang = 
     if (last && last.hit === hit) last.text += piece;
     else parts.push({ text: piece, hit });
   }
-  // Leerzeichen zwischen zwei markierten Wörtern gehören dazu, sonst nicht
-  return parts.flatMap((part, i) => {
-    const between = !part.hit && !part.text.trim() && parts[i - 1]?.hit && parts[i + 1]?.hit;
-    return between ? [{ ...part, hit: true }] : [part];
-  });
+  return parts;
 }
 
 /** Ist das der Begriff selbst (ohne Groß-/Kleinschreibung und Akzente)? */
@@ -246,10 +242,7 @@ export interface Analysis {
   linkers: string[];
   /** Zutaten (Index), die im Text vorkommen. */
   used: number[];
-  /**
-   * Verbindungen: Zutaten, die im selben Satz aufeinanderfolgen. Bewusst nicht „jede mit jeder“ –
-   * ein Satz mit fünf Zutaten ergibt vier klare Verbindungen statt eines Knäuels aus zehn.
-   */
+  /** Verbindungen: Zutaten, die im selben Satz stehen. */
   pairs: string[];
 }
 
@@ -259,7 +252,9 @@ export function analyse(text: string, ingredients: string[], lang: Lang = "en"):
   const count = tokens(text).length;
   const used = [...new Set(list.flatMap((s) => s.hits))];
   const pairs = new Set<string>();
-  for (const s of list) for (let x = 0; x + 1 < s.hits.length; x++) pairs.add(pairKey(ingredients[s.hits[x]], ingredients[s.hits[x + 1]]));
+  for (const s of list)
+    for (let x = 0; x < s.hits.length; x++)
+      for (let y = x + 1; y < s.hits.length; y++) pairs.add(pairKey(ingredients[s.hits[x]], ingredients[s.hits[y]]));
   return {
     words: count,
     sentences: list,

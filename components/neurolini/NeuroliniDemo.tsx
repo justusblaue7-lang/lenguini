@@ -8,10 +8,9 @@ import { VOICE, type Lang, type Text } from "@/lib/neurolini/lang";
 import { usePrefersReducedMotion } from "@/lib/motion";
 import { useT } from "@/lib/i18n";
 import type { Phase } from "@/lib/neurolini/brain";
-import { ConceptNet, LinkList, NetLegend, type Lens, type NetLink, type NetNode } from "./ConceptNet";
+import { ConceptNet, type Lens, type NetLink, type NetNode } from "./ConceptNet";
 import type { Jar } from "./KitchenStage";
 import { Scene } from "./Scene";
-import type { GuestMood } from "./TigerGuest";
 
 /*
  * „Zuschauen“: Die drei Lerntechniken laufen an einem Begriff (Democracy) in Lenguinis Küche
@@ -138,12 +137,6 @@ export function NeuroliniDemo({ lang, lens, onLens, onCook }: { lang: Lang; lens
     pruned: false,
   }));
 
-  // Die Gäste: Wer gerade dran ist, hört zu; wer es verstanden hat, freut sich
-  const moodOf = (g: Audience): GuestMood => (beat === "served" || beat === "end" || past(g) ? "happy" : beat === g ? (time > BEATS[pos.beat].ms * 0.62 ? "happy" : "listen") : "wait");
-  const guests: Record<Audience, GuestMood> = { toddler: moodOf("toddler"), teen: moodOf("teen"), professor: moodOf("professor") };
-  // Worum es gerade geht: die Verbindungen dieser Erklärung bzw. die der gefragten Pfeiler
-  const emphasis = new Set(isAudience(beat) ? LINKS[beat].map(([a, b]) => pairKey(word(a), word(b))) : beat === "recall" ? [...weights.keys()].filter((k) => k.split("|").includes(word(RECALL_IDS[round]))) : []);
-
   const heat = beat === "collect" ? 0.2 : beat === "toddler" ? 0.35 : beat === "teen" ? 0.5 : beat === "professor" ? 0.65 : beat === "project" ? 0.85 : 1;
   const clip = (text: string, max = 120) => (text.length > max ? `${text.slice(0, max - 1).trimEnd()}…` : text);
   const speech =
@@ -237,7 +230,7 @@ export function NeuroliniDemo({ lang, lens, onLens, onCook }: { lang: Lang; lens
 
   return (
     <div ref={ref}>
-      <Scene lens={lens} onLens={onLens} dish={dish} jars={jars} links={links} emphasis={emphasis} speech={speech} steps={chalk} phase={PHASE[beat]} heat={heat} served={reached("served")} guests={guests} focus={focus} onFocus={setFocus} />
+      <Scene lens={lens} onLens={onLens} dish={dish} jars={jars} links={links} speech={speech} steps={chalk} phase={PHASE[beat]} heat={heat} served={reached("served")} focus={focus} onFocus={setFocus} />
 
       {/* Schritte: springen und anhalten */}
       <div className="-mx-1 mt-4 flex items-center gap-2 overflow-x-auto px-1 pb-1">
@@ -306,23 +299,19 @@ export function NeuroliniDemo({ lang, lens, onLens, onCook }: { lang: Lang; lens
           </button>
         </div>
         <div className="mx-auto w-full max-w-[30rem] rounded-[1.5rem] border border-[#8F3A1F]/12 bg-[#FFFBF4]/90 p-3 shadow-[0_18px_44px_rgba(80,45,24,0.08)] sm:p-4">
-          {lens === "brain" ? (
-            <LinkList lens={lens} lang={lang} nodes={nodes} links={links} emphasis={emphasis} focus={focus} onFocus={setFocus} />
-          ) : (
-            <ConceptNet
-              core={lesson.word}
-              summary={[t(`${fragments.length} Begriffe`, `${fragments.length} concepts`), t(`${links.length} Verbindungen`, `${links.length} links`)]}
-              nodes={nodes}
-              links={links}
-              emphasis={emphasis}
-              heat={heat}
-              focus={focus}
-              onFocus={setFocus}
-            />
-          )}
-          <div className="mt-3 px-1">
-            <NetLegend lens={lens} />
-          </div>
+          <ConceptNet
+            core={lesson.word}
+            coreSub={
+              lens === "brain"
+                ? [t(`${fragments.length} Neuronen`, `${fragments.length} neurons`), t(`${links.length} Synapsen`, `${links.length} synapses`)]
+                : [t(`${fragments.length} Begriffe`, `${fragments.length} concepts`), t(`${links.length} Verbindungen`, `${links.length} links`)]
+            }
+            nodes={nodes}
+            links={links}
+            heat={heat}
+            focus={focus}
+            onFocus={setFocus}
+          />
         </div>
       </div>
     </div>

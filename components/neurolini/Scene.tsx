@@ -2,14 +2,12 @@
 
 import type { Phase } from "@/lib/neurolini/brain";
 import type { Dish } from "@/lib/neurolini/dishes";
-import type { Guest } from "@/lib/neurolini/kitchen";
 import type { Text } from "@/lib/neurolini/lang";
 import { useT } from "@/lib/i18n";
 import { BrainStage } from "./BrainStage";
 import type { Lens, NetLink } from "./ConceptNet";
 import { Glyph, type IconId } from "./icons";
 import { KitchenStage, type Jar } from "./KitchenStage";
-import type { GuestMood } from "./TigerGuest";
 
 const VIEWS: { id: Lens; icon: IconId; name: Text }[] = [
   { id: "kitchen", icon: "pot", name: ["Küche", "Kitchen"] },
@@ -26,15 +24,11 @@ export function Scene({
   dish,
   jars,
   links,
-  emphasis,
-  solo,
   speech,
   steps,
   phase,
   heat,
   served,
-  guests,
-  pulse,
   focus,
   onFocus,
 }: {
@@ -43,17 +37,11 @@ export function Scene({
   dish: Dish;
   jars: Jar[];
   links: NetLink[];
-  /** Verbindungen, um die es gerade geht. */
-  emphasis?: ReadonlySet<string>;
-  /** Beim Abruf: nur dieses Wortpaar zeigen. */
-  solo?: readonly [string, string];
   speech: string;
   steps: { label: Text; tech: string; done: boolean }[];
   phase: Phase;
   heat: number;
   served: boolean;
-  guests: Record<Guest, GuestMood>;
-  pulse?: number;
   focus: string | null;
   onFocus: (label: string | null) => void;
 }) {
@@ -84,9 +72,9 @@ export function Scene({
         </div>
       </div>
       {lens === "brain" ? (
-        <BrainStage dish={dish} jars={jars} links={links} emphasis={emphasis} solo={solo} speech={speech} phase={phase} steps={steps} heat={heat} focus={focus} onFocus={onFocus} />
+        <BrainStage dish={dish} jars={jars} links={links} speech={speech} phase={phase} steps={steps} heat={heat} focus={focus} onFocus={onFocus} />
       ) : (
-        <KitchenStage dish={dish} jars={jars} speech={speech} steps={steps} heat={heat} served={served} guests={guests} pulse={pulse} focus={focus} onFocus={onFocus} />
+        <KitchenStage dish={dish} jars={jars} speech={speech} steps={steps} heat={heat} served={served} focus={focus} onFocus={onFocus} />
       )}
     </div>
   );

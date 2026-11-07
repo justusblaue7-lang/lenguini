@@ -84,9 +84,6 @@ export interface Voice {
   paper: Record<Product, string>;
   /** Beispiele für Verbindungswörter in den Tipps der Gäste. */
   linkers: { reason: string; contrast: string };
-  /** Was die Gäste an der Theke sagen: während sie zuhören, und wenn sie zufrieden sind. */
-  guestAsk: Record<Guest, string>;
-  guestHappy: Record<Guest, string>;
   /** Überschrift der Zutatenliste im Kochbuch. */
   ingredients: string;
 }
@@ -106,8 +103,6 @@ const EN: Voice = {
   served: (title) => `“${title}” – served.`,
   paper: { recipe: "Recipe", letter: "Letter", diary: "Diary" },
   linkers: { reason: "because, so, when", contrast: "but, although, if" },
-  guestAsk: { toddler: "Why?", teen: "So what?", professor: "Precisely how?" },
-  guestHappy: { toddler: "Again!", teen: "Okay, cool.", professor: "Well argued." },
   ingredients: "Ingredients",
 };
 
@@ -126,8 +121,6 @@ const ES: Voice = {
   served: (title) => `«${title}» – ¡servido!`,
   paper: { recipe: "Receta", letter: "Carta", diary: "Diario" },
   linkers: { reason: "porque, así que, cuando", contrast: "pero, aunque, si" },
-  guestAsk: { toddler: "¿Por qué?", teen: "¿Y qué?", professor: "¿Cómo exactamente?" },
-  guestHappy: { toddler: "¡Otra vez!", teen: "Vale, mola.", professor: "Bien argumentado." },
   ingredients: "Ingredientes",
 };
 
@@ -146,8 +139,6 @@ const FR: Voice = {
   served: (title) => frTypo(`« ${title} » – servi !`),
   paper: { recipe: "Recette", letter: "Lettre", diary: "Journal" },
   linkers: { reason: "parce que, donc, quand", contrast: "mais, bien que, si" },
-  guestAsk: { toddler: frTypo("Pourquoi ?"), teen: frTypo("Et alors ?"), professor: frTypo("Comment, au juste ?") },
-  guestHappy: { toddler: frTypo("Encore !"), teen: "Ok, pas mal.", professor: "Bien argumenté." },
   ingredients: "Ingrédients",
 };
 
