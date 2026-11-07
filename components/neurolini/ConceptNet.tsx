@@ -1,23 +1,22 @@
 "use client";
 
-import { useEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type ReactNode } from "react";
-import type { Text } from "@/lib/neurolini/kitchen";
+import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
+import { pairKey, type Text } from "@/lib/neurolini/kitchen";
+import { layoutNet, type LayoutSpace } from "@/lib/neurolini/net-layout";
 import { useT } from "@/lib/i18n";
 import { Icon } from "./icons";
+import { useTweenedPositions } from "./useTweenedPositions";
 
 /*
- * Das Netz eines Begriffs: der Begriff im Kern, die frei
- * assoziierten Zutaten im Ring darum. Bildsprache nach der Neurolini-Syntax:
- *   Neuron      → leuchtender Kreis, pulsiert, solange er im gerade geschriebenen Text vorkommt
- *   Dendriten   → feine Linien von jeder Zutat in den Kern
- *   Synapse     → Ring auf jeder Verbindung zwischen zwei Zutaten; seine Dicke zeigt, wie oft
- *                 sie zusammen erklärt wurden
- *   Axon        → Zutaten, die im Projekt stecken, schicken Lichtpunkte in den Kern
- *   Plastizität → neue Verbindungen wachsen sichtbar, wiederholte werden dicker, vergessene
- *                 werden gestrichelt; nie verbundene Zutaten verblassen (Pruning)
+ * Das Netz eines Begriffs, zum Lesen gebaut. Das Wort ist der Knoten, die Linie die Verbindung –
+ * mehr Zeichen gibt es nicht:
+ *   gestrichelt, außen   noch lose: dieses Wort ist mit nichts verbunden
+ *   Kontur               verbunden
+ *   orange gefüllt       steckt im Projekt
+ *   Linie                zwei Wörter, die im Satz aufeinanderfolgten; dicker = öfter
+ * Verbundene Wörter rücken zusammen (lib/neurolini/net-layout.ts). Was gerade wichtig ist – der
+ * Text, an dem man schreibt, die Frage beim Abruf – ist kräftig, der Rest tritt zurück.
  */
-
-export type Lens = "kitchen" | "brain";
 
 export interface NetNode {
   label: string;
@@ -39,29 +38,44 @@ export interface NetLink {
 
 const ORANGE = "#F26A21";
 const INK = "#2A1810";
-const CREAM = "#FFF9F1";
+const CREAM = "#FFFBF4";
 const RUST = "#8F3A1F";
-const halo = { stroke: "#FFFBF4", strokeWidth: 4, strokeLinejoin: "round" as const, paintOrder: "stroke" };
 
 interface Layout {
   W: number;
   H: number;
-  cx: number;
-  cy: number;
-  coreR: number;
-  one: [number, number];
-  inner: [number, number];
-  outer: [number, number];
-  nodeR: number;
   font: number;
+  pad: number;
+  line: number;
   wrap: number;
-  narrow: boolean;
+  hub: number;
+  link: number;
+  space: LayoutSpace;
 }
 
-const WIDE: Layout = { W: 720, H: 520, cx: 360, cy: 258, coreR: 54, one: [235, 182], inner: [158, 122], outer: [268, 205], nodeR: 9, font: 14, wrap: 16, narrow: false };
-const NARROW: Layout = { W: 360, H: 480, cx: 180, cy: 240, coreR: 38, one: [120, 168], inner: [94, 116], outer: [138, 196], nodeR: 7, font: 11.5, wrap: 11, narrow: true };
+const WIDE: Layout = {
+  W: 640,
+  H: 450,
+  font: 15.5,
+  pad: 13,
+  line: 19,
+  wrap: 16,
+  hub: 46,
+  link: 1,
+  space: { name: "card-wide", x0: 6, y0: 6, x1: 634, y1: 444, cx: 320, cy: 225, ringX: 248, ringY: 180, hubX: 82, hubY: 74, rest: 158, gap: 14 },
+};
 
-type Pt = { x: number; y: number };
+const NARROW: Layout = {
+  W: 360,
+  H: 440,
+  font: 12.5,
+  pad: 10,
+  line: 15.5,
+  wrap: 13,
+  hub: 32,
+  link: 0.8,
+  space: { name: "card-narrow", x0: 4, y0: 6, x1: 356, y1: 434, cx: 180, cy: 220, ringX: 124, ringY: 178, hubX: 54, hubY: 58, rest: 100, gap: 8 },
+};
 
 /** Lange Zutaten auf zwei Zeilen umbrechen. */
 function wrapLabel(label: string, max: number): string[] {
@@ -74,18 +88,24 @@ function wrapLabel(label: string, max: number): string[] {
 
 export function ConceptNet({
   core,
-  coreSub,
+  summary,
   nodes,
   links,
+  emphasis,
+  solo,
   heat,
   focus,
   onFocus,
 }: {
   core: string;
-  /** Zwei kurze Zeilen unter dem Begriff, z. B. „8 Zutaten“ und „13 Verbindungen“. */
-  coreSub: [string, string];
+  /** Kurze Zählung über dem Netz, z. B. „8 Zutaten“, „5 Verbindungen“, „2 noch lose“. */
+  summary: string[];
   nodes: NetNode[];
   links: NetLink[];
+  /** Verbindungen, um die es gerade geht (pairKey) – der Rest tritt zurück. */
+  emphasis?: ReadonlySet<string>;
+  /** Beim Abruf: nur dieses Wortpaar zeigen, alles andere tritt ganz zurück. */
+  solo?: readonly [string, string];
   /** 0 … 1: wie weit das Gericht ist (Kern glüht stärker). */
   heat: number;
   focus: string | null;
@@ -104,139 +124,99 @@ export function ConceptNet({
   }, []);
 
   const L = narrow ? NARROW : WIDE;
-  const center = { x: L.cx, y: L.cy };
-
-  // Positionen: ein Ring bis 9 Zutaten, darüber zwei versetzte Ringe
-  const pos = new Map<string, Pt & { a: number }>();
-  const n = nodes.length;
-  const innerCount = n <= 9 ? n : Math.ceil(n / 2);
-  nodes.forEach((node, i) => {
-    const ring = n <= 9 ? L.one : i < innerCount ? L.inner : L.outer;
-    const count = n <= 9 || i < innerCount ? innerCount : n - innerCount;
-    const k = n <= 9 || i < innerCount ? i : i - innerCount;
-    const a = -Math.PI / 2 + ((k + (n > 9 && i >= innerCount ? 0.5 : 0)) / count) * Math.PI * 2;
-    pos.set(node.label, { x: L.cx + ring[0] * Math.cos(a), y: L.cy + ring[1] * Math.sin(a), a });
+  const center = { x: L.space.cx, y: L.space.cy };
+  const measured = nodes.map((node) => {
+    const lines = wrapLabel(node.label, L.wrap);
+    const longest = Math.max(...lines.map((x) => x.length));
+    return { id: node.label, lines, w: longest * L.font * 0.56 + L.pad * 2, h: lines.length * L.line + L.pad * 0.95 };
   });
+  const target = layoutNet(measured, links, L.space);
+  const pos = useTweenedPositions(target, center);
+  const at = (id: string) => pos.get(id) ?? target.get(id) ?? center;
 
-  const touches = (label: string) => focus === null || focus === label || links.some((l) => (l.a === focus && l.b === label) || (l.b === focus && l.a === label));
-
-  const pulse = (a: number) =>
-    ({
-      "--s": (1 + 0.12 * a).toFixed(3),
-      "--o0": (0.15 + 0.3 * a).toFixed(2),
-      "--o1": (0.25 + 0.5 * a).toFixed(2),
-      "--d": `${(2.8 - 1.2 * a).toFixed(2)}s`,
-    }) as CSSProperties;
-
-  const toward = (p: Pt, q: Pt, d: number): Pt => {
-    const len = Math.hypot(q.x - p.x, q.y - p.y) || 1;
-    return { x: p.x + ((q.x - p.x) / len) * d, y: p.y + ((q.y - p.y) / len) * d };
-  };
+  const partners = (label: string) => links.filter((l) => l.w > 0 && (l.a === label || l.b === label)).map((l) => (l.a === label ? l.b : l.a));
+  const near = focus ? new Set([focus, ...partners(focus)]) : solo ? new Set(solo) : null;
+  const soloKey = solo ? pairKey(solo[0], solo[1]) : null;
+  const hasEmphasis = Boolean(emphasis && emphasis.size);
 
   return (
     <div ref={wrapRef} className="w-full">
       <style>{`
-        .nl-pulse { transform-box: fill-box; transform-origin: center; animation: nlPulse var(--d) ease-in-out infinite; }
-        @keyframes nlPulse { 0%,100% { transform: scale(1); opacity: var(--o0); } 50% { transform: scale(var(--s)); opacity: var(--o1); } }
-        .nl-grow { stroke-dasharray: 1; stroke-dashoffset: 1; animation: nlGrow 0.9s ease-out forwards; }
+        .nl-grow { stroke-dasharray: 1; stroke-dashoffset: 1; animation: nlGrow 0.8s ease-out forwards; }
         @keyframes nlGrow { to { stroke-dashoffset: 0; } }
-        .nl-pop { transform-box: fill-box; transform-origin: center; animation: nlPop .5s cubic-bezier(.3,1.6,.5,1); }
-        @keyframes nlPop { from { transform: scale(0); opacity: 0; } }
-        .nl-fade { transition: opacity 400ms ease, stroke-width 600ms ease; }
-        [data-motion="reduce"] .nl-pulse, [data-motion="reduce"] .nl-pop { animation: none; }
-        [data-motion="reduce"] .nl-grow { animation: none; stroke-dashoffset: 0; }
-        [data-motion="reduce"] .nl-dot { display: none; }
-        .nl-node:focus-visible .nl-ring { stroke: ${ORANGE}; stroke-width: 3; stroke-opacity: 1; }
+        .nl-pop { transform-box: fill-box; transform-origin: center; animation: nlPop .45s cubic-bezier(.3,1.5,.5,1); }
+        @keyframes nlPop { from { transform: scale(0.3); opacity: 0; } }
+        .nl-halo { animation: nlHalo 1.8s ease-in-out infinite; }
+        @keyframes nlHalo { 0%,100% { opacity: .18; } 50% { opacity: .5; } }
+        .nl-fade { transition: opacity 300ms ease, stroke-width 500ms ease; }
+        [data-motion="reduce"] .nl-pop, [data-motion="reduce"] .nl-halo { animation: none; }
+        [data-motion="reduce"] .nl-grow { animation: none; stroke-dasharray: none; stroke-dashoffset: 0; }
+        .nl-node:focus-visible .nl-pill { stroke: ${INK}; stroke-width: 2.5; }
       `}</style>
-      <svg
-        viewBox={`0 0 ${L.W} ${L.H}`}
-        className="h-auto w-full select-none"
-        role="group"
-        aria-label={t(`Das Netz zum Begriff ${core}`, `The network around ${core}`)}
-        onMouseLeave={() => onFocus(null)}
-      >
-        {/* Dendriten: jede Zutat führt in den Kern */}
-        {nodes.map((node, i) => {
-          if (node.pruned) return null;
-          const p = pos.get(node.label)!;
-          const from = toward(p, center, L.nodeR + 2);
-          const to = toward(center, p, L.coreR + 3);
-          const d = `M${from.x.toFixed(1)} ${from.y.toFixed(1)} L${to.x.toFixed(1)} ${to.y.toFixed(1)}`;
+
+      <ul className="flex flex-wrap items-center gap-x-3 gap-y-1 px-1 text-xs font-semibold text-[#6B3B24]">
+        {summary.map((s) => (
+          <li key={s}>{s}</li>
+        ))}
+      </ul>
+
+      <svg viewBox={`0 0 ${L.W} ${L.H}`} className="mt-1 h-auto w-full select-none" role="group" aria-label={t(`Das Netz zum Begriff ${core}`, `The network around ${core}`)} onMouseLeave={() => onFocus(null)}>
+        {/* Der Begriff */}
+        <g aria-hidden="true">
+          <circle cx={center.x} cy={center.y} r={L.hub + 12} fill={ORANGE} opacity={0.06 + 0.16 * heat} />
+          <circle cx={center.x} cy={center.y} r={L.hub} fill={CREAM} stroke={ORANGE} strokeOpacity={0.35 + 0.6 * heat} strokeWidth={2} />
+          <Icon id="pot" x={center.x} y={center.y - L.hub * 0.42} size={L.hub * 0.42} width={1.6} />
+          <text x={center.x} y={center.y + L.hub * 0.26} textAnchor="middle" fill={INK} className="font-serif" style={{ fontSize: Math.min(L.hub * 0.42, ((L.hub * 1.75) / Math.max(core.length, 1)) * 1.75), fontWeight: 700 }}>
+            {core}
+          </text>
+        </g>
+
+        {/* Verbindungen */}
+        {links.map((l) => {
+          const a = at(l.a);
+          const b = at(l.b);
+          if (!pos.has(l.a) && !target.has(l.a)) return null;
+          if (!pos.has(l.b) && !target.has(l.b)) return null;
+          const key = pairKey(l.a, l.b);
+          const faded = l.w <= 0;
+          const strong = focus ? l.a === focus || l.b === focus : soloKey ? key === soloKey : !hasEmphasis || emphasis!.has(key);
+          const w = Math.max(1, Math.min(l.w, 5));
+          const opacity = (focus || soloKey) && !strong ? 0.1 : strong ? (faded ? 0.5 : 0.92) : 0.28;
           return (
-            <g key={`sp-${node.label}`} className="nl-fade" opacity={touches(node.label) ? 1 : 0.2}>
-              <path
-                d={d}
-                stroke={node.project || node.used ? ORANGE : RUST}
-                strokeOpacity={node.project ? 0.85 : node.used ? 0.4 : 0.22}
-                strokeWidth={node.project ? 2.6 : node.used ? 1.4 : 1}
-                strokeDasharray={node.project || node.used ? undefined : "2 5"}
+            <g key={key} className="nl-fade" opacity={opacity}>
+              <line
+                x1={a.x}
+                y1={a.y}
+                x2={b.x}
+                y2={b.y}
+                stroke={faded ? RUST : ORANGE}
+                strokeWidth={faded ? 1.4 : (0.6 + 1.7 * w) * L.link}
+                strokeDasharray={faded ? "4 6" : undefined}
                 strokeLinecap="round"
-                className="nl-fade"
+                pathLength={faded ? undefined : 1}
+                className={faded ? "nl-fade" : "nl-grow nl-fade"}
               />
-              {node.project && (
-                <circle r={L.narrow ? 2.2 : 2.8} fill="#FFFFFF" stroke={ORANGE} strokeWidth={1} className="nl-dot">
-                  <animateMotion dur="2.2s" begin={`${(i * 0.37) % 2.2}s`} repeatCount="indefinite" path={d} />
-                </circle>
+              {focus && strong && !faded && (
+                <g>
+                  <circle cx={(a.x + b.x) / 2} cy={(a.y + b.y) / 2} r={narrow ? 8 : 10} fill={CREAM} stroke={ORANGE} strokeWidth={1.5} />
+                  <text x={(a.x + b.x) / 2} y={(a.y + b.y) / 2 + (narrow ? 3 : 3.8)} textAnchor="middle" fill={RUST} style={{ fontSize: narrow ? 9 : 11, fontWeight: 700 }}>
+                    {l.w}×
+                  </text>
+                </g>
               )}
             </g>
           );
         })}
 
-        {/* Synapsen: Verbindungen zwischen Zutaten, die zusammen erklärt wurden */}
-        {links.map((l) => {
-          const a = pos.get(l.a);
-          const b = pos.get(l.b);
-          if (!a || !b) return null;
-          // Leicht nach innen gewölbt, aber immer am Kern vorbei
-          const mid = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
-          let dx = mid.x - L.cx;
-          let dy = mid.y - L.cy;
-          let len = Math.hypot(dx, dy);
-          if (len < 1) {
-            dx = a.y - b.y;
-            dy = b.x - a.x;
-            len = 0;
-          }
-          const norm = Math.hypot(dx, dy) || 1;
-          const clear = L.coreR + (L.narrow ? 16 : 22);
-          const dist = Math.max(0.85 * len, 2 * clear - len);
-          const c = { x: L.cx + (dx / norm) * dist, y: L.cy + (dy / norm) * dist };
-          const s = { x: 0.25 * a.x + 0.5 * c.x + 0.25 * b.x, y: 0.25 * a.y + 0.5 * c.y + 0.25 * b.y };
-          const faded = l.w <= 0;
-          const w = Math.max(0, Math.min(l.w, 5));
-          const on = focus !== null && (l.a === focus || l.b === focus);
-          return (
-            <g key={`ln-${l.a}|${l.b}`} className="nl-fade" opacity={focus === null || on ? 1 : 0.12}>
-              <path
-                d={`M${a.x.toFixed(1)} ${a.y.toFixed(1)} Q${c.x.toFixed(1)} ${c.y.toFixed(1)} ${b.x.toFixed(1)} ${b.y.toFixed(1)}`}
-                fill="none"
-                stroke={faded ? RUST : ORANGE}
-                strokeOpacity={faded ? 0.35 : 0.45 + 0.1 * w}
-                strokeWidth={faded ? 1 : 1 + 1.6 * w}
-                strokeDasharray={faded ? "4 5" : undefined}
-                strokeLinecap="round"
-                pathLength={faded ? undefined : 1}
-                className={faded ? "nl-fade" : "nl-grow nl-fade"}
-              />
-              {!faded && <circle cx={s.x} cy={s.y} r={(L.narrow ? 2 : 2.6) + 1.1 * w} fill={CREAM} stroke={ORANGE} strokeWidth={1 + 0.7 * w} className="nl-pop" />}
-            </g>
-          );
-        })}
-
-        {/* Zutaten */}
-        {nodes.map((node) => {
-          const p = pos.get(node.label)!;
-          const r = L.nodeR + Math.min(4, node.degree) * (L.narrow ? 0.7 : 1);
-          const cos = Math.cos(p.a);
-          const sin = Math.sin(p.a);
-          const anchor = L.narrow ? "middle" : cos > 0.3 ? "start" : cos < -0.3 ? "end" : "middle";
-          const lines = wrapLabel(node.label, L.wrap);
-          const off = r + (L.narrow ? 6 : 9);
-          const lx = L.narrow ? p.x : p.x + cos * off;
-          const below = L.narrow ? sin >= 0 : sin > 0.3;
-          const above = L.narrow ? sin < 0 : sin < -0.3;
-          const ly = below ? p.y + off + L.font * 0.8 : above ? p.y - off - (lines.length - 1) * L.font * 1.1 : p.y + L.font * 0.35 - ((lines.length - 1) * L.font * 1.1) / 2;
+        {/* Wörter */}
+        {nodes.map((node, i) => {
+          const m = measured[i];
+          const p = at(node.label);
+          const loose = node.degree === 0 && !node.project;
           const on = focus === node.label;
+          const dim = near && !near.has(node.label);
+          const fill = node.project ? ORANGE : loose ? CREAM : "#FFF1E2";
+          const ink = node.project ? "#FFFFFF" : node.pruned ? RUST : INK;
           return (
             <g
               key={node.label}
@@ -245,7 +225,8 @@ export function ConceptNet({
               aria-label={node.label}
               className="nl-node nl-fade"
               style={{ cursor: "pointer", outline: "none" }}
-              opacity={node.pruned ? 0.35 : touches(node.label) ? 1 : 0.4}
+              opacity={node.pruned ? 0.4 : dim ? 0.25 : 1}
+              transform={`translate(${p.x.toFixed(1)} ${p.y.toFixed(1)})`}
               onMouseEnter={() => onFocus(node.label)}
               onFocus={() => onFocus(node.label)}
               onClick={() => onFocus(node.label)}
@@ -257,98 +238,60 @@ export function ConceptNet({
               }}
             >
               <g className="nl-pop">
-                {node.active && <circle cx={p.x} cy={p.y} r={r + 7} fill={ORANGE} className="nl-pulse" style={pulse(1)} />}
-                <circle
-                  cx={p.x}
-                  cy={p.y}
-                  r={r}
-                  fill={CREAM}
-                  stroke={on ? ORANGE : node.used || node.project ? ORANGE : INK}
-                  strokeOpacity={on || node.used || node.project ? 1 : 0.35}
-                  strokeWidth={on ? 3 : 2}
-                  strokeDasharray={node.pruned ? "3 3" : undefined}
-                  className="nl-ring"
+                {node.active && <rect x={-m.w / 2 - 6} y={-m.h / 2 - 6} width={m.w + 12} height={m.h + 12} rx={m.h / 2 + 6} fill={ORANGE} className="nl-halo" />}
+                <rect
+                  x={-m.w / 2}
+                  y={-m.h / 2}
+                  width={m.w}
+                  height={m.h}
+                  rx={Math.min(m.h / 2, 16)}
+                  fill={fill}
+                  stroke={on ? INK : loose ? RUST : ORANGE}
+                  strokeOpacity={on ? 1 : loose ? 0.45 : 1}
+                  strokeWidth={on ? 2.5 : loose ? 1.4 : 2}
+                  strokeDasharray={loose ? "4 4" : undefined}
+                  className="nl-pill"
                 />
-                {(node.used || node.project) && <circle cx={p.x} cy={p.y} r={Math.max(2, r - 3.5) * (node.project ? 1 : 0.6)} fill={ORANGE} fillOpacity={0.9} />}
+                <text textAnchor="middle" fill={ink} fillOpacity={loose && !on ? 0.7 : 1} style={{ fontSize: L.font, fontWeight: loose ? 500 : 700 }}>
+                  {m.lines.map((line, k) => (
+                    <tspan key={k} x={0} y={(k - (m.lines.length - 1) / 2) * L.line + L.font * 0.35}>
+                      {line}
+                    </tspan>
+                  ))}
+                </text>
               </g>
-              <text x={lx} y={ly} textAnchor={anchor} fill={node.pruned ? RUST : INK} {...halo} style={{ fontSize: L.font, fontWeight: node.project || node.used ? 700 : 500 }}>
-                {lines.map((line, k) => (
-                  <tspan key={k} x={lx} dy={k === 0 ? 0 : L.font * 1.1}>
-                    {line}
-                  </tspan>
-                ))}
-              </text>
             </g>
           );
         })}
-
-        {/* Der Kern: der Begriff */}
-        <g aria-hidden="true">
-          <circle cx={L.cx} cy={L.cy} r={L.coreR + 12} fill={ORANGE} className="nl-pulse" style={pulse(heat)} />
-          <circle cx={L.cx} cy={L.cy} r={L.coreR} fill={CREAM} stroke={INK} strokeOpacity={0.3} strokeWidth={1.8} />
-          <circle cx={L.cx} cy={L.cy} r={L.coreR - 2} fill={ORANGE} fillOpacity={0.06 + 0.3 * heat} />
-          <Icon id="pot" x={L.cx} y={L.cy - L.coreR * 0.5} size={L.coreR * 0.4} width={1.6} />
-          <text x={L.cx} y={L.cy + L.coreR * 0.06} textAnchor="middle" fill={INK} className="font-serif" style={{ fontSize: L.narrow ? 15 : 21, fontWeight: 700 }}>
-            {core}
-          </text>
-          {coreSub.map((line, k) => (
-            <text key={k} x={L.cx} y={L.cy + L.coreR * (0.4 + k * 0.27)} textAnchor="middle" fill={RUST} style={{ fontSize: L.narrow ? 8.5 : 10.5, fontWeight: 600 }}>
-              {line}
-            </text>
-          ))}
-        </g>
       </svg>
     </div>
   );
 }
 
 // ---------------------------------------------------------------------------
-// Legende – je Erklär-Ebene andere Wörter, dieselben Zeichen
+// Legende
 // ---------------------------------------------------------------------------
-type GlyphKind = "node" | "link" | "thick" | "light" | "faded";
+type GlyphKind = "loose" | "linked" | "line" | "project";
 
-const LEGEND: Record<Lens, { glyph: GlyphKind; text: Text }[]> = {
-  kitchen: [
-    { glyph: "node", text: ["Zutat = dein Einfall", "Ingredient = your idea"] },
-    { glyph: "link", text: ["Verbindung = beim Erklären verrührt", "Link = mixed while explaining"] },
-    { glyph: "thick", text: ["dicker = öfter zusammen erklärt", "thicker = explained together more often"] },
-    { glyph: "light", text: ["Lichtpunkte = steckt im Projekt", "Dots of light = part of the project"] },
-  ],
-  brain: [
-    { glyph: "node", text: ["Neuron = ein Begriff in deinem Kopf", "Neuron = a concept in your head"] },
-    { glyph: "link", text: ["Synapse = was zusammen feuert, verbindet sich", "Synapse = what fires together wires together"] },
-    { glyph: "light", text: ["Axon = Signal in den Kern", "Axon = signal into the core"] },
-    { glyph: "faded", text: ["verblasst = nie verbunden, wird abgebaut", "faded = never linked, gets pruned"] },
-  ],
-};
+const LEGEND: { glyph: GlyphKind; text: Text }[] = [
+  { glyph: "loose", text: ["noch lose", "still loose"] },
+  { glyph: "linked", text: ["verbunden", "linked"] },
+  { glyph: "line", text: ["dicker = öfter zusammen erklärt", "thicker = explained together more often"] },
+  { glyph: "project", text: ["steckt im Projekt", "in the project"] },
+];
 
 function LegendGlyph({ glyph }: { glyph: GlyphKind }) {
+  const pill = (fill: string, stroke: string, dash?: string) => <rect x={1.5} y={2.5} width={25} height={13} rx={6.5} fill={fill} stroke={stroke} strokeWidth={1.6} strokeDasharray={dash} />;
   const shapes: Record<GlyphKind, ReactNode> = {
-    node: (
+    loose: pill(CREAM, RUST, "3 3"),
+    linked: pill("#FFF1E2", ORANGE),
+    line: (
       <>
-        <circle cx={14} cy={9} r={6.5} fill={CREAM} stroke={ORANGE} strokeWidth={1.8} />
-        <circle cx={14} cy={9} r={3} fill={ORANGE} />
+        <path d="M2 14 L12 8" stroke={ORANGE} strokeWidth={1.6} strokeLinecap="round" />
+        <path d="M14 13 L26 5" stroke={ORANGE} strokeWidth={4.6} strokeLinecap="round" />
       </>
     ),
-    link: (
-      <>
-        <path d="M2 13 Q14 3 26 13" fill="none" stroke={ORANGE} strokeWidth={1.8} />
-        <circle cx={14} cy={8} r={3} fill={CREAM} stroke={ORANGE} strokeWidth={1.6} />
-      </>
-    ),
-    thick: (
-      <>
-        <path d="M2 13 Q14 3 26 13" fill="none" stroke={ORANGE} strokeWidth={4.5} strokeLinecap="round" />
-        <circle cx={14} cy={8} r={4} fill={CREAM} stroke={ORANGE} strokeWidth={3} />
-      </>
-    ),
-    light: (
-      <>
-        <path d="M2 9h24" stroke={ORANGE} strokeWidth={2.6} strokeLinecap="round" />
-        <circle cx={16} cy={9} r={2.8} fill="#FFFFFF" stroke={ORANGE} strokeWidth={1} />
-      </>
-    ),
-    faded: <circle cx={14} cy={9} r={6.5} fill={CREAM} stroke={RUST} strokeOpacity={0.6} strokeWidth={1.6} strokeDasharray="3 3" />,
+    project: pill(ORANGE, ORANGE),
   };
   return (
     <svg viewBox="0 0 28 18" className="h-[18px] w-7 shrink-0" aria-hidden="true">
@@ -357,11 +300,11 @@ function LegendGlyph({ glyph }: { glyph: GlyphKind }) {
   );
 }
 
-export function NetLegend({ lens }: { lens: Lens }) {
+export function NetLegend() {
   const t = useT();
   return (
-    <ul className="flex flex-wrap gap-x-5 gap-y-2 text-xs text-[#3A1D12]/75">
-      {LEGEND[lens].map((item) => (
+    <ul className="flex flex-wrap gap-x-4 gap-y-1.5 text-xs text-[#3A1D12]/75">
+      {LEGEND.map((item) => (
         <li key={item.text[0]} className="flex items-center gap-1.5">
           <LegendGlyph glyph={item.glyph} />
           {t(item.text[0], item.text[1])}

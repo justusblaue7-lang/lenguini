@@ -1,6 +1,6 @@
 import { HELP_WORDS } from "./words-es-fr";
 import { WORDS } from "./words-en";
-import { VOICE, type Lang, type Text } from "./lang";
+import { VOICE, type Lang, type Mode, type Text } from "./lang";
 
 export type { Text } from "./lang";
 
@@ -9,8 +9,8 @@ export type { Text } from "./lang";
  *
  *   A Feynman-Technik    Ein Begriff ist das Gericht. Erst freie Assoziation: eigene Wörter
  *                        als Zutaten. Dann für drei Gäste erklären (Kleinkind, Jugendlicher,
- *                        Professor) – Zutaten im selben Satz verbinden sich, wiederholte
- *                        Verbindungen werden dicker.
+ *                        Professor) – Zutaten, die im Satz aufeinanderfolgen, verbinden sich,
+ *                        wiederholte Verbindungen werden dicker.
  *   B Projekt            Perspektivwechsel mit fertigem Produkt (Rezeptkarte, Brief,
  *                        Tagebucheintrag). Was im Projekt verwendet wird, leuchtet im Netz.
  *   C Active Recall      Die schwierigsten eigenen Verbindungen aus dem Gedächtnis
@@ -34,6 +34,16 @@ export const GUESTS: Record<Guest, { name: Text; minIngredients: number; maxAvg:
   teen: { name: ["Jugendlicher", "Teenager"], minIngredients: 3, maxAvg: null, minLinkers: 1, minSentences: 2 },
   professor: { name: ["Professor", "Professor"], minIngredients: 5, maxAvg: null, minLinkers: 2, minSentences: 2 },
 };
+
+/** Für wen erklärt wird: einfach nur für das Kleinkind, sonst für alle drei. */
+export const guestsFor = (mode: Mode): Guest[] => (mode === "easy" ? ["toddler"] : GUEST_IDS);
+
+/** Was ein Gast verlangt: anspruchsvoll mit mehr Zutaten, Sätzen und Verbindungswörtern. */
+function rule(guest: Guest, mode: Mode) {
+  const g = GUESTS[guest];
+  if (mode !== "hard" || guest === "toddler") return g;
+  return { ...g, minIngredients: g.minIngredients + 1, minLinkers: g.minLinkers + 1, minSentences: g.minSentences + 1 };
+}
 
 /** Was jeder Gast braucht – mit Verbindungswörtern der Kochsprache als Beispiel. */
 export function guestTip(guest: Guest, lang: Lang): Text {
@@ -172,19 +182,19 @@ export function stem(word: string, lang: Lang = "en"): string {
 
 const stems = (s: string, lang: Lang) => words(s, lang).map((w) => stem(w, lang));
 
-/** Welche Zutaten kommen in diesem Satz vor? */
+/** Welche Zutaten kommen in diesem Satz vor – in der Reihenfolge des Satzes? */
 function hits(sentenceStems: string[], ingredientStems: string[][]): number[] {
-  const found: number[] = [];
+  const found: { i: number; at: number }[] = [];
   ingredientStems.forEach((ing, i) => {
     if (!ing.length) return;
     for (let p = 0; p + ing.length <= sentenceStems.length; p++) {
       if (ing.every((x, k) => sentenceStems[p + k] === x)) {
-        found.push(i);
+        found.push({ i, at: p });
         return;
       }
     }
   });
-  return found;
+  return found.sort((a, b) => a.at - b.at || a.i - b.i).map((f) => f.i);
 }
 
 /** Verbindungswörter im Text – mehrteilige zuerst, damit „alors que“ nicht auch als „alors“ zählt. */
@@ -242,7 +252,10 @@ export interface Analysis {
   linkers: string[];
   /** Zutaten (Index), die im Text vorkommen. */
   used: number[];
-  /** Verbindungen: Zutaten, die im selben Satz stehen. */
+  /**
+   * Verbindungen: Zutaten, die im selben Satz aufeinanderfolgen. Bewusst nicht „jede mit jeder“ –
+   * ein Satz mit fünf Zutaten ergibt vier klare Verbindungen statt eines Knäuels aus zehn.
+   */
   pairs: string[];
 }
 
@@ -252,9 +265,7 @@ export function analyse(text: string, ingredients: string[], lang: Lang = "en"):
   const count = tokens(text).length;
   const used = [...new Set(list.flatMap((s) => s.hits))];
   const pairs = new Set<string>();
-  for (const s of list)
-    for (let x = 0; x < s.hits.length; x++)
-      for (let y = x + 1; y < s.hits.length; y++) pairs.add(pairKey(ingredients[s.hits[x]], ingredients[s.hits[y]]));
+  for (const s of list) for (let x = 0; x + 1 < s.hits.length; x++) pairs.add(pairKey(ingredients[s.hits[x]], ingredients[s.hits[x + 1]]));
   return {
     words: count,
     sentences: list,
@@ -265,8 +276,8 @@ export function analyse(text: string, ingredients: string[], lang: Lang = "en"):
   };
 }
 
-export function guestChecks(guest: Guest, a: Analysis, lang: Lang = "en"): { label: Text; ok: boolean }[] {
-  const g = GUESTS[guest];
+export function guestChecks(guest: Guest, a: Analysis, lang: Lang = "en", mode: Mode = "medium"): { label: Text; ok: boolean }[] {
+  const g = rule(guest, mode);
   const checks: { label: Text; ok: boolean }[] = [
     { label: [`mindestens ${g.minIngredients} deiner Zutaten`, `at least ${g.minIngredients} of your ingredients`], ok: a.used.length >= g.minIngredients },
   ];

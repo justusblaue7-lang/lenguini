@@ -2,7 +2,7 @@
 
 import { useSyncExternalStore } from "react";
 import type { Guest } from "./kitchen";
-import { isLang, type Lang } from "./lang";
+import { isLang, isMode, type Lang, type Mode } from "./lang";
 
 /*
  * Lernstand von Neurolini – nur im Browser des Lernenden (localStorage),
@@ -36,6 +36,7 @@ export interface NeuroliniData {
   /** Arbeit pro Sprache und Gericht, Schlüssel workKey(lang, id). */
   work: Record<string, Work>;
   lang?: Lang;
+  mode?: Mode;
 }
 
 export const workKey = (lang: Lang, id: string) => `${lang}:${id}`;
@@ -57,7 +58,7 @@ function load(): NeuroliniData {
     const work: Record<string, Work> = {};
     // Ältere Stände kannten nur Englisch und speicherten ohne Sprache
     for (const [id, w] of Object.entries(data.work)) work[id.includes(":") ? id : workKey("en", id)] = { ...EMPTY_WORK, ...w };
-    return { v: 3, work, lang: isLang(data.lang) ? data.lang : undefined };
+    return { v: 3, work, lang: isLang(data.lang) ? data.lang : undefined, mode: isMode(data.mode) ? data.mode : undefined };
   } catch {
     return EMPTY;
   }
@@ -104,8 +105,12 @@ export function setNeuroliniLang(lang: Lang) {
   update((d) => ({ ...d, lang }));
 }
 
+export function setNeuroliniMode(mode: Mode) {
+  update((d) => ({ ...d, mode }));
+}
+
 export function resetNeurolini() {
-  update((d) => ({ ...EMPTY, lang: d.lang }));
+  update((d) => ({ ...EMPTY, lang: d.lang, mode: d.mode }));
 }
 
 export function useNeurolini(): NeuroliniData {

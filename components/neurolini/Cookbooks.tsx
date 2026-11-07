@@ -1,6 +1,6 @@
 "use client";
 
-import { COURSES, PRODUCTS, type Dish } from "@/lib/neurolini/dishes";
+import { PRODUCTS, type Dish } from "@/lib/neurolini/dishes";
 import { LANGS, type Text } from "@/lib/neurolini/lang";
 import { useT } from "@/lib/i18n";
 import { BOOK_CSS, BOOK_THEME, BookArt } from "./BookArt";
@@ -32,7 +32,6 @@ export function Cookbooks({
       <style>{BOOK_CSS}</style>
       <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
         <div className="text-[0.62rem] font-semibold uppercase tracking-[0.18em] text-[#8F3A1F]/65">{t(`Das Regal ${LANGS[dishes[0].lang].inLang[0]} – wessen Geschichte kochst du?`, `The shelf ${LANGS[dishes[0].lang].inLang[1]} – whose story are you cooking?`)}</div>
-        <div className="text-xs font-semibold text-[#6B3B24]">{t("von einfach → bis anspruchsvoll", "from simple → to demanding")}</div>
       </div>
       <div className="-mx-4 mt-3 overflow-x-auto px-4 pb-2 sm:mx-0 sm:overflow-visible sm:px-0">
         <ul className="grid min-w-[46rem] grid-cols-4 sm:min-w-0">
@@ -79,21 +78,13 @@ export function Cookbooks({
                   <div aria-hidden="true" className="relative z-10 h-[11px] shadow-[0_8px_12px_rgba(60,28,12,0.22)]" style={{ background: WOOD }} />
                   <div className="px-2.5 pt-3 sm:px-3">
                     <div className="flex items-center justify-between gap-2">
-                      <span className="flex min-w-0 items-start gap-1.5">
-                        <span className="shrink-0 rounded-full bg-[#1C120C] px-2 py-0.5 text-[0.6rem] font-bold text-white">{d.cefr}</span>
-                        <span className="pt-0.5 text-[0.58rem] font-semibold uppercase leading-[1.35] tracking-[0.14em] text-[#8F3A1F]/60">
-                          {tt(COURSES[d.level])} · {tt(PRODUCTS[d.project.product])}
-                        </span>
-                      </span>
+                      <span className="text-[0.58rem] font-semibold uppercase tracking-[0.14em] text-[#8F3A1F]/60">{tt(PRODUCTS[d.project.product])}</span>
                       {prog && <span className={`shrink-0 rounded-full px-2 py-0.5 text-[0.6rem] font-bold ${prog.served ? "bg-[#F26A21] text-white" : "bg-[#F26A21]/12 text-[#D85A21]"}`}>{prog.label}</span>}
                     </div>
                     <div className={`mt-1 font-serif text-lg leading-snug ${on ? "text-[#D85A21]" : "text-[#1C120C]"}`}>
                       <span lang={d.lang}>{d.word}</span> <span className="text-sm text-[#6B3B24]/70">· {tt(d.gloss)}</span>
                     </div>
                     <p className="mt-1 text-xs leading-5 text-[#6B3B24]">{tt(d.teaser)}</p>
-                    <p lang={d.lang} className="mt-1.5 text-[0.7rem] font-semibold leading-4 text-[#D85A21]">
-                      {d.focus}
-                    </p>
                   </div>
                 </button>
               </li>

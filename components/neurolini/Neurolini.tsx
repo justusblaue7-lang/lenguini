@@ -1,16 +1,15 @@
 "use client";
 
 import { useEffect, useState, type FormEvent, type ReactNode } from "react";
-import { DAY, GUESTS, GUEST_IDS, analyse, clockNow, guestChecks, guestTip, helpFor, pairKey, sameWord, sentences, type Analysis, type Guest } from "@/lib/neurolini/kitchen";
+import { DAY, GUESTS, GUEST_IDS, analyse, clockNow, guestChecks, guestTip, guestsFor, helpFor, pairKey, sameWord, sentences, type Analysis, type Guest } from "@/lib/neurolini/kitchen";
 import { DISHES, PRODUCTS, type Dish } from "@/lib/neurolini/dishes";
-import { LANGS, VOICE, type Lang, type Text } from "@/lib/neurolini/lang";
-import { EMPTY_WORK, resetNeurolini, updateWork, useNeurolini, workKey, type Work } from "@/lib/neurolini/store";
+import { LANGS, MODES, MODE_IDS, VOICE, type Lang, type Mode, type Text } from "@/lib/neurolini/lang";
+import { EMPTY_WORK, resetNeurolini, setNeuroliniMode, updateWork, useNeurolini, workKey, type Work } from "@/lib/neurolini/store";
 import { useT } from "@/lib/i18n";
-import { ConceptNet, NetLegend, type Lens, type NetLink, type NetNode } from "./ConceptNet";
+import { ConceptNet, NetLegend, type NetLink, type NetNode } from "./ConceptNet";
 import { Cookbooks } from "./Cookbooks";
 import type { IconId } from "./icons";
-import type { Jar } from "./KitchenStage";
-import { Scene } from "./Scene";
+import { KitchenStage, type Jar } from "./KitchenStage";
 import { ProductScene } from "./ProductScene";
 
 /*
@@ -36,18 +35,19 @@ interface Recall {
   known: number;
 }
 
-const MIN_INGREDIENTS = 5;
+/** So viele Zutaten braucht es mindestens – einfach reichen drei. */
+const minIngredients = (mode: Mode) => (mode === "easy" ? 3 : 5);
 /** So viele Gläser passen ins Regal. */
 const MAX_INGREDIENTS = 15;
 const SPRINT_MS = 120_000;
 
 /** Wo es mit einem Gericht weitergeht: beim Produkt, beim Projekt, beim Erklären oder beim Sammeln. */
-function startStep(w: Work | undefined, lang: Lang): Step {
+function startStep(w: Work | undefined, lang: Lang, mode: Mode): Step {
   if (!w) return "collect";
   const x = { ...EMPTY_WORK, ...w };
   if (x.served) return "served";
-  const enough = x.ingredients.length >= MIN_INGREDIENTS;
-  if (enough && GUEST_IDS.every((g) => guestChecks(g, analyse(x.explain[g] ?? "", x.ingredients, lang), lang).every((c) => c.ok))) return "project";
+  const enough = x.ingredients.length >= minIngredients(mode);
+  if (enough && guestsFor(mode).every((g) => guestChecks(g, analyse(x.explain[g] ?? "", x.ingredients, lang), lang, mode).every((c) => c.ok))) return "project";
   if (enough && Object.keys(x.explain).length > 0) return "explain";
   return "collect";
 }
@@ -91,15 +91,10 @@ function Check({ ok, children }: { ok: boolean; children: ReactNode }) {
 // ---------------------------------------------------------------------------
 export function Neurolini({
   lang,
-  lens,
-  onLens,
   initialDish,
   onDish,
 }: {
   lang: Lang;
-  /** Küche oder Gehirn – gilt für Bühne, Netz und Legende. */
-  lens: Lens;
-  onLens: (lens: Lens) => void;
   initialDish?: string;
   /** Meldet das gewählte Gericht, damit es beim Sprachwechsel erhalten bleibt. */
   onDish?: (id: string) => void;
@@ -107,12 +102,16 @@ export function Neurolini({
   const t = useT();
   const tt = (x: Text) => t(x[0], x[1]);
   const data = useNeurolini();
-  const dishes = DISHES[lang];
+  const mode: Mode = data.mode ?? "easy";
+  const dishes = DISHES[lang][mode];
+  const guests = guestsFor(mode);
+  const MIN_INGREDIENTS = minIngredients(mode);
   const info = LANGS[lang];
   const voice = VOICE[lang];
   const [dishId, setDishId] = useState(dishes.some((d) => d.id === initialDish) ? initialDish! : dishes[0].id);
-  const [step, setStep] = useState<Step>(() => startStep(data.work[workKey(lang, dishId)], lang));
-  const [guest, setGuest] = useState<Guest>("toddler");
+  const [step, setStep] = useState<Step>(() => startStep(data.work[workKey(lang, dishId)], lang, mode));
+  const [guestChoice, setGuest] = useState<Guest>("toddler");
+  const guest = guests.includes(guestChoice) ? guestChoice : guests[0];
   const [focus, setFocus] = useState<string | null>(null);
   const [entry, setEntry] = useState("");
   const [deHelp, setDeHelp] = useState<{ raw: string; words: string[] } | null>(null);
@@ -164,10 +163,11 @@ export function Neurolini({
   });
 
   // --- Fortschritt -----------------------------------------------------------------
-  const guestOk = (g: Guest) => guestChecks(g, explained[g], lang).every((c) => c.ok);
-  const guestsDone = GUEST_IDS.filter(guestOk).length;
+  const guestOk = (g: Guest) => guestChecks(g, explained[g], lang, mode).every((c) => c.ok);
+  const guestsDone = guests.filter(guestOk).length;
+  const allGuests = guestsDone === guests.length;
   const canExplain = ing.length >= MIN_INGREDIENTS;
-  const canProject = canExplain && guestsDone === 3;
+  const canProject = canExplain && allGuests;
   const [minWords, maxWords] = dish.project.words;
   const checksDone = dish.project.conditions.every((_, k) => work.checks[k]);
   const canServe = canProject && proj.words >= minWords && checksDone;
@@ -175,7 +175,7 @@ export function Neurolini({
     step === "collect"
       ? Math.min(0.3, (ing.length / MIN_INGREDIENTS) * 0.3)
       : step === "explain"
-        ? 0.3 + 0.4 * (guestsDone / 3)
+        ? 0.3 + 0.4 * (guestsDone / guests.length)
         : step === "project"
           ? 0.7 + 0.3 * Math.min(1, proj.words / minWords)
           : 1;
@@ -184,7 +184,7 @@ export function Neurolini({
   const chooseDish = (id: string) => {
     setDishId(id);
     onDish?.(id);
-    setStep(startStep(data.work[workKey(lang, id)], lang));
+    setStep(startStep(data.work[workKey(lang, id)], lang, mode));
     setFocus(null);
     setRecall(null);
     setDeHelp(null);
@@ -270,7 +270,7 @@ export function Neurolini({
   };
 
   // --- Bildunterschrift ------------------------------------------------------------
-  const netFocus = focus ?? (step === "recall" && recall && recall.prompts[recall.i]?.kind === "link" ? (recall.prompts[recall.i] as { a: string }).a : null);
+  const netFocus = focus;
   const caption = (() => {
     if (focus) {
       const node = nodes.find((x) => x.label === focus);
@@ -288,46 +288,22 @@ export function Neurolini({
         </p>
       );
     }
-    const text: Record<Exclude<Step, "served">, Record<Lens, Text>> = {
-      collect: {
-        kitchen: [
-          "Freie Assoziation: Jeder Einfall wird eine Zutat im Ring um den Begriff. Verbunden ist noch nichts – das passiert beim Erklären.",
-          "Free association: every idea becomes an ingredient in the ring around the concept. Nothing is linked yet – that happens when explaining.",
-        ],
-        brain: ["Jeder Einfall aktiviert ein Neuron rund um den Begriff. Verbunden sind sie noch nicht.", "Every idea activates a neuron around the concept. They aren't connected yet."],
-      },
-      explain: {
-        kitchen: [
-          "Zutaten im selben Satz werden verrührt: Es wächst eine Verbindung. Taucht sie in einer weiteren Erklärung wieder auf, wird sie dicker.",
-          "Ingredients in the same sentence get mixed: a link grows. When it comes back in another explanation, it gets thicker.",
-        ],
-        brain: [
-          "Was zusammen feuert, verbindet sich: Begriffe im selben Satz bilden eine Synapse. Jede weitere Erklärung verstärkt sie.",
-          "What fires together wires together: concepts in the same sentence form a synapse. Every further explanation strengthens it.",
-        ],
-      },
-      project: {
-        kitchen: ["Jede Zutat, die im Projekt steckt, schickt Lichtpunkte in den Kern: Aus Wissen wird ein eigenes Gericht.", "Every ingredient in the project sends dots of light into the core: knowledge becomes your own dish."],
-        brain: [
-          "Im Projekt bekommen die Verbindungen Bedeutung – persönlich und mit Gefühl. Beides hilft dem Gehirn, sie zu behalten.",
-          "In the project, the links gain meaning – personal and emotional. Both help the brain keep them.",
-        ],
-      },
-      recall: {
-        kitchen: ["Nachkochen aus dem Gedächtnis: Gewusste Verbindungen werden dicker, vergessene gestrichelt.", "Re-cooking from memory: links you knew get thicker, forgotten ones turn dashed."],
-        brain: [
-          "Abrufen stärkt die Bahn zwischen Hippocampus und präfrontalem Cortex – am meisten, wenn es etwas Mühe kostet.",
-          "Retrieval strengthens the pathway between hippocampus and prefrontal cortex – most of all when it takes some effort.",
-        ],
-      },
+    const text: Record<Exclude<Step, "served">, Text> = {
+      collect: ["Jeder Einfall wird eine Zutat. Verbunden wird beim Erklären.", "Every idea becomes an ingredient. Linking happens when you explain."],
+      explain: [
+        "Zwei Zutaten, die im Satz aufeinanderfolgen, verbinden sich. Kommt die Verbindung wieder vor, wird sie dicker.",
+        "Two ingredients that follow each other in a sentence get linked. When the link comes back, it gets thicker.",
+      ],
+      project: ["Was im Projekt steckt, wird orange: Aus deinen Wörtern wird ein eigenes Gericht.", "What is in the project turns orange: your words become your own dish."],
+      recall: ["Aus dem Gedächtnis: Gewusste Verbindungen werden dicker, vergessene gestrichelt.", "From memory: links you knew get thicker, forgotten ones turn dashed."],
     };
-    return <p>{tt(text[step === "served" ? "project" : step][lens])}</p>;
+    return <p>{tt(text[step === "served" ? "project" : step])}</p>;
   })();
 
   // --- Schritte --------------------------------------------------------------------
   const STEPS: { id: Exclude<Step, "served">; tech: string; name: Text; icon: IconId; open: boolean; done: boolean }[] = [
     { id: "collect", tech: "A", name: ["Zutaten sammeln", "Gather ingredients"], icon: "net", open: true, done: canExplain },
-    { id: "explain", tech: "A", name: ["Für drei Gäste erklären", "Explain to three guests"], icon: "net", open: canExplain, done: guestsDone === 3 },
+    { id: "explain", tech: "A", name: mode === "easy" ? ["Einfach erklären", "Explain simply"] : ["Für drei Gäste erklären", "Explain to three guests"], icon: "net", open: canExplain, done: allGuests },
     { id: "project", tech: "B", name: ["Projekt", "Project"], icon: "sheet", open: canProject, done: Boolean(work.served) },
     { id: "recall", tech: "C", name: ["Nachkochen", "Re-cook"], icon: "recall", open: Boolean(work.served), done: Boolean(work.recall) },
   ];
@@ -491,13 +467,12 @@ export function Neurolini({
       return (
         <div>
           <Kicker>
-            B · {t("Projekt", "Project")} · {dish.cefr} · {dish.project.minutes} min · {tt(PRODUCTS[dish.project.product])}
+            B · {t("Projekt", "Project")} · {tt(PRODUCTS[dish.project.product])}
           </Kicker>
           <div lang={lang}>
             <h4 className="mt-2 font-serif text-2xl leading-tight text-[#1C120C]">{dish.project.title}</h4>
             <p className="mt-2 font-serif text-[0.98rem] italic leading-relaxed text-[#4A2A18]">{dish.project.setting}</p>
             <p className="mt-2 text-[0.95rem] font-semibold leading-relaxed text-[#1C120C]">{dish.project.task}</p>
-            <p className="mt-2 text-xs font-semibold text-[#D85A21]">{dish.focus}</p>
           </div>
           <fieldset className="mt-3">
             <legend className="text-xs font-semibold text-[#8F3A1F]">{t("Deine Vorgaben – abhaken, wenn erledigt", "Your brief – tick off when done")}</legend>
@@ -574,19 +549,19 @@ export function Neurolini({
     // ---------------- A · Erklären ----------------
     if (step === "explain") {
       const a = explained[guest];
-      const checks = guestChecks(guest, a);
+      const checks = guestChecks(guest, a, lang, mode);
       return (
         <div>
           <Kicker>A · {t("Feynman-Technik", "Feynman technique")}</Kicker>
-          <h4 className="mt-2 font-serif text-2xl leading-tight text-[#1C120C]">{t("Für drei Gäste erklären", "Explain to three guests")}</h4>
+          <h4 className="mt-2 font-serif text-2xl leading-tight text-[#1C120C]">{mode === "easy" ? t("Für ein Kleinkind erklären", "Explain it to a toddler") : t("Für drei Gäste erklären", "Explain to three guests")}</h4>
           <p className="mt-1.5 text-sm leading-6 text-[#3A1D12]/80">
-            {t(
-              `Erklär „${dish.word}“ ${info.inLang[0]} – dreimal, jedes Mal anders. Benutz deine Zutaten: Was im selben Satz steht, verbindet sich.`,
-              `Explain “${dish.word}” ${info.inLang[1]} – three times, each time differently. Use your ingredients: whatever shares a sentence gets linked.`,
-            )}
+            {mode === "easy"
+              ? t(`Erklär „${dish.word}“ ${info.inLang[0]}, ganz einfach. Benutz deine Zutaten.`, `Explain “${dish.word}” ${info.inLang[1]}, very simply. Use your ingredients.`)
+              : t(`Erklär „${dish.word}“ ${info.inLang[0]} – dreimal, jedes Mal anders. Benutz deine Zutaten.`, `Explain “${dish.word}” ${info.inLang[1]} – three times, each time differently. Use your ingredients.`)}
           </p>
+          {guests.length > 1 && (
           <div className="mt-4 grid grid-cols-3 gap-1.5" role="tablist" aria-label={t("Gäste", "Guests")}>
-            {GUEST_IDS.map((g) => (
+            {guests.map((g) => (
               <button
                 key={g}
                 type="button"
@@ -602,6 +577,7 @@ export function Neurolini({
               </button>
             ))}
           </div>
+          )}
           <p className="mt-3 text-xs leading-5 text-[#6B3B24]">{tt(guestTip(guest, lang))}</p>
           <textarea
             key={guest}
@@ -627,7 +603,7 @@ export function Neurolini({
             </p>
           )}
 
-          {guestsDone === 3 && (
+          {allGuests && mode !== "easy" && (
             <div className="mt-5 rounded-xl border border-[#F26A21]/25 bg-white/80 p-3.5">
               <p className="text-sm font-semibold text-[#1C120C]">{t("Welche Verbindung war am schwersten zu erklären?", "Which link was the hardest to explain?")}</p>
               <p className="mt-0.5 text-xs text-[#3A1D12]/60">{t("Bis zu zwei – sie kommen beim Nachkochen zuerst dran.", "Up to two – they come first when you re-cook.")}</p>
@@ -656,7 +632,7 @@ export function Neurolini({
           <button type="button" className={`${primaryBtn} mt-5`} disabled={!canProject} onClick={() => setStep("project")}>
             {t("Weiter: B · Projekt", "Next: B · Project")}
           </button>
-          {!canProject && <p className="mt-2 text-xs text-[#3A1D12]/55">{t(`${guestsDone} von 3 Gästen sind zufrieden.`, `${guestsDone} of 3 guests are satisfied.`)}</p>}
+          {!canProject && guests.length > 1 && <p className="mt-2 text-xs text-[#3A1D12]/55">{t(`${guestsDone} von ${guests.length} Gästen sind zufrieden.`, `${guestsDone} of ${guests.length} guests are satisfied.`)}</p>}
         </div>
       );
     }
@@ -691,7 +667,7 @@ export function Neurolini({
         </ul>
         <div className="mt-3 flex flex-wrap items-center gap-3 text-xs text-[#6B3B24]">
           <span className="font-semibold">
-            {ing.length} {t("Zutaten · gut sind 6–12", "ingredients · 6–12 is good")}
+            {ing.length} {mode === "easy" ? t("Zutaten · gut sind 3–8", "ingredients · 3–8 is good") : t("Zutaten · gut sind 6–12", "ingredients · 6–12 is good")}
           </span>
           {sprintEnd === null ? (
             <button type="button" className={`rounded-full border border-[#8F3A1F]/20 bg-white px-3 py-1 font-semibold text-[#3A1D12] hover:border-[#F26A21] ${focusRing}`} onClick={() => setSprintEnd(clockNow() + SPRINT_MS)}>
@@ -723,7 +699,7 @@ export function Neurolini({
           </details>
         )}
         <button type="button" className={`${primaryBtn} mt-5`} disabled={!canExplain} onClick={() => setStep("explain")}>
-          {t("Weiter: Für drei Gäste erklären", "Next: explain to three guests")}
+          {mode === "easy" ? t("Weiter: Einfach erklären", "Next: explain simply") : t("Weiter: Für drei Gäste erklären", "Next: explain to three guests")}
         </button>
         {!canExplain && <p className="mt-2 text-xs text-[#3A1D12]/55">{t(`Mindestens ${MIN_INGREDIENTS} Zutaten.`, `At least ${MIN_INGREDIENTS} ingredients.`)}</p>}
       </div>
@@ -737,18 +713,21 @@ export function Neurolini({
       ? t("Am besten ab morgen – mit etwas Abstand bleibt mehr hängen.", "Best from tomorrow – a little distance makes more of it stick.")
       : t("Jetzt ist ein guter Zeitpunkt.", "Now is a good time.");
 
+  // Worum es gerade geht: die Verbindungen dieses Textes, beim Abruf die gefragte
+  const askedNow = step === "recall" && recall ? recall.prompts[recall.i] : undefined;
+  const emphasis = new Set(step === "explain" ? explained[guest].pairs : step === "project" ? proj.pairs : []);
+  const solo: readonly [string, string] | undefined = askedNow?.kind === "link" ? [askedNow.a, askedNow.b] : undefined;
+  const looseCount = nodes.filter((x) => x.degree === 0 && !x.pruned).length;
   const net = (
     <ConceptNet
       core={dish.word}
-      coreSub={
-        lens === "kitchen"
-          ? [t(`${ing.length} Zutaten`, `${ing.length} ingredients`), t(`${liveLinks.length} Verbindungen`, `${liveLinks.length} links`)]
-          : [t(`${ing.length} Neuronen`, `${ing.length} neurons`), t(`${liveLinks.length} Synapsen`, `${liveLinks.length} synapses`)]
-      }
+      summary={[t(`${ing.length} Zutaten`, `${ing.length} ingredients`), t(`${liveLinks.length} Verbindungen`, `${liveLinks.length} links`), ...(looseCount ? [t(`${looseCount} noch lose`, `${looseCount} still loose`)] : [])]}
       nodes={nodes}
       links={links}
+      emphasis={emphasis}
+      solo={solo}
       heat={heat}
-      focus={netFocus}
+      focus={focus}
       onFocus={setFocus}
     />
   );
@@ -798,32 +777,35 @@ export function Neurolini({
   return (
     <div className="text-left">
       {/* Lenguinis Küche */}
-      <Scene
-        lens={lens}
-        onLens={onLens}
-        dish={dish}
-        jars={jars}
-        links={links}
-        speech={speech}
-        steps={STEPS.map((x) => ({ label: x.name, tech: x.tech, done: x.done }))}
-        phase={step}
-        heat={heat}
-        served={Boolean(work.served)}
-        focus={netFocus}
-        onFocus={setFocus}
-      />
+      <KitchenStage dish={dish} jars={jars} speech={speech} steps={STEPS.map((x) => ({ label: x.name, tech: x.tech, done: x.done }))} heat={heat} served={Boolean(work.served)} focus={netFocus} onFocus={setFocus} />
       <div className="mt-5 max-w-2xl">
         <h4 className="font-serif text-[1.6rem] leading-tight tracking-[-0.02em] text-[#1C120C] sm:text-3xl">{t("Lenguini kocht mit deinen Wörtern.", "Lenguini cooks with your words.")}</h4>
         <p className="mt-2 text-sm leading-7 text-[#3A1D12]/80 sm:text-base">
-          {t(
-            "Koch und Meister der Sprachen: Lenguini mischt deine Zutaten, bis daraus ein großartiges Gericht wird – ein spontanes Gespräch. Such dir einen Begriff aus und koch ihn in drei Schritten selbst.",
-            "Chef and master of languages: Lenguini mixes your ingredients until they become a great dish – a spontaneous conversation. Pick a concept and cook it yourself in three steps.",
-          )}
+          {t("Wähl eine Geschichte und koch sie in drei Schritten: Wörter sammeln, erklären, etwas Eigenes schreiben.", "Pick a story and cook it in three steps: gather words, explain, write something of your own.")}
         </p>
       </div>
 
+      {/* Wie schwer? Drei Stufen, für jeden Stand */}
+      <div className="mt-6 flex flex-col gap-2 sm:flex-row sm:items-center sm:gap-4">
+        <div role="radiogroup" aria-label={t("Schwierigkeit", "Difficulty")} className="inline-flex self-start rounded-full border border-[#8F3A1F]/15 bg-white p-1">
+          {MODE_IDS.map((m) => (
+            <button
+              key={m}
+              type="button"
+              role="radio"
+              aria-checked={mode === m}
+              onClick={() => setNeuroliniMode(m)}
+              className={`rounded-full px-4 py-1.5 text-sm font-bold transition ${focusRing} ${mode === m ? "bg-[#F26A21] text-white" : "text-[#6B3B24] hover:text-[#1C120C]"}`}
+            >
+              {tt(MODES[m].name)}
+            </button>
+          ))}
+        </div>
+        <p className="text-sm leading-6 text-[#6B3B24]">{tt(MODES[mode].hint)}</p>
+      </div>
+
       {/* Das Regal: Speisekarte und Kochbuch in einem */}
-      <div className="mt-8">
+      <div className="mt-6">
         <Cookbooks dishes={dishes} current={dish.id} progress={progressOf} onChoose={chooseDish} />
       </div>
 
@@ -879,7 +861,7 @@ export function Neurolini({
             )}
             <div className="min-h-[4.5rem] rounded-xl bg-white/70 px-3.5 py-3 text-sm leading-6 text-[#3A1D12]/80">{caption}</div>
             <div className="mt-3 px-1">
-              <NetLegend lens={lens} />
+              <NetLegend />
             </div>
           </Card>
           <Card className="order-1 lg:order-2">{panel}</Card>

@@ -6,7 +6,6 @@ import { useState } from "react";
 import { LANGS, LANG_IDS, type Lang } from "@/lib/neurolini/lang";
 import { setNeuroliniLang, useNeurolini } from "@/lib/neurolini/store";
 import { useT } from "@/lib/i18n";
-import type { Lens } from "./ConceptNet";
 import { NeuroliniDemo } from "./NeuroliniDemo";
 
 // Das Werkzeug erst laden, wenn jemand selbst kochen will: Die Startseite bleibt schlank.
@@ -20,8 +19,7 @@ const focusRing = "focus-visible:outline focus-visible:outline-2 focus-visible:o
 /**
  * Neurolini im Abschnitt Lerntechniken: „Zuschauen“ zeigt die drei Techniken an Democracy in
  * Lenguinis Küche (ersetzt die frühere gepinnte Szene), „Selbst kochen“ öffnet das Werkzeug.
- * Die Kochsprache (Englisch, Spanisch, Französisch) gilt für beides und bleibt gemerkt, ebenso
- * die Ansicht (Küche oder Gehirn) beim Wechsel zwischen den Reitern.
+ * Die Kochsprache (Englisch, Spanisch, Französisch) gilt für beides und bleibt gemerkt.
  */
 export function NeuroliniSection() {
   const t = useT();
@@ -29,7 +27,6 @@ export function NeuroliniSection() {
   const lang: Lang = data.lang ?? "en";
   const [mode, setMode] = useState<"watch" | "cook">("watch");
   const [cookDish, setCookDish] = useState("democracy");
-  const [lens, setLens] = useState<Lens>("kitchen");
 
   const tabs: { id: "watch" | "cook"; label: string }[] = [
     { id: "watch", label: t("Zuschauen", "Watch") },
@@ -96,8 +93,6 @@ export function NeuroliniSection() {
           {mode === "watch" ? (
             <NeuroliniDemo
               lang={lang}
-              lens={lens}
-              onLens={setLens}
               onCook={() => {
                 setCookDish("democracy");
                 setMode("cook");
@@ -107,8 +102,6 @@ export function NeuroliniSection() {
             <Neurolini
               key={lang}
               lang={lang}
-              lens={lens}
-              onLens={setLens}
               initialDish={cookDish}
               onDish={setCookDish}
             />

@@ -7,10 +7,9 @@ import { pairKey } from "@/lib/neurolini/kitchen";
 import { VOICE, type Lang, type Text } from "@/lib/neurolini/lang";
 import { usePrefersReducedMotion } from "@/lib/motion";
 import { useT } from "@/lib/i18n";
-import type { Phase } from "@/lib/neurolini/brain";
-import { ConceptNet, type Lens, type NetLink, type NetNode } from "./ConceptNet";
+import { ConceptNet, type NetLink, type NetNode } from "./ConceptNet";
 import type { Jar } from "./KitchenStage";
-import { Scene } from "./Scene";
+import { KitchenStage } from "./KitchenStage";
 
 /*
  * „Zuschauen“: Die drei Lerntechniken laufen an einem Begriff (Democracy) in Lenguinis Küche
@@ -48,10 +47,7 @@ const RECALL_IDS: FragmentId[] = ["courts", "press", "people"];
 
 const isAudience = (b: BeatId): b is Audience => (AUDIENCES as string[]).includes(b);
 
-/** Welche Phase die Gehirn-Ansicht zu jedem Schritt der Vorschau zeigt. */
-const PHASE: Record<BeatId, Phase> = { collect: "collect", toddler: "explain", teen: "explain", professor: "explain", project: "project", served: "served", recall: "recall", end: "end" };
-
-export function NeuroliniDemo({ lang, lens, onLens, onCook }: { lang: Lang; lens: Lens; onLens: (lens: Lens) => void; onCook: () => void }) {
+export function NeuroliniDemo({ lang, onCook }: { lang: Lang; onCook: () => void }) {
   const t = useT();
   const lesson = DEMOCRACY[lang];
   const voice = VOICE[lang];
@@ -230,7 +226,7 @@ export function NeuroliniDemo({ lang, lens, onLens, onCook }: { lang: Lang; lens
 
   return (
     <div ref={ref}>
-      <Scene lens={lens} onLens={onLens} dish={dish} jars={jars} links={links} speech={speech} steps={chalk} phase={PHASE[beat]} heat={heat} served={reached("served")} focus={focus} onFocus={setFocus} />
+      <KitchenStage dish={dish} jars={jars} speech={speech} steps={chalk} heat={heat} served={reached("served")} focus={focus} onFocus={setFocus} />
 
       {/* Schritte: springen und anhalten */}
       <div className="-mx-1 mt-4 flex items-center gap-2 overflow-x-auto px-1 pb-1">
@@ -301,13 +297,10 @@ export function NeuroliniDemo({ lang, lens, onLens, onCook }: { lang: Lang; lens
         <div className="mx-auto w-full max-w-[30rem] rounded-[1.5rem] border border-[#8F3A1F]/12 bg-[#FFFBF4]/90 p-3 shadow-[0_18px_44px_rgba(80,45,24,0.08)] sm:p-4">
           <ConceptNet
             core={lesson.word}
-            coreSub={
-              lens === "brain"
-                ? [t(`${fragments.length} Neuronen`, `${fragments.length} neurons`), t(`${links.length} Synapsen`, `${links.length} synapses`)]
-                : [t(`${fragments.length} Begriffe`, `${fragments.length} concepts`), t(`${links.length} Verbindungen`, `${links.length} links`)]
-            }
+            summary={[t(`${fragments.length} Begriffe`, `${fragments.length} concepts`), t(`${links.length} Verbindungen`, `${links.length} links`)]}
             nodes={nodes}
             links={links}
+            emphasis={new Set(isAudience(beat) ? LINKS[beat].map(([a, b]) => pairKey(word(a), word(b))) : [])}
             heat={heat}
             focus={focus}
             onFocus={setFocus}

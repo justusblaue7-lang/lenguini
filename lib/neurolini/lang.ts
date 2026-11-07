@@ -14,6 +14,16 @@ export type Lang = "en" | "es" | "fr";
 export const LANG_IDS: Lang[] = ["en", "es", "fr"];
 export const isLang = (x: unknown): x is Lang => LANG_IDS.includes(x as Lang);
 
+/** Wie schwer gekocht wird – drei Stufen, bewusst ohne Niveau-Etiketten. */
+export type Mode = "easy" | "medium" | "hard";
+export const MODE_IDS: Mode[] = ["easy", "medium", "hard"];
+export const isMode = (x: unknown): x is Mode => MODE_IDS.includes(x as Mode);
+export const MODES: Record<Mode, { name: Text; hint: Text }> = {
+  easy: { name: ["Einfach", "Easy"], hint: ["Kurze Geschichte, einfache Sätze, du erklärst für ein Kleinkind.", "Short story, simple sentences, you explain to a toddler."] },
+  medium: { name: ["Mittel", "Medium"], hint: ["Die ganze Geschichte, du erklärst für drei Gäste.", "The full story, you explain to three guests."] },
+  hard: { name: ["Anspruchsvoll", "Demanding"], hint: ["Die ganze Geschichte, eine Extra-Herausforderung, strengere Gäste.", "The full story, an extra challenge, stricter guests."] },
+};
+
 export interface LangInfo {
   /** Name in der Sprache selbst – so steht sie auf der Auswahl. */
   own: string;
