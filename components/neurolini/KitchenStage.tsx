@@ -582,7 +582,7 @@ export function KitchenStage({
               <ellipse cx={L.plate.x} cy={L.counter - 40} rx="70" ry="50" fill={ORANGE} opacity="0.18" className="ks-glow" />
               <g transform={`rotate(-6 ${L.plate.x} ${L.counter - 40})`}>
                 <rect x={L.plate.x - 34} y={L.counter - 86} width="68" height="84" rx="6" fill="#FFFDF8" stroke={INK} strokeOpacity="0.6" strokeWidth="2" />
-                {dish.project.product === "recipe" && <rect x={L.plate.x - 34} y={L.counter - 86} width="68" height="18" rx="6" fill={ORANGE} />}
+                {(dish.project.product === "post" || dish.project.product === "speech") && <rect x={L.plate.x - 34} y={L.counter - 86} width="68" height="18" rx="6" fill={ORANGE} />}
                 {dish.project.product === "diary" && <rect x={L.plate.x - 34} y={L.counter - 86} width="8" height="84" fill={RUST} />}
                 {[0, 1, 2, 3].map((k) => (
                   <path key={k} d={`M${L.plate.x - 22} ${L.counter - 56 + k * 12}H${L.plate.x + (k === 3 ? 4 : 22)}`} stroke={INK} strokeOpacity="0.35" strokeWidth="3" strokeLinecap="round" />

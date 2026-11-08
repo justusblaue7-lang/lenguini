@@ -10,7 +10,7 @@ import { isLang, isMode, type Lang, type Mode } from "./lang";
  * erster Client-Render sehen denselben leeren Stand (kein Hydration-Mismatch),
  * danach übernimmt der gespeicherte Stand. Gespeichert wird bei jeder Eingabe,
  * damit nichts verloren geht. Jede Kochsprache hat ihre eigene Arbeit pro Gericht
- * (Schlüssel „es:home“); gemerkt wird auch die zuletzt gewählte Sprache.
+ * (Schlüssel „es:nature“); gemerkt wird auch die zuletzt gewählte Sprache.
  */
 
 export interface Work {

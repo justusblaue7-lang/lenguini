@@ -6,7 +6,7 @@ import { useT } from "@/lib/i18n";
 import { BOOK_CSS, BOOK_THEME, BookArt } from "./BookArt";
 
 /*
- * Das Regal: vier gestaltete Kochbücher, je eines pro Figur und Geschichte. Es ist zugleich die
+ * Das Regal: acht gestaltete Kochbücher („On Nature“ …), je eines pro Begriff, Figur und Geschichte. Es ist zugleich die
  * Speisekarte (welches Gericht kommt in den Topf?) und das Kochbuch selbst: Wer serviert hat, findet
  * das eigene Produkt in diesem Buch (components/neurolini/ProductScene.tsx); dann trägt es ein Lesezeichen.
  */
@@ -34,7 +34,7 @@ export function Cookbooks({
         <div className="text-[0.62rem] font-semibold uppercase tracking-[0.18em] text-[#8F3A1F]/65">{t(`Das Regal ${LANGS[dishes[0].lang].inLang[0]} – wessen Geschichte kochst du?`, `The shelf ${LANGS[dishes[0].lang].inLang[1]} – whose story are you cooking?`)}</div>
       </div>
       <div className="-mx-4 mt-3 overflow-x-auto px-4 pb-2 sm:mx-0 sm:overflow-visible sm:px-0">
-        <ul className="grid min-w-[46rem] grid-cols-4 sm:min-w-0">
+        <ul className="grid min-w-[46rem] grid-cols-4 gap-y-6 sm:min-w-0">
           {dishes.map((d) => {
             const on = d.id === current;
             const prog = progress(d);
@@ -57,12 +57,12 @@ export function Cookbooks({
                       <div className="absolute inset-0 overflow-hidden rounded-r-[0.45rem] rounded-l-[0.2rem]">
                         <BookArt id={d.id} uid={`shelf-${d.id}`} className="absolute inset-0 h-full w-full" />
                         {/* Schrift des Umschlags */}
-                        <div lang={d.lang} className={`absolute inset-x-0 top-0 ${d.id === "friendship" ? "px-[10%] pt-[32%]" : "px-[11%] pt-[10%]"}`}>
-                          <div className="text-[0.58rem] font-bold uppercase tracking-[0.2em] sm:text-[0.62rem]" style={{ color: theme.sub }}>
-                            {d.who}
+                        <div lang={d.lang} className="absolute inset-x-0 top-0 px-[11%] pt-[11%]">
+                          <div className="font-serif text-[1.25rem] font-semibold leading-[1.08] tracking-[-0.01em] sm:text-[1.35rem] lg:text-[1.5rem]" style={{ color: theme.ink }}>
+                            {d.book}
                           </div>
-                          <div className={`mt-1 font-serif font-semibold leading-[1.12] tracking-[-0.01em] ${d.id === "friendship" ? "text-[0.92rem] sm:text-[1.02rem] lg:text-[1.12rem]" : "text-[1rem] sm:text-[1.08rem] lg:text-[1.2rem]"} `} style={{ color: theme.ink }}>
-                            {d.project.title}
+                          <div className="mt-1.5 text-[0.58rem] font-bold uppercase tracking-[0.2em] sm:text-[0.62rem]" style={{ color: theme.sub }}>
+                            {d.who}
                           </div>
                         </div>
                         {/* Falz am Rücken */}

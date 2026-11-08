@@ -111,7 +111,7 @@ const EN: Voice = {
   recallDone: (k, n) => `${k} of ${n} from memory. That's how cooking turns into talking.`,
   recallReady: "Ready to re-cook from memory?",
   served: (title) => `“${title}” – served.`,
-  paper: { recipe: "Recipe", letter: "Letter", diary: "Diary" },
+  paper: { letter: "Letter", diary: "Diary", post: "Post", speech: "Speech", story: "Story", postcard: "Postcard" },
   linkers: { reason: "because, so, when", contrast: "but, although, if" },
   ingredients: "Ingredients",
 };
@@ -129,7 +129,7 @@ const ES: Voice = {
   recallDone: (k, n) => `${k} de ${n} de memoria. Así es como cocinar se convierte en conversar.`,
   recallReady: "¿Rehacemos la receta de memoria?",
   served: (title) => `«${title}» – ¡servido!`,
-  paper: { recipe: "Receta", letter: "Carta", diary: "Diario" },
+  paper: { letter: "Carta", diary: "Diario", post: "Publicación", speech: "Discurso", story: "Relato", postcard: "Postal" },
   linkers: { reason: "porque, así que, cuando", contrast: "pero, aunque, si" },
   ingredients: "Ingredientes",
 };
@@ -147,7 +147,7 @@ const FR: Voice = {
   recallDone: (k, n) => `${k} sur ${n} de mémoire. C’est ainsi que cuisiner devient parler.`,
   recallReady: frTypo("On refait la recette de mémoire ?"),
   served: (title) => frTypo(`« ${title} » – servi !`),
-  paper: { recipe: "Recette", letter: "Lettre", diary: "Journal" },
+  paper: { letter: "Lettre", diary: "Journal", post: "Publication", speech: "Discours", story: "Récit", postcard: "Carte postale" },
   linkers: { reason: "parce que, donc, quand", contrast: "mais, bien que, si" },
   ingredients: "Ingrédients",
 };

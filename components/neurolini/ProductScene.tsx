@@ -2,7 +2,7 @@
 
 import { useState, type ReactNode } from "react";
 import { analyse, markWords, sentences } from "@/lib/neurolini/kitchen";
-import { PRODUCTS, type Dish } from "@/lib/neurolini/dishes";
+import { PRODUCTS, type Dish, type Product } from "@/lib/neurolini/dishes";
 import { HANDS } from "@/lib/neurolini/hands";
 import { LANGS, VOICE } from "@/lib/neurolini/lang";
 import type { Work } from "@/lib/neurolini/store";
@@ -11,71 +11,119 @@ import { BOOK_CSS, BOOK_THEME, BookArt } from "./BookArt";
 
 /*
  * B fertig: Das Kochbuch schlägt sich auf. Links die Seite der Figur – ihre Geschichte und die
- * eigenen Zutaten –, rechts der eigene Text, Satz für Satz, in der Handschrift der Figur und auf
- * ihrem Papier: Milas Rezeptkarte mit Flecken, Tariqs Luftpostbrief, Aylins Schulheft, Neles Seite
- * bei Kerzenlicht. Die eigenen Zutaten sind im Text markiert. Ein fertiges Produkt, das bleibt
+ * eigenen Zutaten –, rechts der eigene Text, Satz für Satz, in der Handschrift der Figur und auf dem
+ * passenden Papier: Brief, Tagebuch, Post, Rede, Kurzgeschichte, Postkarte (Neles Seite bei Kerzenlicht). Die eigenen Zutaten sind im Text markiert. Ein fertiges Produkt, das bleibt
  * (kopieren, herunterladen, zur nächsten Stunde mitbringen).
  */
 
 const START = 0.9;
 const GAP = 0.3;
 
-/** Das Papier der rechten Seite. */
-function Paper({ id, label, date, title, children }: { id: string; label: string; date: string; title: string; children: ReactNode }) {
-  if (id === "home")
+const LINED = "repeating-linear-gradient(to bottom, transparent 0, transparent 31px, rgba(143,58,31,0.1) 31px, rgba(143,58,31,0.1) 32px)";
+
+/** Kopfzeile jeder Seite: was es ist, und wann. */
+function Head({ label, date, dark = false }: { label: string; date: string; dark?: boolean }) {
+  return (
+    <div className="relative mb-3 flex items-baseline justify-between gap-3">
+      <div className={`text-[0.6rem] font-bold uppercase tracking-[0.24em] ${dark ? "text-[#5E2A14]/80" : "text-[#8F3A1F]/75"}`}>{label}</div>
+      <div className={`text-xs italic ${dark ? "text-[#5E2A14]/80" : "text-[#6B3B24]"}`}>{date}</div>
+    </div>
+  );
+}
+
+/** Das Papier der rechten Seite – je nach Produkt: Brief, Tagebuch, Post, Rede, Kurzgeschichte, Postkarte. */
+function Paper({ id, product, label, date, title, who, children }: { id: string; product: Product; label: string; date: string; title: string; who: string; children: ReactNode }) {
+  // Neles Tagebuch bei Kerzenlicht
+  if (id === "democracy")
     return (
-      <div className="relative flex h-full flex-col bg-[#FFFBF2] p-5 sm:p-8">
-        <span aria-hidden="true" className="pointer-events-none absolute right-6 top-24 h-28 w-28 rounded-full border-[6px] border-[#C98B4A]/10" />
-        <span aria-hidden="true" className="pointer-events-none absolute bottom-16 left-5 h-16 w-20 rounded-[50%] bg-[#E9B57F]/15 blur-[2px]" />
-        <div className="relative -mx-5 -mt-5 mb-5 bg-[#F26A21] px-5 py-3 text-white sm:-mx-8 sm:-mt-8 sm:px-8">
-          <div className="text-[0.6rem] font-bold uppercase tracking-[0.24em] text-white/80">{label}</div>
-          <div className="mt-0.5 font-serif text-lg font-semibold leading-tight sm:text-xl">{title}</div>
-        </div>
+      <div className="relative flex h-full flex-col bg-[#F7E4C6] p-5 sm:p-8" style={{ backgroundImage: "radial-gradient(ellipse at 12% 8%, rgba(255,214,160,0.75), transparent 45%), radial-gradient(ellipse at 100% 100%, rgba(94,42,20,0.22), transparent 55%)" }}>
+        <Head label={label} date={date} dark />
         <div className="relative flex-1">{children}</div>
-        <div className="relative mt-5 text-right text-xs italic text-[#8F3A1F]/70">{date}</div>
       </div>
     );
-  if (id === "friendship")
+  if (product === "diary")
     return (
-      <div className="relative h-full p-[9px]" style={{ background: "repeating-linear-gradient(135deg, #2A1810 0 14px, #FFF1E2 14px 22px, #F26A21 22px 36px, #FFF1E2 36px 44px)" }}>
-        <div className="relative flex h-full flex-col bg-[#FFFDF7] p-5 sm:p-7" style={{ backgroundImage: "repeating-linear-gradient(to bottom, transparent 0, transparent 31px, rgba(143,58,31,0.1) 31px, rgba(143,58,31,0.1) 32px)" }}>
-          <div className="mb-3 flex items-start justify-between gap-3">
-            <div>
-              <div className="text-[0.6rem] font-bold uppercase tracking-[0.24em] text-[#8F3A1F]/75">{label}</div>
-              <div className="mt-0.5 text-xs italic text-[#6B3B24]">{date}</div>
-            </div>
-            <div aria-hidden="true" className="relative h-14 w-12 shrink-0 rotate-3 border-2 border-dotted border-[#8F3A1F]/60 bg-[#FFF1E2] p-1">
-              <svg viewBox="0 0 36 44" className="h-full w-full">
-                <path d="M6 12c6 2 10 7 10 13M30 12c-6 2-10 7-10 13M6 30c4-2 7-3 12-3s8 1 12 3" fill="none" stroke="#2A1810" strokeWidth="2.4" strokeLinecap="round" />
-              </svg>
-              <span className="absolute -left-5 top-1 h-10 w-10 rounded-full border border-[#8F3A1F]/50" />
-            </div>
-          </div>
-          <div className="flex-1">{children}</div>
-        </div>
-      </div>
-    );
-  if (id === "courage")
-    return (
-      <div className="relative flex h-full flex-col bg-[#FFFDF8] py-5 pl-10 pr-5 sm:py-7 sm:pl-14 sm:pr-7" style={{ backgroundImage: "repeating-linear-gradient(to bottom, transparent 0, transparent 31px, rgba(42,24,16,0.1) 31px, rgba(42,24,16,0.1) 32px)" }}>
+      <div className="relative flex h-full flex-col bg-[#FFFDF8] py-5 pl-10 pr-5 sm:py-7 sm:pl-14 sm:pr-7" style={{ backgroundImage: LINED }}>
         <span aria-hidden="true" className="absolute inset-y-0 left-7 w-px bg-[#D85A21]/55 sm:left-10" />
         {[18, 50, 82].map((top) => (
           <span key={top} aria-hidden="true" className="absolute left-2.5 h-3 w-3 rounded-full bg-[#2A1810]/80 shadow-inner sm:left-3.5" style={{ top: `${top}%` }} />
         ))}
-        <div className="mb-3 flex items-baseline justify-between gap-3">
-          <div className="text-[0.6rem] font-bold uppercase tracking-[0.24em] text-[#8F3A1F]/75">{label}</div>
-          <div className="text-xs italic text-[#6B3B24]">{date}</div>
-        </div>
+        <Head label={label} date={date} />
         <div className="flex-1">{children}</div>
       </div>
     );
-  return (
-    <div className="relative flex h-full flex-col bg-[#F7E4C6] p-5 sm:p-8" style={{ backgroundImage: "radial-gradient(ellipse at 12% 8%, rgba(255,214,160,0.75), transparent 45%), radial-gradient(ellipse at 100% 100%, rgba(94,42,20,0.22), transparent 55%)" }}>
-      <div className="relative mb-3 flex items-baseline justify-between gap-3">
-        <div className="text-[0.6rem] font-bold uppercase tracking-[0.24em] text-[#5E2A14]/80">{label}</div>
-        <div className="text-xs italic text-[#5E2A14]/80">{date}</div>
+  if (product === "post")
+    return (
+      <div className="flex h-full items-start justify-center bg-[#FDE3C8]/60 p-4 sm:p-7">
+        <div className="w-full max-w-md rounded-2xl bg-white p-4 shadow-[0_12px_30px_rgba(80,45,24,0.14)] sm:p-5">
+          <div className="mb-3 flex items-center gap-2.5">
+            <span className="h-9 w-9 rounded-full bg-[linear-gradient(135deg,#F26A21,#F9C89A)]" aria-hidden="true" />
+            <div className="min-w-0">
+              <div className="text-sm font-bold text-[#1C120C]">@{who.split(",")[0].toLowerCase()}</div>
+              <div className="text-xs text-[#6B3B24]">{date}</div>
+            </div>
+          </div>
+          {children}
+          <div aria-hidden="true" className="mt-4 flex gap-5 border-t border-[#8F3A1F]/10 pt-3 text-[#8F3A1F]/70">
+            <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="1.8">
+              <path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z" />
+            </svg>
+            <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="1.8">
+              <path d="M5 5h14v10H10l-4 3v-3H5z" />
+            </svg>
+          </div>
+        </div>
       </div>
-      <div className="relative flex-1">{children}</div>
+    );
+  if (product === "speech")
+    return (
+      <div className="relative flex h-full flex-col bg-[#FFFDF8] py-6 pl-8 pr-5 sm:py-8 sm:pl-11 sm:pr-8">
+        <span aria-hidden="true" className="absolute inset-y-0 left-0 w-2 bg-[#F26A21]" />
+        <div className="mb-4 flex items-center justify-between gap-3">
+          <div className="text-[0.6rem] font-bold uppercase tracking-[0.24em] text-[#8F3A1F]/75">{label}</div>
+          <span className="rounded-full bg-[#1C120C] px-2.5 py-0.5 text-[0.65rem] font-bold text-white">3:00</span>
+        </div>
+        <div className="mb-4 font-serif text-xl font-semibold leading-tight text-[#1C120C]">{title}</div>
+        <div className="flex-1">{children}</div>
+      </div>
+    );
+  if (product === "story")
+    return (
+      <div className="relative flex h-full flex-col bg-[#FFFBF2] px-6 py-7 sm:px-10 sm:py-9">
+        <div className="text-center text-[0.6rem] font-bold uppercase tracking-[0.3em] text-[#8F3A1F]/70">{label}</div>
+        <div className="mt-2 text-center font-serif text-2xl font-semibold text-[#1C120C]">{title}</div>
+        <div aria-hidden="true" className="mb-5 mt-2 text-center text-[#F26A21]">✦</div>
+        <div className="flex-1">{children}</div>
+      </div>
+    );
+  if (product === "postcard")
+    return (
+      <div className="flex h-full items-start justify-center bg-[#FDE3C8]/50 p-4 sm:p-7">
+        <div className="relative grid w-full gap-4 rounded-md bg-[#FFFBF2] p-5 shadow-[0_12px_30px_rgba(80,45,24,0.16)] sm:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)] sm:p-6">
+          <div className="sm:border-r sm:border-[#8F3A1F]/20 sm:pr-5">{children}</div>
+          <div className="relative min-h-[8rem]">
+            <div aria-hidden="true" className="ml-auto h-16 w-14 rotate-3 border-2 border-dotted border-[#8F3A1F]/60 bg-[#F26A21]/80 p-1.5">
+              <svg viewBox="0 0 40 48" className="h-full w-full">
+                <circle cx="20" cy="18" r="7" fill="#FFF1E2" />
+                <path d="M2 40c6-4 12-4 18 0s12 4 18 0" fill="none" stroke="#FFF1E2" strokeWidth="2.4" />
+              </svg>
+            </div>
+            <span aria-hidden="true" className="absolute right-10 top-4 h-12 w-12 rounded-full border border-[#8F3A1F]/40" />
+            <div className="mt-5 space-y-5" aria-hidden="true">
+              {[0, 1, 2].map((k) => (
+                <div key={k} className="h-px bg-[#8F3A1F]/30" />
+              ))}
+            </div>
+            <div className="mt-3 text-right text-xs italic text-[#6B3B24]">{date}</div>
+          </div>
+        </div>
+      </div>
+    );
+  // Brief
+  return (
+    <div className="relative flex h-full flex-col bg-[#FFFDF7] p-5 sm:p-8" style={{ backgroundImage: LINED }}>
+      <Head label={label} date={date} />
+      <div className="flex-1">{children}</div>
     </div>
   );
 }
@@ -162,25 +210,25 @@ export function ProductScene({
             <div className="relative aspect-[11/8] w-full overflow-hidden md:aspect-[11/9]">
               <BookArt id={dish.id} uid={`open-${dish.id}`} crop className="absolute inset-0 h-full w-full" />
             </div>
-            <div className={`relative p-5 sm:p-7 ${dish.id === "friendship" ? "bg-[#FFF8EE]" : ""}`}>
-              <div className="text-[0.62rem] font-bold uppercase tracking-[0.22em]" style={{ color: dish.id === "friendship" ? "#8F3A1F" : theme.sub }}>
+            <div className="relative p-5 sm:p-7">
+              <div className="text-[0.62rem] font-bold uppercase tracking-[0.22em]" style={{ color: theme.sub }}>
                 {dish.who}
               </div>
-              <h4 className="mt-1 font-serif text-[1.55rem] font-semibold leading-[1.15] sm:text-[1.8rem]" style={{ color: dish.id === "friendship" ? "#2A1810" : theme.ink }}>
-                {dish.project.title}
+              <h4 className="mt-1 font-serif text-[1.55rem] font-semibold leading-[1.15] sm:text-[1.8rem]" style={{ color: theme.ink }}>
+                {dish.book}
               </h4>
-              <p className="mt-3 font-serif text-[0.95rem] italic leading-relaxed" style={{ color: dish.id === "friendship" ? "#4A2A18" : theme.ink, opacity: 0.88 }}>
+              <p className="mt-3 font-serif text-[0.95rem] italic leading-relaxed" style={{ color: theme.ink, opacity: 0.88 }}>
                 {dish.project.setting}
               </p>
-              <div className="mt-5 text-[0.6rem] font-bold uppercase tracking-[0.22em]" style={{ color: dish.id === "friendship" ? "#8F3A1F" : theme.sub }}>
+              <div className="mt-5 text-[0.6rem] font-bold uppercase tracking-[0.22em]" style={{ color: theme.sub }}>
                 {VOICE[lang].ingredients}
               </div>
               <ul className="mt-2 flex flex-wrap gap-1.5">
                 {work.ingredients.map((w, i) => (
                   <li
                     key={w}
-                    className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${used.has(i) ? "bg-[#F26A21] text-white" : "border"}`}
-                    style={used.has(i) ? undefined : { borderColor: dish.id === "friendship" ? "rgba(143,58,31,0.35)" : `${theme.sub}66`, color: dish.id === "friendship" ? "#6B3B24" : theme.sub }}
+                    className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${used.has(i) ? "text-white" : "border"}`}
+                    style={used.has(i) ? { background: theme.bg === "#F26A21" ? "#2A1810" : "#F26A21" } : { borderColor: `${theme.sub}66`, color: theme.sub }}
                   >
                     {w}
                   </li>
@@ -192,7 +240,7 @@ export function ProductScene({
 
           {/* Rechts: dein Text */}
           <div className="nl-page relative min-h-[22rem]">
-            <Paper id={dish.id} label={label} date={date} title={dish.project.title}>
+            <Paper id={dish.id} product={type} label={label} date={date} title={dish.project.title} who={dish.who}>
               <div className={`space-y-4 ${hand.font} ${hand.size} ${dish.id === "democracy" ? "text-[#3A1608]" : "text-[#2A1810]"}`}>
                 {paragraphs.map((para, k) => (
                   <p key={k}>
