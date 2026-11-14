@@ -26,6 +26,9 @@ import type { LangKey } from "@/lib/lernwelten-data";
 // styling elsewhere changes.
 // ---------------------------------------------------------------------------
 
+/** Der rote Verlauf der Seite für hervorgehobene Wörter in Überschriften. */
+const RED_GRADIENT = "bg-gradient-to-r from-[#D92F16] via-[#D7352A] to-[#F26A21] bg-clip-text text-transparent";
+
 function BigBenIcon({ className }: { className?: string }) {
   return (
     <svg
@@ -4346,26 +4349,11 @@ export default function Home() {
             {t("Warum Lenguini", "Why Lenguini")}
           </p>
 
-          <h2 className="mt-6 max-w-4xl text-[1.9rem] font-semibold leading-[1.05] tracking-[-0.045em] text-[#1C120C] sm:text-5xl sm:leading-[0.98] lg:text-6xl">
-            {t("Drei Ursachen. Zwei Antworten.", "Three causes. Two answers.")}{" "}
-            <span className="bg-gradient-to-r from-[#D92F16] via-[#D7352A] to-[#F26A21] bg-clip-text text-transparent">
-              {t("Ein Ergebnis.", "One result.")}
-            </span>
+          <h2 className="mt-6 max-w-5xl text-[1.9rem] font-semibold leading-[1.05] tracking-[-0.045em] text-[#1C120C] sm:text-5xl sm:leading-[1.02] lg:text-6xl">
+            <span className={RED_GRADIENT}>Lenguini&apos;s</span> {t("Ansatz für", "approach to")}{" "}
+            <span className={RED_GRADIENT}>{t("anhaltenden Lernerfolg", "lasting learning success")}</span> {t("und", "and")}{" "}
+            <span className={RED_GRADIENT}>{t("selbstbewusste Sprachfertigkeit", "confident language skills")}</span>
           </h2>
-
-          <p className="mt-7 max-w-2xl text-lg leading-8 text-[#6B3B24]">
-            {t(
-              "Hinter fast jeder Lernblockade stehen dieselben drei Ursachen. Entscheidend ist nicht, sie zu benennen – sondern was darauf folgt.",
-              "Almost every learning block comes down to the same three causes. Naming them isn't what matters — what follows is.",
-            )}
-          </p>
-
-          <p className="mt-4 hidden max-w-2xl text-sm leading-6 text-[#3A1D12]/55 lg:block">
-            {t(
-              "Eine Ursache anklicken, um ihren Weg bis zum Ergebnis zu verfolgen.",
-              "Click a cause to trace its path through to the result.",
-            )}
-          </p>
 
           <div className="mt-10 sm:mt-14">
             <KonzeptFlow />
