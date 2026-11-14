@@ -10,40 +10,45 @@ import { useT } from "@/lib/i18n";
 import { ConceptNet, type NetLink, type NetNode } from "./ConceptNet";
 import type { Jar } from "./KitchenStage";
 import { KitchenStage } from "./KitchenStage";
+import { MethodLogo, type Tech } from "@/components/TechniqueTrio";
 
 /*
  * „Zuschauen“: Die drei Lerntechniken laufen an einem Begriff (Democracy) in Lenguinis Küche
  * ab – in der gewählten Kochsprache, mit denselben Inhalten wie im Gericht (lib/neurolini/democracy.ts):
  *   A  Bruchstücke frei sammeln, dann für Kleinkind, Jugendlichen und Professor erklären –
  *      die Verbindungen wachsen im Netz
- *   B  das Tagebuch aus der Dystopie (Nele, Leipzig) wird serviert
+ *   B  Helens Tagebuch wird serviert
  *   C  Abruffragen festigen die schwierigsten Verbindungen
- * Läuft von selbst, solange die Bühne im Bild ist; ein Klick auf einen Schritt hält an.
+ * Läuft in ruhigem Tempo von selbst (die Einfälle kommen so langsam, wie Menschen sie haben),
+ * solange die Bühne im Bild ist; ein Klick auf einen Schritt hält an. Das Logo der gerade
+ * gezeigten Lerntechnik steht immer sichtbar daneben.
  * Bei reduzierter Bewegung: kein Selbstlauf, jeder Schritt vollständig.
  */
 
 type BeatId = "collect" | "toddler" | "teen" | "professor" | "project" | "served" | "recall" | "end";
+/** Ein Einfall alle 1,8 Sekunden – ungefähr so schnell, wie Menschen frei assoziieren. */
+const IDEA_MS = 1800;
+const ROUND_MS = 5200;
 const BEATS: { id: BeatId; ms: number }[] = [
-  { id: "collect", ms: 6200 },
-  { id: "toddler", ms: 5200 },
-  { id: "teen", ms: 5600 },
-  { id: "professor", ms: 6400 },
-  { id: "project", ms: 6800 },
-  { id: "served", ms: 4800 },
-  { id: "recall", ms: 8400 },
-  { id: "end", ms: 6000 },
+  { id: "collect", ms: IDEA_MS * 10 + 2400 },
+  { id: "toddler", ms: 9000 },
+  { id: "teen", ms: 10000 },
+  { id: "professor", ms: 11000 },
+  { id: "project", ms: 11000 },
+  { id: "served", ms: 7000 },
+  { id: "recall", ms: ROUND_MS * 3 },
+  { id: "end", ms: 8000 },
 ];
 const TICK = 200;
-const ROUND_MS = 2800;
 const AUDIENCE: Record<Audience, Text> = {
   toddler: ["Erklärt einem Kleinkind", "Explained to a toddler"],
   teen: ["Erklärt einem Jugendlichen", "Explained to a teenager"],
   professor: ["Erklärt einem Professor", "Explained to a professor"],
 };
 /** Die Pfeiler, die das Projekt aufgreift (je eine Rahmenbedingung) – plus die Menschen selbst. */
-const PROJECT_IDS: FragmentId[] = ["vote", "press", "courts", "assembly", "people"];
+const PROJECT_IDS: FragmentId[] = ["vote", "assembly", "speech", "power", "people"];
 /** Worauf die Abruffragen zielen. */
-const RECALL_IDS: FragmentId[] = ["courts", "press", "people"];
+const RECALL_IDS: FragmentId[] = ["assembly", "speech", "people"];
 
 const isAudience = (b: BeatId): b is Audience => (AUDIENCES as string[]).includes(b);
 
@@ -87,9 +92,9 @@ export function NeuroliniDemo({ lang, onCook }: { lang: Lang; onCook: () => void
   const reached = (id: BeatId) => pos.beat >= at(id);
 
   // --- Netz und Gläser aus dem Zeitpunkt ableiten ---------------------------------
-  const shownCount = beat === "collect" ? Math.min(FRAGMENT_IDS.length, Math.floor(time / 520) + 1) : FRAGMENT_IDS.length;
+  const shownCount = beat === "collect" ? Math.min(FRAGMENT_IDS.length, Math.floor(time / IDEA_MS) + 1) : FRAGMENT_IDS.length;
   const fragments = FRAGMENT_IDS.slice(0, shownCount).map((id) => ({ id, word: word(id) }));
-  const explained = AUDIENCES.filter((id) => past(id) || (beat === id && time > 500));
+  const explained = AUDIENCES.filter((id) => past(id) || (beat === id && time > 1600));
   const weights = new Map<string, number>();
   for (const aud of explained)
     for (const [a, b] of LINKS[aud]) weights.set(pairKey(word(a), word(b)), (weights.get(pairKey(word(a), word(b))) ?? 0) + 1);
@@ -164,7 +169,8 @@ export function NeuroliniDemo({ lang, onCook }: { lang: Lang; onCook: () => void
   const card = (() => {
     if (beat === "collect")
       return {
-        kicker: `A · ${t("Feynman-Technik", "Feynman technique")}`,
+        tech: "A" as Tech,
+        kicker: t("Lerntechnik A · Feynman-Technik", "Technique A · Feynman technique"),
         title: t("Freie Assoziation rund um den Begriff", "Free association around the concept"),
         body: t(
           "Alles, was zum Begriff gehört, kommt ungeordnet in den Topf: Menschen, Regeln, Rechte. Verbunden ist noch nichts.",
@@ -174,7 +180,8 @@ export function NeuroliniDemo({ lang, onCook }: { lang: Lang; onCook: () => void
       };
     if (isAudience(beat))
       return {
-        kicker: `A · ${t("Feynman-Technik", "Feynman technique")}`,
+        tech: "A" as Tech,
+        kicker: t("Lerntechnik A · Feynman-Technik", "Technique A · Feynman technique"),
         title: t("Adressatengerechte Erklärung auf drei Komplexitätsebenen", "Audience-appropriate explanation on three levels of complexity"),
         body: t(
           "Der Begriff wird in seine Grundpfeiler zerlegt und einem Kleinkind, einem Jugendlichen und einem Professor erklärt. Wer erklärt, muss Zusammenhänge herstellen, die zum tatsächlichen Verstehen eines Sachverhaltes führen.",
@@ -184,17 +191,19 @@ export function NeuroliniDemo({ lang, onCook }: { lang: Lang; onCook: () => void
       };
     if (beat === "project" || beat === "served")
       return {
-        kicker: `B · ${t("Projekt", "Project")} · ${lesson.project.minutes} min`,
+        tech: "B" as Tech,
+        kicker: t("Lerntechnik B · Projekt", "Technique B · Project"),
         title: t("Projektorientierte Anwendung", "Project-based application"),
         body: t(
-          "Das Wissen wird in einer erfundenen Dystopie im Deutschland von heute angewendet: Nele ist 18, ihr Großvater ging 1989 mit einer Kerze durch Leipzig, und nun ist die Wahl verschoben. Aus ihrer Sicht wird reflektiert, was ohne die Pfeiler fehlt. Was eine emotionale Ebene adressiert, bleibt besser hängen: Die Amygdala verstärkt die Speicherung im Hippocampus.",
-          "The knowledge is applied in an invented dystopia set in Germany today: Nele is 18, her grandfather walked through Leipzig with a candle in 1989, and now the election is postponed. From her point of view, the project reflects on what is missing without the pillars. What addresses an emotional level sticks better: the amygdala strengthens storage in the hippocampus.",
+          "Das Wissen wird in Helens Tagebuch angewendet: Sie ist 18, ihr Wahlrecht wurde ihr genommen, Proteste werden vom Militär aufgelöst, Bücher verboten. Aus ihrer Sicht wird reflektiert, was ohne Demokratie fehlt – für die Gesellschaft und für die eigene Zukunft. Was eine emotionale Ebene adressiert, bleibt besser hängen: Die Amygdala verstärkt die Speicherung im Hippocampus.",
+          "The knowledge is applied in Helen's diary: she is 18, her right to vote has been taken away, protests are shut down by the military, books are banned. From her point of view, the project reflects on what is missing without democracy – for society and for her own future. What addresses an emotional level sticks better: the amygdala strengthens storage in the hippocampus.",
         ),
         sample: { tag: beat === "served" ? t("Das Endprodukt", "The end product") : lesson.project.title, text: beat === "served" ? lesson.project.title : lesson.project.taskShort },
       };
     if (beat === "recall")
       return {
-        kicker: "C · Active Recall",
+        tech: "C" as Tech,
+        kicker: t("Lerntechnik C · Active Recall", "Technique C · Active recall"),
         title: t(
           "Festigung der Verbindung und Langzeitspeicherung durch gezieltes Wiederholen schwieriger Inhalte",
           "Strengthening the connection and long-term storage through targeted repetition of difficult content",
@@ -206,6 +215,7 @@ export function NeuroliniDemo({ lang, onCook }: { lang: Lang; onCook: () => void
         sample: { tag: `${t("Frage", "Question")} ${round + 1}`, text: recallRounds[round].question, answer: time % ROUND_MS >= ROUND_MS * 0.55 || !playing ? recallRounds[round].answer : null },
       };
     return {
+      tech: null,
       kicker: t("Das ganze Netz", "The whole network"),
       title: t("Drei Techniken. Ein Wort.", "Three techniques. One word."),
       body: t(
@@ -226,10 +236,8 @@ export function NeuroliniDemo({ lang, onCook }: { lang: Lang; onCook: () => void
 
   return (
     <div ref={ref}>
-      <KitchenStage dish={dish} jars={jars} speech={speech} steps={chalk} heat={heat} served={reached("served")} focus={focus} onFocus={setFocus} />
-
       {/* Schritte: springen und anhalten */}
-      <div className="-mx-1 mt-4 flex items-center gap-2 overflow-x-auto px-1 pb-1">
+      <div className="-mx-1 flex items-center gap-2 overflow-x-auto px-1 pb-1">
         <ol className="flex shrink-0 gap-1.5" aria-label={t("Schritte der Vorschau", "Preview steps")}>
           {CHIPS.map((c) => (
             <li key={c.beat}>
@@ -240,11 +248,15 @@ export function NeuroliniDemo({ lang, onCook }: { lang: Lang; onCook: () => void
                   setPos({ beat: c.beat, t: 0 });
                   setPaused(true);
                 }}
-                className={`flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border px-3 py-1.5 text-xs font-bold transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#F26A21] ${
+                className={`flex shrink-0 items-center gap-2 whitespace-nowrap rounded-full border py-1 pl-1 pr-3.5 text-xs font-bold transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#F26A21] ${
                   c.on ? "border-[#1C120C] bg-[#1C120C] text-white" : "border-[#8F3A1F]/15 bg-white text-[#3A1D12] hover:border-[#F26A21]"
                 }`}
               >
-                <span className={`flex h-5 w-5 items-center justify-center rounded-full text-[0.6rem] ${c.on ? "bg-[#F26A21] text-white" : "bg-[#8F3A1F]/10"}`}>{c.tech}</span>
+                {c.tech === "✓" ? (
+                  <span className={`flex h-7 w-7 items-center justify-center rounded-full text-[0.7rem] ${c.on ? "bg-[#F26A21] text-white" : "bg-[#8F3A1F]/10"}`}>✓</span>
+                ) : (
+                  <MethodLogo tech={c.tech as Tech} className="h-7 w-7" />
+                )}
                 {tt(c.label)}
               </button>
             </li>
@@ -267,44 +279,52 @@ export function NeuroliniDemo({ lang, onCook }: { lang: Lang; onCook: () => void
         </span>
       </div>
 
-      {/* Was gerade passiert – und das Netz dazu */}
-      <div className="mt-4 grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.05fr)] lg:items-center">
-        <div className="rounded-[1.5rem] border border-[#8F3A1F]/12 bg-[#FFFBF4]/90 p-5 shadow-[0_18px_44px_rgba(80,45,24,0.08)] sm:p-6" aria-live="polite">
-          <div className="text-[0.62rem] font-semibold uppercase tracking-[0.18em] text-[#8F3A1F]/65">{card.kicker}</div>
-          <h4 className="mt-2 font-serif text-2xl leading-tight tracking-[-0.02em] text-[#1C120C]">{card.title}</h4>
-          <p className="mt-3 text-sm leading-7 text-[#3A1D12]/80">{card.body}</p>
-          {card.sample && (
-            <div key={`${beat}-${round}`} className="mt-4 rounded-xl bg-white/85 p-3.5">
-              <div className="text-[0.62rem] font-semibold uppercase tracking-[0.16em] text-[#D85A21]">{card.sample.tag}</div>
-              <p lang={lang} className="mt-1 font-serif text-[1.02rem] leading-relaxed text-[#1C120C]">
-                {card.sample.text}
-              </p>
-              {"answer" in card.sample && card.sample.answer && (
-                <p lang={lang} className="mt-1.5 text-sm leading-6 text-[#6B3B24]">
-                  → {card.sample.answer}
-                </p>
-              )}
-            </div>
-          )}
-          <button
-            type="button"
-            onClick={onCook}
-            className="mt-5 rounded-full bg-[#F26A21] px-5 py-2.5 text-sm font-bold text-white shadow-[0_10px_24px_rgba(242,106,33,0.3)] transition hover:bg-[#D4521A] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1C120C]"
-          >
-            {t("Selbst kochen", "Cook it yourself")}
-          </button>
+      {/* Küche und Netz links, was gerade passiert rechts */}
+      <div className="mt-3 grid gap-4 lg:grid-cols-[minmax(0,1.08fr)_minmax(0,1fr)]">
+        <div className="flex min-w-0 flex-col gap-3">
+          <KitchenStage dish={dish} jars={jars} speech={speech} steps={chalk} heat={heat} served={reached("served")} focus={focus} onFocus={setFocus} />
+          <div className="rounded-[1.5rem] border border-[#8F3A1F]/12 bg-[#FFFBF4]/90 p-3 shadow-[0_18px_44px_rgba(80,45,24,0.08)] sm:p-4">
+            <ConceptNet
+              core={lesson.word}
+              summary={[t(`${fragments.length} Begriffe`, `${fragments.length} concepts`), t(`${links.length} Verbindungen`, `${links.length} links`)]}
+              nodes={nodes}
+              links={links}
+              emphasis={new Set(isAudience(beat) ? LINKS[beat].map(([a, b]) => pairKey(word(a), word(b))) : [])}
+              heat={heat}
+              focus={focus}
+              onFocus={setFocus}
+            />
+          </div>
         </div>
-        <div className="mx-auto w-full max-w-[30rem] rounded-[1.5rem] border border-[#8F3A1F]/12 bg-[#FFFBF4]/90 p-3 shadow-[0_18px_44px_rgba(80,45,24,0.08)] sm:p-4">
-          <ConceptNet
-            core={lesson.word}
-            summary={[t(`${fragments.length} Begriffe`, `${fragments.length} concepts`), t(`${links.length} Verbindungen`, `${links.length} links`)]}
-            nodes={nodes}
-            links={links}
-            emphasis={new Set(isAudience(beat) ? LINKS[beat].map(([a, b]) => pairKey(word(a), word(b))) : [])}
-            heat={heat}
-            focus={focus}
-            onFocus={setFocus}
-          />
+        <div className="relative min-h-[26rem]">
+          <div className="flex flex-col overflow-y-auto rounded-[1.5rem] border border-[#8F3A1F]/12 bg-[#FFFBF4]/90 p-5 shadow-[0_18px_44px_rgba(80,45,24,0.08)] sm:p-6 lg:absolute lg:inset-0" aria-live="polite">
+            <div className="flex items-center gap-4">
+              {card.tech ? <MethodLogo key={card.tech} tech={card.tech} className="h-16 w-16" /> : null}
+              <div className="text-[0.62rem] font-semibold uppercase tracking-[0.18em] text-[#8F3A1F]/65">{card.kicker}</div>
+            </div>
+            <h4 className="mt-3 font-serif text-2xl leading-tight tracking-[-0.02em] text-[#1C120C]">{card.title}</h4>
+            <p className="mt-3 text-sm leading-7 text-[#3A1D12]/80">{card.body}</p>
+            {card.sample && (
+              <div key={`${beat}-${round}`} className="mt-4 rounded-xl bg-white/85 p-3.5">
+                <div className="text-[0.62rem] font-semibold uppercase tracking-[0.16em] text-[#D85A21]">{card.sample.tag}</div>
+                <p lang={lang} className="mt-1 font-serif text-[1.02rem] leading-relaxed text-[#1C120C]">
+                  {card.sample.text}
+                </p>
+                {"answer" in card.sample && card.sample.answer && (
+                  <p lang={lang} className="mt-1.5 text-sm leading-6 text-[#6B3B24]">
+                    → {card.sample.answer}
+                  </p>
+                )}
+              </div>
+            )}
+            <button
+              type="button"
+              onClick={onCook}
+              className="mt-auto self-start rounded-full bg-[#F26A21] px-5 py-2.5 text-sm font-bold text-white shadow-[0_10px_24px_rgba(242,106,33,0.3)] transition hover:bg-[#D4521A] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1C120C]"
+            >
+              {t("Selbst kochen", "Cook it yourself")}
+            </button>
+          </div>
         </div>
       </div>
     </div>

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
+import { type KeyboardEvent, type ReactNode } from "react";
 import { pairKey, type Text } from "@/lib/neurolini/kitchen";
 import { layoutNet, type LayoutSpace } from "@/lib/neurolini/net-layout";
 import { useT } from "@/lib/i18n";
@@ -55,27 +55,16 @@ interface Layout {
 
 const WIDE: Layout = {
   W: 640,
-  H: 450,
+  H: 244,
   font: 15.5,
   pad: 13,
   line: 19,
   wrap: 16,
-  hub: 46,
+  hub: 36,
   link: 1,
-  space: { name: "card-wide", x0: 6, y0: 6, x1: 634, y1: 444, cx: 320, cy: 225, ringX: 248, ringY: 180, hubX: 82, hubY: 74, rest: 158, gap: 14 },
+  space: { name: "card-flat", x0: 6, y0: 6, x1: 634, y1: 238, cx: 320, cy: 122, ringX: 264, ringY: 94, hubX: 74, hubY: 46, rest: 150, gap: 9 },
 };
 
-const NARROW: Layout = {
-  W: 360,
-  H: 440,
-  font: 12.5,
-  pad: 10,
-  line: 15.5,
-  wrap: 13,
-  hub: 32,
-  link: 0.8,
-  space: { name: "card-narrow", x0: 4, y0: 6, x1: 356, y1: 434, cx: 180, cy: 220, ringX: 124, ringY: 178, hubX: 54, hubY: 58, rest: 100, gap: 8 },
-};
 
 /** Lange Zutaten auf zwei Zeilen umbrechen. */
 function wrapLabel(label: string, max: number): string[] {
@@ -112,18 +101,9 @@ export function ConceptNet({
   onFocus: (label: string | null) => void;
 }) {
   const t = useT();
-  const wrapRef = useRef<HTMLDivElement>(null);
-  const [narrow, setNarrow] = useState(false);
-
-  useEffect(() => {
-    const el = wrapRef.current;
-    if (!el) return;
-    const ro = new ResizeObserver(() => setNarrow(el.clientWidth < 560));
-    ro.observe(el);
-    return () => ro.disconnect();
-  }, []);
-
-  const L = narrow ? NARROW : WIDE;
+  // Überall dasselbe Netz: auf kleinen Bildschirmen dasselbe Bild, nur kleiner
+  const L = WIDE;
+  const narrow = false;
   const center = { x: L.space.cx, y: L.space.cy };
   const measured = nodes.map((node) => {
     const lines = wrapLabel(node.label, L.wrap);
@@ -140,7 +120,7 @@ export function ConceptNet({
   const hasEmphasis = Boolean(emphasis && emphasis.size);
 
   return (
-    <div ref={wrapRef} className="w-full">
+    <div className="w-full">
       <style>{`
         .nl-grow { stroke-dasharray: 1; stroke-dashoffset: 1; animation: nlGrow 0.8s ease-out forwards; }
         @keyframes nlGrow { to { stroke-dashoffset: 0; } }

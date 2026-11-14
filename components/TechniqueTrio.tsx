@@ -95,6 +95,20 @@ function RecallMotif() {
   );
 }
 
+export type Tech = "A" | "B" | "C";
+
+/** Das Logo einer Lerntechnik – derselbe Kreis wie oben im Abschnitt, damit die Zuordnung eindeutig ist. */
+export function MethodLogo({ tech, className = "h-10 w-10" }: { tech: Tech; className?: string }) {
+  return (
+    <span className={`relative inline-block shrink-0 ${className}`} aria-hidden="true">
+      <span className="absolute inset-0 overflow-hidden rounded-full border border-[#8F3A1F]/20 bg-[#FFFBF4]">
+        {tech === "A" ? <NetworkMotif /> : tech === "B" ? <ProjectMotif /> : <RecallMotif />}
+      </span>
+      <span className="absolute -left-1 -top-1 flex h-[42%] w-[42%] items-center justify-center rounded-full border-2 border-[#FFFBF4] bg-[#F26A21] font-mono text-[0.6rem] font-bold leading-none text-white">{tech}</span>
+    </span>
+  );
+}
+
 export function TechniqueTrio() {
   const t = useT();
   const ref = useRef<HTMLDivElement>(null);

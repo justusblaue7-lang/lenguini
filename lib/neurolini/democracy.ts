@@ -49,11 +49,10 @@ export interface Lesson {
   fragments: Record<FragmentId, string>;
   quotes: Record<Audience, string>;
   /**
-   * Das Projekt: Perspektivwechsel in eine erfundene Dystopie im Deutschland von heute, aus der
-   * Sicht von Nele. Ihr Großvater ging 1989 mit einer Kerze durch Leipzig (die Montagsdemonstra-
-   * tionen sind historisch), damit sie einmal wählen kann; jetzt ist sie 18, und die Wahl ist
-   * verschoben. Jede Rahmenbedingung entspricht einem fehlenden Pfeiler und trifft ihr Leben:
-   * die Zeitung ihrer Mutter, deren Klage, ihr Chor aus sechs Stimmen.
+   * Das Projekt: Helens Tagebuch. Helen, 18, lebt in einem Regime, das ihr das Wahlrecht genommen
+   * hat, die Berufswahl vorschreibt, Proteste vom Militär auflösen lässt und Bücher über Liebe,
+   * Freiheit und Leidenschaft verbietet. Die Lernenden setzen ihren inneren Monolog fort: Was ist an
+   * der Demokratie das Wichtigste – und wie sähen Gesellschaft und ihre eigene Zukunft ohne sie aus?
    */
   project: { minutes: string; title: string; setting: string; conditions: string[]; task: string; taskShort: string };
   /** Die Abruffragen greifen die Rahmenbedingungen des Projekts auf: Welcher Pfeiler fehlt? */
@@ -83,20 +82,20 @@ const EN: Lesson = {
   },
   project: {
     minutes: "30–40",
-    title: "The vote that never came",
-    setting: "A fictional dystopia set in Germany today: an authoritarian state has taken the pillars apart, one decree at a time, while most people were looking the other way. In 1989, Nele's grandfather walked through Leipzig with a candle, so that one day she could vote. This spring, Nele turned 18; a week later, the election she had been waiting for was postponed.",
+    title: "Helen's Diary",
+    setting: "My name is Helen, I am 18 years old and the world I live in has changed forever. Not only has my right to vote been taken away from me; the regime does not let us choose what career we go into. Protests are being shut down by the military, and books on love, freedom and passion are being banned. I know society has seen this shift before, but the power the regime holds is so centralised that I am beginning to lose hope in the recovery of democracy.",
     conditions: [
-      "The election you have been waiting for has been postponed until further notice.",
-      "Only one state-licensed news channel is allowed. Your mother's newspaper had to close.",
-      "Judges must consult the ministry before a ruling – also in your mother's case against the closure.",
-      "Meetings of more than five people need a permit. Your choir has six singers.",
+      "Write as Helen, in the first person.",
+      "Name the aspects of democracy that matter most to you, and why.",
+      "Describe what society looks like once they are gone.",
+      "Imagine your own future without democracy.",
     ],
-    task: "You are Nele, 18, from Leipzig. Write one diary entry (200–250 words) about an ordinary Tuesday. Show how each missing pillar changes your day. Write what your grandfather would have done in 1989 if he had known. End with the pillar you would rebuild first, and why.",
-    taskShort: "You are Nele, 18, from Leipzig. Write one diary entry (200–250 words) about an ordinary Tuesday: what does each missing pillar change? Which would you rebuild first?",
+    task: "Continue Helen's interior monologue by pointing out what the most important aspects of democracy are and what society and her own future might look like as soon as democracy is gone.",
+    taskShort: "Continue Helen's diary: what matters most in a democracy – and what happens to society and to her future once it is gone?",
   },
   recall: [
-    { question: "Judges must consult the ministry before a ruling. Which pillar is missing?", answer: "Independent courts: they protect rights from the majority." },
-    { question: "Only one state-licensed news channel is allowed. Which pillar is missing?", answer: "A free press: it lets people check those in power." },
+    { question: "Protests are being shut down by the military. Which pillar is missing?", answer: "Freedom of assembly: people may gather and protest peacefully." },
+    { question: "Books on love, freedom and passion are banned. Which pillar is missing?", answer: "Free speech: everyone may write, read and say what they think." },
     { question: "What does “democracy” literally mean?", answer: "Rule (kratos) by the people (demos)." },
   ],
   essence: "Democracy: rule (kratos) by the people (demos).",
@@ -123,20 +122,20 @@ const ES: Lesson = {
   },
   project: {
     minutes: "30–40",
-    title: "El voto que nunca llegó",
-    setting: "Una distopía ficticia en la Alemania de hoy: un Estado autoritario ha ido desmontando los pilares, decreto a decreto, mientras la mayoría miraba hacia otro lado. En 1989, el abuelo de Nele recorrió Leipzig con una vela para que ella pudiera votar algún día. Esta primavera, Nele cumplió 18 años; una semana después, las elecciones que tanto había esperado quedaron aplazadas.",
+    title: "El diario de Helen",
+    setting: "Me llamo Helen, tengo 18 años y el mundo en el que vivo ha cambiado para siempre. No solo me han quitado el derecho a votar: el régimen tampoco nos deja elegir a qué profesión nos dedicamos. El ejército disuelve las protestas y se prohíben los libros sobre el amor, la libertad y la pasión. Sé que la sociedad ya ha vivido este cambio antes, pero el régimen concentra tanto poder que empiezo a perder la esperanza de que la democracia se recupere.",
     conditions: [
-      "Las elecciones que esperabas se han aplazado hasta nuevo aviso.",
-      "Solo se permite un canal de noticias con licencia del Estado. El periódico de tu madre ha tenido que cerrar.",
-      "Los jueces deben consultar al ministerio antes de dictar sentencia, también en el recurso de tu madre contra el cierre.",
-      "Las reuniones de más de cinco personas necesitan un permiso. Tu coro tiene seis voces.",
+      "Escribe como Helen, en primera persona.",
+      "Nombra los aspectos de la democracia que más te importan, y por qué.",
+      "Describe cómo es la sociedad cuando desaparecen.",
+      "Imagina tu propio futuro sin democracia.",
     ],
-    task: "Eres Nele, 18 años, de Leipzig. Escribe una entrada de diario (200–250 palabras) sobre un martes cualquiera. Muestra cómo cada pilar que falta cambia tu día. Escribe qué habría hecho tu abuelo en 1989 si lo hubiera sabido. Termina con el pilar que reconstruirías primero, y por qué.",
-    taskShort: "Eres Nele, 18 años, de Leipzig. Escribe una entrada de diario (200–250 palabras) sobre un martes cualquiera: ¿qué cambia cada pilar que falta? ¿Cuál reconstruirías primero?",
+    task: "Continúa el monólogo interior de Helen: señala cuáles son los aspectos más importantes de la democracia y cómo podrían ser la sociedad y su propio futuro en cuanto la democracia desaparezca.",
+    taskShort: "Continúa el diario de Helen: ¿qué es lo más importante en una democracia, y qué pasa con la sociedad y con su futuro cuando desaparece?",
   },
   recall: [
-    { question: "Los jueces deben consultar al ministerio antes de dictar sentencia. ¿Qué pilar falta?", answer: "Tribunales independientes: protegen los derechos frente a la mayoría." },
-    { question: "Solo se permite un canal de noticias con licencia del Estado. ¿Qué pilar falta?", answer: "Una prensa libre: permite a la gente controlar a quienes tienen el poder." },
+    { question: "El ejército disuelve las protestas. ¿Qué pilar falta?", answer: "Libertad de reunión: la gente puede reunirse y protestar en paz." },
+    { question: "Se prohíben los libros sobre el amor, la libertad y la pasión. ¿Qué pilar falta?", answer: "Libertad de expresión: todos pueden escribir, leer y decir lo que piensan." },
     { question: "¿Qué significa literalmente «democracia»?", answer: "El gobierno (kratos) del pueblo (demos)." },
   ],
   essence: "Democracia: el gobierno (kratos) del pueblo (demos).",
@@ -163,20 +162,20 @@ const FR: Lesson = {
   },
   project: {
     minutes: "30–40",
-    title: "Le vote qui n’est jamais venu",
-    setting: "Une dystopie imaginaire dans l’Allemagne d’aujourd’hui : un État autoritaire a démonté les piliers, décret après décret, pendant que la plupart des gens regardaient ailleurs. En 1989, le grand-père de Nele a traversé Leipzig une bougie à la main, pour qu’un jour elle puisse voter. Ce printemps, Nele a eu 18 ans ; une semaine plus tard, les élections qu’elle attendait depuis si longtemps ont été reportées.",
+    title: "Le journal d’Helen",
+    setting: "Je m’appelle Helen, j’ai 18 ans et le monde dans lequel je vis a changé pour toujours. Non seulement on m’a retiré le droit de vote, mais le régime ne nous laisse pas choisir notre métier. Les manifestations sont dispersées par l’armée et les livres sur l’amour, la liberté et la passion sont interdits. Je sais que la société a déjà connu ce basculement, mais le régime concentre tellement de pouvoir que je commence à perdre l’espoir que la démocratie se relève.",
     conditions: [
-      "Les élections que tu attendais sont reportées jusqu’à nouvel ordre.",
-      "Une seule chaîne d’information agréée par l’État est autorisée. Le journal de ta mère a dû fermer.",
-      "Les juges doivent consulter le ministère avant de rendre un jugement, y compris pour le recours de ta mère contre la fermeture.",
-      "Les réunions de plus de cinq personnes nécessitent une autorisation. Ta chorale compte six voix.",
+      "Écris comme Helen, à la première personne.",
+      "Nomme les aspects de la démocratie qui comptent le plus pour toi, et pourquoi.",
+      "Décris à quoi ressemble la société quand ils disparaissent.",
+      "Imagine ton propre avenir sans démocratie.",
     ],
-    task: "Tu es Nele, 18 ans, de Leipzig. Écris une page de journal (200 à 250 mots) sur un mardi ordinaire. Montre comment chaque pilier manquant change ta journée. Écris ce que ton grand-père aurait fait en 1989 s’il avait su. Termine par le pilier que tu reconstruirais en premier, et pourquoi.",
-    taskShort: "Tu es Nele, 18 ans, de Leipzig. Écris une page de journal (200 à 250 mots) sur un mardi ordinaire : que change chaque pilier manquant ? Lequel reconstruirais-tu en premier ?",
+    task: "Continue le monologue intérieur d’Helen : montre quels sont les aspects les plus importants de la démocratie et à quoi pourraient ressembler la société et son propre avenir dès que la démocratie aura disparu.",
+    taskShort: "Continue le journal d’Helen : qu’est-ce qui compte le plus dans une démocratie, et que deviennent la société et son avenir quand elle disparaît ?",
   },
   recall: [
-    { question: "Les juges doivent consulter le ministère avant de rendre un jugement. Quel pilier manque ?", answer: "Des tribunaux indépendants : ils protègent les droits face à la majorité." },
-    { question: "Une seule chaîne d’information agréée par l’État est autorisée. Quel pilier manque ?", answer: "Une presse libre : elle permet aux citoyens de contrôler ceux qui ont le pouvoir." },
+    { question: "Les manifestations sont dispersées par l’armée. Quel pilier manque ?", answer: "La liberté de réunion : chacun peut se rassembler et manifester pacifiquement." },
+    { question: "Les livres sur l’amour, la liberté et la passion sont interdits. Quel pilier manque ?", answer: "La liberté d’expression : chacun peut écrire, lire et dire ce qu’il pense." },
     { question: "Que signifie littéralement « démocratie » ?", answer: "Le pouvoir (kratos) du peuple (demos)." },
   ],
   essence: "Démocratie : le pouvoir (kratos) du peuple (demos).",

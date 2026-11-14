@@ -256,7 +256,7 @@ function compute(boxes: readonly LayoutBox[], links: readonly LayoutLink[], s: L
 const CACHE = new Map<string, Map<string, Pos>>();
 
 export function layoutNet(boxes: readonly LayoutBox[], links: readonly LayoutLink[], space: LayoutSpace): Positions {
-  const key = `${space.name}#${boxes.map((b) => `${b.id}:${Math.round(b.w)}:${Math.round(b.h)}`).join(",")}#${links
+  const key = `${space.name}:${[space.x0, space.y0, space.x1, space.y1, space.cx, space.cy, space.ringX, space.ringY, space.hubX, space.hubY, space.rest, space.gap].join(",")}#${boxes.map((b) => `${b.id}:${Math.round(b.w)}:${Math.round(b.h)}`).join(",")}#${links
     .filter((l) => l.w > 0)
     .map((l) => `${l.a}|${l.b}:${Math.min(l.w, 4)}`)
     .sort()

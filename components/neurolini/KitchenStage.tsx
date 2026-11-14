@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState, type CSSProperties, type KeyboardEvent } from "react";
+import { type CSSProperties, type KeyboardEvent } from "react";
 import type { Text } from "@/lib/neurolini/kitchen";
 import { PRODUCTS, type Dish } from "@/lib/neurolini/dishes";
 import { useT } from "@/lib/i18n";
@@ -14,7 +14,7 @@ import { useT } from "@/lib/i18n";
  *
  * Eine Kulisse in Tigerfarben (Creme, Orange, Tintenbraun), zwei Aufteilungen: breit und schmal.
  * Wohnlich durch ruhige Details, die stillstehen: warmes Licht, gemusterte Fliesen, Holz, Pflanzen,
- * Tassen und ein Stapel der Kochbücher. Bewegen darf sich nur, was zum Kochen gehört.
+ * Tassen und Gewürze. Bewegen darf sich nur, was zum Kochen gehört.
  */
 
 export interface Jar {
@@ -63,21 +63,6 @@ const WIDE: Layout = {
   narrow: false,
 };
 
-const NARROW: Layout = {
-  w: 600,
-  h: 852,
-  img: { x: 312, y: 488, w: 270 },
-  counter: 804,
-  shelves: { x0: 12, x1: 588, y: [92, 218, 344], per: 5, gap: 112, first: 76 },
-  jar: { w: 60, h: 62, font: 18 },
-  bubble: { x: 16, y: 496, w: 322, h: 104 },
-  plate: { x: 140 },
-  window: null,
-  board: { x: 20, y: 394, w: 262, h: 90, big: false },
-  rail: null,
-  lamp: null,
-  narrow: true,
-};
 
 /** Maße des Maskottchen-Bilds (public/neurolini/chef.png) und markante Punkte darin. */
 const CHEF = { w: 329, h: 395, mouth: { x: 128, y: 168 }, pot: { x: 129, y: 284 }, potL: 22, potR: 236 };
@@ -89,39 +74,6 @@ export function wrapJar(label: string): string[] {
   let best = -1;
   for (let i = 0; i < label.length; i++) if (label[i] === " " && (best < 0 || Math.abs(i - mid) < Math.abs(best - mid))) best = i;
   return [label.slice(0, best), label.slice(best + 1)];
-}
-
-/** Ein Stapel der vier Kochbücher, in ihren Umschlagfarben, oben eine Tasse. */
-function BookStack({ x, y, s = 1, mug = true }: { x: number; y: number; s?: number; mug?: boolean }) {
-  const books = [
-    { w: 96, h: 14, fill: "#4A1F10", band: "#F9C89A", dx: 0 },
-    { w: 88, h: 12, fill: "#1C120C", band: ORANGE, dx: 5 },
-    { w: 92, h: 13, fill: ORANGE, band: CREAM, dx: -2 },
-    { w: 82, h: 12, fill: "#FFF1DE", band: RUST, dx: 6 },
-  ];
-  let top = 0;
-  return (
-    <g transform={`translate(${x} ${y}) scale(${s})`} aria-hidden="true">
-      <ellipse cx={2} cy={1} rx={56} ry={4} fill={INK} opacity="0.14" />
-      {books.map((b, k) => {
-        top -= b.h;
-        return (
-          <g key={k}>
-            <rect x={b.dx - b.w / 2} y={top} width={b.w} height={b.h} rx="2.5" fill={b.fill} stroke={INK} strokeOpacity="0.55" strokeWidth="1.4" />
-            <rect x={b.dx - b.w / 2 + 9} y={top + 1.4} width="4" height={b.h - 2.8} fill={b.band} opacity="0.85" />
-            <rect x={b.dx + b.w / 2 - 16} y={top + 1.4} width="2.4" height={b.h - 2.8} fill={b.band} opacity="0.6" />
-          </g>
-        );
-      })}
-      {mug && (
-        <g transform={`translate(10 ${top})`}>
-          <path d="M11 -19c7 -1 8 11 0 12" fill="none" stroke={INK} strokeOpacity="0.6" strokeWidth="2.4" />
-          <path d="M-12 -24h24l-2 22a3 3 0 0 1-3 2h-14a3 3 0 0 1-3-2z" fill="#FFFDF8" stroke={INK} strokeOpacity="0.6" strokeWidth="1.6" />
-          <path d="M-11 -17h22" stroke={ORANGE} strokeWidth="3" />
-        </g>
-      )}
-    </g>
-  );
 }
 
 /** Eine kleine Pflanze im Terrakotta-Topf (Blätter in warmen Tönen). */
@@ -188,18 +140,8 @@ export function KitchenStage({
 }) {
   const t = useT();
   const tt = (x: Text) => t(x[0], x[1]);
-  const ref = useRef<HTMLDivElement>(null);
-  const [narrow, setNarrow] = useState(false);
-
-  useEffect(() => {
-    const el = ref.current;
-    if (!el) return;
-    const ro = new ResizeObserver(() => setNarrow(el.clientWidth < 640));
-    ro.observe(el);
-    return () => ro.disconnect();
-  }, []);
-
-  const L = narrow ? NARROW : WIDE;
+  // Überall dieselbe Küche: auf kleinen Bildschirmen dasselbe Bild, nur kleiner
+  const L = WIDE;
   const s = L.img.w / CHEF.w;
   const imgH = CHEF.h * s;
   const mouth = { x: L.img.x + CHEF.mouth.x * s, y: L.img.y + CHEF.mouth.y * s };
@@ -218,7 +160,7 @@ export function KitchenStage({
   const tail = `M${b.x + b.w - 2} ${b.y + b.h * 0.34} L${b.x + b.w + (L.narrow ? 26 : 30)} ${mouth.y + (L.narrow ? 4 : 6)} L${b.x + b.w - 2} ${b.y + b.h * 0.72} Z`;
 
   return (
-    <div ref={ref} className="relative w-full select-none overflow-hidden rounded-[1.5rem] border border-[#8F3A1F]/12 shadow-[0_18px_44px_rgba(80,45,24,0.1)]">
+    <div className="relative w-full select-none overflow-hidden rounded-[1.5rem] border border-[#8F3A1F]/12 shadow-[0_18px_44px_rgba(80,45,24,0.1)]">
       <style>{`
         .ks-bob { transform-box: fill-box; transform-origin: 50% 100%; animation: ksBob 3.6s ease-in-out infinite; }
         @keyframes ksBob { 0%,100% { transform: translateY(0) rotate(0deg); } 50% { transform: translateY(-3px) rotate(-0.6deg); } }
@@ -292,7 +234,7 @@ export function KitchenStage({
         <rect y={L.counter - (L.narrow ? 120 : 132)} width={L.w} height={L.narrow ? 120 : 132} fill="url(#ks-tiles)" />
         <rect y={L.counter - (L.narrow ? 124 : 136)} width={L.w} height="4" fill={RUST} opacity="0.22" />
         {L.lamp && <ellipse cx={L.lamp.x} cy={220} rx={260} ry={210} fill="url(#ks-lamp)" />}
-        <ellipse cx={pot.x} cy={pot.y + 20} rx={(potR - potL) * 0.9} ry={90} fill="url(#ks-pot)" opacity={0.2 + 0.6 * heat} className="ks-glow" />
+        <ellipse cx={pot.x} cy={pot.y + 20} rx={(potR - potL) * 0.9} ry={90} fill="url(#ks-pot)" opacity={0.2 + 0.6 * heat} />
 
         {/* Fenster mit warmem Licht */}
         {L.window && (
@@ -380,12 +322,11 @@ export function KitchenStage({
           </g>
         )}
 
-        {/* Wandbord mit Kochbüchern und Pflanze (schmal) */}
+        {/* Wandbord mit Pflanze (schmal) */}
         {L.narrow && (
           <g>
             <rect x="24" y="688" width="272" height="9" rx="3" fill="url(#ks-wood)" />
             <path d="M50 697l9 13h3l-6 -13zM270 697l-9 13h-3l6 -13z" fill={RUST} opacity="0.7" />
-            <BookStack x={92} y={688} s={0.86} mug={false} />
             <Plant x={236} y={688} s={0.92} />
           </g>
         )}
@@ -417,7 +358,7 @@ export function KitchenStage({
                 </g>,
               ];
               return (
-                <g key={k} className="ks-swing" style={{ animationDelay: `${k * 0.6}s` }}>
+                <g key={k}>
                   <circle cx={x} cy={y} r="3" fill={INK} />
                   {shapes[k]}
                 </g>
@@ -442,25 +383,6 @@ export function KitchenStage({
               <text x={p.x} y={p.y - L.jar.h / 2 + 6} textAnchor="middle" fill={RUST} style={{ fontSize: L.jar.font + 4, fontWeight: 700 }}>
                 ?
               </text>
-            </g>
-          );
-        })}
-
-        {/* Was gerade benutzt wird, fliegt in den Topf */}
-        {shown.map((jar, i) => {
-          if (!jar.active) return null;
-          const p = jarPos(i);
-          const from = { x: p.x, y: p.y - L.jar.h - 4 };
-          const to = { x: pot.x + ((i % 5) - 2) * 14, y: pot.y + 4 };
-          const d = `M${from.x} ${from.y} Q${(from.x + to.x) / 2} ${Math.min(from.y, to.y) - (L.narrow ? 70 : 90)} ${to.x} ${to.y}`;
-          return (
-            <g key={`fly-${jar.label}`}>
-              <path d={d} fill="none" stroke={ORANGE} strokeOpacity="0.35" strokeWidth="2" strokeDasharray="2 7" strokeLinecap="round" />
-              {[0, 1].map((k) => (
-                <circle key={k} r={L.narrow ? 5 : 4} fill="#FFFFFF" stroke={ORANGE} strokeWidth="1.5" className="ks-dot">
-                  <animateMotion dur="2.4s" begin={`${k * 1.2 + (i % 4) * 0.3}s`} repeatCount="indefinite" path={d} />
-                </circle>
-              ))}
             </g>
           );
         })}
@@ -497,7 +419,7 @@ export function KitchenStage({
             >
               <title>{jar.label}</title>
               <g className="ks-pop">
-                {(jar.active || on) && <ellipse cx={p.x} cy={p.y - h / 2} rx={w * 0.85} ry={h * 0.7} fill={ORANGE} className="ks-glow" />}
+                {(jar.active || on) && <ellipse cx={p.x} cy={p.y - h / 2} rx={w * 0.85} ry={h * 0.7} fill={ORANGE} opacity="0.3" />}
                 <ellipse cx={p.x} cy={p.y} rx={w * 0.48} ry="3" fill={INK} opacity="0.14" />
                 <rect x={p.x - w * 0.36} y={p.y - h - 8} width={w * 0.72} height="10" rx="3" fill={jar.project ? ORANGE : RUST} />
                 <rect
@@ -546,7 +468,7 @@ export function KitchenStage({
         {/* Warmer Schatten unter dem Topf */}
         <ellipse cx={pot.x} cy={L.counter + 2} rx={(potR - potL) * 0.56} ry={L.narrow ? 7 : 8} fill={INK} opacity="0.2" filter="url(#ks-blur)" />
 
-        {/* Steinguttopf mit Holzlöffeln und ein Stapel Kochbücher (breit) */}
+        {/* Steinguttopf mit Holzlöffeln (breit) */}
         {!L.narrow && (
           <g>
             <g stroke={RUST} strokeWidth="4" strokeLinecap="round">
@@ -557,7 +479,6 @@ export function KitchenStage({
             <ellipse cx="61" cy={L.counter - 67} rx="5.5" ry="7.5" fill="#C9773F" stroke={RUST} strokeWidth="1.5" />
             <path d={`M30 ${L.counter - 34}h42l-3 34h-36z`} fill="#FFF1DE" stroke={INK} strokeOpacity="0.55" strokeWidth="1.6" />
             <path d={`M31 ${L.counter - 22}h40`} stroke={ORANGE} strokeWidth="3.5" />
-            <BookStack x={880} y={L.counter} s={0.86} />
           </g>
         )}
 
@@ -579,11 +500,10 @@ export function KitchenStage({
           <ellipse cx={L.plate.x} cy={L.counter + 1} rx={L.narrow ? 80 : 72} ry={L.narrow ? 13 : 11} fill={CREAM} stroke={INK} strokeOpacity="0.5" strokeWidth="2" />
           {served ? (
             <g className="ks-pop">
-              <ellipse cx={L.plate.x} cy={L.counter - 40} rx="70" ry="50" fill={ORANGE} opacity="0.18" className="ks-glow" />
+              <ellipse cx={L.plate.x} cy={L.counter - 40} rx="70" ry="50" fill={ORANGE} opacity="0.18" />
               <g transform={`rotate(-6 ${L.plate.x} ${L.counter - 40})`}>
                 <rect x={L.plate.x - 34} y={L.counter - 86} width="68" height="84" rx="6" fill="#FFFDF8" stroke={INK} strokeOpacity="0.6" strokeWidth="2" />
-                {(dish.project.product === "post" || dish.project.product === "speech") && <rect x={L.plate.x - 34} y={L.counter - 86} width="68" height="18" rx="6" fill={ORANGE} />}
-                {dish.project.product === "diary" && <rect x={L.plate.x - 34} y={L.counter - 86} width="8" height="84" fill={RUST} />}
+                <rect x={L.plate.x - 34} y={L.counter - 86} width="12" height="84" rx="3" fill="#5A080D" />
                 {[0, 1, 2, 3].map((k) => (
                   <path key={k} d={`M${L.plate.x - 22} ${L.counter - 56 + k * 12}H${L.plate.x + (k === 3 ? 4 : 22)}`} stroke={INK} strokeOpacity="0.35" strokeWidth="3" strokeLinecap="round" />
                 ))}

@@ -2,12 +2,12 @@
 
 import { useEffect, useState, type FormEvent, type ReactNode } from "react";
 import { DAY, GUESTS, GUEST_IDS, analyse, clockNow, guestChecks, guestTip, guestsFor, helpFor, pairKey, sameWord, sentences, type Analysis, type Guest } from "@/lib/neurolini/kitchen";
-import { DISHES, PRODUCTS, type Dish } from "@/lib/neurolini/dishes";
+import { DISHES, PRODUCTS } from "@/lib/neurolini/dishes";
 import { LANGS, MODES, MODE_IDS, VOICE, type Lang, type Mode, type Text } from "@/lib/neurolini/lang";
 import { EMPTY_WORK, resetNeurolini, setNeuroliniMode, updateWork, useNeurolini, workKey, type Work } from "@/lib/neurolini/store";
 import { useT } from "@/lib/i18n";
 import { ConceptNet, NetLegend, type NetLink, type NetNode } from "./ConceptNet";
-import { Cookbooks } from "./Cookbooks";
+import { MethodLogo, type Tech } from "@/components/TechniqueTrio";
 import type { IconId } from "./icons";
 import { KitchenStage, type Jar } from "./KitchenStage";
 import { ProductScene } from "./ProductScene";
@@ -59,8 +59,17 @@ function Card({ children, className = "" }: { children: ReactNode; className?: s
   return <div className={`rounded-[1.5rem] border border-[#8F3A1F]/12 bg-[#FFFBF4]/90 p-5 shadow-[0_18px_44px_rgba(80,45,24,0.08)] ${className}`}>{children}</div>;
 }
 
-function Kicker({ children }: { children: ReactNode }) {
-  return <div className="text-[0.62rem] font-semibold uppercase tracking-[0.18em] text-[#8F3A1F]/65">{children}</div>;
+/** Kopf jeder Aufgabe: das Logo der Lerntechnik, damit klar ist, welche Methode gerade läuft. */
+function MethodHead({ tech, name, extra }: { tech: Tech; name: string; extra?: ReactNode }) {
+  return (
+    <div className="flex items-center gap-3">
+      <MethodLogo tech={tech} className="h-12 w-12" />
+      <div className="min-w-0">
+        <div className="text-[0.62rem] font-semibold uppercase tracking-[0.18em] text-[#8F3A1F]/65">{extra}</div>
+        <div className="font-serif text-lg font-semibold leading-tight text-[#1C120C]">{name}</div>
+      </div>
+    </div>
+  );
 }
 
 const focusRing = "focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#F26A21]";
@@ -364,7 +373,7 @@ export function Neurolini({
       if (!recall) {
         return (
           <div>
-            <Kicker>C · Active Recall</Kicker>
+            <MethodHead tech="C" name="Active Recall" extra={t("Lerntechnik C", "Technique C")} />
             <h4 className="mt-2 font-serif text-2xl text-[#1C120C]">{t("Nachkochen", "Re-cook")}</h4>
             <p className="mt-2 text-sm leading-6 text-[#3A1D12]/80">
               {t("Drei Fragen zu deinem eigenen Netz – aus dem Gedächtnis, ohne nachzusehen.", "Three questions about your own network – from memory, without looking.")}
@@ -378,7 +387,7 @@ export function Neurolini({
       if (recall.i >= recall.prompts.length) {
         return (
           <div aria-live="polite">
-            <Kicker>C · Active Recall</Kicker>
+            <MethodHead tech="C" name="Active Recall" extra={t("Lerntechnik C", "Technique C")} />
             <h4 className="mt-2 font-serif text-2xl text-[#1C120C]">
               {recall.known} / {recall.prompts.length} {t("gewusst", "recalled")}
             </h4>
@@ -409,7 +418,7 @@ export function Neurolini({
       return (
         <div>
           <div className="flex items-center justify-between">
-            <Kicker>C · Active Recall</Kicker>
+            <MethodHead tech="C" name="Active Recall" extra={t("Lerntechnik C", "Technique C")} />
             <span className="text-xs font-semibold text-[#6B3B24]">
               {recall.i + 1} / {recall.prompts.length}
             </span>
@@ -466,9 +475,7 @@ export function Neurolini({
       const pct = Math.min(1, proj.words / maxWords);
       return (
         <div>
-          <Kicker>
-            B · {t("Projekt", "Project")} · {tt(PRODUCTS[dish.project.product])}
-          </Kicker>
+          <MethodHead tech="B" name={t("Projektorientierte Anwendung", "Project-based application")} extra={`${t("Lerntechnik B", "Technique B")} · ${tt(PRODUCTS[dish.project.product])}`} />
           <div lang={lang}>
             <h4 className="mt-2 font-serif text-2xl leading-tight text-[#1C120C]">{dish.project.title}</h4>
             <p className="mt-2 font-serif text-[0.98rem] italic leading-relaxed text-[#4A2A18]">{dish.project.setting}</p>
@@ -501,7 +508,7 @@ export function Neurolini({
           <textarea
             value={work.project}
             onChange={(e) => updateWork(key, (x) => ({ ...x, project: e.target.value }))}
-            rows={10}
+            rows={7}
             spellCheck
             lang={lang}
             aria-label={dish.project.title}
@@ -552,7 +559,7 @@ export function Neurolini({
       const checks = guestChecks(guest, a, lang, mode);
       return (
         <div>
-          <Kicker>A · {t("Feynman-Technik", "Feynman technique")}</Kicker>
+          <MethodHead tech="A" name={t("Feynman-Technik", "Feynman technique")} extra={t("Lerntechnik A", "Technique A")} />
           <h4 className="mt-2 font-serif text-2xl leading-tight text-[#1C120C]">{mode === "easy" ? t("Für ein Kleinkind erklären", "Explain it to a toddler") : t("Für drei Gäste erklären", "Explain to three guests")}</h4>
           <p className="mt-1.5 text-sm leading-6 text-[#3A1D12]/80">
             {mode === "easy"
@@ -583,7 +590,7 @@ export function Neurolini({
             key={guest}
             value={work.explain[guest] ?? ""}
             onChange={(e) => updateWork(key, (x) => ({ ...x, explain: { ...x.explain, [guest]: e.target.value } }))}
-            rows={5}
+            rows={4}
             spellCheck
             lang={lang}
             aria-label={t(`Erklärung für: ${GUESTS[guest].name[0]}`, `Explanation for: ${GUESTS[guest].name[1]}`)}
@@ -642,7 +649,7 @@ export function Neurolini({
     const pantry = dish.pantry.filter((w) => !ing.includes(w.toLowerCase()));
     return (
       <div>
-        <Kicker>A · {t("Feynman-Technik", "Feynman technique")}</Kicker>
+        <MethodHead tech="A" name={t("Feynman-Technik", "Feynman technique")} extra={t("Lerntechnik A", "Technique A")} />
         <h4 className="mt-2 font-serif text-2xl leading-tight text-[#1C120C]">{t("Zutaten sammeln", "Gather ingredients")}</h4>
         <p lang={lang} className="mt-2 font-serif text-lg italic leading-snug text-[#4A2A18]">
           {dish.prompt}
@@ -766,73 +773,67 @@ export function Neurolini({
                 ? voice.recallDone(recall.known, recall.prompts.length)
                 : voice.recallReady;
 
-  const progressOf = (d: Dish) => {
-    const w = data.work[workKey(lang, d.id)];
-    if (!w) return null;
-    if (w.served) return { label: t("Serviert", "Served"), served: true };
-    if (w.ingredients.length) return { label: t(`${w.ingredients.length} Zutaten`, `${w.ingredients.length} ingredients`), served: false };
-    return null;
-  };
 
   return (
     <div className="text-left">
-      {/* Lenguinis Küche */}
-      <KitchenStage dish={dish} jars={jars} speech={speech} steps={STEPS.map((x) => ({ label: x.name, tech: x.tech, done: x.done }))} heat={heat} served={Boolean(work.served)} focus={netFocus} onFocus={setFocus} />
-      <div className="mt-5 max-w-2xl">
-        <h4 className="font-serif text-[1.6rem] leading-tight tracking-[-0.02em] text-[#1C120C] sm:text-3xl">{t("Lenguini kocht mit deinen Wörtern.", "Lenguini cooks with your words.")}</h4>
-        <p className="mt-2 text-sm leading-7 text-[#3A1D12]/80 sm:text-base">
-          {t("Wähl eine Geschichte und koch sie in drei Schritten: Wörter sammeln, erklären, etwas Eigenes schreiben.", "Pick a story and cook it in three steps: gather words, explain, write something of your own.")}
-        </p>
-      </div>
-
-      {/* Wie schwer? Drei Stufen, für jeden Stand */}
-      <div className="mt-6 flex flex-col gap-2 sm:flex-row sm:items-center sm:gap-4">
-        <div role="radiogroup" aria-label={t("Schwierigkeit", "Difficulty")} className="inline-flex self-start rounded-full border border-[#8F3A1F]/15 bg-white p-1">
+      {/* Leiste: die Schritte mit dem Logo ihrer Lerntechnik, dazu die Schwierigkeit */}
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <ol className="flex flex-wrap gap-2" aria-label={t("Schritte", "Steps")}>
+          {STEPS.map((s) => {
+            const current = step === s.id || (s.id === "project" && step === "served");
+            return (
+              <li key={s.id}>
+                <button
+                  type="button"
+                  disabled={!s.open}
+                  aria-current={current ? "step" : undefined}
+                  onClick={() => (s.id === "project" && work.served ? setStep("served") : setStep(s.id))}
+                  className={`flex items-center gap-2 rounded-full border py-1 pl-1 pr-3.5 text-xs font-bold transition ${focusRing} disabled:cursor-not-allowed disabled:opacity-40 ${
+                    current ? "border-[#1C120C] bg-[#1C120C] text-white" : "border-[#8F3A1F]/15 bg-white text-[#3A1D12] hover:border-[#F26A21]"
+                  }`}
+                >
+                  <MethodLogo tech={s.tech as Tech} className="h-7 w-7" />
+                  {tt(s.name)}
+                  {s.done && <span className="text-[#F26A21]">✓</span>}
+                </button>
+              </li>
+            );
+          })}
+        </ol>
+        <div className="flex items-center gap-3">
+        <button
+          type="button"
+          title={t("Dein Lernstand bleibt nur in diesem Browser gespeichert.", "Your progress is stored only in this browser.")}
+          className="text-xs text-[#3A1D12]/45 underline underline-offset-2 hover:text-[#8F3A1F]"
+          onClick={() => {
+            if (window.confirm(t("Lernstand wirklich zurücksetzen? Er ist nur in diesem Browser gespeichert.", "Really reset your progress? It is stored only in this browser."))) {
+              resetNeurolini();
+              chooseDish(dishes[0].id);
+              setStep("collect");
+            }
+          }}
+        >
+          {t("Zurücksetzen", "Reset")}
+        </button>
+        <div role="radiogroup" aria-label={t("Schwierigkeit", "Difficulty")} className="inline-flex rounded-full border border-[#8F3A1F]/15 bg-white p-1">
           {MODE_IDS.map((m) => (
             <button
               key={m}
               type="button"
               role="radio"
               aria-checked={mode === m}
+              title={tt(MODES[m].hint)}
               onClick={() => setNeuroliniMode(m)}
-              className={`rounded-full px-4 py-1.5 text-sm font-bold transition ${focusRing} ${mode === m ? "bg-[#F26A21] text-white" : "text-[#6B3B24] hover:text-[#1C120C]"}`}
+              className={`rounded-full px-3.5 py-1 text-xs font-bold transition ${focusRing} ${mode === m ? "bg-[#F26A21] text-white" : "text-[#6B3B24] hover:text-[#1C120C]"}`}
             >
               {tt(MODES[m].name)}
             </button>
           ))}
         </div>
-        <p className="text-sm leading-6 text-[#6B3B24]">{tt(MODES[mode].hint)}</p>
+        </div>
       </div>
 
-      {/* Das Regal: Speisekarte und Kochbuch in einem */}
-      <div className="mt-6">
-        <Cookbooks dishes={dishes} current={dish.id} progress={progressOf} onChoose={chooseDish} />
-      </div>
-
-      {/* Die drei Lerntechniken als Schritte – frei begehbar, sobald freigeschaltet */}
-      <ol className="mt-6 flex flex-wrap gap-2" aria-label={t("Schritte", "Steps")}>
-        {STEPS.map((s) => {
-          const current = step === s.id || (s.id === "project" && step === "served");
-          return (
-            <li key={s.id}>
-              <button
-                type="button"
-                disabled={!s.open}
-                aria-current={current ? "step" : undefined}
-                onClick={() => (s.id === "project" && work.served ? setStep("served") : setStep(s.id))}
-                className={`flex items-center gap-2 rounded-full border px-3.5 py-1.5 text-xs font-bold transition ${focusRing} disabled:cursor-not-allowed disabled:opacity-40 ${
-                  current ? "border-[#1C120C] bg-[#1C120C] text-white" : "border-[#8F3A1F]/15 bg-white text-[#3A1D12] hover:border-[#F26A21]"
-                }`}
-              >
-                <span className={`flex h-5 w-5 items-center justify-center rounded-full text-[0.6rem] ${s.done ? "bg-[#F26A21] text-white" : current ? "bg-white/15" : "bg-[#8F3A1F]/10"}`}>{s.tech}</span>
-                {tt(s.name)}
-              </button>
-            </li>
-          );
-        })}
-      </ol>
-
-      {/* Netz + Arbeitsfläche – oder das fertige Produkt */}
+      {/* Küche und Netz links, die Aufgabe rechts – oder Helens fertiges Tagebuch */}
       {step === "served" && work.served ? (
         <div className="mt-3">
           <ProductScene
@@ -840,7 +841,6 @@ export function Neurolini({
             dish={dish}
             work={work}
             stats={{ ingredients: ing.length, links: liveLinks.length, inProject: usedProject.size, pruned: nodes.filter((x) => x.pruned).length }}
-            net={net}
             recallNote={recallNote}
             onEdit={() => setStep("project")}
             onRecall={() => {
@@ -850,40 +850,25 @@ export function Neurolini({
           />
         </div>
       ) : (
-        <div className="mt-3 grid gap-4 lg:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)] lg:items-start">
-          <Card className="order-2 p-3 sm:p-5 lg:order-1">
-            <div>{net}</div>
-            {step !== "collect" && (
-              <div className="mb-3 px-1">
-                {ingredientInput(true)}
-                {helpRow}
+        <div className="mt-3 grid gap-4 lg:grid-cols-[minmax(0,1.08fr)_minmax(0,1fr)]">
+          <div className="flex min-w-0 flex-col gap-3">
+            <KitchenStage dish={dish} jars={jars} speech={speech} steps={STEPS.map((x) => ({ label: x.name, tech: x.tech, done: x.done }))} heat={heat} served={Boolean(work.served)} focus={netFocus} onFocus={setFocus} />
+            <Card className="p-3 sm:p-4">
+              {net}
+              {focus && <div className="mt-1 px-1 text-xs leading-5 text-[#3A1D12]/80">{caption}</div>}
+              <div className="mt-2 flex flex-wrap items-center justify-between gap-2 px-1">
+                <NetLegend />
+                {step !== "collect" && <div className="w-full max-w-[16rem]">{ingredientInput(true)}</div>}
               </div>
-            )}
-            <div className="min-h-[4.5rem] rounded-xl bg-white/70 px-3.5 py-3 text-sm leading-6 text-[#3A1D12]/80">{caption}</div>
-            <div className="mt-3 px-1">
-              <NetLegend />
-            </div>
-          </Card>
-          <Card className="order-1 lg:order-2">{panel}</Card>
+              {step !== "collect" && helpRow}
+            </Card>
+          </div>
+          <div className="relative min-h-[26rem]">
+            <Card className="overflow-y-auto lg:absolute lg:inset-0">{panel}</Card>
+          </div>
         </div>
       )}
 
-      <p className="mt-4 text-center text-xs text-[#3A1D12]/45">
-        {t("Dein Lernstand bleibt nur in diesem Browser gespeichert.", "Your progress is stored only in this browser.")}{" "}
-        <button
-          type="button"
-          className="underline underline-offset-2 hover:text-[#8F3A1F]"
-          onClick={() => {
-            if (window.confirm(t("Lernstand wirklich zurücksetzen?", "Really reset your progress?"))) {
-              resetNeurolini();
-              chooseDish(dishes[0].id);
-              setStep("collect");
-            }
-          }}
-        >
-          {t("Zurücksetzen", "Reset")}
-        </button>
-      </p>
     </div>
   );
 }
