@@ -1,9 +1,21 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { Analytics } from "@/components/Analytics";
 import { CookieBanner } from "@/components/CookieBanner";
 import { LocaleProvider } from "@/lib/i18n";
 import { MOTION_INIT_SCRIPT } from "@/lib/motion-init";
 import "./globals.css";
+
+/**
+ * Handys und Tablets zeigen dieselbe Seite wie der Desktop, nur herausgezoomt: Die Seite wird in
+ * 1100 px Breite gesetzt (das Desktop-Layout, ab der lg-Stufe) und auf die Bildschirmbreite
+ * verkleinert. So sehen Schrift, Grafiken und Anordnung überall gleich aus. Desktop-Browser
+ * ignorieren diese Angabe. Zurück zur mobilen Darstellung: width: "device-width".
+ */
+export const viewport: Viewport = {
+  width: 1100,
+  // Ohne Startzoom passt der Browser die Seite selbst auf die Bildschirmbreite ein
+  initialScale: undefined,
+};
 
 export const metadata: Metadata = {
   metadataBase: new URL("https://www.lenguini.com"),
