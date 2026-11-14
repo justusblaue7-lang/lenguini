@@ -10,9 +10,10 @@ import { useT } from "@/lib/i18n";
 
 /*
  * B fertig: Helens Tagebuch schlägt sich auf. Links der Umschlag in Rot und Schwarz mit weichen
- * Übergängen – Helens Lage und die eigenen Zutaten –, rechts der eigene Text, Satz für Satz, in
- * Handschrift auf liniertem Papier; die eigenen Zutaten sind darin markiert. Ein fertiges Produkt,
- * das bleibt (kopieren, herunterladen, zur nächsten Stunde mitbringen).
+ * Übergängen und den eigenen Zutaten, rechts die Seite in Handschrift auf liniertem Papier: zuerst
+ * Helens eigener Anfang, dann – Satz für Satz – wie man ihn weitergeschrieben hat; die eigenen
+ * Zutaten sind darin markiert. Ein fertiges Produkt, das bleibt (kopieren, herunterladen, zur
+ * nächsten Stunde mitbringen).
  */
 
 const START = 0.9;
@@ -53,7 +54,7 @@ export function ProductScene({
   const after = START + total * GAP + 0.4;
   const used = new Set(analyse(work.project, work.ingredients, lang).used);
 
-  const fileText = `${dish.project.title}\n${date}\n\n${work.project.trim()}\n\n— Neurolini · ${dish.word}`;
+  const fileText = `${dish.project.title}\n${date}\n\n${dish.project.setting}\n\n${work.project.trim()}\n\n— Neurolini · ${dish.word}`;
   const copy = async () => {
     try {
       await navigator.clipboard.writeText(fileText);
@@ -96,7 +97,6 @@ export function ProductScene({
               <div className="text-[0.62rem] font-bold uppercase tracking-[0.28em] text-[#F4A08F]">{dish.who}</div>
               <h4 className="mt-2 font-serif text-[2rem] font-semibold leading-[1.05] tracking-[-0.01em]">{dish.project.title}</h4>
               <div aria-hidden="true" className="mt-4 h-px w-24 bg-[linear-gradient(90deg,#E8402F,transparent)]" />
-              <p className="mt-5 font-serif text-[0.95rem] italic leading-relaxed text-[#FFF1E2]/88">{dish.project.setting}</p>
               <div className="mt-6 text-[0.6rem] font-bold uppercase tracking-[0.24em] text-[#F4A08F]">{VOICE[lang].ingredients}</div>
               <ul className="mt-2 flex flex-wrap gap-1.5">
                 {work.ingredients.map((w, i) => (
@@ -117,6 +117,10 @@ export function ProductScene({
               <div className="text-xs italic text-[#5A080D]/75">{date}</div>
             </div>
             <div className={`space-y-4 text-[#22060A] ${HAND.font} ${HAND.size}`}>
+              {/* Helens Anfang, so wie sie ihn geschrieben hat */}
+              <p className="nl-ink text-[#22060A]/80" style={{ animationDelay: `${START - 0.5}s` }}>
+                {dish.project.setting}
+              </p>
               {paragraphs.map((para, k) => (
                 <p key={k}>
                   {para.map((sentence, j) => (

@@ -47,8 +47,8 @@ const AUDIENCE: Record<Audience, Text> = {
 };
 /** Die Pfeiler, die das Projekt aufgreift (je eine Rahmenbedingung) – plus die Menschen selbst. */
 const PROJECT_IDS: FragmentId[] = ["vote", "assembly", "speech", "power", "people"];
-/** Worauf die Abruffragen zielen. */
-const RECALL_IDS: FragmentId[] = ["assembly", "speech", "people"];
+/** Worauf die drei Abruffragen zielen: Kindergartenkind, Oberstufe, Politik. */
+const RECALL_IDS: FragmentId[] = ["people", "vote", "courts"];
 
 const isAudience = (b: BeatId): b is Audience => (AUDIENCES as string[]).includes(b);
 
@@ -139,17 +139,13 @@ export function NeuroliniDemo({ lang, onCook }: { lang: Lang; onCook: () => void
   }));
 
   const heat = beat === "collect" ? 0.2 : beat === "toddler" ? 0.35 : beat === "teen" ? 0.5 : beat === "professor" ? 0.65 : beat === "project" ? 0.85 : 1;
-  const clip = (text: string, max = 120) => (text.length > max ? `${text.slice(0, max - 1).trimEnd()}…` : text);
   const speech =
     beat === "collect"
-      ? `${lesson.word} … ${fragments
-          .slice(-3)
-          .map((f) => f.word)
-          .join(", ")} …`
+      ? voice.collectAsk(lesson.word)
       : isAudience(beat)
         ? voice.quote(lesson.quotes[beat])
         : beat === "project"
-          ? clip(lesson.project.taskShort, 118)
+          ? voice.projectNow(lesson.project.title)
           : beat === "served"
             ? voice.served(lesson.project.title)
             : beat === "recall"
@@ -195,8 +191,8 @@ export function NeuroliniDemo({ lang, onCook }: { lang: Lang; onCook: () => void
         kicker: t("Lerntechnik B · Projekt", "Technique B · Project"),
         title: t("Projektorientierte Anwendung", "Project-based application"),
         body: t(
-          "Das Wissen wird in Helens Tagebuch angewendet: Sie ist 18, ihr Wahlrecht wurde ihr genommen, Proteste werden vom Militär aufgelöst, Bücher verboten. Aus ihrer Sicht wird reflektiert, was ohne Demokratie fehlt – für die Gesellschaft und für die eigene Zukunft. Was eine emotionale Ebene adressiert, bleibt besser hängen: Die Amygdala verstärkt die Speicherung im Hippocampus.",
-          "The knowledge is applied in Helen's diary: she is 18, her right to vote has been taken away, protests are shut down by the military, books are banned. From her point of view, the project reflects on what is missing without democracy – for society and for her own future. What addresses an emotional level sticks better: the amygdala strengthens storage in the hippocampus.",
+          "Das Wissen wird in Helens Tagebuch angewendet: Sie ist 18, ihr Wahlrecht wurde ihr genommen, Proteste werden vom Militär aufgelöst, Bücher verboten. Aus ihrer Sicht wird reflektiert, was ohne Demokratie fehlt – für die Gesellschaft und für die eigene Zukunft.",
+          "The knowledge is applied in Helen's diary: she is 18, her right to vote has been taken away, protests are shut down by the military, books are banned. From her point of view, the project reflects on what is missing without democracy – for society and for her own future.",
         ),
         sample: { tag: beat === "served" ? t("Das Endprodukt", "The end product") : lesson.project.title, text: beat === "served" ? lesson.project.title : lesson.project.taskShort },
       };
@@ -208,10 +204,7 @@ export function NeuroliniDemo({ lang, onCook }: { lang: Lang; onCook: () => void
           "Festigung der Verbindung und Langzeitspeicherung durch gezieltes Wiederholen schwieriger Inhalte",
           "Strengthening the connection and long-term storage through targeted repetition of difficult content",
         ),
-        body: t(
-          "Der präfrontale Cortex sucht die Spur, die der Hippocampus gelegt hat. Wiederholt wird zeitlich verteilt statt am Stück.",
-          "The prefrontal cortex searches for the trace the hippocampus laid down. Repetition is spread out over time instead of done in one block.",
-        ),
+        body: "",
         sample: { tag: `${t("Frage", "Question")} ${round + 1}`, text: recallRounds[round].question, answer: time % ROUND_MS >= ROUND_MS * 0.55 || !playing ? recallRounds[round].answer : null },
       };
     return {
@@ -303,7 +296,7 @@ export function NeuroliniDemo({ lang, onCook }: { lang: Lang; onCook: () => void
               <div className="text-[0.62rem] font-semibold uppercase tracking-[0.18em] text-[#8F3A1F]/65">{card.kicker}</div>
             </div>
             <h4 className="mt-3 font-serif text-2xl leading-tight tracking-[-0.02em] text-[#1C120C]">{card.title}</h4>
-            <p className="mt-3 text-sm leading-7 text-[#3A1D12]/80">{card.body}</p>
+            {card.body && <p className="mt-3 text-sm leading-7 text-[#3A1D12]/80">{card.body}</p>}
             {card.sample && (
               <div key={`${beat}-${round}`} className="mt-4 rounded-xl bg-white/85 p-3.5">
                 <div className="text-[0.62rem] font-semibold uppercase tracking-[0.16em] text-[#D85A21]">{card.sample.tag}</div>

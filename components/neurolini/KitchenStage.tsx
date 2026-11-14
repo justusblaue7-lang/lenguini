@@ -54,15 +54,40 @@ const WIDE: Layout = {
   counter: 432,
   shelves: { x0: 822, x1: 1180, y: [118, 234, 350], per: 5, gap: 70, first: 858 },
   jar: { w: 44, h: 58, font: 12 },
-  bubble: { x: 232, y: 198, w: 276, h: 86 },
+  bubble: { x: 214, y: 244, w: 294, h: 0 },
   plate: { x: 1015 },
   window: { x: 40, y: 58, w: 160, h: 186 },
   board: { x: 232, y: 30, w: 222, h: 156, big: true },
-  rail: { x0: 250, x1: 460, y: 304 },
+  rail: { x0: 250, x1: 460, y: 312 },
   lamp: { x: 707 },
   narrow: false,
 };
 
+
+/*
+ * Was Lenguini sagt, passt immer sauber in die Blase: Kurzes groß auf zwei Zeilen, Längeres
+ * kleiner auf drei oder vier. Die Schrift wächst mit der Küche (cqw = Breite der Bühne), die
+ * Blase wächst mit dem Text. Noch Längeres wird an einem Komma oder Doppelpunkt gekürzt.
+ */
+const SAY_MAX = 88;
+const SAY_TIERS = [
+  { max: 34, h: 88, font: "text-[length:2.55cqw] leading-[1.2]" },
+  { max: 60, h: 104, font: "text-[length:2.15cqw] leading-[1.2]" },
+  { max: SAY_MAX, h: 112, font: "text-[length:1.8cqw] leading-[1.16]" },
+];
+const CLOSE: Record<string, string> = { "“": "”", "„": "“" };
+
+/** Kürzt auf höchstens `max` Zeichen – bevorzugt an einem Satzzeichen, Anführungszeichen bleiben geschlossen. */
+function shortSay(text: string, max = SAY_MAX): string {
+  const t = text.replace(/[ \t\r\n]+/g, " ").trim();
+  if (t.length <= max) return t;
+  // Französisch: « mit schmalem Leerzeichen » – das schließende Zeichen bekommt dasselbe
+  const close = t[0] === "«" ? (/\s/.test(t[1]) ? `${t[1]}»` : "»") : (CLOSE[t[0]] ?? "");
+  const room = t.slice(0, max - 1 - close.length);
+  const stop = Math.max(...[", ", ": ", " : ", "; ", " – "].map((m) => room.lastIndexOf(m)));
+  const cut = stop > room.length * 0.35 ? room.slice(0, stop) : room.slice(0, room.lastIndexOf(" "));
+  return `${cut.replace(/[\s,:;–]+$/, "")}…${close}`;
+}
 
 /** Maße des Maskottchen-Bilds (public/neurolini/chef.png) und markante Punkte darin. */
 const CHEF = { w: 329, h: 395, mouth: { x: 128, y: 168 }, pot: { x: 129, y: 284 }, potL: 22, potR: 236 };
@@ -156,11 +181,14 @@ export function KitchenStage({
   const placeholders = shown.length === 0 ? 3 : 0;
 
   const pct = (v: number, of: number) => `${(v / of) * 100}%`;
-  const b = L.bubble;
+  // Sprechblase: um Lenguinis Mund herum, so hoch wie der Text es braucht
+  const say = shortSay(speech);
+  const tier = SAY_TIERS.find((x) => say.length <= x.max) ?? SAY_TIERS[SAY_TIERS.length - 1];
+  const b = { ...L.bubble, y: L.bubble.y - tier.h / 2, h: tier.h };
   const tail = `M${b.x + b.w - 2} ${b.y + b.h * 0.34} L${b.x + b.w + (L.narrow ? 26 : 30)} ${mouth.y + (L.narrow ? 4 : 6)} L${b.x + b.w - 2} ${b.y + b.h * 0.72} Z`;
 
   return (
-    <div className="relative w-full select-none overflow-hidden rounded-[1.5rem] border border-[#8F3A1F]/12 shadow-[0_18px_44px_rgba(80,45,24,0.1)]">
+    <div className="relative w-full select-none overflow-hidden rounded-[1.5rem] [container-type:inline-size] border border-[#8F3A1F]/12 shadow-[0_18px_44px_rgba(80,45,24,0.1)]">
       <style>{`
         .ks-bob { transform-box: fill-box; transform-origin: 50% 100%; animation: ksBob 3.6s ease-in-out infinite; }
         @keyframes ksBob { 0%,100% { transform: translateY(0) rotate(0deg); } 50% { transform: translateY(-3px) rotate(-0.6deg); } }
@@ -549,11 +577,11 @@ export function KitchenStage({
       {/* Text der Sprechblase als HTML, damit er sauber umbricht */}
       <div
         className="pointer-events-none absolute flex items-center"
-        style={{ left: pct(b.x + 14, L.w), top: pct(b.y + 6, L.h), width: pct(b.w - 28, L.w), height: pct(b.h - 12, L.h) }}
+        style={{ left: pct(b.x + 13, L.w), top: pct(b.y + 5, L.h), width: pct(b.w - 26, L.w), height: pct(b.h - 10, L.h) }}
         aria-live="polite"
       >
-        <p key={speech} lang={dish.lang} className={`ks-say line-clamp-3 font-serif leading-snug text-[#1C120C] ${L.narrow ? "text-[0.72rem]" : "text-[0.95rem]"}`}>
-          {speech}
+        <p key={say} lang={dish.lang} className={`ks-say w-full font-serif text-[#1C120C] ${tier.font}`}>
+          {say}
         </p>
       </div>
     </div>

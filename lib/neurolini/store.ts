@@ -32,7 +32,7 @@ export interface Work {
 }
 
 export interface NeuroliniData {
-  v: 3;
+  v: 4;
   /** Arbeit pro Sprache und Gericht, Schlüssel workKey(lang, id). */
   work: Record<string, Work>;
   lang?: Lang;
@@ -45,7 +45,7 @@ export const EMPTY_WORK: Work = { ingredients: [], explain: {}, hard: [], projec
 
 const KEY = "neurolini-v3";
 const EVENT = "neurolini-change";
-const EMPTY: NeuroliniData = { v: 3, work: {} };
+const EMPTY: NeuroliniData = { v: 4, work: {} };
 
 let cache: NeuroliniData | null = null;
 
@@ -54,11 +54,18 @@ function load(): NeuroliniData {
     const raw = window.localStorage.getItem(KEY);
     if (!raw) return EMPTY;
     const data = JSON.parse(raw) as Partial<NeuroliniData>;
-    if (data.v !== 3 || typeof data.work !== "object" || !data.work) return EMPTY;
+    const v = data.v as number | undefined;
+    if ((v !== 3 && v !== 4) || typeof data.work !== "object" || !data.work) return EMPTY;
     const work: Record<string, Work> = {};
-    // Ältere Stände kannten nur Englisch und speicherten ohne Sprache
-    for (const [id, w] of Object.entries(data.work)) work[id.includes(":") ? id : workKey("en", id)] = { ...EMPTY_WORK, ...w };
-    return { v: 3, work, lang: isLang(data.lang) ? data.lang : undefined, mode: isMode(data.mode) ? data.mode : undefined };
+    for (const [raw, w] of Object.entries(data.work)) {
+      // Ältere Stände kannten nur Englisch und speicherten ohne Sprache
+      const id = raw.includes(":") ? raw : workKey("en", raw);
+      const x = { ...EMPTY_WORK, ...w };
+      // Bis Version 3 hatte Democracy ein anderes Projekt: Dessen Tagebuchentwurf gilt nicht mehr
+      work[id] = v === 3 && id.endsWith(":democracy") ? { ...x, project: "", checks: [], served: undefined, recall: undefined } : x;
+    }
+    const mode = data.mode as string | undefined;
+    return { v: 4, work, lang: isLang(data.lang) ? data.lang : undefined, mode: isMode(mode) ? mode : mode === "medium" || mode === "hard" ? "advanced" : undefined };
   } catch {
     return EMPTY;
   }

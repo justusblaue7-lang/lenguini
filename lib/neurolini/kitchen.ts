@@ -38,13 +38,6 @@ export const GUESTS: Record<Guest, { name: Text; minIngredients: number; maxAvg:
 /** Für wen erklärt wird: einfach nur für das Kleinkind, sonst für alle drei. */
 export const guestsFor = (mode: Mode): Guest[] => (mode === "easy" ? ["toddler"] : GUEST_IDS);
 
-/** Was ein Gast verlangt: anspruchsvoll mit mehr Zutaten, Sätzen und Verbindungswörtern. */
-function rule(guest: Guest, mode: Mode) {
-  const g = GUESTS[guest];
-  if (mode !== "hard" || guest === "toddler") return g;
-  return { ...g, minIngredients: g.minIngredients + 1, minLinkers: g.minLinkers + 1, minSentences: g.minSentences + 1 };
-}
-
 /** Was jeder Gast braucht – mit Verbindungswörtern der Kochsprache als Beispiel. */
 export function guestTip(guest: Guest, lang: Lang): Text {
   const { reason, contrast } = VOICE[lang].linkers;
@@ -276,8 +269,8 @@ export function analyse(text: string, ingredients: string[], lang: Lang = "en"):
   };
 }
 
-export function guestChecks(guest: Guest, a: Analysis, lang: Lang = "en", mode: Mode = "medium"): { label: Text; ok: boolean }[] {
-  const g = rule(guest, mode);
+export function guestChecks(guest: Guest, a: Analysis, lang: Lang = "en"): { label: Text; ok: boolean }[] {
+  const g = GUESTS[guest];
   const checks: { label: Text; ok: boolean }[] = [
     { label: [`mindestens ${g.minIngredients} deiner Zutaten`, `at least ${g.minIngredients} of your ingredients`], ok: a.used.length >= g.minIngredients },
   ];

@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState, type FormEvent, type ReactNode } from "react";
-import { DAY, GUESTS, GUEST_IDS, analyse, clockNow, guestChecks, guestTip, guestsFor, helpFor, pairKey, sameWord, sentences, type Analysis, type Guest } from "@/lib/neurolini/kitchen";
+import { DAY, GUESTS, GUEST_IDS, analyse, clockNow, guestChecks, guestTip, guestsFor, helpFor, sameWord, sentences, type Analysis, type Guest } from "@/lib/neurolini/kitchen";
 import { DISHES, PRODUCTS } from "@/lib/neurolini/dishes";
 import { LANGS, MODES, MODE_IDS, VOICE, type Lang, type Mode, type Text } from "@/lib/neurolini/lang";
 import { EMPTY_WORK, resetNeurolini, setNeuroliniMode, updateWork, useNeurolini, workKey, type Work } from "@/lib/neurolini/store";
@@ -19,20 +19,27 @@ import { ProductScene } from "./ProductScene";
  *   A Feynman-Technik  Zutaten frei sammeln, dann den Begriff für drei Gäste erklären –
  *                      Verbindungen entstehen und vertiefen sich im Netz.
  *   B Projekt          Perspektivwechsel mit fertigem Produkt.
- *   C Active Recall    Die schwierigsten eigenen Verbindungen aus dem Gedächtnis nachkochen.
+ *   C Active Recall    Den Begriff aus dem Gedächtnis erklären: erst einem Kindergartenkind, dann
+ *                      jemandem aus der Oberstufe, dann der Politik. Nach jeder Antwort sagt man,
+ *                      wie schwer es war – und die nächste Stufe kommt sofort.
  * Die Schritte bauen aufeinander auf, sind aber frei begehbar: Zutaten lassen sich jederzeit
  * nachlegen, Erklärungen jederzeit verfeinern. Gekocht wird in der Kochsprache (lang), die
  * NeuroliniSection auswählt; jede Sprache hat ihre eigene Arbeit pro Gericht.
  */
 
 type Step = "collect" | "explain" | "project" | "served" | "recall";
-type Prompt = { kind: "link"; a: string; b: string } | { kind: "core" };
+type Rating = "hard" | "medium" | "easy";
+const RATINGS: { id: Rating; name: Text }[] = [
+  { id: "hard", name: ["Schwer", "Hard"] },
+  { id: "medium", name: ["Mittel", "Intermediate"] },
+  { id: "easy", name: ["Einfach", "Simple"] },
+];
+const RATING_NAME = Object.fromEntries(RATINGS.map((r) => [r.id, r.name])) as Record<Rating, Text>;
 interface Recall {
-  prompts: Prompt[];
+  /** Welche der drei Stufen gerade dran ist (3 = fertig). */
   i: number;
   answer: string;
-  revealed: boolean;
-  known: number;
+  ratings: Rating[];
 }
 
 /** So viele Zutaten braucht es mindestens – einfach reichen drei. */
@@ -47,7 +54,7 @@ function startStep(w: Work | undefined, lang: Lang, mode: Mode): Step {
   const x = { ...EMPTY_WORK, ...w };
   if (x.served) return "served";
   const enough = x.ingredients.length >= minIngredients(mode);
-  if (enough && guestsFor(mode).every((g) => guestChecks(g, analyse(x.explain[g] ?? "", x.ingredients, lang), lang, mode).every((c) => c.ok))) return "project";
+  if (enough && guestsFor(mode).every((g) => guestChecks(g, analyse(x.explain[g] ?? "", x.ingredients, lang), lang).every((c) => c.ok))) return "project";
   if (enough && Object.keys(x.explain).length > 0) return "explain";
   return "collect";
 }
@@ -172,7 +179,7 @@ export function Neurolini({
   });
 
   // --- Fortschritt -----------------------------------------------------------------
-  const guestOk = (g: Guest) => guestChecks(g, explained[g], lang, mode).every((c) => c.ok);
+  const guestOk = (g: Guest) => guestChecks(g, explained[g], lang).every((c) => c.ok);
   const guestsDone = guests.filter(guestOk).length;
   const allGuests = guestsDone === guests.length;
   const canExplain = ing.length >= MIN_INGREDIENTS;
@@ -243,39 +250,27 @@ export function Neurolini({
     setFocus(null);
   };
 
+  // C: dreimal derselbe Begriff, jedes Mal für ein anspruchsvolleres Publikum
+  const recallPrompts = voice.recallPrompts(dish.word);
+  const recallPairs = recall && recall.i < recallPrompts.length ? analyse(recall.answer, ing, lang).pairs.filter((k) => weights.has(k)) : [];
+
   const startRecall = () => {
-    const hard = work.hard.filter((k) => (weights.get(k) ?? 0) > 0);
-    const weakest = liveLinks
-      .map((l) => pairKey(l.a, l.b))
-      .filter((k) => !hard.includes(k))
-      .sort((x, y) => (weights.get(x) ?? 0) - (weights.get(y) ?? 0));
-    const prompts: Prompt[] = [
-      ...[...hard, ...weakest].slice(0, 2).map((k) => {
-        const [a, b] = k.split("|");
-        return { kind: "link" as const, a, b };
-      }),
-      { kind: "core" },
-    ];
-    setRecall({ prompts, i: 0, answer: "", revealed: false, known: 0 });
+    setRecall({ i: 0, answer: "", ratings: [] });
     setStep("recall");
     setFocus(null);
   };
 
-  const rate = (score: 1 | 0 | -1) => {
+  const rate = (rating: Rating) => {
     if (!recall) return;
-    const p = recall.prompts[recall.i];
-    if (p.kind === "link" && score !== 0) {
-      const k = pairKey(p.a, p.b);
-      updateWork(key, (x) => ({ ...x, boost: { ...x.boost, [k]: (x.boost[k] ?? 0) + score } }));
+    // Was aus dem Gedächtnis wieder verbunden wurde, wird dicker
+    if (recallPairs.length) updateWork(key, (x) => ({ ...x, boost: recallPairs.reduce((b, k) => ({ ...b, [k]: (b[k] ?? 0) + 1 }), x.boost) }));
+    const ratings = [...recall.ratings, rating];
+    if (ratings.length < recallPrompts.length) {
+      setRecall({ i: ratings.length, answer: "", ratings });
+      return;
     }
-    const known = recall.known + (score === 1 ? 1 : 0);
-    if (recall.i + 1 < recall.prompts.length) {
-      setRecall({ ...recall, i: recall.i + 1, answer: "", revealed: false, known });
-    } else {
-      const total = recall.prompts.length;
-      updateWork(key, (x) => ({ ...x, recall: { at: clockNow(), known, total } }));
-      setRecall({ ...recall, i: total, known });
-    }
+    updateWork(key, (x) => ({ ...x, recall: { at: clockNow(), known: ratings.filter((r) => r === "easy").length, total: ratings.length } }));
+    setRecall({ ...recall, i: ratings.length, ratings });
   };
 
   // --- Bildunterschrift ------------------------------------------------------------
@@ -304,7 +299,7 @@ export function Neurolini({
         "Two ingredients that follow each other in a sentence get linked. When the link comes back, it gets thicker.",
       ],
       project: ["Was im Projekt steckt, wird orange: Aus deinen Wörtern wird ein eigenes Gericht.", "What is in the project turns orange: your words become your own dish."],
-      recall: ["Aus dem Gedächtnis: Gewusste Verbindungen werden dicker, vergessene gestrichelt.", "From memory: links you knew get thicker, forgotten ones turn dashed."],
+      recall: ["Aus dem Gedächtnis: Jede Verbindung, die du beim Erklären wieder abrufst, wird dicker.", "From memory: every link you retrieve while explaining gets thicker."],
     };
     return <p>{tt(text[step === "served" ? "project" : step])}</p>;
   })();
@@ -370,36 +365,64 @@ export function Neurolini({
   const panel = (() => {
     // ---------------- C · Nachkochen ----------------
     if (step === "recall") {
+      const head = <MethodHead tech="C" name="Active Recall" extra={t("Lerntechnik C", "Technique C")} />;
       if (!recall) {
         return (
           <div>
-            <MethodHead tech="C" name="Active Recall" extra={t("Lerntechnik C", "Technique C")} />
+            {head}
             <h4 className="mt-2 font-serif text-2xl text-[#1C120C]">{t("Nachkochen", "Re-cook")}</h4>
             <p className="mt-2 text-sm leading-6 text-[#3A1D12]/80">
-              {t("Drei Fragen zu deinem eigenen Netz – aus dem Gedächtnis, ohne nachzusehen.", "Three questions about your own network – from memory, without looking.")}
+              {t(
+                `„${dish.word}“ dreimal aus dem Gedächtnis erklären, ohne nachzusehen – für ein Kindergartenkind, für die Oberstufe, für die Politik. Nach jeder Antwort: Wie schwer war es? Dann kommt direkt die nächste Stufe.`,
+                `Explain “${dish.word}” three times from memory, without looking – to a kindergarten kid, a high school student, a politician. After each answer: how hard was it? Then the next level follows straight away.`,
+              )}
             </p>
+            <ol className="mt-3 space-y-1.5">
+              {recallPrompts.map((q, k) => (
+                <li key={k} lang={lang} className="flex items-start gap-2 font-serif text-[0.98rem] leading-snug text-[#1C120C]">
+                  <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[#1C120C] font-sans text-[0.65rem] font-bold text-white">{k + 1}</span>
+                  {q}
+                </li>
+              ))}
+            </ol>
             <button type="button" className={`${primaryBtn} mt-4`} onClick={startRecall}>
               {t("Los geht's", "Let's go")}
             </button>
           </div>
         );
       }
-      if (recall.i >= recall.prompts.length) {
+      if (recall.i >= recallPrompts.length) {
+        const hard = recall.ratings.filter((r) => r === "hard").length;
         return (
           <div aria-live="polite">
-            <MethodHead tech="C" name="Active Recall" extra={t("Lerntechnik C", "Technique C")} />
-            <h4 className="mt-2 font-serif text-2xl text-[#1C120C]">
-              {recall.known} / {recall.prompts.length} {t("gewusst", "recalled")}
-            </h4>
-            <p className="mt-2 text-sm leading-6 text-[#3A1D12]/80">
-              {t(
-                "Gewusste Verbindungen sind jetzt dicker, vergessene gestrichelt – die kommen beim nächsten Nachkochen zuerst. Am meisten bringt es mit ein paar Tagen Abstand.",
-                "Links you knew are thicker now, forgotten ones dashed – they come first next time. It works best with a few days in between.",
-              )}
+            {head}
+            <h4 className="mt-2 font-serif text-2xl text-[#1C120C]">{t("Dreimal aus dem Gedächtnis erklärt", "Explained three times from memory")}</h4>
+            <ul className="mt-3 space-y-2">
+              {recallPrompts.map((q, k) => (
+                <li key={k} className="flex items-start justify-between gap-3">
+                  <span lang={lang} className="font-serif text-[0.98rem] leading-snug text-[#1C120C]">
+                    {q}
+                  </span>
+                  <span className={`shrink-0 rounded-full px-2.5 py-0.5 text-xs font-bold ${recall.ratings[k] === "easy" ? "bg-[#F26A21] text-white" : recall.ratings[k] === "hard" ? "bg-[#1C120C] text-white" : "border border-[#8F3A1F]/25 text-[#3A1D12]"}`}>
+                    {tt(RATING_NAME[recall.ratings[k]])}
+                  </span>
+                </li>
+              ))}
+            </ul>
+            <p className="mt-3 text-sm leading-6 text-[#3A1D12]/80">
+              {hard
+                ? t(
+                    "Was schwer war, in ein paar Tagen noch einmal nachkochen – mit etwas Abstand bleibt am meisten hängen. Jede Verbindung, die du wieder abgerufen hast, ist im Netz dicker geworden.",
+                    "Re-cook what was hard again in a few days – a little distance makes the most of it stick. Every link you retrieved is thicker in the network now.",
+                  )
+                : t(
+                    "Jede Verbindung, die du wieder abgerufen hast, ist im Netz dicker geworden. In ein paar Tagen noch einmal – mit etwas Abstand bleibt am meisten hängen.",
+                    "Every link you retrieved is thicker in the network now. Once more in a few days – a little distance makes the most of it stick.",
+                  )}
             </p>
             <div className="mt-4 flex flex-wrap gap-2">
               <button type="button" className={primaryBtn} onClick={() => setStep("served")}>
-                {t("Zum fertigen Produkt", "To the finished product")}
+                {t("Zum Tagebuch", "To the diary")}
               </button>
               <button type="button" className={secondaryBtn} onClick={startRecall}>
                 {t("Noch einmal", "Once more")}
@@ -408,64 +431,47 @@ export function Neurolini({
           </div>
         );
       }
-      const p = recall.prompts[recall.i];
-      const own =
-        p.kind === "link"
-          ? [...GUEST_IDS.map((g) => explained[g]), proj].flatMap((a) =>
-              a.sentences.filter((s) => s.hits.map((h) => ing[h]).includes(p.a) && s.hits.map((h) => ing[h]).includes(p.b)).map((s) => s.text),
-            )
-          : [work.explain.toddler ?? ""];
+      const ready = recall.answer.trim().length >= 3;
       return (
         <div>
-          <div className="flex items-center justify-between">
-            <MethodHead tech="C" name="Active Recall" extra={t("Lerntechnik C", "Technique C")} />
-            <span className="text-xs font-semibold text-[#6B3B24]">
-              {recall.i + 1} / {recall.prompts.length}
+          <div className="flex items-center justify-between gap-3">
+            {head}
+            <span className="flex shrink-0 gap-1" aria-label={`${recall.i + 1} / ${recallPrompts.length}`}>
+              {recallPrompts.map((_, k) => (
+                <span key={k} className={`h-1.5 w-6 rounded-full ${k < recall.i ? "bg-[#F26A21]" : k === recall.i ? "bg-[#1C120C]" : "bg-[#8F3A1F]/15"}`} />
+              ))}
             </span>
           </div>
-          <p lang={lang} className="mt-3 font-serif text-xl leading-snug text-[#1C120C]">
-            {p.kind === "link" ? voice.linkQuestion(p.a, p.b) : voice.coreQuestion(dish.word)}
+          <p key={recall.i} lang={lang} className="mt-3 font-serif text-xl leading-snug text-[#1C120C]" aria-live="polite">
+            {recallPrompts[recall.i]}
           </p>
-          <p className="mt-1 text-xs text-[#3A1D12]/60">{t("Aus dem Gedächtnis – ein, zwei Sätze.", "From memory – one or two sentences.")}</p>
+          <p className="mt-1 text-xs text-[#3A1D12]/60">{t("Aus dem Gedächtnis – ohne nachzusehen.", "From memory – without looking.")}</p>
           <textarea
+            key={`a${recall.i}`}
             value={recall.answer}
             onChange={(e) => setRecall({ ...recall, answer: e.target.value })}
-            rows={3}
-            disabled={recall.revealed}
+            rows={4}
+            spellCheck
+            autoFocus={recall.i > 0}
             lang={lang}
-            aria-label={t("Deine Antwort", "Your answer")}
-            className={`${field} mt-3`}
+            aria-label={t("Deine Erklärung", "Your explanation")}
+            className={`${field} mt-3 font-serif`}
           />
-          {!recall.revealed ? (
-            <button type="button" className={`${primaryBtn} mt-3`} disabled={recall.answer.trim().length < 3} onClick={() => setRecall({ ...recall, revealed: true })}>
-              {t("Aufdecken", "Reveal")}
-            </button>
-          ) : (
-            <div className="mt-3" aria-live="polite">
-              <div className="rounded-xl bg-white/80 p-3">
-                <div className="text-xs font-semibold text-[#8F3A1F]">{t("So hattest du es selbst erklärt:", "This is how you explained it yourself:")}</div>
-                <ul className="mt-1.5 space-y-1">
-                  {own.slice(0, 3).map((s, k) => (
-                    <li key={k} lang={lang} className="font-serif text-[0.98rem] leading-relaxed text-[#1C120C]">
-                      {s}
-                    </li>
-                  ))}
-                </ul>
-              </div>
-              <p className="mt-3 text-sm font-semibold text-[#3A1D12]">{t("Und heute?", "And today?")}</p>
-              <div className="mt-2 flex flex-wrap gap-2">
-                <button type="button" className={primaryBtn} onClick={() => rate(1)}>
-                  {t("Gewusst", "Knew it")}
-                </button>
-                <button type="button" className={secondaryBtn} onClick={() => rate(0)}>
-                  {t("Halb", "Partly")}
-                </button>
-                <button type="button" className={secondaryBtn} onClick={() => rate(-1)}>
-                  {t("Vergessen", "Forgot")}
-                </button>
-              </div>
-            </div>
-          )}
+          <p className="mt-1.5 min-h-5 text-xs leading-5 text-[#6B3B24]">
+            {recallPairs.length > 0 && (
+              <>
+                <span className="font-semibold">{t("Wieder abgerufen:", "Retrieved again:")}</span> {recallPairs.map((k) => k.replace("|", " – ")).join(" · ")}
+              </>
+            )}
+          </p>
+          <p className="mt-2 text-sm font-semibold text-[#3A1D12]">{t("Wie schwer war das?", "How hard was that?")}</p>
+          <div className="mt-2 flex flex-wrap gap-2">
+            {RATINGS.map((r) => (
+              <button key={r.id} type="button" className={secondaryBtn} disabled={!ready} onClick={() => rate(r.id)}>
+                {tt(r.name)}
+              </button>
+            ))}
+          </div>
         </div>
       );
     }
@@ -478,7 +484,6 @@ export function Neurolini({
           <MethodHead tech="B" name={t("Projektorientierte Anwendung", "Project-based application")} extra={`${t("Lerntechnik B", "Technique B")} · ${tt(PRODUCTS[dish.project.product])}`} />
           <div lang={lang}>
             <h4 className="mt-2 font-serif text-2xl leading-tight text-[#1C120C]">{dish.project.title}</h4>
-            <p className="mt-2 font-serif text-[0.98rem] italic leading-relaxed text-[#4A2A18]">{dish.project.setting}</p>
             <p className="mt-2 text-[0.95rem] font-semibold leading-relaxed text-[#1C120C]">{dish.project.task}</p>
           </div>
           <fieldset className="mt-3">
@@ -505,16 +510,24 @@ export function Neurolini({
               ))}
             </ul>
           </fieldset>
-          <textarea
-            value={work.project}
-            onChange={(e) => updateWork(key, (x) => ({ ...x, project: e.target.value }))}
-            rows={7}
-            spellCheck
-            lang={lang}
-            aria-label={dish.project.title}
-            placeholder={t("Hier entsteht dein Text …", "Your text grows here …")}
-            className={`${field} mt-3 font-serif`}
-          />
+          {/* Helens Tagebuch: ihr Anfang steht schon da, darunter schreibt man frei weiter */}
+          <div lang={lang} className="mt-3 overflow-hidden rounded-xl border border-[#5A080D]/20 bg-[#FFFDF8] transition focus-within:border-[#F26A21]">
+            <div className="flex items-baseline justify-between gap-3 border-b border-[#5A080D]/10 bg-[linear-gradient(158deg,#8A0F16,#22060A)] px-4 py-1.5 text-[0.6rem] font-bold uppercase tracking-[0.24em] text-[#F4A08F]">
+              <span>{dish.who}</span>
+              <span>{voice.paper.diary}</span>
+            </div>
+            <p className="px-4 pt-3 font-serif text-[0.98rem] italic leading-7 text-[#22060A]/80">{dish.project.setting}</p>
+            <textarea
+              value={work.project}
+              onChange={(e) => updateWork(key, (x) => ({ ...x, project: e.target.value }))}
+              rows={7}
+              spellCheck
+              lang={lang}
+              aria-label={t(`${dish.project.title} – weiterschreiben`, `${dish.project.title} – continue`)}
+              placeholder={t("… hier schreibst du Helens Tagebuch weiter.", "… continue Helen's diary here.")}
+              className="block w-full resize-y bg-transparent px-4 pb-3 pt-2 font-serif text-base leading-7 text-[#1C120C] outline-none placeholder:text-[#3A1D12]/40"
+            />
+          </div>
           <div className="mt-2 flex items-center gap-3 text-xs text-[#6B3B24]">
             <span className="h-1.5 flex-1 overflow-hidden rounded-full bg-[#8F3A1F]/12">
               <span className={`block h-full rounded-full transition-[width] ${proj.words > maxWords ? "bg-[#8F3A1F]" : "bg-[#F26A21]"}`} style={{ width: `${Math.round(pct * 100)}%` }} />
@@ -556,7 +569,7 @@ export function Neurolini({
     // ---------------- A · Erklären ----------------
     if (step === "explain") {
       const a = explained[guest];
-      const checks = guestChecks(guest, a, lang, mode);
+      const checks = guestChecks(guest, a, lang);
       return (
         <div>
           <MethodHead tech="A" name={t("Feynman-Technik", "Feynman technique")} extra={t("Lerntechnik A", "Technique A")} />
@@ -608,32 +621,6 @@ export function Neurolini({
             <p className="mt-3 text-xs leading-5 text-[#6B3B24]">
               <span className="font-semibold">{t("Verbunden in diesem Text:", "Linked in this text:")}</span> {a.pairs.map((k) => k.replace("|", " – ")).join(" · ")}
             </p>
-          )}
-
-          {allGuests && mode !== "easy" && (
-            <div className="mt-5 rounded-xl border border-[#F26A21]/25 bg-white/80 p-3.5">
-              <p className="text-sm font-semibold text-[#1C120C]">{t("Welche Verbindung war am schwersten zu erklären?", "Which link was the hardest to explain?")}</p>
-              <p className="mt-0.5 text-xs text-[#3A1D12]/60">{t("Bis zu zwei – sie kommen beim Nachkochen zuerst dran.", "Up to two – they come first when you re-cook.")}</p>
-              <div className="mt-2 flex flex-wrap gap-1.5">
-                {liveLinks.map((l) => {
-                  const k = pairKey(l.a, l.b);
-                  const on = work.hard.includes(k);
-                  return (
-                    <button
-                      key={k}
-                      type="button"
-                      aria-pressed={on}
-                      onClick={() =>
-                        updateWork(key, (x) => ({ ...x, hard: on ? x.hard.filter((h) => h !== k) : [...x.hard, k].slice(-2) }))
-                      }
-                      className={`rounded-full border px-2.5 py-0.5 text-xs font-semibold transition ${focusRing} ${on ? "border-[#1C120C] bg-[#1C120C] text-white" : "border-[#8F3A1F]/20 bg-white text-[#3A1D12] hover:border-[#F26A21]"}`}
-                    >
-                      {l.a} – {l.b}
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
           )}
 
           <button type="button" className={`${primaryBtn} mt-5`} disabled={!canProject} onClick={() => setStep("project")}>
@@ -715,15 +702,13 @@ export function Neurolini({
 
   // --- Kochbuch ----------------------------------------------------------------------
   const recallNote = work.recall
-    ? t(`Zuletzt nachgekocht: ${work.recall.known} von ${work.recall.total} gewusst.`, `Last re-cook: ${work.recall.known} of ${work.recall.total} recalled.`)
+    ? t(`Zuletzt nachgekocht: ${work.recall.known} von ${work.recall.total} Erklärungen fielen leicht.`, `Last re-cook: ${work.recall.known} of ${work.recall.total} explanations felt simple.`)
     : work.served && now > 0 && now < work.served + DAY
       ? t("Am besten ab morgen – mit etwas Abstand bleibt mehr hängen.", "Best from tomorrow – a little distance makes more of it stick.")
       : t("Jetzt ist ein guter Zeitpunkt.", "Now is a good time.");
 
-  // Worum es gerade geht: die Verbindungen dieses Textes, beim Abruf die gefragte
-  const askedNow = step === "recall" && recall ? recall.prompts[recall.i] : undefined;
-  const emphasis = new Set(step === "explain" ? explained[guest].pairs : step === "project" ? proj.pairs : []);
-  const solo: readonly [string, string] | undefined = askedNow?.kind === "link" ? [askedNow.a, askedNow.b] : undefined;
+  // Worum es gerade geht: die Verbindungen dieses Textes, beim Abruf die wieder abgerufenen
+  const emphasis = new Set(step === "explain" ? explained[guest].pairs : step === "project" ? proj.pairs : step === "recall" ? recallPairs : []);
   const looseCount = nodes.filter((x) => x.degree === 0 && !x.pruned).length;
   const net = (
     <ConceptNet
@@ -732,7 +717,6 @@ export function Neurolini({
       nodes={nodes}
       links={links}
       emphasis={emphasis}
-      solo={solo}
       heat={heat}
       focus={focus}
       onFocus={setFocus}
@@ -747,30 +731,25 @@ export function Neurolini({
     active: step === "collect" ? i === ing.length - 1 : node.active,
     pruned: node.pruned,
   }));
-  const clip = (text: string, max = 120) => (text.length > max ? `${text.slice(0, max - 1).trimEnd()}…` : text);
+  // Lenguini spricht kurz – lange Sätze kürzt die Küche sauber an einem Satzzeichen
   const lastOf = (text: string) => sentences(text).at(-1) ?? "";
-  const prompt = step === "recall" && recall ? recall.prompts[recall.i] : undefined;
   const speech =
     step === "collect"
-      ? ing.length
-        ? voice.collectMore(dish.word, ing.slice(-3))
-        : voice.collectEmpty(dish.word)
+      ? voice.collectAsk(dish.word)
       : step === "explain"
         ? work.explain[guest]?.trim()
-          ? voice.quote(clip(lastOf(work.explain[guest] ?? "")))
+          ? voice.quote(lastOf(work.explain[guest] ?? ""))
           : voice.explainNow(dish.word, guest)
         : step === "project"
           ? work.project.trim()
-            ? voice.quote(clip(lastOf(work.project)))
+            ? voice.quote(lastOf(work.project))
             : voice.projectNow(dish.project.title)
           : step === "served"
-            ? voice.quote(clip(sentences(work.project)[0] ?? ""))
-            : prompt
-              ? prompt.kind === "link"
-                ? voice.linkQuestion(prompt.a, prompt.b)
-                : voice.coreSpeech(dish.word)
+            ? voice.quote(sentences(work.project)[0] ?? "")
+            : recall && recall.i < recallPrompts.length
+              ? recallPrompts[recall.i]
               : recall
-                ? voice.recallDone(recall.known, recall.prompts.length)
+                ? voice.recallDone(recall.ratings.filter((r) => r === "easy").length, recallPrompts.length)
                 : voice.recallReady;
 
 

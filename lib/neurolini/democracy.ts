@@ -55,7 +55,7 @@ export interface Lesson {
    * der Demokratie das Wichtigste – und wie sähen Gesellschaft und ihre eigene Zukunft ohne sie aus?
    */
   project: { minutes: string; title: string; setting: string; conditions: string[]; task: string; taskShort: string };
-  /** Die Abruffragen greifen die Rahmenbedingungen des Projekts auf: Welcher Pfeiler fehlt? */
+  /** Abruf: den Begriff aus dem Gedächtnis erklären – einem Kindergartenkind, einem Oberstufenschüler, einem Politiker. */
   recall: { question: string; answer: string }[];
   /** Der Schlusssatz der Vorschau: was das Wort wörtlich heißt. */
   essence: string;
@@ -83,7 +83,7 @@ const EN: Lesson = {
   project: {
     minutes: "30–40",
     title: "Helen's Diary",
-    setting: "My name is Helen, I am 18 years old and the world I live in has changed forever. Not only has my right to vote been taken away from me; the regime does not let us choose what career we go into. Protests are being shut down by the military, and books on love, freedom and passion are being banned. I know society has seen this shift before, but the power the regime holds is so centralised that I am beginning to lose hope in the recovery of democracy.",
+    setting: "My name is Helen, I am 18 years old and the world I live in has changed forever. Not only my right to vote has been taken away from me; the regime does not let us choose what career we are going into. Protests are being shut down by the military and books on love, freedom and passion are being banned. I know, society has seen this shift before, but the power the regime holds is so centered that I begin to loose hope in the recovery of democracy",
     conditions: [
       "Write as Helen, in the first person.",
       "Name the aspects of democracy that matter most to you, and why.",
@@ -94,9 +94,9 @@ const EN: Lesson = {
     taskShort: "Continue Helen's diary: what matters most in a democracy – and what happens to society and to her future once it is gone?",
   },
   recall: [
-    { question: "Protests are being shut down by the military. Which pillar is missing?", answer: "Freedom of assembly: people may gather and protest peacefully." },
-    { question: "Books on love, freedom and passion are banned. Which pillar is missing?", answer: "Free speech: everyone may write, read and say what they think." },
-    { question: "What does “democracy” literally mean?", answer: "Rule (kratos) by the people (demos)." },
+    { question: "Explain “Democracy” to a kindergarten kid.", answer: "Everybody gets a say, and then we decide together." },
+    { question: "Explain democracy to a high school student.", answer: "The people choose who governs in free elections, and everyone may say what they think – even against the government." },
+    { question: "Explain democracy to a politician.", answer: "Your power is only borrowed from the people: independent courts, a free press and the next election keep it in check." },
   ],
   essence: "Democracy: rule (kratos) by the people (demos).",
 };
@@ -134,9 +134,9 @@ const ES: Lesson = {
     taskShort: "Continúa el diario de Helen: ¿qué es lo más importante en una democracia, y qué pasa con la sociedad y con su futuro cuando desaparece?",
   },
   recall: [
-    { question: "El ejército disuelve las protestas. ¿Qué pilar falta?", answer: "Libertad de reunión: la gente puede reunirse y protestar en paz." },
-    { question: "Se prohíben los libros sobre el amor, la libertad y la pasión. ¿Qué pilar falta?", answer: "Libertad de expresión: todos pueden escribir, leer y decir lo que piensan." },
-    { question: "¿Qué significa literalmente «democracia»?", answer: "El gobierno (kratos) del pueblo (demos)." },
+    { question: "Explica «Democracia» a un niño de infantil.", answer: "Todos pueden opinar, y luego decidimos juntos." },
+    { question: "Explica la democracia a un estudiante de bachillerato.", answer: "El pueblo elige en elecciones libres quién gobierna, y todos pueden decir lo que piensan, incluso contra el gobierno." },
+    { question: "Explica la democracia a un político.", answer: "Su poder solo es prestado por el pueblo: los tribunales independientes, la prensa libre y las próximas elecciones lo limitan." },
   ],
   essence: "Democracia: el gobierno (kratos) del pueblo (demos).",
 };
@@ -174,9 +174,9 @@ const FR: Lesson = {
     taskShort: "Continue le journal d’Helen : qu’est-ce qui compte le plus dans une démocratie, et que deviennent la société et son avenir quand elle disparaît ?",
   },
   recall: [
-    { question: "Les manifestations sont dispersées par l’armée. Quel pilier manque ?", answer: "La liberté de réunion : chacun peut se rassembler et manifester pacifiquement." },
-    { question: "Les livres sur l’amour, la liberté et la passion sont interdits. Quel pilier manque ?", answer: "La liberté d’expression : chacun peut écrire, lire et dire ce qu’il pense." },
-    { question: "Que signifie littéralement « démocratie » ?", answer: "Le pouvoir (kratos) du peuple (demos)." },
+    { question: "Explique « Démocratie » à un enfant de maternelle.", answer: "Tout le monde peut donner son avis, et ensuite on décide ensemble." },
+    { question: "Explique la démocratie à un lycéen.", answer: "Le peuple choisit ses dirigeants lors d’élections libres, et chacun peut dire ce qu’il pense, même contre le gouvernement." },
+    { question: "Explique la démocratie à un responsable politique.", answer: "Votre pouvoir n’est qu’emprunté au peuple : des tribunaux indépendants, une presse libre et les prochaines élections le limitent." },
   ],
   essence: "Démocratie : le pouvoir (kratos) du peuple (demos).",
 };
