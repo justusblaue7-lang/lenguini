@@ -270,18 +270,30 @@ export function PinnedStage({
       }
     };
 
-    const io = new IntersectionObserver(
+    // Zwei Beobachter: Der weite baut die Szene vorab und zeichnet ein Standbild, damit die
+    // Bühne beim Hereinscrollen schon fertig ist. Die Zeichenschleife läuft aber nur, solange
+    // die Bühne wirklich im Bild ist – sonst zeichnet sie unsichtbar weiter und bremst die
+    // Sektionen darunter (gemessen: ~50 ms pro Frame bei 4-fach gedrosselter CPU).
+    const warm = new IntersectionObserver(
       (entries) => {
-        inView = entries.some((e) => e.isIntersecting);
-        if (inView) {
-          computeTarget();
-          shown = target;
-          ensureScene();
-          start();
-        }
+        if (!entries.some((e) => e.isIntersecting) || inView) return;
+        computeTarget();
+        shown = target;
+        draw(performance.now());
       },
       { rootMargin: "120% 0px 120% 0px" },
     );
+    warm.observe(spacer);
+
+    const io = new IntersectionObserver((entries) => {
+      inView = entries.some((e) => e.isIntersecting);
+      if (inView) {
+        computeTarget();
+        shown = target;
+        ensureScene();
+        start();
+      }
+    });
     io.observe(spacer);
 
     const ro = new ResizeObserver(() => {
@@ -301,6 +313,7 @@ export function PinnedStage({
     return () => {
       inView = false;
       if (raf) cancelAnimationFrame(raf);
+      warm.disconnect();
       io.disconnect();
       ro.disconnect();
       bodyRo.disconnect();

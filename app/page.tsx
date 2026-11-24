@@ -808,6 +808,7 @@ function LearningSequenceBar() {
   const [activeIndex, setActiveIndex] = useState(0);
   const buttonRefs = useRef<Array<HTMLButtonElement | null>>([]);
   const listRef = useRef<HTMLDivElement>(null);
+  const barRef = useRef<HTMLDivElement>(null);
   const suppressObserver = useRef(false);
   const suppressTimeout = useRef<ReturnType<typeof setTimeout> | null>(null);
   const spotlightFrame = useRef<number | null>(null);
@@ -921,6 +922,13 @@ function LearningSequenceBar() {
 
     function updateActive() {
       frame = null;
+      // Klebt die Leiste oben? Dann blendet ein Creme-Schleier darüber ein, damit kein
+      // Inhalt im Spalt über der Leiste sichtbar durchrutscht (direkt am DOM, ohne Re-Render).
+      const bar = barRef.current;
+      if (bar) {
+        const stuck = String(bar.getBoundingClientRect().top <= 17);
+        if (bar.dataset.stuck !== stuck) bar.dataset.stuck = stuck;
+      }
       if (suppressObserver.current) return;
       const referenceY = Math.min(window.innerHeight * 0.3, 220);
       let bestIndex = 0;
@@ -999,7 +1007,11 @@ function LearningSequenceBar() {
     (activeIndex / (learningSequence.length - 1)) * 100;
 
   return (
-    <div className="sticky top-4 z-30 mx-auto -mt-12 w-full max-w-[1040px] px-4 pb-6 sm:-mt-14 sm:px-6 lg:-mt-16">
+    <div ref={barRef} className="group sticky top-4 z-30 mx-auto -mt-12 w-full max-w-[1040px] px-4 pb-6 sm:-mt-14 sm:px-6 lg:-mt-16">
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute left-1/2 top-[-1rem] -z-10 h-[calc(100%-0.5rem)] w-screen -translate-x-1/2 bg-[linear-gradient(180deg,#EFE0CC_0%,#EFE0CC_42%,rgba(239,224,204,0)_100%)] opacity-0 transition-opacity duration-300 group-data-[stuck=true]:opacity-100"
+      />
       <div className="relative isolate overflow-hidden rounded-[1.75rem] border border-white/62 bg-white/76 shadow-[inset_0_1px_0_rgba(255,255,255,0.82),0_22px_56px_rgba(80,45,24,0.17)] backdrop-blur-2xl">
         {/* Glas-Materiallicht + ein warmer Schein von rechts (Richtung
             "Kontakt" – das Ende der Sequenz). */}
@@ -3993,12 +4005,12 @@ function TypewriterHeadline({
       const justTyped = text[index - 1];
       // Leichtes Jitter pro Zeichen plus Mikropausen an Wort-/Satzgrenzen –
       // eine konstante Taktung wirkt maschinell statt getippt.
-      const base = 34 + Math.random() * 40;
-      const pause = /\s/.test(justTyped) ? 70 : /[.,–—!?]/.test(justTyped) ? 150 : 0;
+      const base = 22 + Math.random() * 22;
+      const pause = /\s/.test(justTyped) ? 45 : /[.,–—!?]/.test(justTyped) ? 110 : 0;
       scheduleNext(base + pause);
     }
 
-    scheduleNext(300);
+    scheduleNext(250);
 
     return () => {
       cancelled = true;
@@ -4060,12 +4072,12 @@ export default function Home() {
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
   const t = useT();
 
-  // Kicker-Zeile blendet sofort nach dem Mount ein (Übergang statt Sprung),
-  // die H1 tippt sich parallel, Absatz + CTAs folgen erst wenn sie fertig ist.
+  // Badge, Absatz, Buttons und Bild blenden direkt nach dem Mount gestaffelt ein, während
+  // sich die H1 parallel tippt – nichts wartet auf das Ende des Tippens (sonst steht der
+  // Hero sekundenlang leer da). heroTypingDone färbt nur noch die Hervorhebung im Absatz.
   useEffect(() => {
     const rafId = requestAnimationFrame(() => setHeroMounted(true));
-    // Sicherheitsnetz: falls der Tipp-Effekt aus irgendeinem Grund nie
-    // `onDone` feuert, bleiben Absatz/CTAs nicht dauerhaft unsichtbar.
+    // Sicherheitsnetz: falls der Tipp-Effekt aus irgendeinem Grund nie `onDone` feuert.
     const failsafe = setTimeout(() => setHeroTypingDone(true), 4000);
     return () => {
       cancelAnimationFrame(rafId);
@@ -4113,8 +4125,7 @@ export default function Home() {
   ];
 
   return (
-    <main id="top" className="relative min-h-screen bg-[#EFE0CC] text-[#1C120C]">
-      <GrainOverlay />
+    <main id="top" className="relative min-h-screen overflow-x-clip bg-[#EFE0CC] text-[#1C120C]">
       <BookingModal isOpen={bookingOpen} onClose={() => setBookingOpen(false)} />
 
       <section className="relative min-h-screen overflow-hidden bg-[#F26A21]">
@@ -4123,6 +4134,7 @@ export default function Home() {
             Heldenrand muss exakt flaches #F26A21 sein, damit die Szene darunter
             (SynapseScroll) ohne sichtbare Kante daran anschließt. */}
         <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_20%_8%,rgba(255,255,255,0.92)_0%,transparent_42%),radial-gradient(circle_at_76%_66%,rgba(255,255,255,0.14)_0%,transparent_48%)] [-webkit-mask-image:linear-gradient(to_bottom,#000_70%,transparent_100%)] [mask-image:linear-gradient(to_bottom,#000_70%,transparent_100%)]" />
+        <GrainOverlay />
 
         <nav className="relative z-20 mx-auto mt-5 flex max-w-7xl items-center justify-between rounded-[2rem] border border-white/70 bg-white/48 px-4 py-3 shadow-[0_24px_80px_rgba(80,45,24,0.10)] backdrop-blur-2xl">
           <a
@@ -4248,20 +4260,14 @@ export default function Home() {
 
         <div className="relative z-10 mx-auto max-w-7xl px-6 pb-16 pt-8 lg:pb-20 lg:pt-10">
           <div className="relative z-20 max-w-[610px]">
-            <RevealIn show={heroMounted}>
-              <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[#C65220]/82 sm:text-sm">
-                {t("Wissenschaftlich. Innovativ. Wirksam.", "Science-based. Innovative. Effective.")}
-              </p>
-            </RevealIn>
-
             <TypewriterHeadline
               key={t("Wissenschaftlich fundierte Sprachbildung", "Language education, grounded in science")}
               text={t("Wissenschaftlich fundierte Sprachbildung", "Language education, grounded in science")}
               onDone={() => setHeroTypingDone(true)}
-              className="mt-7 max-w-[610px] font-serif text-[2.15rem] font-medium leading-[1.02] tracking-[-0.045em] text-[#24150F] sm:text-6xl sm:leading-[0.96] lg:text-7xl"
+              className="mt-2 max-w-[610px] font-serif text-[2.15rem] font-medium leading-[1.02] tracking-[-0.045em] text-[#24150F] sm:text-6xl sm:leading-[0.96] lg:text-7xl"
             />
 
-            <RevealIn show={heroTypingDone}>
+            <RevealIn show={heroMounted} delayMs={250}>
               <div className="mt-7 flex max-w-[590px] items-stretch gap-4 sm:gap-5">
                 <span
                   aria-hidden="true"
@@ -4286,7 +4292,7 @@ export default function Home() {
               </div>
             </RevealIn>
 
-            <RevealIn show={heroTypingDone} delayMs={150}>
+            <RevealIn show={heroMounted} delayMs={400}>
               <div className="mt-9 flex flex-wrap gap-4">
                 <button
                   type="button"
@@ -4306,7 +4312,7 @@ export default function Home() {
             </RevealIn>
           </div>
 
-          <RevealIn show={heroTypingDone} delayMs={300}>
+          <RevealIn show={heroMounted} delayMs={550}>
             <div className="relative z-10 mt-14 lg:mt-16">
               <NeuroHeroVisual />
             </div>
@@ -4329,27 +4335,19 @@ export default function Home() {
           mitscrollen, statt für den Rest der Seite fixiert zu bleiben. */}
       <section
         aria-hidden="true"
-        className="relative isolate -mt-px h-16 overflow-hidden bg-[#EFE0CC] sm:h-20 lg:h-24"
-      >
-        <div className="pointer-events-none absolute inset-0 bg-[linear-gradient(180deg,#F26A21_0%,#F7A968_46%,#EFE0CC_100%)]" />
-        <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_18%_24%,rgba(255,255,255,0.16)_0%,transparent_42%),radial-gradient(ellipse_at_82%_58%,rgba(255,255,255,0.18)_0%,transparent_44%)]" />
-      </section>
+        className="relative -mt-px h-56 bg-[linear-gradient(180deg,#F26A21_0%,#F26F28_12%,#F27C3C_25%,#F19058_38%,#F0A576_50%,#F0BA95_62%,#EFCEB1_75%,#EFDBC5_88%,#EFE0CC_100%)]"
+      />
 
       <LearningSequenceBar />
 
-      <section
-        id="warum"
-        className="relative -mt-px overflow-hidden bg-[#EFE0CC] px-6 pb-20 pt-16 text-[#1C120C] sm:pb-28 sm:pt-28 lg:pt-32"
-      >
-        <div className="pointer-events-none absolute inset-0 bg-[linear-gradient(180deg,#EFE0CC_0%,#FBF3E7_46%,#EFE0CC_100%)]" />
-        <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_14%_16%,rgba(255,255,255,0.55)_0%,transparent_42%),radial-gradient(circle_at_88%_78%,rgba(242,106,33,0.07)_0%,transparent_38%)]" />
+      <section id="warum" className="relative overflow-x-clip px-6 py-24 text-[#1C120C] lg:py-28">
 
         <div className="relative mx-auto max-w-7xl">
-          <p className="text-sm font-semibold uppercase tracking-[0.2em] text-[#8F3A1F]/60">
+          <p className="text-sm font-semibold uppercase tracking-[0.2em] text-[#C65220]/80">
             {t("Warum Lenguini", "Why Lenguini")}
           </p>
 
-          <h2 className="mt-6 max-w-5xl text-[1.9rem] font-semibold leading-[1.05] tracking-[-0.045em] text-[#1C120C] sm:text-5xl sm:leading-[1.02] lg:text-6xl">
+          <h2 className="mt-6 max-w-5xl text-[2rem] font-semibold leading-[1.03] tracking-[-0.04em] text-[#1C120C] sm:text-5xl lg:text-6xl">
             <span className={RED_GRADIENT}>Lenguini&apos;s</span>{" "}
             {t("Ansatz für selbstbewusste Sprachfähigkeit und anhaltenden Lernerfolg", "approach to confident language ability and lasting learning success")}
           </h2>
@@ -4363,16 +4361,11 @@ export default function Home() {
       {/* Lerntechniken: Überschrift und die drei Techniken als Bild, darunter Neurolini –
           dieselben drei Techniken an einem Wort, zum Zuschauen oder Selbstkochen. Der untere
           Rand der Sektion ist flaches #EFE0CC; in diesem Ton beginnt Lenguini's Brain. */}
-      <section
-        id="konzept"
-        className="relative -mt-px overflow-hidden bg-[#EFE0CC] px-6 pb-16 pt-14 text-[#1C120C] sm:pb-24 sm:pt-24 lg:pt-28"
-      >
-        <div className="absolute inset-0 bg-[linear-gradient(180deg,#EFE0CC_0%,#F9C89A_52%,#EFE0CC_100%)]" />
-        <div className="absolute inset-0 bg-[radial-gradient(circle_at_20%_12%,rgba(255,255,255,0.6)_0%,transparent_44%),radial-gradient(circle_at_76%_68%,rgba(198,82,32,0.16)_0%,transparent_48%)] [-webkit-mask-image:linear-gradient(to_bottom,#000_calc(100%_-_140px),transparent_100%)] [mask-image:linear-gradient(to_bottom,#000_calc(100%_-_140px),transparent_100%)]" />
+      <section id="konzept" className="relative overflow-x-clip px-6 py-24 text-[#1C120C] lg:py-28">
         <div className="relative mx-auto max-w-5xl">
-          <p className="text-sm font-semibold uppercase tracking-[0.2em] text-[#F26A21]/65">{t("Lerntechniken", "Learning techniques")}</p>
+          <p className="text-sm font-semibold uppercase tracking-[0.2em] text-[#C65220]/80">{t("Lerntechniken", "Learning techniques")}</p>
 
-          <h2 className="mt-6 max-w-4xl text-[2rem] font-semibold leading-[1.03] tracking-[-0.04em] text-[#1C120C] sm:text-6xl sm:leading-[0.95]">
+          <h2 className="mt-6 max-w-4xl text-[2rem] font-semibold leading-[1.03] tracking-[-0.04em] text-[#1C120C] sm:text-5xl lg:text-6xl">
             {t("Individuelle Lernstrategie statt zufälliger Nachhilfe.", "An individual learning strategy instead of random tutoring.")}
           </h2>
 
@@ -4391,9 +4384,7 @@ export default function Home() {
         </div>
       </section>
 
-      <section className="relative -mt-px overflow-hidden bg-[#EFE0CC] px-6 pb-16 pt-14 text-[#1C120C] sm:pb-24 sm:pt-20 lg:pb-32">
-        <div className="absolute inset-0 bg-[linear-gradient(180deg,#EFE0CC_0%,#F9C89A_55%,#EFE0CC_100%)]" />
-        <div className="absolute inset-0 bg-[radial-gradient(circle_at_20%_12%,rgba(255,255,255,0.6)_0%,transparent_44%),radial-gradient(circle_at_76%_68%,rgba(198,82,32,0.16)_0%,transparent_48%)] [-webkit-mask-image:linear-gradient(to_bottom,#000_calc(100%_-_200px),transparent_100%)] [mask-image:linear-gradient(to_bottom,#000_calc(100%_-_200px),transparent_100%)]" />
+      <section className="relative overflow-x-clip px-6 py-24 text-[#1C120C] lg:py-28">
         <div className="relative mx-auto max-w-7xl">
           {/* Neurowissenschaftliche Einordnung: wie Gewohnheiten die Verbindungen im
               Gehirn stärken oder schwächen. Der untere Rand ist flaches #EFE0CC –
@@ -4401,7 +4392,7 @@ export default function Home() {
           <div className="mx-auto max-w-xl text-center">
             <h3 className="text-3xl font-semibold leading-[0.98] tracking-[-0.045em] text-[#1C120C] sm:text-4xl">
               Lenguini&apos;s{" "}
-              <span className="bg-gradient-to-r from-[#D92F16] via-[#D7352A] to-[#F26A21] bg-clip-text text-transparent">Brain</span>
+              <span className={RED_GRADIENT}>Brain</span>
             </h3>
 
             <p className="mt-3 text-base leading-7 text-[#6B3B24]">
@@ -4418,18 +4409,9 @@ export default function Home() {
         </div>
       </section>
 
-      <section
-  id="sprachen"
-  className="relative -mt-px overflow-hidden bg-[#F7F3EA] px-6 pb-20 pt-16 sm:pb-32 sm:pt-32 lg:pt-44"
->
-  <div className="pointer-events-none absolute inset-0 bg-[linear-gradient(180deg,#EFE0CC_0%,#F6A160_48%,#F7F3EA_100%)]" />
-
-  {/* Maske: der obere Rand muss flaches #EFE0CC sein, damit die Neuroplastizitäts-Sektion
-      davor ohne sichtbare Kante in diese Sektion übergeht. */}
-  <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_78%_10%,rgba(255,255,255,0.32)_0%,transparent_38%),radial-gradient(circle_at_20%_70%,rgba(198,82,32,0.14)_0%,transparent_42%)] [-webkit-mask-image:linear-gradient(to_bottom,transparent_0,#000_220px)] [mask-image:linear-gradient(to_bottom,transparent_0,#000_220px)]" />
-
-  <div className="relative mx-auto max-w-7xl">
-          <p className="text-sm font-semibold uppercase tracking-[0.2em] text-[#8F3A1F]/60">
+      <section id="sprachen" className="relative overflow-x-clip px-6 py-24 text-[#1C120C] lg:py-28">
+        <div className="relative mx-auto max-w-7xl">
+          <p className="text-sm font-semibold uppercase tracking-[0.2em] text-[#C65220]/80">
             {t("Sprachen", "Languages")}
           </p>
 
@@ -4449,7 +4431,6 @@ export default function Home() {
             alt="Lenguini Maskottchen"
             width={560}
             height={560}
-            priority
             className="pointer-events-none absolute left-1/2 bottom-[32%] z-0 h-auto w-[135px] -translate-x-[51%] drop-shadow-[0_22px_34px_rgba(42,26,18,0.16)] transition duration-500 md:w-[175px] lg:w-[220px]"
           />
 
@@ -4462,7 +4443,6 @@ export default function Home() {
             alt=""
             width={520}
             height={260}
-            priority
             aria-hidden="true"
             className="pointer-events-none absolute left-1/2 bottom-[61%] z-20 h-auto w-[62px] -translate-x-[54%] drop-shadow-[0_8px_12px_rgba(42,26,18,0.12)] transition duration-500 md:w-[95px] lg:w-[120px]"
           />
@@ -4501,20 +4481,14 @@ export default function Home() {
         </div>
       </section>
 
-      <section
-  id="konditionen"
-  className="relative -mt-px overflow-hidden bg-[#EFE0CC] px-6 pb-20 pt-16 sm:pb-32 sm:pt-32 lg:pt-44"
->
-  <div className="absolute inset-0 bg-[linear-gradient(180deg,#F7F3EA_0%,#FBF3E7_50%,#EFE0CC_100%)]" />
-
-  <div className="absolute inset-0 bg-[radial-gradient(circle_at_18%_12%,rgba(255,255,255,0.62)_0%,transparent_40%),radial-gradient(circle_at_84%_82%,rgba(242,106,33,0.08)_0%,transparent_38%)]" />
+      <section id="konditionen" className="relative overflow-x-clip px-6 py-24 text-[#1C120C] lg:py-28">
 
         <div className="relative mx-auto max-w-7xl">
-          <p className="text-sm font-semibold uppercase tracking-[0.2em] text-[#F26A21]/70">
+          <p className="text-sm font-semibold uppercase tracking-[0.2em] text-[#C65220]/80">
             {t("Transparente Konditionen", "Transparent terms")}
           </p>
 
-          <h2 className="mt-6 max-w-4xl text-[2rem] font-semibold leading-[1.03] tracking-[-0.04em] text-[#1C120C] sm:text-6xl sm:leading-[0.95]">
+          <h2 className="mt-6 max-w-4xl text-[2rem] font-semibold leading-[1.03] tracking-[-0.04em] text-[#1C120C] sm:text-5xl lg:text-6xl">
             {t("Klare Konditionen. Ohne Kleingedrucktes.", "Clear terms. No fine print.")}
           </h2>
 
@@ -4562,29 +4536,10 @@ export default function Home() {
             </div>
           </div>
 
-          <div className="mt-6 grid gap-3 sm:grid-cols-3">
-            {[
-              t("Planbar", "Predictable"),
-              t("Transparent", "Transparent"),
-              t("Fortschrittsorientiert", "Progress-focused"),
-            ].map((item) => (
-              <div
-                key={item}
-                className="rounded-2xl border border-black/10 bg-white/60 px-4 py-3 text-center text-sm font-semibold text-[#8F3A1F] shadow-[0_12px_26px_rgba(80,45,24,0.07)]"
-              >
-                {item}
-              </div>
-            ))}
-          </div>
         </div>
       </section>
 
-      <section
-        id="kontakt"
-        className="relative -mt-px overflow-hidden bg-[#EFE0CC] px-6 py-20 sm:py-28"
-      >
-        <div className="pointer-events-none absolute inset-0 bg-[linear-gradient(180deg,#EFE0CC_0%,#FBF3E7_55%,#FFF9F1_100%)]" />
-        <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_50%_10%,rgba(255,255,255,0.52),transparent_38%),radial-gradient(circle_at_84%_82%,rgba(242,106,33,0.07),transparent_34%)]" />
+      <section id="kontakt" className="relative overflow-x-clip px-6 py-24 text-[#1C120C] lg:py-28 bg-[linear-gradient(180deg,#EFE0CC_0%,#EFE0CC_60%,#FFFCF7_100%)]">
 
         <div className="relative mx-auto max-w-7xl">
           <div className="mx-auto max-w-4xl text-center">
@@ -4600,14 +4555,7 @@ export default function Home() {
               {t("Erstgespräch vereinbaren", "Schedule intro call")}
             </button>
 
-            <p className="mt-6 text-lg leading-8 text-[#1C120C]/65">
-              {t(
-                "Starte mit einem kostenlosen 25-minütigen Kennenlernen und einer ersten Einschätzung des Lernstands.",
-                "Start with a free 25-minute get-to-know-you call and a first assessment of your level.",
-              )}
-            </p>
-
-            <p className="mt-2 text-sm text-[#3A1D12]/55">
+            <p className="mt-6 text-sm text-[#3A1D12]/55">
               {t("oder direkt per Mail:", "or directly by email:")}{" "}
               <a
                 href="mailto:lenguini_edu@icloud.com"

@@ -1292,31 +1292,49 @@ export const createSynapseScene: SceneFactory = (canvas, ctx) => {
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   }
 
+  // Die Silhouetten im Orange ändern sich nur mit der Kamera, und die steht in der Flutphase
+  // still: einmal in eine Bitmap zeichnen statt jeden Frame alle Äste neu aufzubauen.
+  const silhouette = document.createElement("canvas");
+  let silhouetteKey = "";
+
   function drawPosterSilhouettes(cam: Cam, alpha: number) {
-    setCam(cam.z, cam.fx, cam.fy, cam.roll);
-    ctx.fillStyle = `rgba(142,48,12,${alpha.toFixed(3)})`;
-    ctx.beginPath();
-    for (const br of W.treeA.branches) addTapered(ctx, br, 0, br.len, 1.1);
-    for (const br of W.treeB.branches) addTapered(ctx, br, 0, br.len, 1.1);
-    addTapered(ctx, W.axon, 0, W.axon.len, 1.1);
-    addTapered(ctx, W.up, 0, W.up.len, 1.1);
-    addTapered(ctx, W.down, 0, W.down.len, 1.1);
-    addTapered(ctx, W.axonB, 0, W.axonB.len, 1.1);
-    addTapered(ctx, W.apical, 0, W.apical.len, 1.1);
-    ctx.fill();
-    ctx.beginPath();
-    addSomaPath(ctx, W.somaA);
-    addSomaPath(ctx, W.somaB);
-    ctx.fill();
-    // Spines
-    ctx.beginPath();
-    for (const tree of [W.treeA, W.treeB, W.apicalTree]) {
-      for (const sp of tree.spines) {
-        ctx.moveTo(sp.hx + sp.r, sp.hy);
-        ctx.arc(sp.hx, sp.hy, sp.r, 0, TAU);
+    const key = `${canvas.width}x${canvas.height}|${cam.z.toFixed(5)}|${cam.fx.toFixed(3)}|${cam.fy.toFixed(3)}|${cam.roll.toFixed(5)}`;
+    const sctx = silhouette.getContext("2d");
+    if (sctx && key !== silhouetteKey) {
+      silhouetteKey = key;
+      silhouette.width = canvas.width;
+      silhouette.height = canvas.height;
+      applyCam(sctx, cam.z, cam.fx, cam.fy, cam.roll);
+      sctx.fillStyle = "rgb(142,48,12)";
+      sctx.beginPath();
+      for (const br of W.treeA.branches) addTapered(sctx, br, 0, br.len, 1.1);
+      for (const br of W.treeB.branches) addTapered(sctx, br, 0, br.len, 1.1);
+      addTapered(sctx, W.axon, 0, W.axon.len, 1.1);
+      addTapered(sctx, W.up, 0, W.up.len, 1.1);
+      addTapered(sctx, W.down, 0, W.down.len, 1.1);
+      addTapered(sctx, W.axonB, 0, W.axonB.len, 1.1);
+      addTapered(sctx, W.apical, 0, W.apical.len, 1.1);
+      sctx.fill();
+      sctx.beginPath();
+      addSomaPath(sctx, W.somaA);
+      addSomaPath(sctx, W.somaB);
+      sctx.fill();
+      // Spines
+      sctx.beginPath();
+      for (const tree of [W.treeA, W.treeB, W.apicalTree]) {
+        for (const sp of tree.spines) {
+          sctx.moveTo(sp.hx + sp.r, sp.hy);
+          sctx.arc(sp.hx, sp.hy, sp.r, 0, TAU);
+        }
       }
+      sctx.fill();
     }
-    ctx.fill();
+    ctx.save();
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.globalAlpha = alpha;
+    ctx.drawImage(silhouette, 0, 0);
+    ctx.restore();
+    setCam(cam.z, cam.fx, cam.fy, cam.roll);
     // Synapsen als helle Punkte
     ctx.fillStyle = "rgba(255,238,214,0.9)";
     ctx.beginPath();
@@ -1324,6 +1342,14 @@ export const createSynapseScene: SceneFactory = (canvas, ctx) => {
     ctx.moveTo(W.newHead.x + 3, W.newHead.y);
     ctx.arc(W.newHead.x, W.newHead.y, 3, 0, TAU);
     ctx.fill();
+  }
+
+  /** Deckt die orange Flut schon den ganzen Rahmen ab? Dann ist alles darunter unsichtbar. */
+  function floodCovers(S: State, cam: Cam) {
+    if (S.flood < 0.5) return false;
+    const fc = toScreen(CONTACT.x, CONTACT.y, cam.z, cam.fx, cam.fy, cam.roll);
+    const fr = S.flood * Math.hypot(w, h) * 0.9;
+    return Math.max(Math.hypot(fc.x, fc.y), Math.hypot(w - fc.x, fc.y), Math.hypot(fc.x, h - fc.y), Math.hypot(w - fc.x, h - fc.y)) <= fr;
   }
 
   function drawFlood(S: State, cam: Cam) {
@@ -1372,6 +1398,15 @@ export const createSynapseScene: SceneFactory = (canvas, ctx) => {
     ctx.globalCompositeOperation = "source-over";
     ctx.fillStyle = "#F26A21";
     ctx.fillRect(0, 0, w, h);
+
+    // Ist der Rahmen schon ganz orange geflutet, bleibt die dunkle Welt darunter unsichtbar:
+    // nicht zeichnen (sie ist der teuerste Teil der Szene).
+    if (floodCovers(S, cam)) {
+      drawFlood(S, cam);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.globalAlpha = 1;
+      return;
+    }
 
     // Iris
     const minDim = Math.min(w, h);

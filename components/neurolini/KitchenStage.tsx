@@ -1,5 +1,6 @@
 "use client";
 
+import { getImageProps } from "next/image";
 import { type CSSProperties, type KeyboardEvent } from "react";
 import type { Text } from "@/lib/neurolini/kitchen";
 import { PRODUCTS, type Dish } from "@/lib/neurolini/dishes";
@@ -88,6 +89,12 @@ function shortSay(text: string, max = SAY_MAX): string {
   const cut = stop > room.length * 0.35 ? room.slice(0, stop) : room.slice(0, room.lastIndexOf(" "));
   return `${cut.replace(/[\s,:;–]+$/, "")}…${close}`;
 }
+
+/**
+ * Das Maskottchen über den Bild-Optimierer von Next (WebP in passender Größe, ~5-mal kleiner
+ * als das Original-PNG); in der Küche ist es höchstens ~190 px breit.
+ */
+const CHEF_SRC = getImageProps({ src: "/neurolini/chef.png", alt: "", width: 192, height: 230 }).props.src;
 
 /** Maße des Maskottchen-Bilds (public/neurolini/chef.png) und markante Punkte darin. */
 const CHEF = { w: 329, h: 395, mouth: { x: 128, y: 168 }, pot: { x: 129, y: 284 }, potL: 22, potR: 236 };
@@ -563,7 +570,7 @@ export function KitchenStage({
           ))}
 
         {/* Lenguini, Koch und Meister der Sprachen */}
-        <image href="/neurolini/chef.png" x={L.img.x} y={L.img.y} width={L.img.w} height={imgH} className="ks-bob" preserveAspectRatio="xMidYMid meet" />
+        <image href={CHEF_SRC} x={L.img.x} y={L.img.y} width={L.img.w} height={imgH} className="ks-bob" preserveAspectRatio="xMidYMid meet" />
 
         {/* Warmes Abdunkeln zu den Ecken */}
         <rect width={L.w} height={L.h} fill="url(#ks-corners)" pointerEvents="none" />
