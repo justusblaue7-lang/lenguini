@@ -592,11 +592,10 @@ export function TennisTypingGame({ lang, accentColor }: TennisTypingGameProps) {
         );
 
       const b = ballRef.current;
-      // KI-Stärke: startet bereits robust (0.42 statt eines Anfänger-Werts),
-      // wächst pro gewonnener Rally schneller (+0.09) und deckelt spät
-      // (0.95) – bei mehreren Siegen in Folge kaum noch zu schlagen, aber
-      // nie absolut perfekt.
-      const skillNow = clamp(0.42 + confirmedWinsRef.current * 0.09, 0.42, 0.95);
+      // KI-Stärke: startet robust (0.36), wächst pro gewonnener Rally
+      // (+0.075) und deckelt bei 0.85 – etwas entschärft gegenüber der
+      // früheren Kurve (0.42 / +0.09 / 0.95), aber weiter ein Gegner.
+      const skillNow = clamp(0.36 + confirmedWinsRef.current * 0.075, 0.36, 0.85);
 
       // KI: reagiert erst, sobald der Ball tief genug in ihre Hälfte fliegt
       // (Reaktionsverzögerung), zielt danach mit Vorhersage + Zufallsfehler.
