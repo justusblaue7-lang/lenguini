@@ -922,7 +922,7 @@ function LearningSequenceBar() {
 
     function updateActive() {
       frame = null;
-      // Klebt die Leiste oben? Dann blendet ein Creme-Schleier darüber ein, damit kein
+      // Klebt die Leiste oben? Dann blendet ein Milchglas-Schleier darüber ein, damit kein
       // Inhalt im Spalt über der Leiste sichtbar durchrutscht (direkt am DOM, ohne Re-Render).
       const bar = barRef.current;
       if (bar) {
@@ -1010,7 +1010,7 @@ function LearningSequenceBar() {
     <div ref={barRef} className="group sticky top-4 z-30 mx-auto -mt-12 w-full max-w-[1040px] px-4 pb-6 sm:-mt-14 sm:px-6 lg:-mt-16">
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute left-1/2 top-[-1rem] -z-10 h-[calc(100%-0.5rem)] w-screen -translate-x-1/2 bg-[linear-gradient(180deg,#EFE0CC_0%,#EFE0CC_42%,rgba(239,224,204,0)_100%)] opacity-0 transition-opacity duration-300 group-data-[stuck=true]:opacity-100"
+        className="pointer-events-none absolute left-1/2 top-[-1rem] -z-10 h-[calc(100%-0.25rem)] w-screen -translate-x-1/2 bg-[#FFF8F1]/60 opacity-0 backdrop-blur-xl transition-opacity duration-300 [-webkit-mask-image:linear-gradient(180deg,#000_0%,#000_40%,transparent_100%)] [mask-image:linear-gradient(180deg,#000_0%,#000_40%,transparent_100%)] group-data-[stuck=true]:opacity-100"
       />
       <div className="relative isolate overflow-hidden rounded-[1.75rem] border border-white/62 bg-white/76 shadow-[inset_0_1px_0_rgba(255,255,255,0.82),0_22px_56px_rgba(80,45,24,0.17)] backdrop-blur-2xl">
         {/* Glas-Materiallicht + ein warmer Schein von rechts (Richtung
@@ -4065,6 +4065,45 @@ function RevealIn({
   );
 }
 
+/*
+ * Farbfeld hinter allen Inhaltssektionen (von „Warum Lenguini“ bis „Kontakt“): EINE durchgehende
+ * Ebene statt eines Hintergrunds pro Sektion – so kann es an Sektionsgrenzen keine Kanten geben.
+ * Oben setzt sie exakt im Orange der Neuronen-Szene an und läuft über 360 px (Smootherstep-Kurve)
+ * in ein helles Pfirsich-Weiß aus. Darüber liegen weiche orange und pfirsichfarbene Lichtfelder,
+ * abwechselnd links und rechts, dazwischen weiße Aufhellungen. Jedes Lichtfeld klingt über neun
+ * Stufen derselben weichen Kurve aus – kein sichtbarer Rand. Ein feines Papierkorn (Dither)
+ * verhindert Treppenstufen (Banding) in den großen, flachen Verläufen.
+ */
+const FIELD_FALLOFF = [1, 0.984, 0.896, 0.725, 0.5, 0.275, 0.104, 0.016, 0];
+const FIELD_ORANGE = "242,106,33";
+const FIELD_PEACH = "246,161,96";
+const FIELD_WHITE = "255,255,255";
+
+function fieldGlow(x: string, y: string, rx: string, ry: string, rgb: string, alpha: number) {
+  const stops = FIELD_FALLOFF.map((f, i) => `rgba(${rgb},${(alpha * f).toFixed(4)}) ${i * 12.5}%`).join(", ");
+  return `radial-gradient(ellipse ${rx} ${ry} at ${x} ${y}, ${stops})`;
+}
+
+const CONTENT_FIELD = [
+  // Weiße Mittelspalte (überlappende Lichtfelder): dort liegen Text und Karten, dort bleibt es hell
+  fieldGlow("50%", "15%", "40%", "10%", FIELD_WHITE, 0.5),
+  fieldGlow("50%", "31%", "40%", "10%", FIELD_WHITE, 0.5),
+  fieldGlow("50%", "47%", "40%", "10%", FIELD_WHITE, 0.5),
+  fieldGlow("50%", "63%", "40%", "10%", FIELD_WHITE, 0.5),
+  fieldGlow("50%", "79%", "40%", "10%", FIELD_WHITE, 0.45),
+  // Orange Licht, abwechselnd vom rechten und linken Rand, groß und einander überlappend
+  fieldGlow("100%", "7%", "75%", "11%", FIELD_ORANGE, 0.3),
+  fieldGlow("0%", "21%", "72%", "12%", FIELD_ORANGE, 0.24),
+  fieldGlow("100%", "36%", "72%", "12%", FIELD_PEACH, 0.36),
+  fieldGlow("0%", "51%", "75%", "12%", FIELD_ORANGE, 0.26),
+  fieldGlow("100%", "67%", "72%", "12%", FIELD_ORANGE, 0.22),
+  fieldGlow("0%", "83%", "75%", "11%", FIELD_PEACH, 0.3),
+  "linear-gradient(180deg, #F26A21 0px, #F26B23 40px, #F3732F 80px, #F48446 120px, #F69B68 160px, #F8B58C 200px, #FACCAE 240px, #FBDDC5 280px, #FCE5D1 320px, #FCE6D3 360px, #FEEEE1 760px, #FFF3E8 12%, #FEEEE2 30%, #FFF3E9 50%, #FEEEE2 70%, #FFF6EF 88%, #FFFCF7 100%)",
+].join(", ");
+
+const FIELD_GRAIN =
+  "url(\"data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='180' height='180'><filter id='g'><feTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 0.42  0 0 0 0 0.24  0 0 0 0 0.12  0 0 0 1 0'/></filter><rect width='100%' height='100%' filter='url(%23g)'/></svg>\")";
+
 export default function Home() {
   const [bookingOpen, setBookingOpen] = useState(false);
   const [heroMounted, setHeroMounted] = useState(false);
@@ -4333,10 +4372,12 @@ export default function Home() {
           direkten Elternelements "kleben". Genestet in dieser knappen
           Übergangs-Section (nur ~100px hoch) würde die Bar sofort wieder
           mitscrollen, statt für den Rest der Seite fixiert zu bleiben. */}
-      <section
-        aria-hidden="true"
-        className="relative -mt-px h-56 bg-[linear-gradient(180deg,#F26A21_0%,#F26F28_12%,#F27C3C_25%,#F19058_38%,#F0A576_50%,#F0BA95_62%,#EFCEB1_75%,#EFDBC5_88%,#EFE0CC_100%)]"
-      />
+      {/* Ab hier bis „Kontakt“ liegt alles auf EINEM Farbfeld (CONTENT_FIELD). Die Leiste bleibt
+          innerhalb dieser Ebene kleben – sie umfasst den ganzen Rest der Seite bis zum Footer. */}
+      <div className="relative -mt-px">
+        <div aria-hidden="true" className="pointer-events-none absolute inset-0" style={{ backgroundImage: CONTENT_FIELD }} />
+        <div aria-hidden="true" className="pointer-events-none absolute inset-0 opacity-[0.05]" style={{ backgroundImage: FIELD_GRAIN }} />
+        <div aria-hidden="true" className="h-56" />
 
       <LearningSequenceBar />
 
@@ -4539,7 +4580,7 @@ export default function Home() {
         </div>
       </section>
 
-      <section id="kontakt" className="relative overflow-x-clip px-6 py-24 text-[#1C120C] lg:py-28 bg-[linear-gradient(180deg,#EFE0CC_0%,#EFE0CC_60%,#FFFCF7_100%)]">
+      <section id="kontakt" className="relative overflow-x-clip px-6 py-24 text-[#1C120C] lg:py-28">
 
         <div className="relative mx-auto max-w-7xl">
           <div className="mx-auto max-w-4xl text-center">
@@ -4633,6 +4674,7 @@ export default function Home() {
           </div>
         </div>
       </section>
+      </div>
 
       <Footer />
     </main>
