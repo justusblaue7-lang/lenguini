@@ -4389,8 +4389,8 @@ export default function Home() {
           </p>
 
           <h2 className="mt-6 max-w-5xl text-[2rem] font-semibold leading-[1.03] tracking-[-0.04em] text-[#1C120C] sm:text-5xl lg:text-6xl">
-            <span className={RED_GRADIENT}>Lenguini&apos;s</span>{" "}
-            {t("Ansatz für selbstbewusste Sprachfähigkeit und anhaltenden Lernerfolg", "approach to confident language ability and lasting learning success")}
+            <span className={RED_GRADIENT}>{t("Individualisiertes Projektlernen", "Individualised project learning")}</span>{" "}
+            {t("in Situation Rooms – unser Ansatz", "in Situation Rooms – our approach")}
           </h2>
 
           <div className="mt-10 sm:mt-14">
