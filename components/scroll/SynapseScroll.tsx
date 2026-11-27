@@ -7,12 +7,12 @@ import { Beat, PinnedStage } from "./PinnedStage";
 /**
  * Synapse Scroll: die erste von zwei gepinnten Neuro-Szenen.
  *
- * Die Bühne sitzt direkt unter dem Hero. Der Hero läuft unten in #F26A21 aus;
- * die Szene beginnt in exakt diesem Orange, öffnet sich als Iris in einen
- * dunklen Raum (ein Blick ins Gehirn) und flutet am Ende wieder in dasselbe
- * Orange zurück – dort setzt der bestehende Verlauf zur nächsten Sektion an.
- * Dunkel ist also eingerahmt von zwei orangen Momenten statt hart gegen die
- * cremefarbene Seite gestellt.
+ * Die Bühne sitzt als Auftakt vor den Lerntechniken (erst Angebot und Ansatz, dann
+ * die Wissenschaft dahinter) und ist bewusst kurz: 2,6 Bildschirmhöhen, zwei
+ * Textstationen und das Schlussbild. Sie beginnt in flachem #F26A21, öffnet sich
+ * als Iris in einen dunklen Raum (ein Blick ins Gehirn) und flutet am Ende wieder
+ * in dasselbe Orange zurück. Das Farbfeld der Seite läuft davor und danach exakt
+ * in dieses Orange (CONTENT_FIELD in app/page.tsx) – keine Kante.
  *
  * Inhaltlich bewusst vorsichtig: es ist eine SCHEMATISCHE Darstellung
  * (kleines Label oben), keine Messung. Aussagen beschränken sich auf das
@@ -23,28 +23,16 @@ import { Beat, PinnedStage } from "./PinnedStage";
 const BEATS = [
   {
     from: 0.07,
-    to: 0.24,
+    to: 0.26,
     de: ["Jede Sprache beginnt als Sammlung von nicht vernetzten Fragmenten", "Zwei Nervenzellen, noch ohne Verbindung. So fühlt sich ein neues Wort an."],
     en: ["Every language starts as a collection of unconnected fragments", "Two neurons, not yet connected. That is what a new word feels like."],
   },
   {
-    // Zusammenwachsen der Dendriten und die erste Signalübertragung an der Synapse in einem Textblock
-    from: 0.24,
-    to: 0.565,
-    de: ["Verbindungen wachsen bei der kontextbezogenen Anwendung.", ""],
-    en: ["Connections grow through application in context.", ""],
-  },
-  {
-    from: 0.565,
-    to: 0.695,
-    de: ["Wiederholung macht sie stärker.", "Je öfter eine Verbindung genutzt wird, desto stabiler wird sie."],
-    en: ["Repetition makes it stronger.", "The more a connection is used, the more stable it becomes."],
-  },
-  {
-    from: 0.695,
+    // Zusammenwachsen, erste Signalübertragung, Festigung und Netz in einem Textblock
+    from: 0.26,
     to: 0.875,
-    de: ["Aus einer Verbindung wird ein Netzwerk.", "Neues Wissen dockt an Bekanntes an. Das neue Lernen heißt Verstehen."],
-    en: ["One connection becomes a network.", "New knowledge attaches to what is already known. Learning anew means understanding."],
+    de: ["Verbindungen wachsen bei der kontextbezogenen Anwendung.", "Je öfter eine Verbindung genutzt wird, desto stabiler wird sie."],
+    en: ["Connections grow through application in context.", "The more a connection is used, the more stable it becomes."],
   },
 ] as const;
 
@@ -60,8 +48,8 @@ export function SynapseScroll() {
     <PinnedStage
       id="neuroplastizitaet"
       label={t("Neuroplastizität: wie im Gehirn Verbindungen entstehen", "Neuroplasticity: how connections form in the brain")}
-      scrollVh={520}
-      scrollVhMobile={430}
+      scrollVh={260}
+      scrollVhMobile={260}
       createScene={createSynapseScene}
       background="#F26A21"
       staticProgress={1}

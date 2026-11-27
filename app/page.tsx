@@ -4,6 +4,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import type {
+  CSSProperties,
   FormEvent,
   KeyboardEvent,
   PointerEvent as ReactPointerEvent,
@@ -928,6 +929,10 @@ function LearningSequenceBar() {
       if (bar) {
         const stuck = String(bar.getBoundingClientRect().top <= 17);
         if (bar.dataset.stuck !== stuck) bar.dataset.stuck = stuck;
+        // Während die Neuronen-Szene den Bildschirm füllt, tritt die Leiste zurück (Kino-Moment)
+        const scene = document.getElementById("neuroplastizitaet")?.getBoundingClientRect();
+        const over = String(Boolean(scene && scene.top < 120 && scene.bottom > 160));
+        if (bar.dataset.over !== over) bar.dataset.over = over;
       }
       if (suppressObserver.current) return;
       const referenceY = Math.min(window.innerHeight * 0.3, 220);
@@ -1007,7 +1012,7 @@ function LearningSequenceBar() {
     (activeIndex / (learningSequence.length - 1)) * 100;
 
   return (
-    <div ref={barRef} className="group sticky top-4 z-30 mx-auto -mt-12 w-full max-w-[1040px] px-4 pb-6 sm:-mt-14 sm:px-6 lg:-mt-16">
+    <div ref={barRef} className="group sticky top-4 z-30 mx-auto -mt-12 w-full max-w-[1040px] px-4 pb-6 transition-[opacity,transform] duration-500 ease-out data-[over=true]:pointer-events-none data-[over=true]:-translate-y-3 data-[over=true]:opacity-0 sm:-mt-14 sm:px-6 lg:-mt-16">
       <div
         aria-hidden="true"
         className="pointer-events-none absolute left-1/2 top-[-1rem] -z-10 h-[calc(100%-0.25rem)] w-screen -translate-x-1/2 bg-[#FFF8F1]/60 opacity-0 backdrop-blur-xl transition-opacity duration-300 [-webkit-mask-image:linear-gradient(180deg,#000_0%,#000_40%,transparent_100%)] [mask-image:linear-gradient(180deg,#000_0%,#000_40%,transparent_100%)] group-data-[stuck=true]:opacity-100"
@@ -4068,37 +4073,59 @@ function RevealIn({
 /*
  * Farbfeld hinter allen Inhaltssektionen (von „Warum Lenguini“ bis „Kontakt“): EINE durchgehende
  * Ebene statt eines Hintergrunds pro Sektion – so kann es an Sektionsgrenzen keine Kanten geben.
- * Oben setzt sie exakt im Orange der Neuronen-Szene an und läuft über 360 px (Smootherstep-Kurve)
- * in ein helles Pfirsich-Weiß aus. Darüber liegen weiche orange und pfirsichfarbene Lichtfelder,
- * abwechselnd links und rechts, dazwischen weiße Aufhellungen. Jedes Lichtfeld klingt über neun
- * Stufen derselben weichen Kurve aus – kein sichtbarer Rand. Ein feines Papierkorn (Dither)
- * verhindert Treppenstufen (Banding) in den großen, flachen Verläufen.
+ *
+ * Die Neuronen-Szene steht mitten in diesem Feld (vor den Lerntechniken). Ihre Ränder sind
+ * flaches #F26A21; das Feld läuft deshalb an drei Stellen in exakt dieses Orange: oben am Hero
+ * und unmittelbar vor und nach der Szene. Diese orangen Bänder liegen ganz oben im Stapel und
+ * erreichen an der Naht volle Deckkraft – die Naht ist pixelgleich. Die Lage der Szene wird zur
+ * Laufzeit gemessen (--st / --sb am Feld-Container, siehe Home()).
+ *
+ * Dazwischen: weiße Mittelspalte für Text und Karten, oranges und pfirsichfarbenes Licht von den
+ * Rändern, abwechselnd links und rechts. Alles klingt über neun Stufen derselben weichen Kurve
+ * (Smootherstep) aus; ein feines Papierkorn (Dither) verhindert Treppenstufen (Banding).
  */
 const FIELD_FALLOFF = [1, 0.984, 0.896, 0.725, 0.5, 0.275, 0.104, 0.016, 0];
 const FIELD_ORANGE = "242,106,33";
 const FIELD_PEACH = "246,161,96";
 const FIELD_WHITE = "255,255,255";
+const FIELD_BAND = 360;
 
 function fieldGlow(x: string, y: string, rx: string, ry: string, rgb: string, alpha: number) {
   const stops = FIELD_FALLOFF.map((f, i) => `rgba(${rgb},${(alpha * f).toFixed(4)}) ${i * 12.5}%`).join(", ");
   return `radial-gradient(ellipse ${rx} ${ry} at ${x} ${y}, ${stops})`;
 }
 
+/** Farbstopps eines orangen Bands: volle Deckkraft an `edge`, weich ausklingend über FIELD_BAND px. */
+function bandStops(edge: string, dir: 1 | -1) {
+  const step = FIELD_BAND / (FIELD_FALLOFF.length - 1);
+  const stops = FIELD_FALLOFF.map((f, i) => `rgba(${FIELD_ORANGE},${f.toFixed(3)}) calc(${edge} + ${(dir * i * step).toFixed(0)}px)`);
+  return dir === 1 ? stops : [...stops].reverse();
+}
+
+/** Position unterhalb der Szene. */
+const below = (px: number) => `calc(var(--sb) + ${px}px)`;
+
 const CONTENT_FIELD = [
-  // Weiße Mittelspalte (überlappende Lichtfelder): dort liegen Text und Karten, dort bleibt es hell
-  fieldGlow("50%", "15%", "40%", "10%", FIELD_WHITE, 0.5),
-  fieldGlow("50%", "31%", "40%", "10%", FIELD_WHITE, 0.5),
-  fieldGlow("50%", "47%", "40%", "10%", FIELD_WHITE, 0.5),
-  fieldGlow("50%", "63%", "40%", "10%", FIELD_WHITE, 0.5),
-  fieldGlow("50%", "79%", "40%", "10%", FIELD_WHITE, 0.45),
+  // Orange Bänder an den Nähten (ganz oben im Stapel)
+  `linear-gradient(180deg, ${bandStops("0px", 1).join(", ")})`,
+  // Ein Verlauf für vor UND nach der Szene: davor und danach transparent, dazwischen Orange
+  `linear-gradient(180deg, ${[...bandStops("var(--st)", -1), ...bandStops("var(--sb)", 1)].join(", ")})`,
+  // Weiße Mittelspalte: dort liegen Text und Karten, dort bleibt es hell
+  fieldGlow("50%", "calc(var(--st) * 0.5)", "40%", "560px", FIELD_WHITE, 0.5),
+  fieldGlow("50%", below(800), "40%", "640px", FIELD_WHITE, 0.5),
+  fieldGlow("50%", below(1900), "40%", "640px", FIELD_WHITE, 0.5),
+  fieldGlow("50%", below(3000), "40%", "640px", FIELD_WHITE, 0.5),
+  fieldGlow("50%", below(4100), "40%", "640px", FIELD_WHITE, 0.5),
+  fieldGlow("50%", "calc(100% - 1300px)", "40%", "640px", FIELD_WHITE, 0.45),
   // Orange Licht, abwechselnd vom rechten und linken Rand, groß und einander überlappend
-  fieldGlow("100%", "7%", "75%", "11%", FIELD_ORANGE, 0.3),
-  fieldGlow("0%", "21%", "72%", "12%", FIELD_ORANGE, 0.24),
-  fieldGlow("100%", "36%", "72%", "12%", FIELD_PEACH, 0.36),
-  fieldGlow("0%", "51%", "75%", "12%", FIELD_ORANGE, 0.26),
-  fieldGlow("100%", "67%", "72%", "12%", FIELD_ORANGE, 0.22),
-  fieldGlow("0%", "83%", "75%", "11%", FIELD_PEACH, 0.3),
-  "linear-gradient(180deg, #F26A21 0px, #F26B23 40px, #F3732F 80px, #F48446 120px, #F69B68 160px, #F8B58C 200px, #FACCAE 240px, #FBDDC5 280px, #FCE5D1 320px, #FCE6D3 360px, #FEEEE1 760px, #FFF3E8 12%, #FEEEE2 30%, #FFF3E9 50%, #FEEEE2 70%, #FFF6EF 88%, #FFFCF7 100%)",
+  fieldGlow("100%", "calc(var(--st) * 0.45)", "75%", "620px", FIELD_ORANGE, 0.28),
+  fieldGlow("0%", below(1100), "72%", "760px", FIELD_ORANGE, 0.24),
+  fieldGlow("100%", below(2300), "72%", "760px", FIELD_PEACH, 0.36),
+  fieldGlow("0%", below(3500), "75%", "760px", FIELD_ORANGE, 0.26),
+  fieldGlow("100%", below(4700), "72%", "720px", FIELD_ORANGE, 0.22),
+  fieldGlow("0%", "calc(100% - 1150px)", "75%", "700px", FIELD_PEACH, 0.3),
+  // Grund: helles Pfirsich-Weiß, am Ende im Ton des Footers
+  "linear-gradient(180deg, #FCE6D3 0%, #FFF3E8 8%, #FEEEE2 30%, #FFF3E9 50%, #FEEEE2 70%, #FFF6EF 88%, #FFFCF7 100%)",
 ].join(", ");
 
 const FIELD_GRAIN =
@@ -4110,6 +4137,25 @@ export default function Home() {
   const [heroTypingDone, setHeroTypingDone] = useState(false);
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
   const t = useT();
+
+  // Lage der Neuronen-Szene im Farbfeld messen: an ihren Kanten läuft das Feld exakt in ihr Orange.
+  const fieldRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const field = fieldRef.current;
+    const scene = document.getElementById("neuroplastizitaet");
+    if (!field || !scene) return;
+    const update = () => {
+      const f = field.getBoundingClientRect();
+      const r = scene.getBoundingClientRect();
+      field.style.setProperty("--st", `${Math.round(r.top - f.top)}px`);
+      field.style.setProperty("--sb", `${Math.round(r.bottom - f.top)}px`);
+    };
+    update();
+    const ro = new ResizeObserver(update);
+    ro.observe(field);
+    ro.observe(scene);
+    return () => ro.disconnect();
+  }, []);
 
   // Badge, Absatz, Buttons und Bild blenden direkt nach dem Mount gestaffelt ein, während
   // sich die H1 parallel tippt – nichts wartet auf das Ende des Tippens (sonst steht der
@@ -4170,8 +4216,8 @@ export default function Home() {
       <section className="relative min-h-screen overflow-hidden bg-[#F26A21]">
         <div className="absolute inset-0 bg-[linear-gradient(180deg,#FFF9F1_0%,#FBE9D6_38%,#F6A160_72%,#F26A21_100%)]" />
         {/* Die Maske blendet die weißen Lichtflecken nach unten aus: der untere
-            Heldenrand muss exakt flaches #F26A21 sein, damit die Szene darunter
-            (SynapseScroll) ohne sichtbare Kante daran anschließt. */}
+            Heldenrand muss exakt flaches #F26A21 sein, denn dort setzt das Farbfeld
+            (CONTENT_FIELD) in genau diesem Orange an – ohne sichtbare Kante. */}
         <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_20%_8%,rgba(255,255,255,0.92)_0%,transparent_42%),radial-gradient(circle_at_76%_66%,rgba(255,255,255,0.14)_0%,transparent_48%)] [-webkit-mask-image:linear-gradient(to_bottom,#000_70%,transparent_100%)] [mask-image:linear-gradient(to_bottom,#000_70%,transparent_100%)]" />
         <GrainOverlay />
 
@@ -4359,22 +4405,16 @@ export default function Home() {
         </div>
       </section>
 
-      {/* Szene 1 – Synapse Scroll: gepinnte, scrollgetriebene Canvas-Szene.
-          Bewusst ein direktes Kind von <main> (kein overflow-Vorfahre), sonst
-          greift `position: sticky` nicht. Sie beginnt im Orange des Hero-
-          Randes und endet wieder im selben Orange, an dem die Übergangs-
-          Section darunter ansetzt. */}
-      <SynapseScroll />
-
-      {/* Reine Übergangs-Deko – der Bar-Container direkt darunter ist ein
-          eigenes, direktes Kind von <main>, NICHT hier verschachtelt: eine
-          `sticky`-Positionierung bleibt nur innerhalb der Höhe ihres
-          direkten Elternelements "kleben". Genestet in dieser knappen
-          Übergangs-Section (nur ~100px hoch) würde die Bar sofort wieder
-          mitscrollen, statt für den Rest der Seite fixiert zu bleiben. */}
-      {/* Ab hier bis „Kontakt“ liegt alles auf EINEM Farbfeld (CONTENT_FIELD). Die Leiste bleibt
-          innerhalb dieser Ebene kleben – sie umfasst den ganzen Rest der Seite bis zum Footer. */}
-      <div className="relative -mt-px">
+      {/* Ab hier bis „Kontakt“ liegt alles auf EINEM Farbfeld (CONTENT_FIELD). Die Leiste und die
+          Neuronen-Szene sind direkte Kinder dieser Ebene (kein overflow-Vorfahre): `sticky` klebt
+          nur innerhalb des direkten Elternelements, und die Ebene umfasst den ganzen Rest der Seite.
+          --st/--sb (Ober- und Unterkante der Szene) misst Home() zur Laufzeit; die Startwerte
+          gelten nur bis zur ersten Messung und liegen weit unter dem ersten Bildschirm. */}
+      <div
+        ref={fieldRef}
+        className="relative -mt-px"
+        style={{ "--st": "1700px", "--sb": "4040px" } as CSSProperties}
+      >
         <div aria-hidden="true" className="pointer-events-none absolute inset-0" style={{ backgroundImage: CONTENT_FIELD }} />
         <div aria-hidden="true" className="pointer-events-none absolute inset-0 opacity-[0.05]" style={{ backgroundImage: FIELD_GRAIN }} />
         <div aria-hidden="true" className="h-56" />
@@ -4398,6 +4438,13 @@ export default function Home() {
           </div>
         </div>
       </section>
+
+      {/* Neuronen-Szene als Auftakt der Lerntechniken: erst Angebot und Ansatz, dann die
+          Wissenschaft dahinter. Davor und danach Raum, in dem das Feld weich ins Orange der
+          Szene läuft (siehe CONTENT_FIELD). */}
+      <div aria-hidden="true" className="h-56" />
+      <SynapseScroll />
+      <div aria-hidden="true" className="h-56" />
 
       {/* Lerntechniken: Überschrift und die drei Techniken als Bild, darunter Neurolini –
           dieselben drei Techniken an einem Wort, zum Zuschauen oder Selbstkochen. Der untere

@@ -248,7 +248,8 @@ export function PinnedStage({
       computeTarget();
       const diff = target - shown;
       if (Math.abs(diff) > 0.00012) {
-        shown += diff * (1 - Math.exp(-dt * 9));
+        // Etwas weicher gedämpft (vorher 9): bei der kurzen Strecke bewegt jeder Mausrad-Ruck mehr Bild
+        shown += diff * (1 - Math.exp(-dt * 6.5));
         dirty = true;
       } else if (shown !== target) {
         shown = target;
@@ -285,6 +286,18 @@ export function PinnedStage({
     );
     warm.observe(spacer);
 
+    // Die Szene (Weltaufbau, Bitmap-Ebenen: einige hundert Millisekunden) schon in einer
+    // Leerlaufphase nach dem Laden bauen – nicht erst beim Heranscrollen, wo sie sonst als
+    // Ruckler mitten im Scrollen ankommt.
+    const prebuild = () => {
+      if (scene || inView) return;
+      computeTarget();
+      shown = target;
+      draw(performance.now());
+    };
+    const idleId = window.requestIdleCallback ? window.requestIdleCallback(prebuild, { timeout: 4000 }) : null;
+    const idleTimer = idleId === null ? window.setTimeout(prebuild, 1800) : null;
+
     const io = new IntersectionObserver((entries) => {
       inView = entries.some((e) => e.isIntersecting);
       if (inView) {
@@ -313,6 +326,8 @@ export function PinnedStage({
     return () => {
       inView = false;
       if (raf) cancelAnimationFrame(raf);
+      if (idleId !== null) window.cancelIdleCallback(idleId);
+      if (idleTimer !== null) window.clearTimeout(idleTimer);
       warm.disconnect();
       io.disconnect();
       ro.disconnect();
