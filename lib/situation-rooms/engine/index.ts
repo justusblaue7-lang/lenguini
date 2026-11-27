@@ -1,0 +1,1393 @@
+import * as THREE from "three";
+import { SketchPipeline, FAR } from "./pipeline";
+import { Walker, type Pos, type WalkZone } from "./nav";
+import { MatBank, setBank, bake, G, LAYER_DOUBLE, LAYER_MARK, LAYER_SOFT, disposeGeometryCache, sortDoubleSided, type ItemMeta, type V3 } from "./kit";
+import { paperGrain, markerWall, planks, concrete, blobTexture, artwork, imageTexture, canvasTex, setMaxAnisotropy, rng, SANS, SERIF, ART_STYLES } from "./textures";
+import { arcLamp, loungeChair, plantFig, shelving, coffeeTable } from "./furniture";
+import type { PlanRect, RoomCtx, RoomDef, SpotView, PlaceOpts } from "./ctx";
+import { BUILDERS } from "./rooms";
+import type { RoomId } from "../rooms";
+import type { AddedItem, CatalogKind, FloorId, LightId, Placement, RoomLook } from "../store";
+import type { VocabKey } from "../vocab";
+
+/**
+ * Der begehbare Raum: Laufen (WASD/Pfeile, Klick auf den Boden), Umsehen (Ziehen), Zoomen (Rad,
+ * Zwei-Finger), Inspizieren (Klick auf Objekte mit Aufgabe), Wörter im Raum (Überfahren/Klick),
+ * Gestalten (Möbel verschieben, drehen, entfernen, hinzufügen).
+ * Gerendert wird nur bei Bedarf; in Bewegung mit angepasster Auflösung, im Stand gestochen scharf.
+ */
+
+export interface PickInfo {
+  vocab: VocabKey | null;
+  spot: string | null;
+  movable: boolean;
+  id: string | null;
+}
+
+export interface ViewerEvents {
+  onHover?(info: PickInfo | null): void;
+  onWord?(info: PickInfo, x: number, y: number): void;
+  onInspect?(spot: string | null): void;
+  onSelect?(id: string | null): void;
+  onLayout?(layout: Record<string, Placement>, added: AddedItem[]): void;
+  /** Grundriss neu (nach Laden und jeder Möbeländerung) */
+  onPlan?(plan: PlanData): void;
+  onActivity?(): void;
+}
+
+export interface PlanData {
+  w: number;
+  d: number;
+  items: { x: number; z: number; w: number; d: number; rot: number; level: number }[];
+  rects: PlanRect[];
+  spots: { id: string; x: number; z: number }[];
+}
+
+type Mode = "explore" | "customize";
+
+const EYE = 1.62;
+const MOODS: Record<LightId, { elev: number; az: number; sun: string; si: number; sky: string; ground: string; hi: number; bulb: number; glass: string; gi: number; exp: number; lamp: number }> = {
+  morgen: { elev: 0.3, az: -0.35, sun: "#ffe0bd", si: 5.5, sky: "#e8eef5", ground: "#ddd0bf", hi: 3.0, bulb: 1.6, glass: "#fdf8f0", gi: 2.6, exp: 1.35, lamp: 0 },
+  mittag: { elev: 0.82, az: 0.05, sun: "#fff5e8", si: 6.2, sky: "#f1f2f3", ground: "#e2d6c6", hi: 3.2, bulb: 1.6, glass: "#ffffff", gi: 2.8, exp: 1.35, lamp: 0 },
+  abend: { elev: 0.17, az: 0.4, sun: "#ffa95e", si: 6.5, sky: "#f0d9c4", ground: "#cdb39a", hi: 2.3, bulb: 3.2, glass: "#ffe1bf", gi: 2.3, exp: 1.4, lamp: 4 },
+  nacht: { elev: 0.6, az: 0, sun: "#9fb2d6", si: 0, sky: "#5d6680", ground: "#3a3029", hi: 1.0, bulb: 4.5, glass: "#273042", gi: 1, exp: 1.55, lamp: 14 },
+};
+
+interface Spot {
+  obj: THREE.Object3D;
+  view: SpotView;
+  anchor: THREE.Vector3;
+}
+
+interface Tween {
+  from: { p: THREE.Vector3; yaw: number; pitch: number; fov: number };
+  to: { p: THREE.Vector3; yaw: number; pitch: number; fov: number };
+  t0: number;
+  dur: number;
+  lift: number;
+  done?: () => void;
+}
+
+interface Loaded {
+  id: RoomId;
+  def: RoomDef;
+  root: THREE.Group;
+  spots: Map<string, Spot>;
+  movables: Map<string, { obj: THREE.Object3D; home: Placement; level: number }>;
+  added: Map<string, { obj: THREE.Object3D; item: AddedItem }>;
+  arts: { m: THREE.MeshLambertMaterial; aspect: number; style: number }[];
+  signs: { m: THREE.MeshLambertMaterial; aspect: number }[];
+  rects: PlanRect[];
+  levels: number[];
+  wall: THREE.MeshLambertMaterial;
+  floor: THREE.MeshLambertMaterial;
+  accent: THREE.MeshLambertMaterial;
+  glass: THREE.MeshBasicMaterial;
+  bulb: THREE.MeshBasicMaterial;
+  lamps: THREE.PointLight[];
+  look: RoomLook | null;
+  place: { name: string };
+}
+
+const easeInOut = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
+const damp = (a: number, b: number, k: number, dt: number) => a + (b - a) * (1 - Math.exp(-k * dt));
+const wrapAngle = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));
+
+export class RoomViewer {
+  private pipe: SketchPipeline;
+  private scene = new THREE.Scene();
+  private camera = new THREE.PerspectiveCamera(62, 1, 0.05, FAR);
+  private walker = new Walker();
+  private bank = new MatBank();
+  private room: Loaded | null = null;
+  private raycaster = new THREE.Raycaster();
+  private sun = new THREE.DirectionalLight("#ffffff", 2.5);
+  private hemi = new THREE.HemisphereLight("#eef1f4", "#d8cbb8", 1.2);
+  private blobMat: THREE.MeshBasicMaterial;
+  private cursor: THREE.Mesh;
+  private paper: THREE.Texture;
+  private wallTex: THREE.Texture;
+  private floorTex = new Map<FloorId, THREE.Texture>();
+  private artTex = new Map<string, THREE.Texture>();
+
+  private pos: Pos = { x: 0, y: 0, z: 0, level: 0 };
+  private eye = new THREE.Vector3(0, EYE, 0);
+  private yaw = 0;
+  private pitch = 0;
+  private fov = 62;
+  private yawT = 0;
+  private pitchT = 0;
+  private fovT = 62;
+  /** Grund-Blickwinkel: im Hochformat weiter, damit der Raum nicht wie durchs Schlüsselloch wirkt */
+  private baseFov = 62;
+  private vel = new THREE.Vector2();
+  private keys = new Set<string>();
+  private tween: Tween | null = null;
+  private fade = 0;
+  private fadeAnim: { t0: number; mid: () => void; fired: boolean } | null = null;
+
+  private mode: Mode = "explore";
+  private hovered: THREE.Object3D | null = null;
+  private selected: THREE.Object3D | null = null;
+  private inspecting: string | null = null;
+  private markers: Record<string, HTMLElement | null> = {};
+  private hoverLabel: HTMLElement | null = null;
+  private player: SVGGElement | null = null;
+  private pointer = { x: 0, y: 0, inside: false };
+  private pointers = new Map<number, { x: number; y: number }>();
+  private down: { x: number; y: number; t: number; mode: "look" | "item" | "pinch"; moved: number; d0?: number; fov0?: number; grab?: THREE.Vector3 } | null = null;
+  private needPick = false;
+
+  private raf = 0;
+  private lastT = 0;
+  private lastActive = 0;
+  private dirty = true;
+  private lastMatrix = new THREE.Matrix4();
+  private frameTimes: number[] = [];
+  private renderedScale = 1;
+  private disposed = false;
+  private ro: ResizeObserver;
+  private reduced: boolean;
+  private cssW = 1;
+  private cssH = 1;
+
+  constructor(
+    private canvas: HTMLCanvasElement,
+    private ev: ViewerEvents,
+    opts: { reducedMotion: boolean },
+  ) {
+    this.reduced = opts.reducedMotion;
+    this.paper = paperGrain();
+    this.pipe = new SketchPipeline(canvas, this.paper);
+    setMaxAnisotropy(this.pipe.renderer.capabilities.getMaxAnisotropy());
+    this.wallTex = markerWall(5);
+    this.camera.rotation.order = "YXZ";
+
+    this.sun.castShadow = true;
+    this.sun.shadow.mapSize.set(2048, 2048);
+    this.sun.shadow.radius = 3;
+    this.sun.shadow.bias = -0.0004;
+    this.sun.shadow.normalBias = 0.03;
+    this.scene.add(this.sun, this.sun.target, this.hemi);
+
+    this.blobMat = new THREE.MeshBasicMaterial({ color: "#3a2a1f", alphaMap: blobTexture(), transparent: true, opacity: 0.3, depthWrite: false });
+    const ring = new THREE.Mesh(
+      new THREE.RingGeometry(0.2, 0.25, 48),
+      new THREE.MeshBasicMaterial({ color: new THREE.Color("#F26A21").multiplyScalar(1.4), transparent: true, opacity: 0.9, depthWrite: false }),
+    );
+    const disc = new THREE.Mesh(new THREE.CircleGeometry(0.2, 48), new THREE.MeshBasicMaterial({ color: "#F26A21", transparent: true, opacity: 0.12, depthWrite: false }));
+    ring.add(disc);
+    ring.rotation.x = -Math.PI / 2;
+    ring.layers.set(LAYER_SOFT);
+    disc.layers.set(LAYER_SOFT);
+    ring.visible = false;
+    ring.renderOrder = 10;
+    this.cursor = ring;
+    this.scene.add(ring);
+
+    this.raycaster.layers.enable(LAYER_SOFT);
+    this.raycaster.layers.enable(LAYER_DOUBLE);
+
+    canvas.addEventListener("pointerdown", this.onDown);
+    canvas.addEventListener("pointermove", this.onMove);
+    canvas.addEventListener("pointerup", this.onUp);
+    canvas.addEventListener("pointercancel", this.onUp);
+    canvas.addEventListener("pointerleave", this.onLeave);
+    canvas.addEventListener("wheel", this.onWheel, { passive: false });
+    canvas.addEventListener("contextmenu", this.onContext);
+    window.addEventListener("keydown", this.onKey);
+    window.addEventListener("keyup", this.onKeyUp);
+    window.addEventListener("blur", this.onBlur);
+
+    this.ro = new ResizeObserver(() => this.resize());
+    this.ro.observe(canvas);
+    this.resize();
+    this.raf = requestAnimationFrame(this.frame);
+  }
+
+  // -------------------------------------------------------------------------
+  // Raum laden
+  // -------------------------------------------------------------------------
+
+  async load(id: RoomId, look: RoomLook, locale: "de" | "en", placeName: string) {
+    this.unloadRoom();
+    await new Promise((r) => setTimeout(r, 0));
+    if (this.disposed) return;
+    this.ev.onInspect?.(null);
+    this.ev.onSelect?.(null);
+    this.lastHoverKey = "x";
+    this.emitHover(null);
+    setBank(this.bank);
+    const t = (de: string, en: string) => (locale === "de" ? de : en);
+    const root = new THREE.Group();
+    const wall = this.bank.lambert("#ffffff", { map: this.wallTex, unique: true });
+    const floor = this.bank.lambert("#ffffff", { unique: true });
+    const accent = this.bank.lambert("#F26A21", { unique: true });
+    const glass = this.bank.basic("#ffffff", { unique: true, hdr: 2.6 });
+    const bulb = this.bank.basic("#ffe7c7", { unique: true, hdr: 1.2 });
+    const spots = new Map<string, Spot>();
+    const movables: Loaded["movables"] = new Map();
+    const arts: Loaded["arts"] = [];
+    const signs: Loaded["signs"] = [];
+    const rects: PlanRect[] = [];
+    const lampPositions: V3[] = [];
+    this.walker = new Walker();
+    const levels = [0, 3];
+
+    const ctx: RoomCtx = {
+      t,
+      root,
+      wall,
+      floor,
+      accent,
+      glass,
+      bulb,
+      levels,
+      place: (obj, x, z, ry = 0, o: PlaceOpts = {}) => {
+        const level = o.level ?? o.meta?.level ?? 0;
+        obj.position.set(x, o.y ?? levels[level] ?? 0, z);
+        obj.rotation.y = ry;
+        if (o.meta) obj.userData.item = { ...(obj.userData.item ?? {}), ...o.meta, level };
+        else if (obj.userData.item) obj.userData.item.level = level;
+        if (o.bake !== false) bake(obj);
+        root.add(obj);
+        this.addBlob(obj);
+        this.updateBlocker(obj);
+        const meta = obj.userData.item as ItemMeta | undefined;
+        if (meta?.movable && meta.id) movables.set(meta.id, { obj, home: { x, z, rot: ry }, level });
+        return obj;
+      },
+      spot: (sid, obj, view) => {
+        obj.userData.item = { ...(obj.userData.item ?? {}), spot: sid };
+        spots.set(sid, { obj, view, anchor: new THREE.Vector3() });
+      },
+      zone: (z: WalkZone) => this.walker.zones.push(z),
+      block: (x0, z0, x1, z1, level = 0) => {
+        this.walker.blockers.set(Symbol("fest"), { x0, z0, x1, z1, level });
+      },
+      lampLight: (p) => {
+        if (lampPositions.length < 4) lampPositions.push(p);
+      },
+      artSlot: (aspect, style) => {
+        const m = this.bank.lambert("#ffffff", { unique: true, map: this.art(style) });
+        arts.push({ m, aspect, style });
+        return m;
+      },
+      signSlot: (aspect) => {
+        const m = this.bank.lambert("#ffffff", { unique: true });
+        signs.push({ m, aspect });
+        return m;
+      },
+      plan: (r) => rects.push(r),
+    };
+
+    const def = BUILDERS[id](ctx);
+    sortDoubleSided(root);
+    root.updateMatrixWorld(true);
+    spots.forEach((s) => {
+      const box = new THREE.Box3().setFromObject(s.obj);
+      if (box.isEmpty()) s.obj.getWorldPosition(s.anchor).add(new THREE.Vector3(0, 1.1, 0));
+      else s.anchor.set((box.min.x + box.max.x) / 2, box.max.y + 0.18, (box.min.z + box.max.z) / 2);
+    });
+    const lamps = lampPositions.map((p) => {
+      const l = new THREE.PointLight("#ffd2a1", 0, 9, 1.6);
+      l.position.set(p[0], p[1], p[2]);
+      root.add(l);
+      return l;
+    });
+
+    this.scene.add(root);
+    this.room = { id, def, root, spots, movables, added: new Map(), arts, signs, rects, levels, wall, floor, accent, glass, bulb, lamps, look: null, place: { name: placeName } };
+    this.aimSun(def);
+    this.applyLook(look);
+
+    const sp = this.walker.resolveAny(def.spawn.x, def.spawn.z, 0) ?? { x: def.spawn.x, y: 0, z: def.spawn.z, level: 0 };
+    this.pos = sp;
+    this.eye.set(sp.x, sp.y + EYE, sp.z);
+    this.yaw = this.yawT = def.spawn.yaw;
+    this.pitch = this.pitchT = def.spawn.pitch;
+    this.fov = this.fovT = this.baseFov;
+    this.tween = null;
+    this.inspecting = null;
+    this.hovered = null;
+    this.selected = null;
+    this.pipe.renderer.shadowMap.needsUpdate = true;
+    this.pipe.renderer.compile(this.scene, this.camera);
+    this.dirty = true;
+    this.syncCamera();
+    this.renderNow(1);
+    this.emitPlan();
+  }
+
+  private emitPlan() {
+    const p = this.getPlan();
+    if (p) this.ev.onPlan?.(p);
+  }
+
+  private unloadRoom() {
+    const r = this.room;
+    if (!r) return;
+    this.scene.remove(r.root);
+    r.root.traverse((o) => {
+      const m = o as THREE.Mesh;
+      if (m.isMesh) m.geometry.dispose();
+    });
+    this.bank.dispose();
+    this.bank = new MatBank();
+    disposeGeometryCache();
+    this.artTex.forEach((t) => t.dispose());
+    this.artTex.clear();
+    this.room = null;
+  }
+
+  private aimSun(def: RoomDef) {
+    const R = Math.max(def.size.w, def.size.d) * 0.8 + 2;
+    const cam = this.sun.shadow.camera;
+    cam.left = -R;
+    cam.right = R;
+    cam.top = R;
+    cam.bottom = -R;
+    cam.near = 1;
+    cam.far = 90;
+    cam.updateProjectionMatrix();
+  }
+
+  private art(style: number) {
+    const key = `s${style}`;
+    let t = this.artTex.get(key);
+    if (!t) {
+      t = artwork(style);
+      this.artTex.set(key, t);
+    }
+    return t;
+  }
+
+  private floorTexture(id: FloorId) {
+    let t = this.floorTex.get(id);
+    if (t) return t;
+    switch (id) {
+      case "eiche":
+        t = planks({ base: "#dcbb92", seed: 5 });
+        break;
+      case "nuss":
+        t = planks({ base: "#8d5f40", seed: 8, grain: "rgba(40,22,12,0.25)", seam: "rgba(30,16,8,0.6)", vary: 0.05 });
+        break;
+      case "beton":
+        t = concrete(9, 204);
+        break;
+      case "fischgrat":
+        t = planks({ base: "#c99a68", seed: 12, rows: 10 });
+        t.center.set(0.5, 0.5);
+        t.rotation = Math.PI / 4;
+        break;
+      case "terrazzo":
+      default:
+        t = canvasTex(1024, 1024, (g, w, h) => {
+          const r = rng(31);
+          g.fillStyle = "#ebe4d9";
+          g.fillRect(0, 0, w, h);
+          const cols = ["#C65220", "#F26A21", "#1C120C", "#a89a8b", "#ffffff", "#d9b58a"];
+          for (let i = 0; i < 2600; i++) {
+            g.fillStyle = cols[Math.floor(r() * cols.length)];
+            g.globalAlpha = 0.55 + r() * 0.45;
+            const s = 2 + r() * (r() < 0.1 ? 16 : 6);
+            g.beginPath();
+            const x = r() * w;
+            const y = r() * h;
+            for (let k = 0; k < 5; k++) {
+              const a = (k / 5) * Math.PI * 2 + r();
+              g.lineTo(x + Math.cos(a) * s, y + Math.sin(a) * s * (0.6 + r() * 0.6));
+            }
+            g.fill();
+          }
+          g.globalAlpha = 1;
+        });
+    }
+    this.floorTex.set(id, t);
+    return t;
+  }
+
+  // -------------------------------------------------------------------------
+  // Gestaltung
+  // -------------------------------------------------------------------------
+
+  applyLook(look: RoomLook) {
+    const r = this.room;
+    if (!r) return;
+    const prev = r.look;
+    r.look = look;
+    const d = r.def.defaults;
+    r.wall.color.set(look.wall ?? d.wall);
+    r.accent.color.set(look.accent ?? d.accent);
+    const fid = look.floor ?? d.floor;
+    const ft = this.floorTexture(fid);
+    if (r.floor.map !== ft) {
+      r.floor.map = ft;
+      r.floor.needsUpdate = true;
+    }
+    if (!prev || prev.light !== look.light) this.applyMood(look.light ?? d.light ?? "mittag");
+
+    // Hauptbild
+    if (r.arts[0] && (!prev || prev.art !== look.art || prev.artData !== look.artData)) {
+      const slot = r.arts[0];
+      if (look.artData) {
+        const img = new Image();
+        img.onload = () => {
+          if (this.room !== r) return;
+          slot.m.map = imageTexture(img, slot.aspect);
+          slot.m.needsUpdate = true;
+          this.dirty = true;
+        };
+        img.src = look.artData;
+      } else {
+        slot.m.map = this.art(look.art ?? slot.style);
+        slot.m.needsUpdate = true;
+      }
+    }
+    if (!prev || prev.name !== look.name) this.drawSigns(look.name || r.place.name);
+
+    // Möbel
+    r.movables.forEach((m, id) => {
+      const p = look.layout[id] ?? m.home;
+      this.setPlacement(m.obj, p, m.level);
+    });
+    const want = new Map(look.added.map((a) => [a.id, a]));
+    r.added.forEach((a, id) => {
+      if (!want.has(id)) {
+        r.root.remove(a.obj);
+        this.walker.blockers.delete(a.obj);
+        r.added.delete(id);
+      }
+    });
+    want.forEach((a, id) => {
+      const have = r.added.get(id);
+      if (have) {
+        have.item = a;
+        this.setPlacement(have.obj, a, a.level);
+      } else {
+        const obj = this.catalogItem(a.kind);
+        obj.userData.item = { ...(obj.userData.item ?? {}), movable: true, id, level: a.level };
+        obj.position.set(a.x, r.levels[a.level] ?? 0, a.z);
+        obj.rotation.y = a.rot;
+        bake(obj);
+        sortDoubleSided(obj);
+        r.root.add(obj);
+        this.addBlob(obj);
+        this.updateBlocker(obj);
+        r.added.set(id, { obj, item: a });
+      }
+    });
+    this.pipe.renderer.shadowMap.needsUpdate = true;
+    this.dirty = true;
+    if (prev) this.emitPlan();
+  }
+
+  private setPlacement(obj: THREE.Object3D, p: Placement, level: number) {
+    const y = this.room?.levels[level] ?? 0;
+    const changed = obj.position.x !== p.x || obj.position.z !== p.z || obj.rotation.y !== p.rot || obj.visible === !!p.removed;
+    if (!changed) return;
+    obj.position.set(p.x, y, p.z);
+    obj.rotation.y = p.rot;
+    obj.visible = !p.removed;
+    obj.updateMatrixWorld(true);
+    if (p.removed) this.walker.blockers.delete(obj);
+    else this.updateBlocker(obj);
+  }
+
+  private drawSigns(name: string) {
+    const r = this.room;
+    if (!r) return;
+    r.signs.forEach((s) => {
+      const W = 1024;
+      const H = Math.round(W / s.aspect);
+      s.m.map?.dispose();
+      s.m.map = canvasTex(
+        W,
+        H,
+        (g, w, h) => {
+          g.fillStyle = "#1C120C";
+          g.fillRect(0, 0, w, h);
+          g.strokeStyle = "#D9A445";
+          g.lineWidth = h * 0.04;
+          g.strokeRect(h * 0.08, h * 0.08, w - h * 0.16, h - h * 0.16);
+          g.fillStyle = "#F6EFE4";
+          g.textAlign = "center";
+          g.textBaseline = "middle";
+          let size = h * 0.42;
+          g.font = `600 ${size}px ${SERIF}`;
+          while (g.measureText(name).width > w * 0.82 && size > 10) {
+            size *= 0.92;
+            g.font = `600 ${size}px ${SERIF}`;
+          }
+          g.fillText(name, w / 2, h * 0.5);
+          g.font = `700 ${h * 0.12}px ${SANS}`;
+          g.fillStyle = "#F26A21";
+          g.fillText("SITUATION ROOM", w / 2, h * 0.82);
+        },
+        { wrap: false },
+      );
+      s.m.needsUpdate = true;
+    });
+  }
+
+  private applyMood(id: LightId) {
+    const r = this.room;
+    if (!r) return;
+    const m = MOODS[id] ?? MOODS.mittag;
+    const az = r.def.sunAz + m.az;
+    const dir = new THREE.Vector3(Math.cos(az) * Math.cos(m.elev), Math.sin(m.elev), Math.sin(az) * Math.cos(m.elev));
+    this.sun.position.copy(dir.multiplyScalar(40));
+    this.sun.target.position.set(0, 0, 0);
+    this.sun.color.set(m.sun);
+    this.sun.intensity = m.si;
+    this.sun.castShadow = m.si > 0;
+    this.hemi.color.set(m.sky);
+    this.hemi.groundColor.set(m.ground);
+    this.hemi.intensity = m.hi;
+    r.glass.color.set(m.glass).multiplyScalar(m.gi);
+    r.bulb.color.set("#ffe2bd").multiplyScalar(m.bulb);
+    r.lamps.forEach((l) => (l.intensity = m.lamp));
+    this.pipe.comp.uniforms.uExposure.value = m.exp * (r.def.exposure ?? 1);
+    this.pipe.renderer.shadowMap.needsUpdate = true;
+    this.dirty = true;
+  }
+
+  private catalogItem(kind: CatalogKind): THREE.Object3D {
+    const r = this.room!;
+    setBank(this.bank);
+    const metal = this.bank.lambert("#2b2522");
+    const wood = this.bank.lambert("#b98a5e");
+    const cream = this.bank.lambert("#efe6d8");
+    const leaf = this.bank.lambert("#6f8a5c", { side: THREE.DoubleSide });
+    let g: THREE.Object3D;
+    let vocab: VocabKey;
+    switch (kind) {
+      case "pflanze":
+        g = plantFig(1.7, { pot: cream, leaf, stem: this.bank.lambert("#6b4e3d"), seed: Math.floor(Math.random() * 99) });
+        vocab = "plant";
+        break;
+      case "leuchte":
+        g = arcLamp({ body: r.accent, bulb: r.bulb, cord: metal, base: cream });
+        vocab = "floorLamp";
+        break;
+      case "sessel":
+        g = loungeChair({ fabric: r.accent, legs: wood });
+        vocab = "armchair";
+        break;
+      case "regal":
+        g = shelving(1.2, 1.9, 0.38, { frame: wood, rows: 5, seed: 40, decor: cream });
+        vocab = "bookshelf";
+        break;
+      case "tisch":
+        g = coffeeTable(0.45, 0.42, { top: wood, base: metal });
+        vocab = "coffeeTable";
+        break;
+      case "skulptur":
+      default: {
+        const grp = new THREE.Group();
+        const stone = this.bank.lambert("#f2ede4");
+        const ped = new THREE.Mesh(G.box(0.42, 0.95, 0.42), stone);
+        ped.position.y = 0.475;
+        const shape = new THREE.Mesh(G.torus(0.24, 0.07, 16, 48), r.accent);
+        shape.position.y = 1.25;
+        shape.rotation.set(0.3, 0.6, 0);
+        const ball = new THREE.Mesh(G.sph(0.09, 24, 16), metal);
+        ball.position.set(0.12, 1.05, 0.08);
+        [ped, shape, ball].forEach((m) => {
+          m.castShadow = true;
+          m.receiveShadow = true;
+          grp.add(m);
+        });
+        g = grp;
+        vocab = "sculpture";
+      }
+    }
+    g.userData.item = { vocab };
+    return g;
+  }
+
+  // -------------------------------------------------------------------------
+  // Möbel: Kontaktschatten und Hindernisse
+  // -------------------------------------------------------------------------
+
+  private localBox(obj: THREE.Object3D) {
+    obj.updateMatrixWorld(true);
+    const inv = new THREE.Matrix4().copy(obj.matrixWorld).invert();
+    const box = new THREE.Box3();
+    const tmp = new THREE.Box3();
+    const mtx = new THREE.Matrix4();
+    obj.traverse((o) => {
+      const m = o as THREE.Mesh;
+      if (!m.isMesh || m.userData.blob || m.layers.mask === 1 << LAYER_SOFT) return;
+      if (!m.geometry.boundingBox) m.geometry.computeBoundingBox();
+      tmp.copy(m.geometry.boundingBox!).applyMatrix4(mtx.multiplyMatrices(inv, m.matrixWorld));
+      box.union(tmp);
+    });
+    return box;
+  }
+
+  private addBlob(obj: THREE.Object3D) {
+    const meta = obj.userData.item as ItemMeta | undefined;
+    if (meta?.noBlob || obj.children.some((c) => c.userData.blob)) return;
+    const box = this.localBox(obj);
+    if (box.isEmpty() || box.min.y > 0.35) return;
+    const w = box.max.x - box.min.x;
+    const d = box.max.z - box.min.z;
+    if (w * d < 0.02) return;
+    const blob = new THREE.Mesh(G.plane(1, 1), this.blobMat);
+    blob.scale.set(w * 1.12 + 0.12, d * 1.12 + 0.12, 1);
+    blob.rotation.x = -Math.PI / 2;
+    blob.position.set((box.min.x + box.max.x) / 2, 0.006, (box.min.z + box.max.z) / 2);
+    blob.layers.set(LAYER_SOFT);
+    blob.userData.noPick = true;
+    blob.userData.blob = true;
+    blob.renderOrder = 1;
+    obj.add(blob);
+  }
+
+  private updateBlocker(obj: THREE.Object3D) {
+    const meta = obj.userData.item as ItemMeta | undefined;
+    const level = meta?.level ?? 0;
+    if (meta?.block === false || !obj.visible) {
+      this.walker.blockers.delete(obj);
+      return;
+    }
+    const box = new THREE.Box3();
+    obj.updateMatrixWorld(true);
+    obj.traverse((o) => {
+      const m = o as THREE.Mesh;
+      if (!m.isMesh || m.userData.blob || m.layers.mask === 1 << LAYER_SOFT) return;
+      if (!m.geometry.boundingBox) m.geometry.computeBoundingBox();
+      box.union(new THREE.Box3().copy(m.geometry.boundingBox!).applyMatrix4(m.matrixWorld));
+    });
+    const fy = this.room?.levels[level] ?? (level === 1 ? 3 : 0);
+    if (box.isEmpty() || (meta?.block !== true && (box.min.y > fy + 1.5 || box.max.y < fy + 0.1))) {
+      this.walker.blockers.delete(obj);
+      return;
+    }
+    this.walker.blockers.set(obj, { x0: box.min.x + 0.04, z0: box.min.z + 0.04, x1: box.max.x - 0.04, z1: box.max.z - 0.04, level });
+  }
+
+  // -------------------------------------------------------------------------
+  // Öffentliche Steuerung
+  // -------------------------------------------------------------------------
+
+  setMode(mode: Mode) {
+    this.mode = mode;
+    this.setHover(null);
+    this.emitHover(null);
+    if (mode === "explore") this.select(null);
+    this.dirty = true;
+  }
+
+  bindMarkers(els: Record<string, HTMLElement | null>) {
+    this.markers = els;
+    this.dirty = true;
+  }
+
+  bindHoverLabel(el: HTMLElement | null) {
+    this.hoverLabel = el;
+  }
+
+  bindPlayer(el: SVGGElement | null) {
+    this.player = el;
+    this.dirty = true;
+  }
+
+  inspect(id: string) {
+    const r = this.room;
+    const s = r?.spots.get(id);
+    if (!r || !s) return;
+    this.inspecting = id;
+    this.setHover(null);
+    this.emitHover(null);
+    this.markObj(s.obj, true);
+    const eye = new THREE.Vector3(...s.view.eye);
+    const look = new THREE.Vector3(...s.view.look);
+    const dir = look.clone().sub(eye);
+    const yaw = Math.atan2(-dir.x, -dir.z);
+    const pitch = Math.atan2(dir.y, Math.hypot(dir.x, dir.z));
+    const guessLevel = eye.y > (r.levels[1] ?? 99) + 0.6 ? 1 : 0;
+    const feet = this.walker.nearestFree(eye.x, eye.z, r.levels[guessLevel] ?? 0) ?? this.pos;
+    this.flyOrFade(eye, yaw, pitch, this.baseFov - 10, feet);
+    this.ev.onInspect?.(id);
+  }
+
+  leaveInspect() {
+    if (!this.inspecting) return;
+    const s = this.room?.spots.get(this.inspecting);
+    this.inspecting = null;
+    if (s && s.obj !== this.selected) this.markObj(s.obj, false);
+    this.fovT = this.baseFov;
+    this.ev.onInspect?.(null);
+    this.dirty = true;
+  }
+
+  /** Zum Startpunkt zurück (Minimap-Doppelklick, „Zurück zum Eingang“). */
+  home() {
+    const r = this.room;
+    if (!r) return;
+    const s = r.def.spawn;
+    const p = this.walker.resolveAny(s.x, s.z, 0);
+    if (!p) return;
+    this.flyOrFade(new THREE.Vector3(p.x, p.y + EYE, p.z), s.yaw, s.pitch, this.baseFov, p);
+  }
+
+  teleport(x: number, z: number) {
+    const r = this.room;
+    if (!r) return;
+    const p = this.walker.nearestFree(x, z, this.pos.y);
+    if (!p) return;
+    this.leaveInspect();
+    this.flyOrFade(new THREE.Vector3(p.x, p.y + EYE, p.z), this.yawT, this.pitchT, this.fovT, p);
+  }
+
+  rotateSelected(deg: number) {
+    const o = this.selected;
+    if (!o) return;
+    o.rotation.y += (deg * Math.PI) / 180;
+    o.updateMatrixWorld(true);
+    this.updateBlocker(o);
+    this.pipe.renderer.shadowMap.needsUpdate = true;
+    this.dirty = true;
+    this.emitLayout();
+  }
+
+  removeSelected() {
+    const o = this.selected;
+    const r = this.room;
+    if (!o || !r) return;
+    const id = (o.userData.item as ItemMeta).id!;
+    this.select(null);
+    if (r.added.has(id)) {
+      r.root.remove(o);
+      r.added.delete(id);
+    } else o.visible = false;
+    this.walker.blockers.delete(o);
+    this.pipe.renderer.shadowMap.needsUpdate = true;
+    this.dirty = true;
+    this.emitLayout();
+  }
+
+  addItem(kind: CatalogKind) {
+    const r = this.room;
+    if (!r) return;
+    const fx = -Math.sin(this.yaw);
+    const fz = -Math.cos(this.yaw);
+    const p = this.walker.nearestFree(this.pos.x + fx * 2, this.pos.z + fz * 2, this.pos.y) ?? this.pos;
+    const id = `neu-${Date.now().toString(36)}`;
+    const item: AddedItem = { id, kind, x: +p.x.toFixed(3), z: +p.z.toFixed(3), rot: +(this.yaw + Math.PI).toFixed(3), level: p.level === 1 ? 1 : 0 };
+    const obj = this.catalogItem(kind);
+    obj.userData.item = { ...(obj.userData.item ?? {}), movable: true, id, level: item.level };
+    obj.position.set(item.x, r.levels[item.level] ?? 0, item.z);
+    obj.rotation.y = item.rot;
+    bake(obj);
+    sortDoubleSided(obj);
+    r.root.add(obj);
+    this.addBlob(obj);
+    this.updateBlocker(obj);
+    r.added.set(id, { obj, item });
+    this.select(obj);
+    this.pipe.renderer.shadowMap.needsUpdate = true;
+    this.dirty = true;
+    this.emitLayout();
+  }
+
+  deselect() {
+    this.select(null);
+  }
+
+  getPlan(): PlanData | null {
+    const r = this.room;
+    if (!r) return null;
+    const items: PlanData["items"] = [];
+    r.root.children.forEach((o) => {
+      const meta = o.userData.item as ItemMeta | undefined;
+      if (!meta || meta.block === false || !o.visible) return;
+      const box = this.localBox(o);
+      if (box.isEmpty() || box.min.y > 1.5) return;
+      const c = new THREE.Vector3((box.min.x + box.max.x) / 2, 0, (box.min.z + box.max.z) / 2).applyMatrix4(new THREE.Matrix4().makeRotationY(o.rotation.y));
+      items.push({ x: o.position.x + c.x, z: o.position.z + c.z, w: box.max.x - box.min.x, d: box.max.z - box.min.z, rot: o.rotation.y, level: meta.level ?? 0 });
+    });
+    const spots: PlanData["spots"] = [];
+    r.spots.forEach((s, id) => spots.push({ id, x: s.anchor.x, z: s.anchor.z }));
+    return { w: r.def.size.w, d: r.def.size.d, items, rects: r.rects, spots };
+  }
+
+  /** Standbild in voller Auflösung (für Vorschaubilder). */
+  capture(type = "image/png", quality?: number) {
+    this.syncCamera();
+    this.renderNow(1);
+    return this.canvas.toDataURL(type, quality);
+  }
+
+  dispose() {
+    this.disposed = true;
+    cancelAnimationFrame(this.raf);
+    this.ro.disconnect();
+    const c = this.canvas;
+    c.removeEventListener("pointerdown", this.onDown);
+    c.removeEventListener("pointermove", this.onMove);
+    c.removeEventListener("pointerup", this.onUp);
+    c.removeEventListener("pointercancel", this.onUp);
+    c.removeEventListener("pointerleave", this.onLeave);
+    c.removeEventListener("wheel", this.onWheel);
+    c.removeEventListener("contextmenu", this.onContext);
+    window.removeEventListener("keydown", this.onKey);
+    window.removeEventListener("keyup", this.onKeyUp);
+    window.removeEventListener("blur", this.onBlur);
+    this.unloadRoom();
+    this.floorTex.forEach((t) => t.dispose());
+    this.wallTex.dispose();
+    this.paper.dispose();
+    this.blobMat.alphaMap?.dispose();
+    this.blobMat.dispose();
+    this.cursor.geometry.dispose();
+    (this.cursor.material as THREE.Material).dispose();
+    this.sun.shadow.map?.dispose();
+    this.pipe.dispose();
+  }
+
+  // -------------------------------------------------------------------------
+  // Bewegung
+  // -------------------------------------------------------------------------
+
+  private flyOrFade(eye: THREE.Vector3, yaw: number, pitch: number, fov: number, feet: Pos) {
+    const r = this.room;
+    if (!r) return;
+    this.vel.set(0, 0);
+    const dist = this.eye.distanceTo(eye);
+    const sameLevel = Math.abs(feet.y - this.pos.y) < 0.5;
+    const clear = sameLevel && this.walker.clearPath(this.pos, feet.x, feet.z);
+    const lowOnly = sameLevel && !clear && dist < 7 && this.pathLow(feet);
+    if (!this.reduced && (clear || lowOnly) && dist < 12) {
+      this.tween = {
+        from: { p: this.eye.clone(), yaw: this.yaw, pitch: this.pitch, fov: this.fov },
+        to: { p: eye.clone(), yaw: this.yaw + wrapAngle(yaw - this.yaw), pitch, fov },
+        t0: performance.now(),
+        dur: Math.min(1700, Math.max(650, dist * 260)),
+        lift: lowOnly ? 0.55 : Math.min(0.25, dist * 0.04),
+        done: () => {
+          this.pos = feet;
+        },
+      };
+    } else {
+      this.tween = null;
+      this.fadeAnim = {
+        t0: performance.now(),
+        fired: false,
+        mid: () => {
+          this.pos = feet;
+          this.eye.copy(eye);
+          this.yaw = this.yawT = yaw;
+          this.pitch = this.pitchT = pitch;
+          this.fov = this.fovT = fov;
+        },
+      };
+    }
+    this.yawT = this.yaw + wrapAngle(yaw - this.yaw);
+    this.pitchT = pitch;
+    this.fovT = fov;
+    this.dirty = true;
+  }
+
+  /** Liegen auf dem Weg nur niedrige Möbel (Tische, Sofas)? Dann darf der Gleitflug drüber. */
+  private pathLow(feet: Pos) {
+    const r = this.room;
+    if (!r) return false;
+    const n = 24;
+    for (let i = 1; i < n; i++) {
+      const t = i / n;
+      const x = this.pos.x + (feet.x - this.pos.x) * t;
+      const z = this.pos.z + (feet.z - this.pos.z) * t;
+      this.raycaster.set(new THREE.Vector3(x, this.pos.y + 1.5, z), new THREE.Vector3(0, -1, 0));
+      this.raycaster.far = 0.6;
+      const hits = this.raycaster.intersectObject(r.root, true).filter((h) => !h.object.userData.noPick);
+      this.raycaster.far = Infinity;
+      if (hits.length) return false;
+    }
+    return true;
+  }
+
+  private walkTo(point: THREE.Vector3) {
+    const target = this.walker.resolveAny(point.x, point.z, point.y) ?? this.walker.nearestFree(point.x, point.z, point.y);
+    if (!target) return;
+    this.leaveInspect();
+    this.flyOrFade(new THREE.Vector3(target.x, target.y + EYE, target.z), this.yawT, Math.max(-0.35, Math.min(0.2, this.pitchT)), this.fovT, target);
+  }
+
+  private update(dt: number, now: number): boolean {
+    let active = false;
+    // Tastatur
+    const k = this.keys;
+    const f = (k.has("KeyW") || k.has("ArrowUp") ? 1 : 0) - (k.has("KeyS") || k.has("ArrowDown") ? 1 : 0);
+    const s = (k.has("KeyD") ? 1 : 0) - (k.has("KeyA") ? 1 : 0);
+    const turn = (k.has("ArrowLeft") ? 1 : 0) - (k.has("ArrowRight") ? 1 : 0);
+    if (turn) this.yawT += turn * dt * 1.7;
+    const speed = k.has("ShiftLeft") || k.has("ShiftRight") ? 3.6 : 1.9;
+    const fx = -Math.sin(this.yaw);
+    const fz = -Math.cos(this.yaw);
+    const want = new THREE.Vector2(fx * f + Math.cos(this.yaw) * s, fz * f - Math.sin(this.yaw) * s);
+    if (want.lengthSq() > 0) {
+      want.normalize().multiplyScalar(speed);
+      if (this.tween) {
+        const p = this.walker.nearestFree(this.eye.x, this.eye.z, this.pos.y);
+        if (p) this.pos = p;
+        this.tween = null;
+      }
+      if (this.inspecting) this.leaveInspect();
+    }
+    this.vel.x = damp(this.vel.x, want.x, 10, dt);
+    this.vel.y = damp(this.vel.y, want.y, 10, dt);
+    if (this.vel.lengthSq() > 1e-4 && !this.fadeAnim) {
+      this.pos = this.walker.step(this.pos, this.vel.x * dt, this.vel.y * dt);
+      active = true;
+      this.ev.onActivity?.();
+    }
+
+    // Blick
+    this.yaw = damp(this.yaw, this.yawT, 16, dt);
+    this.pitch = damp(this.pitch, this.pitchT, 16, dt);
+    this.fov = damp(this.fov, this.fovT, 10, dt);
+    if (Math.abs(this.yaw - this.yawT) > 1e-4 || Math.abs(this.pitch - this.pitchT) > 1e-4 || Math.abs(this.fov - this.fovT) > 0.01) active = true;
+
+    if (this.tween) {
+      const tw = this.tween;
+      const t = Math.min(1, (now - tw.t0) / tw.dur);
+      const e = easeInOut(t);
+      this.eye.lerpVectors(tw.from.p, tw.to.p, e);
+      this.eye.y += Math.sin(Math.PI * e) * tw.lift;
+      this.yaw = tw.from.yaw + (tw.to.yaw - tw.from.yaw) * e;
+      this.pitch = tw.from.pitch + (tw.to.pitch - tw.from.pitch) * e;
+      this.fov = tw.from.fov + (tw.to.fov - tw.from.fov) * e;
+      this.yawT = this.yaw;
+      this.pitchT = this.pitch;
+      this.fovT = this.fov;
+      if (t >= 1) {
+        const done = tw.done;
+        this.tween = null;
+        this.yawT = tw.to.yaw;
+        this.pitchT = tw.to.pitch;
+        this.fovT = tw.to.fov;
+        done?.();
+      }
+      active = true;
+    } else if (this.fadeAnim) {
+      const fa = this.fadeAnim;
+      const t = (now - fa.t0) / 520;
+      if (t < 0.4) this.fade = t / 0.4;
+      else {
+        if (!fa.fired) {
+          fa.fired = true;
+          fa.mid();
+        }
+        this.fade = Math.max(0, 1 - (t - 0.4) / 0.6);
+        if (t >= 1) {
+          this.fadeAnim = null;
+          this.fade = 0;
+        }
+      }
+      active = true;
+    } else if (!this.inspecting) {
+      const ty = this.pos.y + EYE;
+      const nx = damp(this.eye.x, this.pos.x, 16, dt);
+      const nz = damp(this.eye.z, this.pos.z, 16, dt);
+      const ny = damp(this.eye.y, ty, 9, dt);
+      if (Math.abs(nx - this.eye.x) + Math.abs(nz - this.eye.z) + Math.abs(ny - this.eye.y) > 1e-5) active = true;
+      this.eye.set(nx, ny, nz);
+    }
+    return active;
+  }
+
+  private syncCamera() {
+    const c = this.camera;
+    c.position.copy(this.eye);
+    c.rotation.set(this.pitch, this.yaw, 0, "YXZ");
+    if (Math.abs(c.fov - this.fov) > 1e-3) {
+      c.fov = this.fov;
+      c.updateProjectionMatrix();
+    }
+    c.updateMatrixWorld();
+  }
+
+  // -------------------------------------------------------------------------
+  // Schleife
+  // -------------------------------------------------------------------------
+
+  private frame = (now: number) => {
+    if (this.disposed) return;
+    this.raf = requestAnimationFrame(this.frame);
+    const dt = Math.min(0.05, this.lastT ? (now - this.lastT) / 1000 : 0.016);
+    const interval = now - this.lastT;
+    this.lastT = now;
+    if (!this.room) return;
+    const active = this.update(dt, now);
+    this.syncCamera();
+    if (this.needPick) {
+      this.needPick = false;
+      this.hoverPick();
+    }
+    const moved = !this.camera.matrixWorld.equals(this.lastMatrix);
+    if (active || moved) {
+      this.lastActive = now;
+      this.frameTimes.push(interval);
+      if (this.frameTimes.length > 24) this.frameTimes.shift();
+      if (this.frameTimes.length >= 12) {
+        const avg = this.frameTimes.reduce((a, b) => a + b, 0) / this.frameTimes.length;
+        if (avg > 24) this.pipe.scale = Math.max(0.55, this.pipe.scale - 0.06);
+        else if (avg < 15) this.pipe.scale = Math.min(1, this.pipe.scale + 0.03);
+      }
+      this.renderNow(this.pipe.scale);
+    } else if (this.dirty) {
+      this.renderNow(1);
+    } else if (this.renderedScale < 1 && now - this.lastActive > 160) {
+      this.renderNow(1);
+      this.frameTimes.length = 0;
+    }
+  };
+
+  private renderNow(scale: number) {
+    if (!this.room) return;
+    const prev = this.pipe.scale;
+    this.pipe.scale = scale;
+    const mark = !!(this.hovered || this.selected || this.inspecting);
+    this.pipe.render(this.scene, this.camera, { mark, fade: this.fade });
+    this.pipe.scale = prev;
+    this.renderedScale = scale;
+    this.lastMatrix.copy(this.camera.matrixWorld);
+    this.dirty = false;
+    this.updateOverlays();
+  }
+
+  private updateOverlays() {
+    const r = this.room;
+    if (!r) return;
+    const v = new THREE.Vector3();
+    const camDir = new THREE.Vector3();
+    this.camera.getWorldDirection(camDir);
+    r.spots.forEach((s, id) => {
+      const el = this.markers[id];
+      if (!el) return;
+      v.copy(s.anchor).project(this.camera);
+      const toSpot = s.anchor.clone().sub(this.eye);
+      const front = toSpot.dot(camDir) > 0.1;
+      const on = front && Math.abs(v.x) < 1.05 && Math.abs(v.y) < 1.05;
+      if (!on) {
+        el.style.opacity = "0";
+        el.style.pointerEvents = "none";
+        return;
+      }
+      const x = (v.x * 0.5 + 0.5) * this.cssW;
+      const y = (-v.y * 0.5 + 0.5) * this.cssH;
+      el.style.transform = `translate3d(${x.toFixed(1)}px, ${y.toFixed(1)}px, 0)`;
+      const dist = toSpot.length();
+      el.style.opacity = this.inspecting && this.inspecting !== id ? "0.35" : dist > 14 ? "0.6" : "1";
+      el.style.pointerEvents = "auto";
+      el.dataset.near = dist < 3.2 ? "1" : "0";
+    });
+    if (this.player) {
+      const deg = (-this.yaw * 180) / Math.PI;
+      this.player.setAttribute("transform", `translate(${this.eye.x.toFixed(2)} ${this.eye.z.toFixed(2)}) rotate(${deg.toFixed(1)})`);
+      this.player.dataset.level = String(this.pos.level);
+    }
+  }
+
+  private resize() {
+    const rect = this.canvas.getBoundingClientRect();
+    const w = Math.max(1, Math.round(rect.width));
+    const h = Math.max(1, Math.round(rect.height));
+    if (w === this.cssW && h === this.cssH) return;
+    this.cssW = w;
+    this.cssH = h;
+    // Auf Handys ist die Seite herausgezoomt (Layoutbreite 1100): echte Pixeldichte = DPR × Zoom
+    const zoom = window.visualViewport?.scale ?? 1;
+    const dpr = Math.min(2, Math.max(1, (window.devicePixelRatio || 1) * Math.min(1, zoom)));
+    this.pipe.setSize(w, h, dpr);
+    this.camera.aspect = w / h;
+    const base = w >= h ? 62 : Math.min(84, 62 / Math.sqrt(w / h));
+    if (Math.abs(base - this.baseFov) > 0.01) {
+      const d = base - this.baseFov;
+      this.baseFov = base;
+      this.fov += d;
+      this.fovT += d;
+    }
+    this.camera.updateProjectionMatrix();
+    this.dirty = true;
+  }
+
+  // -------------------------------------------------------------------------
+  // Auswahl und Markierung
+  // -------------------------------------------------------------------------
+
+  private markObj(obj: THREE.Object3D, on: boolean) {
+    obj.traverse((o) => {
+      if ((o as THREE.Mesh).isMesh && !o.userData.blob && o.layers.mask !== 1 << LAYER_SOFT) {
+        if (on) o.layers.enable(LAYER_MARK);
+        else o.layers.disable(LAYER_MARK);
+      }
+    });
+    this.dirty = true;
+  }
+
+  private setHover(obj: THREE.Object3D | null) {
+    if (obj === this.hovered) return;
+    const inspected = this.inspecting ? this.room?.spots.get(this.inspecting)?.obj : null;
+    if (this.hovered && this.hovered !== this.selected && this.hovered !== inspected) this.markObj(this.hovered, false);
+    this.hovered = obj;
+    if (obj) this.markObj(obj, true);
+    this.canvas.style.cursor = obj ? "pointer" : "";
+    this.dirty = true;
+  }
+
+  private lastHoverKey = "";
+  private emitHover(info: PickInfo | null) {
+    const key = info ? `${info.vocab}|${info.spot}|${info.id}` : "";
+    if (key === this.lastHoverKey) return;
+    this.lastHoverKey = key;
+    this.ev.onHover?.(info);
+  }
+
+  private select(obj: THREE.Object3D | null) {
+    if (obj === this.selected) return;
+    if (this.selected && this.selected !== this.hovered) this.markObj(this.selected, false);
+    this.selected = obj;
+    if (obj) this.markObj(obj, true);
+    this.ev.onSelect?.(obj ? ((obj.userData.item as ItemMeta).id ?? null) : null);
+    this.dirty = true;
+  }
+
+  private emitLayout() {
+    const r = this.room;
+    if (!r) return;
+    const layout: Record<string, Placement> = {};
+    r.movables.forEach((m, id) => {
+      const o = m.obj;
+      const p = { x: +o.position.x.toFixed(3), z: +o.position.z.toFixed(3), rot: +o.rotation.y.toFixed(3), removed: !o.visible || undefined };
+      if (p.x !== m.home.x || p.z !== m.home.z || p.rot !== +m.home.rot.toFixed(3) || p.removed) layout[id] = p;
+    });
+    const added: AddedItem[] = [];
+    r.added.forEach((a) => {
+      a.item = { ...a.item, x: +a.obj.position.x.toFixed(3), z: +a.obj.position.z.toFixed(3), rot: +a.obj.rotation.y.toFixed(3) };
+      added.push(a.item);
+    });
+    this.ev.onLayout?.(layout, added);
+    this.emitPlan();
+  }
+
+  private pick(cx: number, cy: number) {
+    const r = this.room;
+    if (!r) return null;
+    const rect = this.canvas.getBoundingClientRect();
+    const ndc = new THREE.Vector2(((cx - rect.left) / rect.width) * 2 - 1, -((cy - rect.top) / rect.height) * 2 + 1);
+    this.raycaster.setFromCamera(ndc, this.camera);
+    const hits = this.raycaster.intersectObject(r.root, true);
+    for (const h of hits) {
+      if (h.object.userData.noPick) continue;
+      let o: THREE.Object3D | null = h.object;
+      let owner: THREE.Object3D | null = null;
+      let hidden = false;
+      while (o) {
+        if (!o.visible) hidden = true;
+        if (!owner && o.userData.item) owner = o;
+        o = o.parent;
+      }
+      if (hidden) continue;
+      const walk = (h.object.userData.walk ?? owner?.userData.walk) as number | undefined;
+      const n = h.face ? h.face.normal.clone().transformDirection(h.object.matrixWorld) : new THREE.Vector3(0, 1, 0);
+      return { owner, meta: (owner?.userData.item ?? null) as ItemMeta | null, point: h.point, walk: typeof walk === "number" && n.y > 0.7 ? walk : null };
+    }
+    return null;
+  }
+
+  private hoverPick() {
+    if (!this.pointer.inside || this.down) {
+      this.cursor.visible = false;
+      return;
+    }
+    const hit = this.pick(this.pointer.x, this.pointer.y);
+    const meta = hit?.meta;
+    let target: THREE.Object3D | null = null;
+    if (hit && hit.walk === null && meta) {
+      const shellPart = meta.vocab === "wall" || meta.vocab === "ceiling" || meta.vocab === "floor";
+      if (this.mode === "customize") target = meta.movable ? hit.owner : null;
+      else if (!shellPart && (meta.vocab || meta.spot)) target = hit.owner;
+    }
+    this.setHover(target);
+    const tm = target?.userData.item as ItemMeta | undefined;
+    if (tm) this.emitHover({ vocab: tm.vocab ?? null, spot: tm.spot ?? null, movable: !!tm.movable, id: tm.id ?? null });
+    else if (hit && meta && this.mode === "explore" && hit.walk === null && meta.vocab) this.emitHover({ vocab: meta.vocab, spot: null, movable: false, id: null });
+    else this.emitHover(null);
+    const showCursor = !!hit && hit.walk !== null && !target;
+    if (showCursor && hit) {
+      this.cursor.position.set(hit.point.x, hit.point.y + 0.012, hit.point.z);
+      this.dirty = true;
+    }
+    if (this.cursor.visible !== showCursor) this.dirty = true;
+    this.cursor.visible = showCursor;
+    if (this.hoverLabel) this.hoverLabel.style.transform = `translate3d(${this.pointer.x}px, ${this.pointer.y}px, 0)`;
+  }
+
+  // -------------------------------------------------------------------------
+  // Eingaben
+  // -------------------------------------------------------------------------
+
+  private onDown = (e: PointerEvent) => {
+    if (e.button !== 0 && e.pointerType === "mouse") return;
+    this.canvas.setPointerCapture(e.pointerId);
+    this.pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    this.cursor.visible = false;
+    if (this.pointers.size === 2) {
+      const [a, b] = [...this.pointers.values()];
+      this.down = { x: e.clientX, y: e.clientY, t: performance.now(), mode: "pinch", moved: 99, d0: Math.hypot(a.x - b.x, a.y - b.y), fov0: this.fovT };
+      return;
+    }
+    let mode: "look" | "item" = "look";
+    let grab: THREE.Vector3 | undefined;
+    if (this.mode === "customize" && this.selected) {
+      const hit = this.pick(e.clientX, e.clientY);
+      if (hit?.owner === this.selected) {
+        mode = "item";
+        grab = this.floorPoint(e.clientX, e.clientY, this.selected);
+        if (grab) grab.sub(this.selected.position);
+      }
+    }
+    this.down = { x: e.clientX, y: e.clientY, t: performance.now(), mode, moved: 0, grab };
+  };
+
+  private floorPoint(cx: number, cy: number, obj: THREE.Object3D) {
+    const rect = this.canvas.getBoundingClientRect();
+    const ndc = new THREE.Vector2(((cx - rect.left) / rect.width) * 2 - 1, -((cy - rect.top) / rect.height) * 2 + 1);
+    this.raycaster.setFromCamera(ndc, this.camera);
+    const plane = new THREE.Plane(new THREE.Vector3(0, 1, 0), -obj.position.y);
+    const out = new THREE.Vector3();
+    return this.raycaster.ray.intersectPlane(plane, out) ? out : undefined;
+  }
+
+  private onMove = (e: PointerEvent) => {
+    this.pointer.x = e.clientX;
+    this.pointer.y = e.clientY;
+    this.pointer.inside = true;
+    const prev = this.pointers.get(e.pointerId);
+    if (prev) this.pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    const d = this.down;
+    if (!d) {
+      this.needPick = true;
+      if (this.hoverLabel) this.hoverLabel.style.transform = `translate3d(${e.clientX}px, ${e.clientY}px, 0)`;
+      return;
+    }
+    if (d.mode === "pinch") {
+      const [a, b] = [...this.pointers.values()];
+      if (a && b && d.d0 && d.fov0) this.fovT = Math.min(this.baseFov + 13, Math.max(28, (d.fov0 * d.d0) / Math.max(10, Math.hypot(a.x - b.x, a.y - b.y))));
+      return;
+    }
+    if (!prev) return;
+    const dx = e.clientX - prev.x;
+    const dy = e.clientY - prev.y;
+    d.moved += Math.abs(dx) + Math.abs(dy);
+    if (d.mode === "item" && this.selected) {
+      const p = this.floorPoint(e.clientX, e.clientY, this.selected);
+      const r = this.room;
+      if (p && r && d.grab) {
+        const lim = { w: r.def.size.w / 2 - 0.3, d: r.def.size.d / 2 - 0.3 };
+        this.selected.position.x = Math.max(-lim.w, Math.min(lim.w, p.x - d.grab.x));
+        this.selected.position.z = Math.max(-lim.d, Math.min(lim.d, p.z - d.grab.z));
+        this.selected.updateMatrixWorld(true);
+        this.pipe.renderer.shadowMap.needsUpdate = true;
+        this.dirty = true;
+      }
+      return;
+    }
+    if (d.moved > 4) {
+      const k = 0.0042 * (this.fov / this.baseFov);
+      this.yawT += dx * k;
+      this.pitchT = Math.max(-1.25, Math.min(1.25, this.pitchT + dy * k));
+      this.ev.onActivity?.();
+    }
+  };
+
+  private onUp = (e: PointerEvent) => {
+    const d = this.down;
+    this.pointers.delete(e.pointerId);
+    if (this.canvas.hasPointerCapture(e.pointerId)) this.canvas.releasePointerCapture(e.pointerId);
+    if (!d) return;
+    if (d.mode === "pinch") {
+      if (this.pointers.size === 0) this.down = null;
+      return;
+    }
+    this.down = null;
+    if (d.mode === "item" && this.selected) {
+      this.updateBlocker(this.selected);
+      this.emitLayout();
+      if (d.moved > 4) return;
+    }
+    if (d.moved <= 6 && performance.now() - d.t < 700 && e.type === "pointerup") this.click(e.clientX, e.clientY);
+    this.needPick = true;
+  };
+
+  private click(x: number, y: number) {
+    const hit = this.pick(x, y);
+    this.ev.onActivity?.();
+    if (!hit) return;
+    const meta = hit.meta;
+    if (this.mode === "customize") {
+      if (meta?.movable && hit.owner) {
+        this.select(hit.owner);
+        return;
+      }
+      this.select(null);
+      if (hit.walk !== null) this.walkTo(hit.point);
+      return;
+    }
+    if (meta?.spot) {
+      this.inspect(meta.spot);
+      return;
+    }
+    if (hit.walk !== null) {
+      this.walkTo(hit.point);
+      return;
+    }
+    if (meta?.vocab) this.ev.onWord?.({ vocab: meta.vocab, spot: null, movable: !!meta.movable, id: meta.id ?? null }, x, y);
+  }
+
+  private onLeave = () => {
+    this.pointer.inside = false;
+    this.cursor.visible = false;
+    if (!this.down) this.setHover(null);
+    this.emitHover(null);
+    this.dirty = true;
+  };
+
+  private onWheel = (e: WheelEvent) => {
+    e.preventDefault();
+    this.fovT = Math.min(this.baseFov + 13, Math.max(28, this.fovT + e.deltaY * 0.03));
+    this.ev.onActivity?.();
+  };
+
+  private onContext = (e: Event) => e.preventDefault();
+
+  private onKey = (e: KeyboardEvent) => {
+    const tag = (e.target as HTMLElement | null)?.tagName;
+    if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") return;
+    const move = ["KeyW", "KeyA", "KeyS", "KeyD", "ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "ShiftLeft", "ShiftRight"];
+    if (move.includes(e.code)) {
+      if (e.code.startsWith("Arrow")) e.preventDefault();
+      this.keys.add(e.code);
+      this.ev.onActivity?.();
+    }
+    if (this.mode === "customize" && this.selected) {
+      if (e.code === "KeyQ") this.rotateSelected(-15);
+      if (e.code === "KeyE") this.rotateSelected(15);
+      if (e.code === "Delete" || e.code === "Backspace") this.removeSelected();
+    }
+  };
+
+  private onKeyUp = (e: KeyboardEvent) => {
+    this.keys.delete(e.code);
+  };
+
+  private onBlur = () => {
+    this.keys.clear();
+  };
+}
+
+export { ART_STYLES };

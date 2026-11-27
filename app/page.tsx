@@ -17,6 +17,7 @@ import { MotionSwitch } from "@/components/MotionSwitch";
 import { TechniqueTrio } from "@/components/TechniqueTrio";
 import { SynapseScroll } from "@/components/scroll/SynapseScroll";
 import { NeuroliniSection } from "@/components/neurolini/NeuroliniSection";
+import { SituationRooms } from "@/components/situation-rooms/SituationRooms";
 import { BRAINSTEM_D, BRAIN_OUTLINE_D, CEREBELLUM_D, HIPPOCAMPUS_D } from "@/lib/neuro/brain-shape";
 import { useT, useLocale, LERNWELT_META_EN, type Locale } from "@/lib/i18n";
 import { reducedMotionNow, usePrefersReducedMotion } from "@/lib/motion";
@@ -354,7 +355,7 @@ function LernweltCard({ language }: { language: (typeof languages)[number] }) {
           >
             {/* Sättigung als Einladung: das Panorama liegt in Ruhe leicht
                 gedämpft (saturate-[0.82]) und blüht beim Hover auf – dieselbe
-                Lesart wie beim Hero und bei KonzeptFlow (entsättigt = im
+                Lesart wie beim Hero (entsättigt = im
                 Hintergrund, gesättigt = im Fokus), hier: „komm näher". Bewusst
                 kein volles grayscale – die Panoramen sollen im Ruhezustand
                 weiter als echte Fotos erkennbar bleiben, nicht wie ein
@@ -709,7 +710,7 @@ function NeuroHeroVisual() {
 type NavIconId = "concept" | "technique" | "world" | "pricing" | "contact";
 
 const learningSequence: Array<{ de: string; en: string; icon: NavIconId }> = [
-  { de: "Konzept", en: "Concept", icon: "concept" },
+  { de: "Situation Rooms", en: "Situation Rooms", icon: "concept" },
   { de: "Lerntechniken", en: "Learning techniques", icon: "technique" },
   { de: "Lernwelten", en: "Learning worlds", icon: "world" },
   { de: "Konditionen", en: "Pricing", icon: "pricing" },
@@ -778,8 +779,8 @@ function NavCategoryIcon({ id, className }: { id: NavIconId; className?: string 
 // Reihenfolge deckt sich 1:1 mit learningSequence UND mit der tatsächlichen
 // Reihenfolge der Abschnitte auf der Seite – die Leiste führt damit
 // chronologisch durch die Seite statt Ziele zu improvisieren.
-// Hinweis zur Zuordnung: id="warum" trägt inhaltlich die Konzept-Erzählung
-// (KonzeptFlow), id="konzept" die Lerntechniken (ConceptOrbit) – historisch
+// Hinweis zur Zuordnung: id="warum" trägt den Ansatz (Situation Rooms),
+// id="konzept" die Lerntechniken (ConceptOrbit) – historisch
 // benannt, aber genau so bewusst zugeordnet. Die Lerntechniken-Sektion enthält
 // auch Neurolini: die drei Techniken an einem Wort, zum Zuschauen oder Selbstkochen.
 const sequenceSectionIds = [
@@ -3091,553 +3092,6 @@ function NeuroplasticityModel() {
 }
 
 // ---------------------------------------------------------------------------
-// Wirkungskette: Ursache → schulische Praxis → Lenguini-Ansatz → Ergebnis.
-//
-// Die drei Bahnen laufen strikt parallel; jede Zeile ist ein durchgehendes
-// Argument von links nach rechts. Die mittlere Station ist bewusst optisch
-// schwächer gestaltet (gedämpfte Farben, gestrichelter Rand, kein Schatten) –
-// dasselbe Behandlungsmuster wie die "isoliert"-Karte in ConceptOrbit. Das
-// Gewichtsverhältnis zwischen den Spalten trägt die Aussage, bevor jemand
-// den Text gelesen hat.
-//
-// Die drei Ergebnisse bleiben in einem gemeinsamen Knoten (Konvergenz), sind
-// aber je einer Bahn zugeordnet: beim Aktivieren leuchtet das zugehörige
-// Ergebnis auf. Ohne diese Zuordnung wäre die Interaktion reine Dekoration.
-// ---------------------------------------------------------------------------
-
-type KonzeptLane = {
-  id: string;
-  cause: string;
-  causeEn: string;
-  causeDetail: string;
-  causeDetailEn: string;
-  school: string;
-  schoolEn: string;
-  schoolDetail: string;
-  schoolDetailEn: string;
-  lenguini: string;
-  lenguiniEn: string;
-  lenguiniDetail: string;
-  lenguiniDetailEn: string;
-  result: string;
-  resultEn: string;
-};
-
-const konzeptLanes: KonzeptLane[] = [
-  {
-    id: "fehlerkultur",
-    cause: "Fehlerkultur",
-    causeEn: "Culture around mistakes",
-    causeDetail: "Wer einen Fehler fürchtet, sagt lieber gar nichts.",
-    causeDetailEn: "If you fear making a mistake, you'd rather say nothing at all.",
-    school: "Architektur der Beschämung",
-    schoolEn: "An architecture of shame",
-    schoolDetail: "Korrektur vor der Klasse, rot markiert, benotet.",
-    schoolDetailEn: "Corrected in front of the class, marked in red, graded.",
-    lenguini: "Redefluss vor Genauigkeit",
-    lenguiniEn: "Flow before accuracy",
-    lenguiniDetail:
-      "Erst sprechen, dann feilen. Die Korrektur folgt der Äußerung – nicht umgekehrt.",
-    lenguiniDetailEn:
-      "Speak first, refine after. Correction follows the utterance – not the other way around.",
-    result: "Vom Sicherheitsmodus in den Entdeckermodus",
-    resultEn: "From safety mode to discovery mode",
-  },
-  {
-    id: "motivation",
-    cause: "Motivationsverlust",
-    causeEn: "Loss of motivation",
-    causeDetail: "Gelernt wird für die Note, nicht für die Sache.",
-    causeDetailEn: "Learning happens for the grade, not for the subject itself.",
-    school: "Extrinsischer Fokus",
-    schoolEn: "Extrinsic focus",
-    schoolDetail: "Punkte und Ranglisten ersetzen den Grund zu lernen.",
-    schoolDetailEn: "Points and leaderboards replace the reason to learn.",
-    lenguini: "Projektbasiertes situiertes Lernen",
-    lenguiniEn: "Project-based, situated learning",
-    lenguiniDetail:
-      "Sprache entsteht an einer Aufgabe, die ein sichtbares Ergebnis hat.",
-    lenguiniDetailEn:
-      "Language emerges from a task that has a visible outcome.",
-    result: "Anhaltender Lernerfolg, der motiviert",
-    resultEn: "Lasting progress that keeps you motivated",
-  },
-  {
-    id: "alltagsbezug",
-    cause: "Mangelnder Alltagsbezug",
-    causeEn: "Disconnected from everyday life",
-    causeDetail: "Das Gelernte kommt außerhalb des Klassenraums nicht vor.",
-    causeDetailEn: "What's learned never comes up outside the classroom.",
-    school: "Unzeitgemäße Lehrpläne",
-    schoolEn: "Outdated curricula",
-    schoolDetail: "Themen und Texte, die an der Lebensrealität vorbeigehen.",
-    schoolDetailEn: "Topics and texts that miss learners' actual lives.",
-    lenguini: "Individueller Bezug zur Lebenswelt",
-    lenguiniEn: "Individual connection to real life",
-    lenguiniDetail:
-      "Inhalte kommen aus dem Alltag der Lernenden – und gehen dorthin zurück.",
-    lenguiniDetailEn:
-      "Content comes from learners' everyday lives – and goes back into it.",
-    result: "Handlungskompetenz",
-    resultEn: "The ability to actually use it",
-  },
-];
-
-/**
- * Verbindungslinien zwischen zwei Stationen.
- *
- * `preserveAspectRatio="none"` lässt das SVG die volle Spaltenhöhe füllen,
- * `vector-effect="non-scaling-stroke"` hält die Strichstärke dabei konstant –
- * ohne das würde die Linie beim vertikalen Strecken mitwachsen.
- */
-function LaneConnectors({
-  active,
-  converge = false,
-}: {
-  active: number | null;
-  converge?: boolean;
-}) {
-  const rows = [50, 150, 250];
-
-  return (
-    <svg
-      viewBox="0 0 100 300"
-      preserveAspectRatio="none"
-      aria-hidden="true"
-      className="h-full w-full"
-      fill="none"
-    >
-      {rows.map((y, index) => {
-        const isActive = active === index;
-        const isDimmed = active !== null && !isActive;
-
-        const d = converge
-          ? index === 1
-            ? "M0,150 L100,150"
-            : `M0,${y} C55,${y} 45,150 100,150`
-          : `M0,${y} L100,${y}`;
-
-        return (
-          <path
-            key={y}
-            d={d}
-            stroke={isActive ? "#D7352A" : "#8F3A1F"}
-            strokeOpacity={isActive ? 0.85 : isDimmed ? 0.12 : 0.3}
-            strokeWidth={isActive ? 2 : 1.5}
-            strokeLinecap="round"
-            vectorEffect="non-scaling-stroke"
-            className="transition-all duration-500"
-          />
-        );
-      })}
-    </svg>
-  );
-}
-
-function StationLabel({ children }: { children: ReactNode }) {
-  return (
-    <p className="mb-4 text-[0.68rem] font-semibold uppercase tracking-[0.2em] text-[#8F3A1F]/55">
-      {children}
-    </p>
-  );
-}
-
-/**
- * Mobil: eine „Bühne" pro Ursache, die im horizontalen Snap-Karussell von
- * `KonzeptFlow` liegt. Vier Beats von oben nach unten – Ursache, ✕ Schule,
- * ✓ Lenguini, → Ergebnis – mit denselben Farbrollen wie die Desktop-Spalten
- * (Schule gedämpft/gestrichelt, Lenguini papierweiß mit Orange-Kante). Alle
- * Karten liegen als gleich hohe Flex-Kinder nebeneinander; `mt-auto` hält das
- * Ergebnis unten bündig, sodass es beim Durchwischen an Ort und Stelle bleibt.
- * Die drei Ergebnisse laufen zusätzlich – wie die Konvergenz-Spalte auf dem
- * Desktop – in der dunklen Karte unter dem Karussell zusammen.
- */
-function KonzeptStage({
-  lane,
-  index,
-  total,
-}: {
-  lane: KonzeptLane;
-  index: number;
-  total: number;
-}) {
-  const t = useT();
-
-  return (
-    <article className="flex shrink-0 basis-[85%] snap-start flex-col rounded-[1.5rem] border border-[#8F3A1F]/14 bg-[#FFFBF4] p-5 shadow-[0_18px_44px_rgba(86,34,18,0.10)] sm:basis-[24rem]">
-      {/* Beat 1 – Ursache */}
-      <p className="text-[0.6rem] font-semibold uppercase tracking-[0.2em] text-[#8F3A1F]/55">
-        {t("Ursache", "Cause")} {index + 1}
-        <span className="text-[#8F3A1F]/35"> / {total}</span>
-      </p>
-      <p className="mt-1.5 text-xl font-semibold tracking-[-0.03em] text-[#1C120C]">
-        {t(lane.cause, lane.causeEn)}
-      </p>
-      <p className="mt-1.5 text-[0.9rem] leading-6 text-[#6B3B24]/85">
-        {t(lane.causeDetail, lane.causeDetailEn)}
-      </p>
-
-      {/* Beat 2 – die eine Antwort: die Schule verschärft die Ursache */}
-      <div className="mt-4 rounded-xl border border-dashed border-[#8F3A1F]/22 bg-[#F3EAE0] p-3.5">
-        <p className="flex items-center gap-1.5 text-[0.56rem] font-semibold uppercase tracking-[0.18em] text-[#7A5B4C]/70">
-          <span aria-hidden="true" className="text-[0.8rem] leading-none">✕</span>
-          {t("In der Schule", "At school")}
-        </p>
-        <p className="mt-1.5 text-[0.9rem] font-semibold leading-snug tracking-[-0.02em] text-[#7A5B4C]">
-          {t(lane.school, lane.schoolEn)}
-        </p>
-        <p className="mt-1 text-[0.78rem] leading-5 text-[#7A5B4C]/70">
-          {t(lane.schoolDetail, lane.schoolDetailEn)}
-        </p>
-      </div>
-
-      {/* Bruchstelle – dasselbe Wort wie im rotierten Desktop-Pill */}
-      <p className="my-2 text-center text-[0.56rem] font-semibold uppercase tracking-[0.22em] text-[#C65220]">
-        {t("stattdessen", "instead")}
-      </p>
-
-      {/* Beat 3 – die andere Antwort: der Lenguini-Ansatz */}
-      <div className="relative overflow-hidden rounded-xl border border-[#F26A21]/22 bg-white py-3.5 pl-4 pr-3.5 shadow-[0_10px_24px_rgba(86,34,18,0.07)]">
-        <span aria-hidden="true" className="absolute inset-y-0 left-0 w-1 bg-[#F26A21]" />
-        <p className="flex items-center gap-1.5 text-[0.56rem] font-semibold uppercase tracking-[0.18em] text-[#F26A21]/80">
-          <span aria-hidden="true" className="text-[0.8rem] leading-none">✓</span>
-          {t("Bei Lenguini", "At Lenguini")}
-        </p>
-        <p className="mt-1.5 text-[0.9rem] font-semibold leading-snug tracking-[-0.02em] text-[#1C120C]">
-          {t(lane.lenguini, lane.lenguiniEn)}
-        </p>
-        <p className="mt-1 text-[0.78rem] leading-5 text-[#6B3B24]">
-          {t(lane.lenguiniDetail, lane.lenguiniDetailEn)}
-        </p>
-      </div>
-
-      {/* Beat 4 – Endpunkt dieser Ursache */}
-      <div className="mt-auto flex items-start gap-2.5 border-t border-[#8F3A1F]/12 pt-4">
-        <span aria-hidden="true" className="mt-[0.15rem] text-base font-semibold text-[#C65220]">
-          →
-        </span>
-        <div>
-          <p className="text-[0.55rem] font-semibold uppercase tracking-[0.2em] text-[#C65220]/70">
-            {t("Ergebnis", "Result")}
-          </p>
-          <p className="mt-0.5 text-[0.95rem] font-semibold leading-6 tracking-[-0.02em] text-[#1C120C]">
-            {t(lane.result, lane.resultEn)}
-          </p>
-        </div>
-      </div>
-    </article>
-  );
-}
-
-function KonzeptFlow() {
-  const t = useT();
-  const [active, setActive] = useState<number | null>(null);
-
-  // isDimmed-Spalten verlieren zusätzlich zur Opacity ihre Farbe (`grayscale`):
-  // Sättigung als Bedeutungsträger, nicht nur Deko – die verfolgte Bahn bleibt
-  // vollfarbig, die anderen beiden fallen auf Grau zurück. Entspricht derselben
-  // Lesart wie beim Hero (entsättigt = im Hintergrund, gesättigt = im Fokus).
-  const laneState = (index: number) => ({
-    isActive: active === index,
-    isDimmed: active !== null && active !== index,
-  });
-
-  const hover = (index: number) => ({
-    onMouseEnter: () => setActive(index),
-    onMouseLeave: () => setActive(null),
-  });
-
-  // Mobil: welche Bühne (Ursache) im Snap-Karussell gerade vorne liegt –
-  // steuert die Fortschrittspunkte. Der Index wird aus scrollLeft / Kartenraster
-  // abgeleitet, damit Wischen und Punkt-Tippen dieselbe Quelle nutzen.
-  const [activeStage, setActiveStage] = useState(0);
-  const stageScrollerRef = useRef<HTMLDivElement>(null);
-
-  const handleStageScroll = () => {
-    const el = stageScrollerRef.current;
-    if (!el || el.children.length < 2) return;
-    const first = el.children[0] as HTMLElement;
-    const second = el.children[1] as HTMLElement;
-    const step = second.offsetLeft - first.offsetLeft;
-    if (step <= 0) return;
-    const index = Math.round(el.scrollLeft / step);
-    setActiveStage(Math.max(0, Math.min(el.children.length - 1, index)));
-  };
-
-  const scrollToStage = (index: number) => {
-    const el = stageScrollerRef.current;
-    const target = el?.children[index] as HTMLElement | undefined;
-    const first = el?.children[0] as HTMLElement | undefined;
-    if (!el || !target || !first) return;
-    el.scrollTo({ left: target.offsetLeft - first.offsetLeft, behavior: "smooth" });
-  };
-
-  return (
-    <>
-      {/* ------------------------------------------------------------------ */}
-      {/* Desktop: vier Stationen nebeneinander, drei Bahnen untereinander.  */}
-      {/* ------------------------------------------------------------------ */}
-      <div className="hidden lg:block">
-        <div className="grid grid-cols-[minmax(0,1fr)_2.5rem_minmax(0,1fr)_3.5rem_minmax(0,1.05fr)_4rem_minmax(0,0.95fr)] gap-x-0">
-          <StationLabel>{t("Ausgangslage", "Starting point")}</StationLabel>
-          <div />
-          <StationLabel>{t("Schulische Praxis", "School practice")}</StationLabel>
-          <div />
-          <StationLabel>{t("Der Lenguini-Ansatz", "The Lenguini approach")}</StationLabel>
-          <div />
-          <StationLabel>{t("Ergebnis", "Result")}</StationLabel>
-        </div>
-
-        <div className="grid grid-cols-[minmax(0,1fr)_2.5rem_minmax(0,1fr)_3.5rem_minmax(0,1.05fr)_4rem_minmax(0,0.95fr)] grid-rows-3">
-          {/* Spalte 1 – Ursachen. Einziger echter Bedienpunkt: von hier aus
-              lässt sich eine Bahn per Klick oder Tastatur festhalten. */}
-          {konzeptLanes.map((lane, index) => {
-            const { isActive, isDimmed } = laneState(index);
-            return (
-              <button
-                key={lane.id}
-                type="button"
-                aria-pressed={isActive}
-                onClick={() => setActive(isActive ? null : index)}
-                onFocus={() => setActive(index)}
-                onBlur={() => setActive(null)}
-                {...hover(index)}
-                style={{ gridColumn: "1", gridRow: `${index + 1}` }}
-                className={`my-2 flex flex-col justify-center rounded-2xl border p-5 text-left transition-all duration-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F26A21]/50 ${
-                  isActive
-                    ? "border-[#D7352A]/35 bg-[#FFFBF4] shadow-[0_18px_40px_rgba(86,34,18,0.12)]"
-                    : "border-[#8F3A1F]/12 bg-[#FFFBF4]/80 shadow-[0_10px_26px_rgba(86,34,18,0.06)]"
-                } ${isDimmed ? "opacity-45 grayscale" : "opacity-100"}`}
-              >
-                <p
-                  className={`text-lg font-semibold tracking-[-0.03em] transition-colors duration-500 ${
-                    isActive ? "text-[#D7352A]" : "text-[#1C120C]"
-                  }`}
-                >
-                  {t(lane.cause, lane.causeEn)}
-                </p>
-                <p className="mt-2 text-sm leading-6 text-[#6B3B24]/85">
-                  {t(lane.causeDetail, lane.causeDetailEn)}
-                </p>
-              </button>
-            );
-          })}
-
-          <div style={{ gridColumn: "2", gridRow: "1 / span 3" }}>
-            <LaneConnectors active={active} />
-          </div>
-
-          {/* Spalte 2 – schulische Praxis. Gedämpft, gestrichelt, ohne
-              Schatten: die Station, an der das Problem bestehen bleibt. */}
-          {konzeptLanes.map((lane, index) => {
-            const { isActive, isDimmed } = laneState(index);
-            return (
-              <div
-                key={lane.id}
-                {...hover(index)}
-                style={{ gridColumn: "3", gridRow: `${index + 1}` }}
-                className={`my-2 flex flex-col justify-center rounded-2xl border border-dashed p-5 transition-all duration-500 ${
-                  isActive
-                    ? "border-[#8F3A1F]/30 bg-[#F0E4D6]"
-                    : "border-[#8F3A1F]/16 bg-[#F3EAE0]"
-                } ${isDimmed ? "opacity-40 grayscale" : "opacity-100"}`}
-              >
-                <p className="text-base font-semibold leading-snug tracking-[-0.025em] text-[#7A5B4C]">
-                  {t(lane.school, lane.schoolEn)}
-                </p>
-                <p className="mt-2 text-sm leading-6 text-[#7A5B4C]/75">
-                  {t(lane.schoolDetail, lane.schoolDetailEn)}
-                </p>
-              </div>
-            );
-          })}
-
-          {/* Bruchstelle: ein Wort trägt die logische Beziehung zwischen den
-              beiden Antworten – kein Pfeil kann das leisten. */}
-          <div
-            style={{ gridColumn: "4", gridRow: "1 / span 3" }}
-            className="relative"
-          >
-            <LaneConnectors active={active} />
-            <span className="pointer-events-none absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 -rotate-90 whitespace-nowrap rounded-full bg-[#FFFBF4] px-2.5 py-1 text-[0.6rem] font-semibold uppercase tracking-[0.18em] text-[#C65220] shadow-[0_6px_16px_rgba(86,34,18,0.10)]">
-              {t("stattdessen", "instead")}
-            </span>
-          </div>
-
-          {/* Spalte 3 – Lenguini. Papierweiß, Orange-Akzent, echte Tiefe. */}
-          {konzeptLanes.map((lane, index) => {
-            const { isActive, isDimmed } = laneState(index);
-            return (
-              <div
-                key={lane.id}
-                {...hover(index)}
-                style={{ gridColumn: "5", gridRow: `${index + 1}` }}
-                className={`relative my-2 flex flex-col justify-center overflow-hidden rounded-2xl border bg-white p-5 transition-all duration-500 will-change-transform motion-reduce:transition-none ${
-                  isActive
-                    ? "-translate-y-0.5 border-[#F26A21]/45 shadow-[0_26px_54px_rgba(86,34,18,0.16)]"
-                    : "border-[#F26A21]/18 shadow-[0_14px_34px_rgba(86,34,18,0.08)]"
-                } ${isDimmed ? "opacity-45 grayscale" : "opacity-100"}`}
-              >
-                <span
-                  aria-hidden="true"
-                  className={`absolute inset-y-0 left-0 w-1 transition-all duration-500 ${
-                    isActive ? "bg-[#F26A21]" : "bg-[#F26A21]/28"
-                  }`}
-                />
-                <p className="pl-2 text-base font-semibold leading-snug tracking-[-0.025em] text-[#1C120C]">
-                  {t(lane.lenguini, lane.lenguiniEn)}
-                </p>
-                <p className="mt-2 pl-2 text-sm leading-6 text-[#6B3B24]">
-                  {t(lane.lenguiniDetail, lane.lenguiniDetailEn)}
-                </p>
-              </div>
-            );
-          })}
-
-          <div style={{ gridColumn: "6", gridRow: "1 / span 3" }}>
-            <LaneConnectors active={active} converge />
-          </div>
-
-          {/* Spalte 4 – Konvergenz. Dunkle Streifenkarte wie der Preisrechner:
-              der Zielpunkt darf optisch am schwersten sein. */}
-          <div
-            style={{ gridColumn: "7", gridRow: "1 / span 3" }}
-            className="relative my-2 overflow-hidden rounded-[1.75rem] border border-black/10 p-6 shadow-[0_30px_70px_rgba(20,16,13,0.24)]"
-            aria-label={t("Ergebnisse", "Results")}
-            role="group"
-          >
-            <div
-              className="absolute inset-0"
-              style={{
-                background:
-                  "repeating-linear-gradient(115deg, rgba(242,106,33,0.10) 0px, rgba(242,106,33,0.10) 10px, transparent 10px, transparent 34px), radial-gradient(140% 120% at 100% 100%, #F26A21 0%, #7A3410 26%, #14100D 60%), #0B0908",
-              }}
-            />
-            <GrainOverlay opacity={0.06} blend="overlay" />
-
-            <div className="relative flex h-full flex-col justify-center gap-4">
-              {konzeptLanes.map((lane, index) => {
-                const { isActive, isDimmed } = laneState(index);
-                return (
-                  <div
-                    key={lane.id}
-                    {...hover(index)}
-                    className={`flex items-start gap-3 transition-all duration-500 ${
-                      isDimmed ? "opacity-35 grayscale" : "opacity-100"
-                    }`}
-                  >
-                    <span
-                      aria-hidden="true"
-                      className={`mt-2 h-1.5 w-1.5 shrink-0 rounded-full transition-all duration-500 ${
-                        isActive ? "scale-150 bg-[#F26A21]" : "bg-[#F0997B]/70"
-                      }`}
-                    />
-                    <p
-                      className={`text-base font-medium leading-6 tracking-[-0.02em] transition-colors duration-500 ${
-                        isActive ? "text-white" : "text-white/78"
-                      }`}
-                    >
-                      {t(lane.result, lane.resultEn)}
-                    </p>
-                  </div>
-                );
-              })}
-            </div>
-          </div>
-        </div>
-      </div>
-
-      {/* ------------------------------------------------------------------ */}
-      {/* Mobil: horizontales Snap-Karussell – eine „Bühne" pro Ursache      */}
-      {/* (Ursache → ✕ Schule → ✓ Lenguini → → Ergebnis), plus die dunkle    */}
-      {/* Sammelkarte, in der alle drei Wege zusammenlaufen. Statt der drei  */}
-      {/* untereinander gestapelten Bahnen (~2,8 Screens) liegt jetzt jede   */}
-      {/* Ursache auf einer eigenen Karte; die angeschnittene Folgekarte     */}
-      {/* lädt zum Wischen ein.                                              */}
-      {/* ------------------------------------------------------------------ */}
-      <div className="lg:hidden">
-        {/* Wisch-Hinweis + Fortschrittspunkte (Punkte sind zugleich Sprung-
-            marken: Tippen scrollt die zugehörige Bühne nach vorn). */}
-        <div className="mb-3 flex items-center justify-between gap-3">
-          <span className="text-[0.62rem] font-semibold uppercase tracking-[0.16em] text-[#8F3A1F]/45">
-            {t("Wische durch die drei Ursachen", "Swipe through the three causes")}
-          </span>
-          <div className="flex shrink-0 items-center gap-1.5">
-            {konzeptLanes.map((lane, index) => (
-              <button
-                key={lane.id}
-                type="button"
-                onClick={() => scrollToStage(index)}
-                aria-label={t(`Ursache ${index + 1} anzeigen`, `Show cause ${index + 1}`)}
-                aria-current={activeStage === index}
-                className="flex h-10 items-center px-1.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F26A21]/50"
-              >
-                <span
-                  aria-hidden="true"
-                  className={`h-1.5 rounded-full transition-all duration-300 ${
-                    activeStage === index ? "w-5 bg-[#D7352A]" : "w-1.5 bg-[#8F3A1F]/25"
-                  }`}
-                />
-              </button>
-            ))}
-          </div>
-        </div>
-
-        <div
-          ref={stageScrollerRef}
-          onScroll={handleStageScroll}
-          aria-label={t("Die drei Ursachen", "The three causes")}
-          className="-mx-6 flex snap-x snap-mandatory gap-4 overflow-x-auto scroll-px-6 px-6 pb-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
-        >
-          {konzeptLanes.map((lane, index) => (
-            <KonzeptStage
-              key={lane.id}
-              lane={lane}
-              index={index}
-              total={konzeptLanes.length}
-            />
-          ))}
-        </div>
-
-        {/* Konvergenz: die drei Wege münden in dieselbe dunkle Karte */}
-        <div className="mt-5 flex flex-col items-center">
-          <span aria-hidden="true" className="h-5 w-px bg-[#8F3A1F]/25" />
-          <p className="mt-2 text-[0.6rem] font-semibold uppercase tracking-[0.2em] text-[#8F3A1F]/55">
-            {t("Ein Ergebnis", "One result")}
-          </p>
-        </div>
-
-        {/* Konvergenz-Karte – identisch zur dunklen Spalte 4 auf dem Desktop */}
-        <div
-          className="relative mt-3 overflow-hidden rounded-[1.5rem] border border-black/10 p-5 shadow-[0_24px_56px_rgba(20,16,13,0.24)]"
-          role="group"
-          aria-label={t("Ergebnisse", "Results")}
-        >
-          <div
-            className="absolute inset-0"
-            style={{
-              background:
-                "repeating-linear-gradient(115deg, rgba(242,106,33,0.10) 0px, rgba(242,106,33,0.10) 10px, transparent 10px, transparent 34px), radial-gradient(140% 120% at 100% 100%, #F26A21 0%, #7A3410 26%, #14100D 60%), #0B0908",
-            }}
-          />
-          <GrainOverlay opacity={0.06} blend="overlay" />
-          <div className="relative flex flex-col gap-3.5">
-            {konzeptLanes.map((lane) => (
-              <div key={lane.id} className="flex items-start gap-3">
-                <span aria-hidden="true" className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-[#F0997B]/70" />
-                <p className="text-[0.95rem] font-medium leading-6 tracking-[-0.02em] text-white/85">
-                  {t(lane.result, lane.resultEn)}
-                </p>
-              </div>
-            ))}
-          </div>
-        </div>
-      </div>
-    </>
-  );
-}
-
-// ---------------------------------------------------------------------------
 // Tutor-Werdegang: vertikaler Zeitstrahl in der Kontakt-Sektion. Numerierung
 // entfällt bewusst — die Chronologie selbst (Jahreszahl je Station) trägt die
 // Ordnung, ein zusätzliches 01/02/03 wäre redundant.
@@ -4125,7 +3579,9 @@ const CONTENT_FIELD = [
   fieldGlow("100%", below(4700), "72%", "720px", FIELD_ORANGE, 0.22),
   fieldGlow("0%", "calc(100% - 1150px)", "75%", "700px", FIELD_PEACH, 0.3),
   // Grund: helles Pfirsich-Weiß, am Ende im Ton des Footers
-  "linear-gradient(180deg, #FCE6D3 0%, #FFF3E8 8%, #FEEEE2 30%, #FFF3E9 50%, #FEEEE2 70%, #FFF6EF 88%, #FFFCF7 100%)",
+  // Die ersten Pixel der Grundfläche im Orange des Bands: Chrome rastert die Ebenen dieses sehr
+  // hohen Elements je nach Höhe um Bruchteile versetzt; so scheint an der Hero-Naht nie Pfirsich durch.
+  "linear-gradient(180deg, #F26A21 0px, #F26A21 4px, #FCE6D3 5px, #FFF3E8 8%, #FEEEE2 30%, #FFF3E9 50%, #FEEEE2 70%, #FFF6EF 88%, #FFFCF7 100%)",
 ].join(", ");
 
 const FIELD_GRAIN =
@@ -4429,13 +3885,12 @@ export default function Home() {
           </p>
 
           <h2 className="mt-6 max-w-5xl text-[2rem] font-semibold leading-[1.03] tracking-[-0.04em] text-[#1C120C] sm:text-5xl lg:text-6xl">
-            <span className={RED_GRADIENT}>{t("Individualisiertes Projektlernen", "Individualised project learning")}</span>{" "}
-            {t("in Situation Rooms – unser Ansatz", "in Situation Rooms – our approach")}
+            {t("Unser Ansatz: ", "Our approach: ")}
+            <span className={RED_GRADIENT}>{t("Individualisiertes Projektlernen", "individualised project learning")}</span>{" "}
+            {t("in Lenguini Situation Rooms", "in Lenguini Situation Rooms")}
           </h2>
 
-          <div className="mt-10 sm:mt-14">
-            <KonzeptFlow />
-          </div>
+          <SituationRooms />
         </div>
       </section>
 

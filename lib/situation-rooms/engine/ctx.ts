@@ -1,0 +1,67 @@
+import type * as THREE from "three";
+import type { ItemMeta, V3 } from "./kit";
+import type { WalkZone } from "./nav";
+import type { FloorId, LightId } from "../store";
+
+/** Was ein Raum-Bauplan vom Viewer bekommt. */
+export interface SpotView {
+  eye: V3;
+  look: V3;
+}
+
+export interface PlaceOpts {
+  y?: number;
+  level?: number;
+  meta?: ItemMeta;
+  /** zu einem Mesh pro Material zusammenfassen (Standard: ja) */
+  bake?: boolean;
+}
+
+export interface PlanRect {
+  x0: number;
+  z0: number;
+  x1: number;
+  z1: number;
+  kind: "gallery" | "stair" | "stage";
+}
+
+export interface RoomCtx {
+  t(de: string, en: string): string;
+  root: THREE.Group;
+  /** anpassbare Wandfarbe (Marker-Strich als Textur) */
+  wall: THREE.MeshLambertMaterial;
+  /** anpassbarer Boden */
+  floor: THREE.MeshLambertMaterial;
+  /** anpassbarer Akzent (Polster, Akzentmöbel) */
+  accent: THREE.MeshLambertMaterial;
+  /** Fensterglas – Farbe folgt der Lichtstimmung */
+  glass: THREE.Material;
+  /** Leuchtkörper – Helligkeit folgt der Lichtstimmung */
+  bulb: THREE.Material;
+  /** Bodenhöhen je Ebene (0 = Boden, 1 = Galerie) */
+  levels: number[];
+  place(obj: THREE.Object3D, x: number, z: number, ry?: number, o?: PlaceOpts): THREE.Object3D;
+  spot(id: string, obj: THREE.Object3D, view: SpotView): void;
+  zone(z: WalkZone): void;
+  /** festes Hindernis (Säulen, Raum unter der Treppe) */
+  block(x0: number, z0: number, x1: number, z1: number, level?: number): void;
+  /** Lampenposition für die Nachtstimmung (höchstens vier je Raum) */
+  lampLight(pos: V3): void;
+  /** austauschbares Bild (Gestalten → Kunst); Slot 0 ist das Hauptbild */
+  artSlot(aspect: number, style: number): THREE.Material;
+  /** Schild mit dem Raumnamen */
+  signSlot(aspect: number): THREE.Material;
+  plan(r: PlanRect): void;
+}
+
+export interface RoomDef {
+  size: { w: number; d: number; h: number };
+  spawn: { x: number; z: number; yaw: number; pitch: number };
+  /** Richtung, aus der die Sonne kommt (0 = Osten/+x, π/2 = Süden/+z, π = Westen, −π/2 = Norden) */
+  sunAz: number;
+  defaults: { wall: string; floor: FloorId; accent: string; light?: LightId };
+  /** Belichtung (Standard 1) */
+  exposure?: number;
+}
+
+export type RoomBuilder = (ctx: RoomCtx) => RoomDef;
