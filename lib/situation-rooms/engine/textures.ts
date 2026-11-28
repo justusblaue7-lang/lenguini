@@ -27,6 +27,11 @@ export function rng(seed: number) {
 export type Draw = (g: CanvasRenderingContext2D, w: number, h: number) => void;
 
 let maxAniso = 8;
+let texScale = 1;
+/** Texturen feiner zeichnen (Qualitätsstufe); Zeichenfunktionen arbeiten weiter in ihren Maßen. */
+export function setTextureScale(k: number) {
+  texScale = Math.max(1, k);
+}
 export function setMaxAnisotropy(n: number) {
   maxAniso = Math.max(1, n);
 }
@@ -40,9 +45,12 @@ export interface TexOpts {
 
 export function canvasTex(w: number, h: number, draw: Draw, o: TexOpts = {}): THREE.CanvasTexture {
   const c = document.createElement("canvas");
-  c.width = w;
-  c.height = h;
+  // höchstens 4096 px Kante; kleine Datentexturen (Korn, Schatten) bleiben, wie sie sind
+  const k = o.data || w * h < 256 * 256 ? 1 : Math.min(texScale, 4096 / Math.max(w, h));
+  c.width = Math.round(w * k);
+  c.height = Math.round(h * k);
   const g = c.getContext("2d")!;
+  if (k !== 1) g.scale(c.width / w, c.height / h);
   draw(g, w, h);
   const t = new THREE.CanvasTexture(c);
   t.colorSpace = o.data ? THREE.NoColorSpace : THREE.SRGBColorSpace;
@@ -63,8 +71,8 @@ export function pencil(g: CanvasRenderingContext2D, x0: number, y0: number, x1: 
 }
 
 function noiseFill(g: CanvasRenderingContext2D, w: number, h: number, base: number, amp: number, r: () => number) {
-  const img = g.createImageData(w, h);
-  for (let i = 0; i < w * h; i++) {
+  const img = g.createImageData(g.canvas.width, g.canvas.height);
+  for (let i = 0; i < img.width * img.height; i++) {
     const v = base + (r() - 0.5) * amp;
     img.data[i * 4] = v;
     img.data[i * 4 + 1] = v;
@@ -133,8 +141,8 @@ export function markerWall(seed = 3) {
       if (x + bw > w) g.fillRect(x - w, y0, bw, h);
     }
     // feiner Putz
-    const img = g.getImageData(0, 0, w, h);
-    for (let i = 0; i < w * h; i++) {
+    const img = g.getImageData(0, 0, g.canvas.width, g.canvas.height);
+    for (let i = 0; i < img.width * img.height; i++) {
       const n = (r() - 0.5) * 4;
       img.data[i * 4] += n;
       img.data[i * 4 + 1] += n;
@@ -367,8 +375,8 @@ export function ornamentCarpet(seed = 21, field = "#A8431A", gold = "#D9A445", c
         g.restore();
       }
       // Abnutzung
-      const img = g.getImageData(0, 0, w, h);
-      for (let i = 0; i < w * h; i += 1) {
+      const img = g.getImageData(0, 0, g.canvas.width, g.canvas.height);
+      for (let i = 0; i < img.width * img.height; i += 1) {
         const n = (r() - 0.5) * 14;
         img.data[i * 4] += n;
         img.data[i * 4 + 1] += n;

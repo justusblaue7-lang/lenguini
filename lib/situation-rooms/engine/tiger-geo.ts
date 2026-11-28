@@ -571,19 +571,19 @@ export interface PoseData {
 }
 
 /** Kopf (für alle Haltungen gleich). */
-export function headData(): PartData {
+export function headData(q = 1): PartData {
   const hp = headPrims();
-  return buildPart(hp.prims, 0.0066, (x, y, z, out, o, out1, o1) => headFields(hp, x, y, z, out, o, o1, out1));
+  return buildPart(hp.prims, 0.0066 * q, (x, y, z, out, o, out1, o1) => headFields(hp, x, y, z, out, o, o1, out1));
 }
 
 /** Körper, rechter Arm (Ober- und Unterarm) und Schwanz einer Haltung. */
-export function poseData(pose: TigerPose, seat = 0.47): PoseData {
+export function poseData(pose: TigerPose, seat = 0.47, q = 1): PoseData {
   const sk = skeleton(pose, seat);
   const bodyPrims = [...sk.torso, ...sk.legs, ...sk.armL];
-  const body = buildPart(bodyPrims, 0.0105, (x, y, z, out, o, out1, o1) => bodyFields(sk, bodyPrims, x, y, z, out, o, out1, o1));
-  const upperR = buildPart(sk.upperR, 0.009, (x, y, z, out, o, out1, o1) => bodyFields(sk, sk.upperR, x, y, z, out, o, out1, o1), sk.shoulderR);
-  const lowerR = buildPart(sk.lowerR, 0.0082, (x, y, z, out, o, out1, o1) => bodyFields(sk, sk.lowerR, x, y, z, out, o, out1, o1), sk.elbowR);
-  const tail = buildPart(sk.tail, 0.009, (x, y, z, out, o, out1, o1) => bodyFields(sk, sk.tail, x, y, z, out, o, out1, o1), sk.tailBase);
+  const body = buildPart(bodyPrims, 0.0105 * q, (x, y, z, out, o, out1, o1) => bodyFields(sk, bodyPrims, x, y, z, out, o, out1, o1));
+  const upperR = buildPart(sk.upperR, 0.009 * q, (x, y, z, out, o, out1, o1) => bodyFields(sk, sk.upperR, x, y, z, out, o, out1, o1), sk.shoulderR);
+  const lowerR = buildPart(sk.lowerR, 0.0082 * q, (x, y, z, out, o, out1, o1) => bodyFields(sk, sk.lowerR, x, y, z, out, o, out1, o1), sk.elbowR);
+  const tail = buildPart(sk.tail, 0.009 * q, (x, y, z, out, o, out1, o1) => bodyFields(sk, sk.tail, x, y, z, out, o, out1, o1), sk.tailBase);
   return { meta: { headPivot: sk.headPivot, shoulderR: sk.shoulderR, elbowR: sk.elbowR, tailBase: sk.tailBase, prop: sk.prop, seat: sk.seat }, body, upperR, lowerR, tail };
 }
 

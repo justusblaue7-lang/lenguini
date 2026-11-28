@@ -1,5 +1,6 @@
 import * as THREE from "three";
 import { EYE, EYE_R, headData, poseData, type PartData, type PoseData, type TigerPose } from "./tiger-geo";
+import { quality } from "./quality";
 import { HAND, INK, ORANGE, SANS } from "./textures";
 
 /**
@@ -42,12 +43,13 @@ interface Job {
   key: string;
   pose?: TigerPose;
   seat?: number;
+  q?: number;
 }
 let worker: Worker | null | undefined;
 const waiting = new Map<string, { job: Job; resolve: (d: PartData | PoseData) => void; reject: (e: unknown) => void }>();
 
 function inline(job: Job): PartData | PoseData {
-  return job.pose ? poseData(job.pose, job.seat) : headData();
+  return job.pose ? poseData(job.pose, job.seat, job.q) : headData(job.q);
 }
 
 function getWorker(): Worker | null {
@@ -119,11 +121,11 @@ export function tigerGeometry(pose: TigerPose, seat = 0.47): Promise<TigerGeo> {
   let p = poseGeo.get(key);
   if (!p) {
     if (!headGeo) {
-      headGeo = request({ key: "head" }).then((d) => toGeometry(d as PartData));
+      headGeo = request({ key: "head", q: quality().mesh }).then((d) => toGeometry(d as PartData));
       headGeo.catch(() => (headGeo = null));
     }
     const head = headGeo;
-    p = request({ key, pose, seat }).then(async (d) => {
+    p = request({ key, pose, seat, q: quality().mesh }).then(async (d) => {
       const pd = d as PoseData;
       return { head: await head, body: toGeometry(pd.body), upperR: toGeometry(pd.upperR), lowerR: toGeometry(pd.lowerR), tail: toGeometry(pd.tail), meta: pd.meta };
     });

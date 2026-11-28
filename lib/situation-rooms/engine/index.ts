@@ -2,7 +2,8 @@ import * as THREE from "three";
 import { SketchPipeline, FAR } from "./pipeline";
 import { Walker, type Pos, type WalkZone } from "./nav";
 import { MatBank, setBank, bake, G, LAYER_DOUBLE, LAYER_MARK, LAYER_SOFT, disposeGeometryCache, sortDoubleSided, type ItemMeta, type V3 } from "./kit";
-import { paperGrain, markerWall, planks, concrete, blobTexture, artwork, imageTexture, canvasTex, setMaxAnisotropy, rng, SANS, SERIF, ART_STYLES } from "./textures";
+import { quality } from "./quality";
+import { setTextureScale, paperGrain, markerWall, planks, concrete, blobTexture, artwork, imageTexture, canvasTex, setMaxAnisotropy, rng, SANS, SERIF, ART_STYLES } from "./textures";
 import { arcLamp, loungeChair, plantFig, shelving, coffeeTable } from "./furniture";
 import type { CitySpec, Mood, PlanRect, RoomCtx, RoomDef, SpotView, PlaceOpts, TutorSpec } from "./ctx";
 import { Tiger, tigerGeometry, prewarmTiger, type TigerGesture } from "./tiger";
@@ -211,7 +212,9 @@ export class RoomViewer {
     opts: { reducedMotion: boolean },
   ) {
     this.reduced = opts.reducedMotion;
-    this.maxAccum = window.matchMedia?.("(pointer: coarse)").matches ? 10 : 24;
+    const q = quality();
+    this.maxAccum = q.accum;
+    setTextureScale(q.tex);
     this.paper = paperGrain();
     this.pipe = new SketchPipeline(canvas, this.paper);
     setMaxAnisotropy(this.pipe.renderer.capabilities.getMaxAnisotropy());
@@ -219,7 +222,7 @@ export class RoomViewer {
     this.camera.rotation.order = "YXZ";
 
     this.sun.castShadow = true;
-    this.sun.shadow.mapSize.set(2048, 2048);
+    this.sun.shadow.mapSize.set(q.shadow, q.shadow);
     this.sun.shadow.radius = 3;
     this.sun.shadow.bias = -0.0004;
     this.sun.shadow.normalBias = 0.03;
@@ -1399,7 +1402,7 @@ export class RoomViewer {
     } else this.accumN = motion || scale !== 1 ? 0 : 1;
     // Kontaktschatten nur im Stand (in Bewegung zählt jede Millisekunde, im Stand wird gemittelt)
     this.pipe.comp.uniforms.uAO.value = motion ? 0 : 0.5;
-    this.pipe.render(this.scene, this.camera, { mark, fade: this.fade, jitter, blend, frame: this.frameNo++ % 1024 });
+    this.pipe.render(this.scene, this.camera, { mark, fade: this.fade, jitter, blend, direct: motion || scale !== 1, frame: this.frameNo++ % 1024 });
     this.pipe.scale = prev;
     this.renderedScale = scale;
     this.lastMatrix.copy(this.camera.matrixWorld);

@@ -188,6 +188,17 @@ void main() {
   gl_FragColor = vec4(c, 1.0);
 }`;
 
+// Ausgabe des Mittelungspuffers: mit leichtem Rauschen auf 8 Bit, damit Verläufe nicht stufen
+const OUT_FRAG = /* glsl */ `
+uniform sampler2D tAcc;
+varying vec2 vUv;
+float ign(vec2 p) { return fract(52.9829189 * fract(dot(p, vec2(0.06711056, 0.00583715)))); }
+void main() {
+  vec3 c = texture2D(tAcc, vUv).rgb;
+  c += (ign(gl_FragCoord.xy) - 0.5) / 255.0;
+  gl_FragColor = vec4(c, 1.0);
+}`;
+
 export interface FrameOpts {
   mark: boolean;
   fade: number;
@@ -195,6 +206,8 @@ export interface FrameOpts {
   jitter?: [number, number];
   /** Gewicht des neuen Bilds im Zeichenpuffer (1 = ersetzen) */
   blend?: number;
+  /** ohne Mittelungspuffer zeichnen (Bewegung) */
+  direct?: boolean;
   /** Bildnummer (dreht das Probenmuster der Verdeckung) */
   frame?: number;
 }
@@ -204,6 +217,10 @@ export class SketchPipeline {
   private rtColor: THREE.WebGLRenderTarget;
   private rtND: THREE.WebGLRenderTarget;
   private rtMask: THREE.WebGLRenderTarget;
+  /** Mittelungspuffer in Halbgenauigkeit: viele Bilder ohne 8-Bit-Stillstand */
+  private rtAcc: THREE.WebGLRenderTarget;
+  private outMat: THREE.ShaderMaterial;
+  private outScene = new THREE.Scene();
   private ndMat: THREE.ShaderMaterial;
   private ndMatDouble: THREE.ShaderMaterial;
   private maskMat: THREE.ShaderMaterial;
@@ -225,7 +242,7 @@ export class SketchPipeline {
       depth: false,
       stencil: false,
       powerPreference: "high-performance",
-      preserveDrawingBuffer: true,
+      preserveDrawingBuffer: false,
     });
     const r = this.renderer;
     r.shadowMap.enabled = true;
@@ -237,6 +254,8 @@ export class SketchPipeline {
     this.rtColor = new THREE.WebGLRenderTarget(1, 1, { ...half, samples: 4 });
     this.rtND = new THREE.WebGLRenderTarget(1, 1, { ...half, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter });
     this.rtMask = new THREE.WebGLRenderTarget(1, 1, { depthBuffer: true, stencilBuffer: false });
+    this.rtAcc = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, depthBuffer: false, stencilBuffer: false, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter });
+    this.outMat = new THREE.ShaderMaterial({ vertexShader: COMP_VERT, fragmentShader: OUT_FRAG, depthTest: false, depthWrite: false, blending: THREE.NoBlending, uniforms: { tAcc: { value: this.rtAcc.texture } } });
 
     // Schnittebenen (z. B. Schnittansicht eines Raums) gelten auch für Linien und Markierung
     this.ndMat = new THREE.ShaderMaterial({
@@ -305,6 +324,12 @@ export class SketchPipeline {
     this.quad = new THREE.Mesh(geo, this.comp);
     this.quad.frustumCulled = false;
     this.quadScene.add(this.quad);
+    const outGeo = new THREE.BufferGeometry();
+    outGeo.setAttribute("position", geo.getAttribute("position"));
+    outGeo.setAttribute("uv", new THREE.Float32BufferAttribute([0, 0, 2, 0, 0, 2], 2));
+    const out = new THREE.Mesh(outGeo, this.outMat);
+    out.frustumCulled = false;
+    this.outScene.add(out);
   }
 
   setSize(cssW: number, cssH: number, dpr: number) {
@@ -316,6 +341,7 @@ export class SketchPipeline {
     this.rtColor.setSize(this.fullW, this.fullH);
     this.rtND.setSize(this.fullW, this.fullH);
     this.rtMask.setSize(this.fullW, this.fullH);
+    this.rtAcc.setSize(this.fullW, this.fullH);
   }
 
   render(scene: THREE.Scene, camera: THREE.PerspectiveCamera, o: FrameOpts) {
@@ -382,9 +408,17 @@ export class SketchPipeline {
     const tanY = Math.tan(THREE.MathUtils.degToRad(camera.fov) / 2) / camera.zoom;
     (u.uTanFov.value as THREE.Vector2).set(tanY * camera.aspect, tanY);
     this.comp.blendAlpha = o.blend ?? 1;
-    r.setRenderTarget(null);
     r.autoClear = false;
-    r.render(this.quadScene, this.quadCam);
+    if (o.direct) {
+      // in Bewegung wird nicht gemittelt: gleich auf den Bildschirm
+      r.setRenderTarget(null);
+      r.render(this.quadScene, this.quadCam);
+    } else {
+      r.setRenderTarget(this.rtAcc);
+      r.render(this.quadScene, this.quadCam);
+      r.setRenderTarget(null);
+      r.render(this.outScene, this.quadCam);
+    }
     r.autoClear = true;
     if (jit) {
       camera.projectionMatrix.elements[8] -= (jit[0] * 2) / vw;
@@ -397,6 +431,8 @@ export class SketchPipeline {
     this.rtColor.dispose();
     this.rtND.dispose();
     this.rtMask.dispose();
+    this.rtAcc.dispose();
+    this.outMat.dispose();
     this.ndMat.dispose();
     this.ndMatDouble.dispose();
     this.maskMat.dispose();
