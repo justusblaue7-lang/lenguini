@@ -896,3 +896,17 @@ export function consoleTable(w: number, o: { gold: Mat; top: Mat }) {
   }
   return g;
 }
+
+/** Sparschwein (Startkapital auf dem Galerietisch). */
+export function piggyBank(o: { body: Mat; dark: Mat }) {
+  const g = group();
+  M(G.sph(0.07, 24, 16), o.body, [0, 0.075, 0], undefined, g, { scale: [1, 0.86, 1.25] });
+  M(G.cyl(0.026, 0.03, 0.03, 16), o.body, [0, 0.08, 0.092], [Math.PI / 2, 0, 0], g);
+  M(G.circle(0.024, 16), o.dark, [0, 0.08, 0.1075], undefined, g, { noShadow: true });
+  for (const s of [-1, 1]) {
+    M(G.cone(0.018, 0.03, 8), o.body, [s * 0.035, 0.135, 0.05], [0.3, 0, -s * 0.3], g);
+    for (const z of [-0.045, 0.045]) C(g, 0.012, 0.012, 0.03, o.body, s * 0.035, 0, z, 10);
+  }
+  B(g, 0.004, 0.004, 0.04, o.dark, 0, 0.134, -0.01);
+  return g;
+}

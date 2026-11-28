@@ -3,18 +3,17 @@ import { LANG_IDS, MODE_IDS, frTypo, type Lang, type Mode, type Text } from "./l
 
 /*
  * Was gekocht wird: der Begriff „Democracy“ – dasselbe Beispiel wie in der Vorschau
- * (components/neurolini/NeuroliniDemo.tsx), mit den Grundpfeilern als Vorrat und Helens Tagebuch
- * als Projekt (lib/neurolini/democracy.ts). Keine Kochbücher mehr: ein Begriff, ein Projekt.
+ * (components/neurolini/NeuroliniDemo.tsx), mit den Grundpfeilern als Vorrat und dem Situation
+ * Room „Friedensverhandlung“ als Projekt (lib/neurolini/democracy.ts): Die Lernenden eröffnen als
+ * Vermittler die Verhandlung zweier Städte – mit den Regeln, die eine Demokratie fair machen.
  *
  * Zwei Schwierigkeiten (ohne Niveau-Etiketten):
- *   Einfach          Helens Text, kurze Aufgabe, drei einfache Vorgaben, 50–80 Wörter
- *   Fortgeschritten  Helens Text, die ganze Aufgabe, vier Vorgaben, 200–250 Wörter
- * Helens Text steht in beiden Stufen genau so, wie er geschrieben wurde.
- * Das Tagebuch beginnt mit Helens Text; die Lernenden schreiben ihn frei weiter.
+ *   Einfach          Lage, kurze Aufgabe, drei einfache Vorgaben, 50–80 Wörter
+ *   Fortgeschritten  Lage, die ganze Aufgabe, vier Vorgaben, 200–250 Wörter
  * Englisch, Spanisch und Französisch, jeweils gleich anspruchsvoll.
  */
 
-export type Product = "diary";
+export type Product = "statement";
 
 export interface Dish {
   id: string;
@@ -22,7 +21,7 @@ export interface Dish {
   /** Der Begriff in der Mitte der Mindmap. */
   word: string;
   gloss: Text;
-  /** Wessen Tagebuch: Name und Alter. */
+  /** Wo das Projekt spielt (Situation Room) – steht auf dem fertigen Produkt. */
   who: string;
   /** Gewählte Schwierigkeit: Geschichte, Vorgaben und Umfang richten sich danach. */
   mode: Mode;
@@ -44,12 +43,13 @@ export interface Dish {
 }
 
 export const PRODUCTS: Record<Product, Text> = {
-  diary: ["Tagebucheintrag", "Diary entry"],
+  statement: ["Eröffnungsrede", "Opening statement"],
 };
 
 interface Cooked {
   opener: string;
   prompt: string;
+  who: string;
   easy: { conditions: string[]; task: string };
 }
 
@@ -57,25 +57,28 @@ const TEXTS: Record<Lang, Cooked> = {
   en: {
     opener: "Democracy is …",
     prompt: "What is democracy? Think of people, rules, rights and power – any English word.",
+    who: "Situation Room C · Peace negotiation",
     easy: {
-      conditions: ["Write as Helen: “I …”", "Write what is important in a democracy.", "Write what your future looks like now."],
-      task: "Continue Helen's diary.",
+      conditions: ["Speak as the mediator: “I …”", "Write one rule that makes the talks fair.", "Write what each town gets."],
+      task: "Open the peace negotiation.",
     },
   },
   es: {
     opener: "La democracia es …",
     prompt: "¿Qué es la democracia? Piensa en personas, reglas, derechos y poder – cualquier palabra en español.",
+    who: "Situation Room C · Negociación de paz",
     easy: {
-      conditions: ["Escribe como Helen: «Yo …»", "Escribe qué es importante en una democracia.", "Escribe cómo es tu futuro ahora."],
-      task: "Continúa el diario de Helen.",
+      conditions: ["Habla como mediador: «Yo …»", "Escribe una regla que haga la negociación justa.", "Escribe qué recibe cada pueblo."],
+      task: "Abre la negociación de paz.",
     },
   },
   fr: {
     opener: "La démocratie, c’est …",
     prompt: "Qu’est-ce que la démocratie ? Pense aux gens, aux règles, aux droits et au pouvoir – n’importe quel mot en français.",
+    who: "Situation Room C · Négociation de paix",
     easy: {
-      conditions: ["Écris comme Helen : « Je … »", "Écris ce qui est important dans une démocratie.", "Écris à quoi ressemble ton avenir maintenant."],
-      task: "Continue le journal d’Helen.",
+      conditions: ["Parle en tant que médiateur : « Je … »", "Écris une règle qui rend la négociation équitable.", "Écris ce que chaque ville obtient."],
+      task: "Ouvre la négociation de paix.",
     },
   },
 };
@@ -92,12 +95,12 @@ function build(l: Lesson, c: Cooked, lang: Lang, mode: Mode): Dish {
     lang,
     word: l.word,
     gloss: ["Demokratie", "Democracy"],
-    who: "Helen, 18",
+    who: c.who,
     mode,
     opener: ty(c.opener),
     prompt: ty(c.prompt),
     pantry: FRAGMENT_IDS.map((id) => l.fragments[id]),
-    project: { title: ty(l.project.title), product: "diary", minutes: l.project.minutes, setting: ty(setting), conditions: conditions.map(ty), task: ty(task), words: WORDS[mode] },
+    project: { title: ty(l.project.title), product: "statement", minutes: l.project.minutes, setting: ty(setting), conditions: conditions.map(ty), task: ty(task), words: WORDS[mode] },
   };
 }
 

@@ -39,6 +39,10 @@ export interface ItemMeta {
   level?: number;
   /** keine Kontaktschatten-Ellipse */
   noBlob?: boolean;
+  /** Lenguini, der Tutor */
+  tutor?: boolean;
+  /** Baustein des Stadtmodells */
+  cityPiece?: string;
 }
 
 // ---------------------------------------------------------------------------

@@ -1,11 +1,13 @@
 import { useSyncExternalStore } from "react";
 import { ROOMS, type RoomId } from "./rooms";
 import type { TargetLang } from "./vocab";
+import { START_CITY, type CityPiece, type Scenario } from "./city";
 
 /**
  * Fortschritt und Gestaltung der Situation Rooms, gespeichert im Browser (localStorage).
  * Ablauf je Aufgabe: offen → abgegeben → (überarbeiten →) bestanden. „Bestanden“ setzt nur der
  * Tutor. Sind alle Aufgaben bestanden, ist der Raum freigeschaltet und frei gestaltbar.
+ * Dazu das Stadtmodell der „Stadt der Zukunft“ (Bausteine und die aktuelle Lage: normal/Hitzewelle).
  */
 export type TaskStatus = "open" | "submitted" | "revise" | "approved";
 export type FloorId = "eiche" | "nuss" | "beton" | "terrazzo" | "fischgrat";
@@ -32,7 +34,8 @@ export interface RoomLook {
   wall: string | null;
   floor: FloorId | null;
   accent: string | null;
-  light: LightId;
+  /** null = Lichtstimmung des Raums */
+  light: LightId | null;
   art: number | null;
   artData: string | null;
   name: string;
@@ -49,6 +52,7 @@ interface State {
   progress: Partial<Record<RoomId, RoomProgress>>;
   looks: Partial<Record<RoomId, RoomLook>>;
   lang: TargetLang | null;
+  city?: { pieces: CityPiece[]; scenario: Scenario };
 }
 
 const KEY = "lenguini-situation-rooms";
@@ -58,7 +62,7 @@ export const DEFAULT_LOOK: RoomLook = {
   wall: null,
   floor: null,
   accent: null,
-  light: "mittag",
+  light: null,
   art: null,
   artData: null,
   name: "",
@@ -176,4 +180,25 @@ export function resetLook(id: RoomId) {
 export function setTargetLang(lang: TargetLang) {
   load();
   commit({ ...state, lang });
+}
+
+export function cityOf(s: State): { pieces: CityPiece[]; scenario: Scenario } {
+  return s.city ?? { pieces: START_CITY, scenario: "normal" };
+}
+
+export function setCityPieces(pieces: CityPiece[]) {
+  load();
+  commit({ ...state, city: { ...cityOf(state), pieces } });
+}
+
+export function setScenario(scenario: Scenario) {
+  load();
+  commit({ ...state, city: { ...cityOf(state), scenario } });
+}
+
+export function resetCity() {
+  load();
+  const next = { ...state };
+  delete next.city;
+  commit(next);
 }

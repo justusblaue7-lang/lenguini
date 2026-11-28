@@ -2,16 +2,17 @@ import * as THREE from "three";
 import { G, M, group, item, mat } from "../kit";
 import { shell, gridWindow, door, mount, stair, ibeam, type Opening } from "../architecture";
 import { sofa, coffeeTable, arcLamp, pendantGlobe, plantFig, plantSnake, plantSmall, table, desk, officeChair, shelving, chair, loungeChair, sideboard } from "../furniture";
-import { easel, wallBoard, workbench, pegboard, printer3d, protoBottle, laptop, sheet, cup } from "../props";
-import { brick, documentTex, planks, wovenRug } from "../textures";
-import { handTex, notesTex, gallery } from "./common";
+import { easel, wallBoard, workbench, pegboard, printer3d, protoBottle, laptop, sheet, cup, nameTent, piggyBank } from "../props";
+import { brick, canvasTex, documentTex, pencil, planks, rng, wovenRug, HAND, INK, ORANGE } from "../textures";
+import { handTex, notesTex, gallery, tentTex } from "./common";
 import type { RoomBuilder } from "../ctx";
 
 /**
- * B – Mein erstes Produkt: Werkstatt-Loft nach der Vorlage (Galerie mit Stahltreppe,
- * Industriefenster, Holzdecke mit Stahlträgern, Sofa-Ecke). Unten bauen, oben denken.
+ * A – Mein erstes Business: Werkstatt-Loft nach der Vorlage (Galerie mit Stahltreppe,
+ * Industriefenster, Holzdecke mit Stahlträgern, Sofa-Ecke). Unten bauen, oben rechnen.
+ * Lenguini sitzt auf dem Sofa – Platz für eine zweite Person neben ihm.
  */
-export const buildProdukt: RoomBuilder = (ctx) => {
+export const buildBusiness: RoomBuilder = (ctx) => {
   const { t } = ctx;
   const W = 13;
   const D = 11;
@@ -101,7 +102,7 @@ export const buildProdukt: RoomBuilder = (ctx) => {
 
   // Pitch-Staffelei, zur Sofa-Ecke gedreht
   const ea = item(
-    easel(handTex([t("# Pitch · 1:30", "# Pitch · 1:30"), t("Problem", "Problem"), "~", t("Lösung", "Solution"), "~", t("Beweis", "Proof"), "~"], { seed: 9, w: 1024, h: 1340 }), { wood: oak }),
+    easel(handTex([t("# Pitch · 1:30", "# Pitch · 1:30"), t("Problem", "Problem"), "~", t("Lösung", "Solution"), "~", t("Geschäftsmodell", "Business model"), "~", t("Unsere Bitte", "Our ask"), "~"], { seed: 9, w: 1024, h: 1340 }), { wood: oak }),
     { vocab: "easel", movable: true, id: "staffelei" },
   );
   ctx.place(ea, -1.05, 0.45, 0.42);
@@ -117,6 +118,7 @@ export const buildProdukt: RoomBuilder = (ctx) => {
   });
   ctx.place(item(protos, { vocab: "prototype", block: false, noBlob: true }), 1.65, 0.62, 0, { y: 0.92 });
   ctx.spot("prototypen", protos, { eye: [1.55, 1.5, 2.55], look: [1.65, 1.0, 0.62] });
+  ctx.place(item(nameTent(tentTex("?,– €"), { card: mat("#fbf8f2") }), { vocab: "priceTag", block: false, noBlob: true }), 1.7, 1.05, -0.15, { y: 0.92 });
   const sk = documentTex(t("Flasche V3", "Bottle V3"), [t("Zu schwer – Wand dünner.", "Too heavy – thinner wall."), t("Deckel klemmt.", "Lid sticks."), "~"], { seed: 21, w: 1024, h: 1448 });
   const papers = group();
   sheet(papers, 0.21, 0.297, sk, 0, 0, 0, 0.2);
@@ -170,18 +172,18 @@ export const buildProdukt: RoomBuilder = (ctx) => {
   ctx.place(item(desk(1.6, 0.75, { top: oak, legs: steel }), { vocab: "desk", movable: true, id: "galerie-tisch" }), -4.0, -4.6, 0, lv);
   ctx.place(item(officeChair({ seat: ctx.accent, frame: steel }), { vocab: "officeChair", movable: true, id: "galerie-stuhl" }), -4.0, -3.85, Math.PI + 0.3, lv);
   ctx.place(item(laptop(null, { body: mat("#c9c4bc") }), { vocab: "laptop", block: false, noBlob: true }), -4.1, -4.65, 0.1, { level: 1, y: GY + 0.755 });
+  ctx.place(item(piggyBank({ body: ctx.accent, dark: mat("#2b2522") }), { vocab: "piggyBank", block: false, noBlob: true }), -4.62, -4.55, 0.5, { level: 1, y: GY + 0.755 });
   ctx.place(item(shelving(2.2, 2.4, 0.38, { frame: oak, rows: 5, seed: 33, decor: cream }), { vocab: "bookshelf" }), 1.4, -D / 2 + 0.22, 0, lv);
   ctx.place(item(loungeChair({ fabric: greyFabric, legs: oak }), { vocab: "armchair", movable: true, id: "galerie-sessel" }), 3.6, -3.6, -0.6, lv);
   ctx.place(item(plantSmall({ pot: cream, leaf: mat("#5f7a4f", { side: THREE.DoubleSide }), seed: 4, s: 1.6 }), { vocab: "plant", block: false, noBlob: true }), -3.4, -4.7, 0, { level: 1, y: GY + 0.755 });
-  const wb = item(
-    wallBoard(2.4, 1.3, handTex([t("# Problem-Statement", "# Problem statement"), t("Für wen?", "For whom?"), "~", t("Welches Problem?", "Which problem?"), "~", t("Warum jetzt?", "Why now?"), "~"], { w: 1400, h: 760, seed: 12, scale: 0.5 }), { frame: steelLight, tray: true }),
-    { vocab: "whiteboard", block: false, noBlob: true },
-  );
+  const wb = item(wallBoard(2.4, 1.3, modelTex(t), { frame: steelLight, tray: true }), { vocab: "whiteboard", block: false, noBlob: true });
   mount(ctx.root, wb, { w: W, d: D }, "n", -1.4, GY + 0.95, 0.0);
-  ctx.spot("statement", wb, { eye: [-1.4, GY + 1.62, -3.0], look: [-1.4, GY + 1.6, -D / 2] });
+  ctx.spot("modell", wb, { eye: [-1.4, GY + 1.62, -3.0], look: [-1.4, GY + 1.6, -D / 2] });
   ctx.lampLight([-2.0, GY + 2.4, -4.0]);
 
   ctx.zone({ x0: -W / 2 + 0.35, z0: -D / 2 + 0.35, x1: W / 2 - 0.35, z1: D / 2 - 0.35, level: 0, y: 0 });
+  // Lenguini auf dem Sofa (rechte Hälfte, Blick in den Raum)
+  ctx.tutor({ x: -2.9, z: -0.43, ry: 0, pose: "sit", seat: 0.52 });
 
   return {
     size: { w: W, d: D, h: H },
@@ -190,3 +192,51 @@ export const buildProdukt: RoomBuilder = (ctx) => {
     defaults: { wall: "#f3eee6", floor: "nuss", accent: "#F26A21" },
   };
 };
+
+/** Geschäftsmodell auf dem Whiteboard: vier Felder, darunter das Startkapital. */
+function modelTex(t: (de: string, en: string) => string) {
+  return canvasTex(
+    1400,
+    760,
+    (g, w, h) => {
+      const r = rng(12);
+      g.fillStyle = "#FDFCF9";
+      g.fillRect(0, 0, w, h);
+      g.font = `700 64px ${HAND}`;
+      g.fillStyle = ORANGE;
+      g.fillText(t("Geschäftsmodell", "Business model"), 70, 96);
+      g.strokeStyle = "rgba(28,18,12,0.75)";
+      g.lineWidth = 5;
+      const x0 = 70;
+      const x1 = w - 70;
+      const y0 = 140;
+      const y1 = h - 130;
+      const xm = (x0 + x1) / 2;
+      const ym = (y0 + y1) / 2;
+      pencil(g, x0, y0, x1, y0, r, 3);
+      pencil(g, x0, y1, x1, y1, r, 3);
+      pencil(g, x0, y0, x0, y1, r, 3);
+      pencil(g, x1, y0, x1, y1, r, 3);
+      pencil(g, xm, y0, xm, y1, r, 3);
+      pencil(g, x0, ym, x1, ym, r, 3);
+      const boxes = [t("Wer kauft?", "Who buys?"), t("Was ist es wert?", "What is it worth?"), t("Was kostet es?", "What does it cost?"), t("Wie erfährt man davon?", "How do people hear of it?")];
+      boxes.forEach((b, i) => {
+        const bx = (i % 2 ? xm : x0) + 26;
+        const by = (i < 2 ? y0 : ym) + 62;
+        g.font = `600 44px ${HAND}`;
+        g.fillStyle = INK;
+        g.fillText(b, bx, by);
+      });
+      g.font = `700 50px ${HAND}`;
+      g.fillStyle = INK;
+      const cap = t("Startkapital: 500 €", "Start-up capital: €500");
+      g.fillText(cap, 70, h - 50);
+      const cw = g.measureText(cap).width;
+      g.strokeStyle = ORANGE;
+      g.lineWidth = 6;
+      pencil(g, 70, h - 34, 70 + cw, h - 36, r, 2);
+      pencil(g, 74, h - 22, 70 + cw - 6, h - 22, r, 2);
+    },
+    { wrap: false },
+  );
+}

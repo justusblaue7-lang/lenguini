@@ -20,7 +20,7 @@ export const MODE_IDS: Mode[] = ["easy", "advanced"];
 export const isMode = (x: unknown): x is Mode => MODE_IDS.includes(x as Mode);
 export const MODES: Record<Mode, { name: Text; hint: Text }> = {
   easy: { name: ["Einfach", "Simple"], hint: ["Kurze Fassung, einfache Sätze, du erklärst für ein Kleinkind.", "Short version, simple sentences, you explain to a toddler."] },
-  advanced: { name: ["Fortgeschritten", "Advanced"], hint: ["Helens ganzer Text, du erklärst für drei Gäste.", "Helen's full text, you explain to three guests."] },
+  advanced: { name: ["Fortgeschritten", "Advanced"], hint: ["Der ganze Auftrag, du erklärst für drei Gäste.", "The full brief, you explain to three guests."] },
 };
 
 export interface LangInfo {
@@ -100,13 +100,13 @@ const EN: Voice = {
   quote: (s) => `“${s}”`,
   guests: { toddler: "a toddler", teen: "a teenager", professor: "a professor" },
   explainNow: (w, g) => `Now explain “${w}” to ${EN.guests[g]}.`,
-  projectNow: (title) => `Let's cook something real: ${title}.`,
+  projectNow: (title) => `Into the Situation Room: ${title}.`,
   collectAsk: (w) => `What belongs to ${w.toLowerCase()}?`,
   recallPrompts: (w) => [`Explain “${w}” to a kindergarten kid.`, `Explain ${w.toLowerCase()} to a high school student.`, `Explain ${w.toLowerCase()} to a politician.`],
   recallDone: (_k, n) => `${n} explanations from memory. That's how cooking turns into talking.`,
   recallReady: "Ready to re-cook from memory?",
   served: (title) => `“${title}” – served.`,
-  paper: { diary: "Diary" },
+  paper: { statement: "Opening statement" },
   linkers: { reason: "because, so, when", contrast: "but, although, if" },
   ingredients: "Ingredients",
 };
@@ -115,13 +115,13 @@ const ES: Voice = {
   quote: (s) => `«${s}»`,
   guests: { toddler: "un niño pequeño", teen: "un adolescente", professor: "un catedrático" },
   explainNow: (w, g) => `Ahora explica «${w}» a ${ES.guests[g]}.`,
-  projectNow: (title) => `Cocinemos algo de verdad: ${title}.`,
+  projectNow: (title) => `Al Situation Room: ${title}.`,
   collectAsk: (w) => `¿Qué forma parte de la ${w.toLowerCase()}?`,
   recallPrompts: (w) => [`Explica «${w}» a un niño de infantil.`, `Explica la ${w.toLowerCase()} a un estudiante de bachillerato.`, `Explica la ${w.toLowerCase()} a un político.`],
   recallDone: (_k, n) => `${n} explicaciones de memoria. Así es como cocinar se convierte en conversar.`,
   recallReady: "¿Rehacemos la receta de memoria?",
   served: (title) => `«${title}» – ¡servido!`,
-  paper: { diary: "Diario" },
+  paper: { statement: "Discurso de apertura" },
   linkers: { reason: "porque, así que, cuando", contrast: "pero, aunque, si" },
   ingredients: "Ingredientes",
 };
@@ -130,13 +130,13 @@ const FR: Voice = {
   quote: (s) => frTypo(`« ${s} »`),
   guests: { toddler: "un petit enfant", teen: "un adolescent", professor: "un professeur d’université" },
   explainNow: (w, g) => frTypo(`Maintenant, explique « ${w} » à ${FR.guests[g]}.`),
-  projectNow: (title) => frTypo(`Cuisinons quelque chose de vrai : ${title}.`),
+  projectNow: (title) => frTypo(`Direction la Situation Room : ${title}.`),
   collectAsk: (w) => frTypo(`Qu’est-ce qui fait partie de la ${w.toLowerCase()} ?`),
   recallPrompts: (w) => [frTypo(`Explique « ${w} » à un enfant de maternelle.`), `Explique la ${w.toLowerCase()} à un lycéen.`, `Explique la ${w.toLowerCase()} à un responsable politique.`],
   recallDone: (_k, n) => `${n} explications de mémoire. C’est ainsi que cuisiner devient parler.`,
   recallReady: frTypo("On refait la recette de mémoire ?"),
   served: (title) => frTypo(`« ${title} » – servi !`),
-  paper: { diary: "Journal" },
+  paper: { statement: "Discours d’ouverture" },
   linkers: { reason: "parce que, donc, quand", contrast: "mais, bien que, si" },
   ingredients: "Ingrédients",
 };

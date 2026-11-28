@@ -9,17 +9,17 @@ import type { Work } from "@/lib/neurolini/store";
 import { useT } from "@/lib/i18n";
 
 /*
- * B fertig: Helens Tagebuch schlägt sich auf. Links der Umschlag in Rot und Schwarz mit weichen
- * Übergängen und den eigenen Zutaten, rechts die Seite in Handschrift auf liniertem Papier: zuerst
- * Helens eigener Anfang, dann – Satz für Satz – wie man ihn weitergeschrieben hat; die eigenen
- * Zutaten sind darin markiert. Ein fertiges Produkt, das bleibt (kopieren, herunterladen, zur
- * nächsten Stunde mitbringen).
+ * B fertig: die Eröffnungsrede aus dem Situation Room „Friedensverhandlung“ schlägt sich auf.
+ * Links die Mappe (Tinte und Gold, mit den eigenen Zutaten), rechts das Blatt in Handschrift:
+ * zuerst die Lage, dann – Satz für Satz – die eigene Rede; die Zutaten sind darin markiert.
+ * Darunter Unterschriftenzeilen beider Städte und ein Siegel. Ein fertiges Produkt, das bleibt
+ * (kopieren, herunterladen, zur nächsten Stunde mitbringen – und im Raum halten).
  */
 
 const START = 0.9;
 const GAP = 0.3;
 const COVER =
-  "radial-gradient(circle at 28% 18%, rgba(232,64,48,0.55) 0%, transparent 52%), radial-gradient(circle at 85% 92%, rgba(150,18,22,0.45) 0%, transparent 45%), linear-gradient(158deg, #8A0F16 0%, #5A080D 34%, #22060A 68%, #0B0304 100%)";
+  "radial-gradient(circle at 24% 16%, rgba(242,106,33,0.28) 0%, transparent 50%), radial-gradient(circle at 88% 94%, rgba(217,164,69,0.22) 0%, transparent 46%), linear-gradient(158deg, #3A2216 0%, #2A1810 40%, #1C120C 72%, #120b07 100%)";
 
 export function ProductScene({
   dish,
@@ -48,7 +48,7 @@ export function ProductScene({
     .map((p) => sentences(p));
   // Laufende Nummer jedes Satzes, damit sie nacheinander erscheinen
   const offsets = paragraphs.map((_, k) => paragraphs.slice(0, k).reduce((sum, para) => sum + para.length, 0));
-  // Das Tagebuch steht ganz in der Kochsprache – auch das Datum
+  // Die Rede steht ganz in der Kochsprache – auch das Datum
   const date = work.served ? new Date(work.served).toLocaleDateString(LANGS[lang].locale, { day: "numeric", month: "long", year: "numeric" }) : "";
   const total = paragraphs.flat().length;
   const after = START + total * GAP + 0.4;
@@ -67,7 +67,7 @@ export function ProductScene({
     const url = URL.createObjectURL(new Blob([fileText], { type: "text/plain;charset=utf-8" }));
     const a = document.createElement("a");
     a.href = url;
-    a.download = `neurolini-${dish.lang}-helen.txt`;
+    a.download = `neurolini-${dish.lang}-peace-negotiation.txt`;
     a.click();
     URL.revokeObjectURL(url);
   };
@@ -87,20 +87,20 @@ export function ProductScene({
         [data-motion="reduce"] .nl-ink, [data-motion="reduce"] .nl-later { animation: none; opacity: 1; }
       `}</style>
 
-      {/* Helens Tagebuch, aufgeschlagen */}
+      {/* Die Eröffnungsrede, aufgeschlagen */}
       <article lang={lang} className="nl-book">
-        <div className="grid overflow-hidden rounded-[0.6rem] shadow-[0_26px_50px_rgba(30,6,6,0.35),0_0_0_1px_rgba(30,6,6,0.25)] grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)]">
-          {/* Links: der Umschlag */}
+        <div className="grid overflow-hidden rounded-[0.6rem] shadow-[0_26px_50px_rgba(28,18,12,0.32),0_0_0_1px_rgba(28,18,12,0.22)] grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)]">
+          {/* Links: die Mappe */}
           <div className="nl-cover relative overflow-hidden p-7 text-[#FFF1E2]" style={{ background: COVER }}>
-            <span aria-hidden="true" className="absolute inset-y-0 right-6 w-3 bg-[linear-gradient(90deg,#120304,#2A070B_55%,#120304)] opacity-90" />
+            <span aria-hidden="true" className="absolute inset-y-0 right-6 w-3 bg-[linear-gradient(90deg,#120b07,#2A1810_55%,#120b07)] opacity-90" />
             <div className="relative pr-8">
-              <div className="text-[0.62rem] font-bold uppercase tracking-[0.28em] text-[#F4A08F]">{dish.who}</div>
+              <div className="text-[0.62rem] font-bold uppercase tracking-[0.28em] text-[#F6A160]">{dish.who}</div>
               <h4 className="mt-2 font-serif text-[2rem] font-semibold leading-[1.05] tracking-[-0.01em]">{dish.project.title}</h4>
-              <div aria-hidden="true" className="mt-4 h-px w-24 bg-[linear-gradient(90deg,#E8402F,transparent)]" />
-              <div className="mt-6 text-[0.6rem] font-bold uppercase tracking-[0.24em] text-[#F4A08F]">{VOICE[lang].ingredients}</div>
+              <div aria-hidden="true" className="mt-4 h-px w-24 bg-[linear-gradient(90deg,#D9A445,transparent)]" />
+              <div className="mt-6 text-[0.6rem] font-bold uppercase tracking-[0.24em] text-[#F6A160]">{VOICE[lang].ingredients}</div>
               <ul className="mt-2 flex flex-wrap gap-1.5">
                 {work.ingredients.map((w, i) => (
-                  <li key={w} className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${used.has(i) ? "bg-[#E8402F] text-white" : "border border-[#F4A08F]/45 text-[#F4A08F]"}`}>
+                  <li key={w} className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${used.has(i) ? "bg-[#F26A21] text-white" : "border border-[#F6A160]/45 text-[#F6A160]"}`}>
                     {w}
                   </li>
                 ))}
@@ -108,17 +108,17 @@ export function ProductScene({
             </div>
           </div>
 
-          {/* Rechts: Helens Tagebuch, weitergeschrieben */}
-          <div className="nl-page relative min-h-[22rem] bg-[#FFFDF8] py-6 pl-12 pr-6" style={{ backgroundImage: "repeating-linear-gradient(to bottom, transparent 0, transparent 31px, rgba(90,8,13,0.1) 31px, rgba(90,8,13,0.1) 32px)" }}>
-            <span aria-hidden="true" className="absolute inset-y-0 left-8 w-px bg-[#B3121B]/45" />
-            <span aria-hidden="true" className="pointer-events-none absolute inset-y-0 left-0 w-8 bg-[linear-gradient(270deg,transparent,rgba(0,0,0,0.12))]" />
+          {/* Rechts: die Rede in Handschrift, darunter die Unterschriften */}
+          <div className="nl-page relative min-h-[22rem] bg-[#FFFDF8] py-6 pl-12 pr-6" style={{ backgroundImage: "repeating-linear-gradient(to bottom, transparent 0, transparent 31px, rgba(143,58,31,0.09) 31px, rgba(143,58,31,0.09) 32px)" }}>
+            <span aria-hidden="true" className="absolute inset-y-0 left-8 w-px bg-[#C65220]/40" />
+            <span aria-hidden="true" className="pointer-events-none absolute inset-y-0 left-0 w-8 bg-[linear-gradient(270deg,transparent,rgba(0,0,0,0.1))]" />
             <div className="mb-3 flex items-baseline justify-between gap-3">
-              <div className="text-[0.6rem] font-bold uppercase tracking-[0.24em] text-[#5A080D]/75">{VOICE[lang].paper[type]}</div>
-              <div className="text-xs italic text-[#5A080D]/75">{date}</div>
+              <div className="text-[0.6rem] font-bold uppercase tracking-[0.24em] text-[#8F3A1F]/80">{VOICE[lang].paper[type]}</div>
+              <div className="text-xs italic text-[#8F3A1F]/75">{date}</div>
             </div>
-            <div className={`space-y-4 text-[#22060A] ${HAND.font} ${HAND.size}`}>
-              {/* Helens Anfang, so wie sie ihn geschrieben hat */}
-              <p className="nl-ink text-[#22060A]/80" style={{ animationDelay: `${START - 0.5}s` }}>
+            <div className={`space-y-4 text-[#1C120C] ${HAND.font} ${HAND.size}`}>
+              {/* Die Lage im Raum */}
+              <p className="nl-ink text-[#3A1D12]/75" style={{ animationDelay: `${START - 0.5}s` }}>
                 {dish.project.setting}
               </p>
               {paragraphs.map((para, k) => (
@@ -127,7 +127,7 @@ export function ProductScene({
                     <span key={j} className="nl-ink" style={{ animationDelay: `${START + (offsets[k] + j) * GAP}s` }}>
                       {markWords(sentence, work.ingredients, lang).map((part, m) =>
                         part.hit ? (
-                          <mark key={m} className="text-inherit [background:linear-gradient(transparent_60%,rgba(232,64,48,0.28)_60%)]">
+                          <mark key={m} className="text-inherit [background:linear-gradient(transparent_60%,rgba(242,106,33,0.3)_60%)]">
                             {part.text}
                           </mark>
                         ) : (
@@ -138,6 +138,13 @@ export function ProductScene({
                   ))}
                 </p>
               ))}
+            </div>
+            <div className="nl-later mt-6 flex items-end justify-between gap-4 text-[0.72rem] font-semibold uppercase tracking-[0.16em] text-[#8F3A1F]/70" style={{ animationDelay: `${after}s` }}>
+              <span className="flex-1 border-t border-[#8F3A1F]/35 pt-1.5">Highford</span>
+              <span aria-hidden="true" className="flex h-14 w-14 shrink-0 items-center justify-center rounded-full bg-[radial-gradient(circle_at_35%_30%,#ff8a45,#F26A21_55%,#C65220)] font-serif text-xl font-bold normal-case tracking-normal text-white shadow-[0_6px_14px_rgba(198,82,32,0.45)]">
+                C
+              </span>
+              <span className="flex-1 border-t border-[#8F3A1F]/35 pt-1.5 text-right">Lowford</span>
             </div>
           </div>
         </div>
@@ -161,7 +168,7 @@ export function ProductScene({
         </div>
         <div className="flex flex-wrap items-center gap-3">
           <span className="text-xs text-[#6B3B24]">
-            {t(`${stats.ingredients} Zutaten · ${stats.links} Verbindungen · ${stats.inProject} im Tagebuch`, `${stats.ingredients} ingredients · ${stats.links} links · ${stats.inProject} in the diary`)}
+            {t(`${stats.ingredients} Zutaten · ${stats.links} Verbindungen · ${stats.inProject} in der Rede`, `${stats.ingredients} ingredients · ${stats.links} links · ${stats.inProject} in the statement`)}
           </span>
           <button
             type="button"
@@ -173,7 +180,7 @@ export function ProductScene({
         </div>
       </div>
       <p className="nl-later mt-2 text-xs leading-5 text-[#3A1D12]/60" style={{ animationDelay: `${after + 0.3}s` }}>
-        {t(`${PRODUCTS[type][0]} mitbringen in die nächste Stunde: Dein Lenguini-Tutor gibt dir Feedback zur Sprache.`, "Bring your diary entry to your next lesson: your Lenguini tutor gives you feedback on the language.")} {recallNote}
+        {t(`${PRODUCTS[type][0]} mitbringen in die nächste Stunde: Dein Lenguini-Tutor gibt dir Feedback zur Sprache – und du hältst sie im Situation Room.`, "Bring your opening statement to your next lesson: your Lenguini tutor gives you feedback on the language – and you deliver it in the Situation Room.")} {recallNote}
       </p>
     </div>
   );

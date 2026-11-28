@@ -1,7 +1,7 @@
 import { Caveat } from "next/font/google";
 
 /*
- * Helens Handschrift im Tagebuch. Die Schrift wird erst geladen, wenn das Tagebuch zu sehen ist
+ * Handschrift auf dem fertigen Produkt (Eröffnungsrede). Die Schrift wird erst geladen, wenn es zu sehen ist
  * (preload: false) – die Startseite bleibt schlank. Mit lateinischen Erweiterungen für Spanisch und
  * Französisch (ñ, ¿, é, ç, œ).
  */

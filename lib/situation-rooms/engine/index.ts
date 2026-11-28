@@ -4,7 +4,10 @@ import { Walker, type Pos, type WalkZone } from "./nav";
 import { MatBank, setBank, bake, G, LAYER_DOUBLE, LAYER_MARK, LAYER_SOFT, disposeGeometryCache, sortDoubleSided, type ItemMeta, type V3 } from "./kit";
 import { paperGrain, markerWall, planks, concrete, blobTexture, artwork, imageTexture, canvasTex, setMaxAnisotropy, rng, SANS, SERIF, ART_STYLES } from "./textures";
 import { arcLamp, loungeChair, plantFig, shelving, coffeeTable } from "./furniture";
-import type { PlanRect, RoomCtx, RoomDef, SpotView, PlaceOpts } from "./ctx";
+import type { CitySpec, Mood, PlanRect, RoomCtx, RoomDef, SpotView, PlaceOpts, TutorSpec } from "./ctx";
+import { Tiger, tigerGeometry, prewarmTiger, type TigerGesture } from "./tiger";
+import { cityPiece, CELL } from "./city-pieces";
+import { COLS, ROWS, PIECES, cellFree, evaluate, freeCell, type CityPiece, type PieceKind, type Scenario } from "../city";
 import { BUILDERS } from "./rooms";
 import type { RoomId } from "../rooms";
 import type { AddedItem, CatalogKind, FloorId, LightId, Placement, RoomLook } from "../store";
@@ -14,7 +17,10 @@ import type { VocabKey } from "../vocab";
  * Der begehbare Raum: Laufen (WASD/Pfeile, Klick auf den Boden), Umsehen (Ziehen), Zoomen (Rad,
  * Zwei-Finger), Inspizieren (Klick auf Objekte mit Aufgabe), Wörter im Raum (Überfahren/Klick),
  * Gestalten (Möbel verschieben, drehen, entfernen, hinzufügen).
- * Gerendert wird nur bei Bedarf; in Bewegung mit angepasster Auflösung, im Stand gestochen scharf.
+ * Gerendert wird nur bei Bedarf; in Bewegung mit angepasster Auflösung, im Stand gestochen scharf
+ * (progressives Supersampling: bis zu 24 versetzte Bilder werden im Zeichenpuffer gemittelt).
+ * In jedem Raum wartet Lenguini, der Tiger, als Tutor; in der Stadt der Zukunft lässt sich das
+ * Stadtmodell Baustein für Baustein umbauen.
  */
 
 export interface PickInfo {
@@ -22,6 +28,8 @@ export interface PickInfo {
   spot: string | null;
   movable: boolean;
   id: string | null;
+  tutor?: boolean;
+  piece?: string | null;
 }
 
 export interface ViewerEvents {
@@ -33,6 +41,12 @@ export interface ViewerEvents {
   /** Grundriss neu (nach Laden und jeder Möbeländerung) */
   onPlan?(plan: PlanData): void;
   onActivity?(): void;
+  /** Klick auf Lenguini */
+  onTutor?(): void;
+  /** Stadtmodell umgebaut */
+  onCity?(pieces: CityPiece[]): void;
+  /** Baustein ausgewählt (oder keiner) */
+  onCitySelect?(id: string | null): void;
 }
 
 export interface PlanData {
@@ -46,7 +60,7 @@ export interface PlanData {
 type Mode = "explore" | "customize";
 
 const EYE = 1.62;
-const MOODS: Record<LightId, { elev: number; az: number; sun: string; si: number; sky: string; ground: string; hi: number; bulb: number; glass: string; gi: number; exp: number; lamp: number }> = {
+const MOODS: Record<LightId, Mood> = {
   morgen: { elev: 0.3, az: -0.35, sun: "#ffe0bd", si: 5.5, sky: "#e8eef5", ground: "#ddd0bf", hi: 3.0, bulb: 1.6, glass: "#fdf8f0", gi: 2.6, exp: 1.35, lamp: 0 },
   mittag: { elev: 0.82, az: 0.05, sun: "#fff5e8", si: 6.2, sky: "#f1f2f3", ground: "#e2d6c6", hi: 3.2, bulb: 1.6, glass: "#ffffff", gi: 2.8, exp: 1.35, lamp: 0 },
   abend: { elev: 0.17, az: 0.4, sun: "#ffa95e", si: 6.5, sky: "#f0d9c4", ground: "#cdb39a", hi: 2.3, bulb: 3.2, glass: "#ffe1bf", gi: 2.3, exp: 1.4, lamp: 4 },
@@ -87,6 +101,40 @@ interface Loaded {
   lamps: THREE.PointLight[];
   look: RoomLook | null;
   place: { name: string };
+  tiger: Tiger | null;
+  tutor: TutorSpec | null;
+  city: CityState | null;
+  moodHooks: ((id: LightId) => void)[];
+}
+
+interface CityState {
+  spec: CitySpec;
+  group: THREE.Group;
+  pieces: Map<string, { obj: THREE.Object3D; piece: CityPiece; ring: THREE.Mesh | null }>;
+  list: CityPiece[];
+  scenario: Scenario;
+  ringOk: THREE.MeshBasicMaterial;
+  ringBad: THREE.MeshBasicMaterial;
+}
+
+/** Haltungen der Tutoren in den Räumen (für das Vorrechnen im Hintergrund) */
+export const TUTOR_POSES: { pose: "stand" | "sit" | "sitBook"; seat?: number }[] = [
+  { pose: "sit", seat: 0.52 },
+  { pose: "sit", seat: 0.44 },
+  { pose: "stand" },
+  { pose: "sitBook", seat: 0.45 },
+];
+
+/** Halton-Folge für den Subpixel-Versatz */
+function halton(i: number, b: number) {
+  let f = 1;
+  let r = 0;
+  while (i > 0) {
+    f /= b;
+    r += f * (i % b);
+    i = Math.floor(i / b);
+  }
+  return r;
 }
 
 const easeInOut = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
@@ -135,8 +183,14 @@ export class RoomViewer {
   private player: SVGGElement | null = null;
   private pointer = { x: 0, y: 0, inside: false };
   private pointers = new Map<number, { x: number; y: number }>();
-  private down: { x: number; y: number; t: number; mode: "look" | "item" | "pinch"; moved: number; d0?: number; fov0?: number; grab?: THREE.Vector3 } | null = null;
+  private down: { x: number; y: number; t: number; mode: "look" | "item" | "pinch" | "piece"; moved: number; d0?: number; fov0?: number; grab?: THREE.Vector3 } | null = null;
   private needPick = false;
+  private accumN = 0;
+  private frameNo = 0;
+  private maxAccum = 24;
+  private tutorBubble: HTMLElement | null = null;
+  private citySel: string | null = null;
+  private pieceDrag: { id: string; c: number; r: number; moved: boolean } | null = null;
 
   private raf = 0;
   private lastT = 0;
@@ -157,6 +211,7 @@ export class RoomViewer {
     opts: { reducedMotion: boolean },
   ) {
     this.reduced = opts.reducedMotion;
+    this.maxAccum = window.matchMedia?.("(pointer: coarse)").matches ? 10 : 24;
     this.paper = paperGrain();
     this.pipe = new SketchPipeline(canvas, this.paper);
     setMaxAnisotropy(this.pipe.renderer.capabilities.getMaxAnisotropy());
@@ -233,6 +288,9 @@ export class RoomViewer {
     const lampPositions: V3[] = [];
     this.walker = new Walker();
     const levels = [0, 3];
+    let tutorSpec: TutorSpec | null = null;
+    let citySpec: CitySpec | null = null;
+    const moodHooks: ((id: LightId) => void)[] = [];
 
     const ctx: RoomCtx = {
       t,
@@ -279,9 +337,18 @@ export class RoomViewer {
         return m;
       },
       plan: (r) => rects.push(r),
+      tutor: (spec) => {
+        tutorSpec = spec;
+      },
+      city: (spec) => {
+        citySpec = spec;
+      },
+      onMood: (cb) => moodHooks.push(cb),
     };
 
     const def = BUILDERS[id](ctx);
+    // Lenguinis Netze schon anfordern (rechnet im Worker, während der Raum entsteht)
+    const tigerGeo = tutorSpec ? tigerGeometry((tutorSpec as TutorSpec).pose, (tutorSpec as TutorSpec).seat) : null;
     sortDoubleSided(root);
     root.updateMatrixWorld(true);
     spots.forEach((s) => {
@@ -297,8 +364,13 @@ export class RoomViewer {
     });
 
     this.scene.add(root);
-    this.room = { id, def, root, spots, movables, added: new Map(), arts, signs, rects, levels, wall, floor, accent, glass, bulb, lamps, look: null, place: { name: placeName } };
+    const loaded: Loaded = { id, def, root, spots, movables, added: new Map(), arts, signs, rects, levels, wall, floor, accent, glass, bulb, lamps, look: null, place: { name: placeName }, tiger: null, tutor: tutorSpec, city: null, moodHooks };
+    this.room = loaded;
     this.aimSun(def);
+    this.scene.fog = def.fog ? new THREE.Fog(def.fog.color, def.fog.near, def.fog.far) : null;
+    const fade = def.inkFade ?? [9, 32, 0.5];
+    (this.pipe.comp.uniforms.uInkFade.value as THREE.Vector3).set(fade[0], fade[1], fade[2]);
+    if (citySpec) this.initCity(loaded, citySpec);
     this.applyLook(look);
 
     const sp = this.walker.resolveAny(def.spawn.x, def.spawn.z, 0) ?? { x: def.spawn.x, y: 0, z: def.spawn.z, level: 0 };
@@ -312,11 +384,252 @@ export class RoomViewer {
     this.hovered = null;
     this.selected = null;
     this.pipe.renderer.shadowMap.needsUpdate = true;
+    // Lenguini dazu (höchstens ein paar Sekunden warten, sonst kommt er nach)
+    if (tutorSpec && tigerGeo) {
+      const spec: TutorSpec = tutorSpec;
+      const ready = await Promise.race([tigerGeo.then(() => true).catch(() => false), new Promise<boolean>((res) => setTimeout(() => res(false), 6000))]);
+      if (this.room !== loaded || this.disposed) return;
+      const attach = async () => {
+        try {
+          const tiger = await Tiger.create(spec.pose, t, spec.seat);
+          if (this.room !== loaded || this.disposed) {
+            tiger.dispose();
+            return;
+          }
+          this.placeTiger(loaded, tiger, spec);
+          this.pipe.renderer.shadowMap.needsUpdate = true;
+          this.dirty = true;
+          this.emitPlan();
+        } catch {
+          // ohne Tiger weiter
+        }
+      };
+      if (ready) await attach();
+      else void tigerGeo.then(attach).catch(() => undefined);
+      prewarmTiger(TUTOR_POSES);
+    }
     this.pipe.renderer.compile(this.scene, this.camera);
     this.dirty = true;
     this.syncCamera();
     this.renderNow(1);
     this.emitPlan();
+  }
+
+  // -------------------------------------------------------------------------
+  // Lenguini
+  // -------------------------------------------------------------------------
+
+  private placeTiger(r: Loaded, tiger: Tiger, spec: TutorSpec) {
+    const level = spec.level ?? 0;
+    tiger.root.position.set(spec.x, spec.y ?? r.levels[level] ?? 0, spec.z);
+    tiger.root.rotation.y = spec.ry;
+    tiger.root.userData.item = { vocab: "tiger", tutor: true, block: true, level } satisfies ItemMeta;
+    r.root.add(tiger.root);
+    tiger.root.updateMatrixWorld(true);
+    if (spec.pose === "stand") this.addBlob(tiger.root);
+    this.updateBlocker(tiger.root);
+    tiger.update(0.016, performance.now(), this.eye, false);
+    r.tiger = tiger;
+  }
+
+  /** Ansicht „mit Lenguini sprechen“: leicht seitlich vor ihm, Blick aufs Gesicht. */
+  private tutorView(): { eye: THREE.Vector3; look: THREE.Vector3; level: number } | null {
+    const r = this.room;
+    const tg = r?.tiger;
+    const spec = r?.tutor;
+    if (!r || !tg || !spec) return null;
+    const head = tg.headWorld.clone();
+    const fwd = new THREE.Vector3(Math.sin(spec.ry), 0, Math.cos(spec.ry));
+    const side = new THREE.Vector3(fwd.z, 0, -fwd.x);
+    const base = new THREE.Vector3(spec.x, 0, spec.z);
+    const eye = base.add(fwd.multiplyScalar(spec.pose === "stand" ? 1.85 : 1.65)).add(side.multiplyScalar(-0.3));
+    eye.y = (r.levels[spec.level ?? 0] ?? 0) + EYE;
+    return { eye, look: head, level: spec.level ?? 0 };
+  }
+
+  /** Zu Lenguini gehen und ihn ansprechen. */
+  talkToTutor() {
+    const r = this.room;
+    const v = this.tutorView();
+    if (!r || !v) return;
+    this.leaveInspect();
+    const dir = v.look.clone().sub(v.eye);
+    const yaw = Math.atan2(-dir.x, -dir.z);
+    const pitch = Math.atan2(dir.y, Math.hypot(dir.x, dir.z));
+    const feet = this.walker.nearestFree(v.eye.x, v.eye.z, r.levels[v.level] ?? 0) ?? this.pos;
+    this.flyOrFade(v.eye, yaw, pitch, this.baseFov - 6, feet);
+    this.ev.onTutor?.();
+  }
+
+  tutorGesture(kind: TigerGesture) {
+    this.room?.tiger?.play(kind);
+  }
+
+  bindTutorBubble(el: HTMLElement | null) {
+    this.tutorBubble = el;
+    this.dirty = true;
+  }
+
+  // -------------------------------------------------------------------------
+  // Stadtmodell
+  // -------------------------------------------------------------------------
+
+  private initCity(r: Loaded, spec: CitySpec) {
+    const group = new THREE.Group();
+    group.position.set(spec.x, spec.y, spec.z);
+    group.rotation.y = spec.ry;
+    r.root.add(group);
+    const ringOk = this.bank.basic("#6f8a5c", { unique: true });
+    const ringBad = this.bank.basic("#F26A21", { unique: true, hdr: 1.25 });
+    r.city = { spec, group, pieces: new Map(), list: [], scenario: "normal", ringOk, ringBad };
+  }
+
+  private cellPos(c: number, r: number) {
+    return new THREE.Vector3((c - (COLS - 1) / 2) * CELL, 0, (r - (ROWS - 1) / 2) * CELL);
+  }
+
+  /** Stand des Stadtmodells übernehmen (aus dem Speicher). */
+  setCity(list: CityPiece[], scenario: Scenario) {
+    const r = this.room;
+    const city = r?.city;
+    if (!r || !city) return;
+    setBank(this.bank);
+    city.scenario = scenario;
+    const want = new Map(list.map((p) => [p.id, p]));
+    city.pieces.forEach((v, id) => {
+      const w = want.get(id);
+      if (!w || w.kind !== v.piece.kind || w.label !== v.piece.label) {
+        city.group.remove(v.obj);
+        v.obj.traverse((o) => {
+          const m = o as THREE.Mesh;
+          if (m.isMesh && m.userData.ownGeo) m.geometry.dispose();
+        });
+        city.pieces.delete(id);
+        if (this.citySel === id && !w) this.selectPiece(null);
+      }
+    });
+    for (const p of list) {
+      let v = city.pieces.get(p.id);
+      if (!v) {
+        const obj = cityPiece(p.kind, p.label);
+        bake(obj);
+        obj.userData.item = { vocab: PIECES[p.kind].vocab, cityPiece: p.id, block: false, noBlob: true } as ItemMeta;
+        city.group.add(obj);
+        v = { obj, piece: p, ring: null };
+        city.pieces.set(p.id, v);
+      }
+      v.piece = p;
+      if (!this.pieceDrag || this.pieceDrag.id !== p.id) {
+        v.obj.position.copy(this.cellPos(p.c, p.r));
+        v.obj.rotation.y = (p.rot * Math.PI) / 2;
+      }
+    }
+    city.list = list.map((p) => ({ ...p }));
+    this.refreshRings();
+    if (this.citySel) {
+      const sel = city.pieces.get(this.citySel)?.obj;
+      if (sel) this.markObj(sel, true);
+    }
+    this.pipe.renderer.shadowMap.needsUpdate = true;
+    this.dirty = true;
+  }
+
+  /** Ringe unter Wohnbausteinen: grün = versorgt, orange = es fehlt etwas. */
+  private refreshRings() {
+    const city = this.room?.city;
+    if (!city) return;
+    const ev = evaluate(city.list, city.scenario);
+    city.pieces.forEach((v) => {
+      const miss = ev.missing[v.piece.id];
+      if (!miss) {
+        if (v.ring) {
+          v.obj.remove(v.ring);
+          v.ring = null;
+        }
+        return;
+      }
+      if (!v.ring) {
+        const ring = new THREE.Mesh(G.ring(0.128, 0.142, 40), city.ringOk);
+        ring.rotation.x = -Math.PI / 2;
+        ring.position.y = 0.002;
+        ring.layers.set(LAYER_SOFT);
+        ring.userData.noPick = true;
+        v.obj.add(ring);
+        v.ring = ring;
+      }
+      v.ring.material = miss.length ? city.ringBad : city.ringOk;
+    });
+  }
+
+  private emitCity() {
+    const city = this.room?.city;
+    if (!city) return;
+    this.ev.onCity?.(city.list.map((p) => ({ ...p })));
+  }
+
+  private selectPiece(id: string | null) {
+    const city = this.room?.city;
+    if (this.citySel && city) {
+      const prev = city.pieces.get(this.citySel)?.obj;
+      if (prev && prev !== this.hovered) this.markObj(prev, false);
+    }
+    this.citySel = id;
+    if (id && city) {
+      const o = city.pieces.get(id)?.obj;
+      if (o) this.markObj(o, true);
+    }
+    this.ev.onCitySelect?.(id);
+    this.dirty = true;
+  }
+
+  cityAdd(kind: PieceKind, extra: Partial<CityPiece> = {}) {
+    const city = this.room?.city;
+    if (!city) return;
+    const cell = freeCell(city.list, (COLS - 1) / 2, (ROWS - 1) / 2);
+    if (!cell) return;
+    const id = `${kind}-${Date.now().toString(36)}`;
+    city.list = [...city.list, { id, kind, c: cell[0], r: cell[1], rot: 0, ...extra }];
+    this.setCity(city.list, city.scenario);
+    this.selectPiece(id);
+    this.emitCity();
+  }
+
+  cityRotate(id: string) {
+    const city = this.room?.city;
+    if (!city) return;
+    city.list = city.list.map((p) => (p.id === id ? { ...p, rot: (p.rot + 1) % 4 } : p));
+    this.setCity(city.list, city.scenario);
+    this.emitCity();
+  }
+
+  cityRemove(id: string) {
+    const city = this.room?.city;
+    if (!city) return;
+    city.list = city.list.filter((p) => p.id !== id);
+    this.selectPiece(null);
+    this.setCity(city.list, city.scenario);
+    this.emitCity();
+  }
+
+  cityDeselect() {
+    this.selectPiece(null);
+  }
+
+  /** Rasterfeld unter dem Zeiger (oder null außerhalb des Modells). */
+  private cityCellAt(cx: number, cy: number): [number, number] | null {
+    const city = this.room?.city;
+    if (!city) return null;
+    const rect = this.canvas.getBoundingClientRect();
+    const ndc = new THREE.Vector2(((cx - rect.left) / rect.width) * 2 - 1, -((cy - rect.top) / rect.height) * 2 + 1);
+    this.raycaster.setFromCamera(ndc, this.camera);
+    const plane = new THREE.Plane(new THREE.Vector3(0, 1, 0), -city.spec.y);
+    const hit = new THREE.Vector3();
+    if (!this.raycaster.ray.intersectPlane(plane, hit)) return null;
+    const local = city.group.worldToLocal(hit.clone());
+    const c = Math.round(local.x / CELL + (COLS - 1) / 2);
+    const r = Math.round(local.z / CELL + (ROWS - 1) / 2);
+    if (c < -1 || r < -1 || c > COLS || r > ROWS) return null;
+    return [c, r];
   }
 
   private emitPlan() {
@@ -328,10 +641,14 @@ export class RoomViewer {
     const r = this.room;
     if (!r) return;
     this.scene.remove(r.root);
+    r.tiger?.dispose();
     r.root.traverse((o) => {
       const m = o as THREE.Mesh;
-      if (m.isMesh) m.geometry.dispose();
+      if (m.isMesh && !m.userData.shared) m.geometry.dispose();
     });
+    this.scene.fog = null;
+    this.citySel = null;
+    this.pieceDrag = null;
     this.bank.dispose();
     this.bank = new MatBank();
     disposeGeometryCache();
@@ -426,6 +743,7 @@ export class RoomViewer {
       r.floor.needsUpdate = true;
     }
     if (!prev || prev.light !== look.light) this.applyMood(look.light ?? d.light ?? "mittag");
+
 
     // Hauptbild
     if (r.arts[0] && (!prev || prev.art !== look.art || prev.artData !== look.artData)) {
@@ -533,14 +851,14 @@ export class RoomViewer {
   private applyMood(id: LightId) {
     const r = this.room;
     if (!r) return;
-    const m = MOODS[id] ?? MOODS.mittag;
+    const m: Mood = { ...(MOODS[id] ?? MOODS.mittag), ...(r.def.moods?.[id] ?? {}) };
     const az = r.def.sunAz + m.az;
     const dir = new THREE.Vector3(Math.cos(az) * Math.cos(m.elev), Math.sin(m.elev), Math.sin(az) * Math.cos(m.elev));
     this.sun.position.copy(dir.multiplyScalar(40));
     this.sun.target.position.set(0, 0, 0);
     this.sun.color.set(m.sun);
     this.sun.intensity = m.si;
-    this.sun.castShadow = m.si > 0;
+    this.sun.castShadow = m.si > 0.05;
     this.hemi.color.set(m.sky);
     this.hemi.groundColor.set(m.ground);
     this.hemi.intensity = m.hi;
@@ -548,6 +866,8 @@ export class RoomViewer {
     r.bulb.color.set("#ffe2bd").multiplyScalar(m.bulb);
     r.lamps.forEach((l) => (l.intensity = m.lamp));
     this.pipe.comp.uniforms.uExposure.value = m.exp * (r.def.exposure ?? 1);
+    r.moodHooks.forEach((cb) => cb(id));
+    if (this.scene.fog && r.def.fog) (this.scene.fog as THREE.Fog).color.set(r.def.fog.byMood?.[id] ?? r.def.fog.color);
     this.pipe.renderer.shadowMap.needsUpdate = true;
     this.dirty = true;
   }
@@ -815,9 +1135,10 @@ export class RoomViewer {
   }
 
   /** Standbild in voller Auflösung (für Vorschaubilder). */
-  capture(type = "image/png", quality?: number) {
+  capture(type = "image/png", quality?: number, samples = 32) {
     this.syncCamera();
     this.renderNow(1);
+    for (let i = 1; i < samples; i++) this.renderNow(1, true, false, 64);
     return this.canvas.toDataURL(type, quality);
   }
 
@@ -1027,6 +1348,14 @@ export class RoomViewer {
       this.needPick = false;
       this.hoverPick();
     }
+    // Lenguini: Blickkontakt, Blinzeln, Gesten
+    let anim = false;
+    const tg = this.room.tiger;
+    if (tg && !document.hidden) {
+      const ndc = tg.headWorld.clone().project(this.camera);
+      const visible = ndc.z < 1 && Math.abs(ndc.x) < 1.1 && Math.abs(ndc.y) < 1.1;
+      anim = tg.update(dt, now, this.eye, visible);
+    }
     const moved = !this.camera.matrixWorld.equals(this.lastMatrix);
     if (active || moved) {
       this.lastActive = now;
@@ -1037,21 +1366,40 @@ export class RoomViewer {
         if (avg > 24) this.pipe.scale = Math.max(0.55, this.pipe.scale - 0.06);
         else if (avg < 15) this.pipe.scale = Math.min(1, this.pipe.scale + 0.03);
       }
-      this.renderNow(this.pipe.scale);
+      this.renderNow(this.pipe.scale, false, false, this.maxAccum, true);
     } else if (this.dirty) {
       this.renderNow(1);
     } else if (this.renderedScale < 1 && now - this.lastActive > 160) {
       this.renderNow(1);
       this.frameTimes.length = 0;
+    } else if (anim) {
+      this.renderNow(1, true, true);
+    } else if (this.accumN < this.maxAccum && now - this.lastActive > 90) {
+      // im Stand: weitere versetzte Bilder dazumitteln
+      this.renderNow(1, true);
     }
   };
 
-  private renderNow(scale: number) {
+  /**
+   * Ein Bild zeichnen. `accumulate`: mit Subpixel-Versatz ins Vorhandene mitteln (im Stand);
+   * `anim`: es bewegt sich nur Lenguini – Gewicht bleibt hoch, damit nichts nachzieht.
+   */
+  private renderNow(scale: number, accumulate = false, anim = false, cap = this.maxAccum, motion = false) {
     if (!this.room) return;
     const prev = this.pipe.scale;
     this.pipe.scale = scale;
-    const mark = !!(this.hovered || this.selected || this.inspecting);
-    this.pipe.render(this.scene, this.camera, { mark, fade: this.fade });
+    const mark = !!(this.hovered || this.selected || this.inspecting || this.citySel);
+    let blend = 1;
+    let jitter: [number, number] | undefined;
+    if (accumulate && this.accumN > 0 && scale === 1) {
+      const n = this.accumN;
+      jitter = [halton(n + 1, 2) - 0.5, halton(n + 1, 3) - 0.5];
+      blend = anim ? Math.max(1 / (n + 1), 0.3) : 1 / (n + 1);
+      this.accumN = anim ? Math.min(n + 1, 3) : Math.min(n + 1, cap);
+    } else this.accumN = motion || scale !== 1 ? 0 : 1;
+    // Kontaktschatten nur im Stand (in Bewegung zählt jede Millisekunde, im Stand wird gemittelt)
+    this.pipe.comp.uniforms.uAO.value = motion ? 0 : 0.5;
+    this.pipe.render(this.scene, this.camera, { mark, fade: this.fade, jitter, blend, frame: this.frameNo++ % 1024 });
     this.pipe.scale = prev;
     this.renderedScale = scale;
     this.lastMatrix.copy(this.camera.matrixWorld);
@@ -1081,10 +1429,28 @@ export class RoomViewer {
       const y = (-v.y * 0.5 + 0.5) * this.cssH;
       el.style.transform = `translate3d(${x.toFixed(1)}px, ${y.toFixed(1)}px, 0)`;
       const dist = toSpot.length();
-      el.style.opacity = this.inspecting && this.inspecting !== id ? "0.35" : dist > 14 ? "0.6" : "1";
-      el.style.pointerEvents = "auto";
+      const self = this.inspecting === id;
+      el.style.opacity = self ? "0" : this.inspecting ? "0.35" : dist > 14 ? "0.6" : "1";
+      el.style.pointerEvents = self ? "none" : "auto";
       el.dataset.near = dist < 3.2 ? "1" : "0";
     });
+    const bubble = this.tutorBubble;
+    if (bubble) {
+      const tg = r.tiger;
+      let on = false;
+      if (tg) {
+        v.copy(tg.headWorld).add(new THREE.Vector3(0, 0.36, 0));
+        const toT = v.clone().sub(this.eye);
+        v.project(this.camera);
+        on = toT.dot(camDir) > 0.2 && Math.abs(v.x) < 0.95 && v.y < 0.92 && v.y > -0.9 && toT.length() < 16;
+        // Blase bleibt im Bild (halbe Breite ≈ 140 px), Spitze zeigt weiter auf den Kopf
+        const x = (v.x * 0.5 + 0.5) * this.cssW;
+        const cx = Math.min(this.cssW - 148, Math.max(148, x));
+        bubble.style.setProperty("--tail", `${(x - cx).toFixed(1)}px`);
+        if (on) bubble.style.transform = `translate3d(${cx.toFixed(1)}px, ${((-v.y * 0.5 + 0.5) * this.cssH).toFixed(1)}px, 0)`;
+      }
+      bubble.dataset.on = on ? "1" : "0";
+    }
     if (this.player) {
       const deg = (-this.yaw * 180) / Math.PI;
       this.player.setAttribute("transform", `translate(${this.eye.x.toFixed(2)} ${this.eye.z.toFixed(2)}) rotate(${deg.toFixed(1)})`);
@@ -1132,7 +1498,8 @@ export class RoomViewer {
   private setHover(obj: THREE.Object3D | null) {
     if (obj === this.hovered) return;
     const inspected = this.inspecting ? this.room?.spots.get(this.inspecting)?.obj : null;
-    if (this.hovered && this.hovered !== this.selected && this.hovered !== inspected) this.markObj(this.hovered, false);
+    const selPiece = this.citySel ? this.room?.city?.pieces.get(this.citySel)?.obj : null;
+    if (this.hovered && this.hovered !== this.selected && this.hovered !== inspected && this.hovered !== selPiece) this.markObj(this.hovered, false);
     this.hovered = obj;
     if (obj) this.markObj(obj, true);
     this.canvas.style.cursor = obj ? "pointer" : "";
@@ -1141,7 +1508,7 @@ export class RoomViewer {
 
   private lastHoverKey = "";
   private emitHover(info: PickInfo | null) {
-    const key = info ? `${info.vocab}|${info.spot}|${info.id}` : "";
+    const key = info ? `${info.vocab}|${info.spot}|${info.id}|${info.tutor}|${info.piece}` : "";
     if (key === this.lastHoverKey) return;
     this.lastHoverKey = key;
     this.ev.onHover?.(info);
@@ -1210,11 +1577,11 @@ export class RoomViewer {
     if (hit && hit.walk === null && meta) {
       const shellPart = meta.vocab === "wall" || meta.vocab === "ceiling" || meta.vocab === "floor";
       if (this.mode === "customize") target = meta.movable ? hit.owner : null;
-      else if (!shellPart && (meta.vocab || meta.spot)) target = hit.owner;
+      else if (!shellPart && (meta.vocab || meta.spot || meta.tutor || meta.cityPiece)) target = hit.owner;
     }
     this.setHover(target);
     const tm = target?.userData.item as ItemMeta | undefined;
-    if (tm) this.emitHover({ vocab: tm.vocab ?? null, spot: tm.spot ?? null, movable: !!tm.movable, id: tm.id ?? null });
+    if (tm) this.emitHover({ vocab: tm.vocab ?? null, spot: tm.spot ?? null, movable: !!tm.movable, id: tm.id ?? null, tutor: !!tm.tutor, piece: tm.cityPiece ?? null });
     else if (hit && meta && this.mode === "explore" && hit.walk === null && meta.vocab) this.emitHover({ vocab: meta.vocab, spot: null, movable: false, id: null });
     else this.emitHover(null);
     const showCursor = !!hit && hit.walk !== null && !target;
@@ -1241,8 +1608,17 @@ export class RoomViewer {
       this.down = { x: e.clientX, y: e.clientY, t: performance.now(), mode: "pinch", moved: 99, d0: Math.hypot(a.x - b.x, a.y - b.y), fov0: this.fovT };
       return;
     }
-    let mode: "look" | "item" = "look";
+    let mode: "look" | "item" | "piece" = "look";
     let grab: THREE.Vector3 | undefined;
+    if (this.mode === "explore" && this.room?.city) {
+      const hit = this.pick(e.clientX, e.clientY);
+      const pid = hit?.meta?.cityPiece;
+      const p = pid ? this.room.city.list.find((x) => x.id === pid) : null;
+      if (p) {
+        mode = "piece";
+        this.pieceDrag = { id: p.id, c: p.c, r: p.r, moved: false };
+      }
+    }
     if (this.mode === "customize" && this.selected) {
       const hit = this.pick(e.clientX, e.clientY);
       if (hit?.owner === this.selected) {
@@ -1284,6 +1660,25 @@ export class RoomViewer {
     const dx = e.clientX - prev.x;
     const dy = e.clientY - prev.y;
     d.moved += Math.abs(dx) + Math.abs(dy);
+    if (d.mode === "piece" && this.pieceDrag) {
+      const city = this.room?.city;
+      const pd = this.pieceDrag;
+      const v = city?.pieces.get(pd.id);
+      if (!city || !v || d.moved < 5) return;
+      if (!pd.moved) {
+        pd.moved = true;
+        if (this.citySel !== pd.id) this.selectPiece(pd.id);
+      }
+      const cell = this.cityCellAt(e.clientX, e.clientY);
+      if (cell && cellFree(city.list, cell[0], cell[1], pd.id)) {
+        pd.c = cell[0];
+        pd.r = cell[1];
+      }
+      v.obj.position.copy(this.cellPos(pd.c, pd.r)).setY(0.03);
+      this.dirty = true;
+      this.ev.onActivity?.();
+      return;
+    }
     if (d.mode === "item" && this.selected) {
       const p = this.floorPoint(e.clientX, e.clientY, this.selected);
       const r = this.room;
@@ -1315,6 +1710,27 @@ export class RoomViewer {
       return;
     }
     this.down = null;
+    if (d.mode === "piece" && this.pieceDrag) {
+      const pd = this.pieceDrag;
+      this.pieceDrag = null;
+      const city = this.room?.city;
+      if (city) {
+        if (pd.moved) {
+          city.list = city.list.map((p) => (p.id === pd.id ? { ...p, c: pd.c, r: pd.r } : p));
+          this.setCity(city.list, city.scenario);
+          this.pipe.renderer.shadowMap.needsUpdate = true;
+          this.emitCity();
+          this.needPick = true;
+          return;
+        }
+        // kurzer Klick: auswählen (und das Modell ansehen, falls noch nicht)
+        this.selectPiece(this.citySel === pd.id ? null : pd.id);
+        const model = [...(this.room?.spots.entries() ?? [])].find(([, sp]) => sp.obj.userData.item?.vocab === "cityModel");
+        if (model && this.inspecting !== model[0]) this.inspect(model[0]);
+        this.needPick = true;
+        return;
+      }
+    }
     if (d.mode === "item" && this.selected) {
       this.updateBlocker(this.selected);
       this.emitLayout();
@@ -1336,6 +1752,10 @@ export class RoomViewer {
       }
       this.select(null);
       if (hit.walk !== null) this.walkTo(hit.point);
+      return;
+    }
+    if (meta?.tutor) {
+      this.talkToTutor();
       return;
     }
     if (meta?.spot) {
@@ -1374,6 +1794,7 @@ export class RoomViewer {
       this.keys.add(e.code);
       this.ev.onActivity?.();
     }
+    if (this.citySel && (e.code === "KeyQ" || e.code === "KeyE")) this.cityRotate(this.citySel);
     if (this.mode === "customize" && this.selected) {
       if (e.code === "KeyQ") this.rotateSelected(-15);
       if (e.code === "KeyE") this.rotateSelected(15);

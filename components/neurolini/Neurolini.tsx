@@ -11,6 +11,7 @@ import { MethodLogo, type Tech } from "@/components/TechniqueTrio";
 import type { IconId } from "./icons";
 import { KitchenStage, type Jar } from "./KitchenStage";
 import { ProductScene } from "./ProductScene";
+import { SituationRoomCard } from "@/components/situation-rooms/SituationRoomCard";
 
 /*
  * Neurolini – Lenguinis Küche, „Selbst kochen“ im Abschnitt Lerntechniken.
@@ -18,7 +19,8 @@ import { ProductScene } from "./ProductScene";
  * Gebaut nach den drei Lerntechniken der Seite, nicht als Lückentext:
  *   A Feynman-Technik  Zutaten frei sammeln, dann den Begriff für drei Gäste erklären –
  *                      Verbindungen entstehen und vertiefen sich im Netz.
- *   B Projekt          Perspektivwechsel mit fertigem Produkt.
+ *   B Situation Room   Anwendung im begehbaren Raum (Friedensverhandlung) mit fertigem Produkt:
+ *                      der Eröffnungsrede als Vermittler.
  *   C Active Recall    Den Begriff aus dem Gedächtnis erklären: erst einem Kindergartenkind, dann
  *                      jemandem aus der Oberstufe, dann der Politik. Nach jeder Antwort sagt man,
  *                      wie schwer es war – und die nächste Stufe kommt sofort.
@@ -308,7 +310,7 @@ export function Neurolini({
   const STEPS: { id: Exclude<Step, "served">; tech: string; name: Text; icon: IconId; open: boolean; done: boolean }[] = [
     { id: "collect", tech: "A", name: ["Zutaten sammeln", "Gather ingredients"], icon: "net", open: true, done: canExplain },
     { id: "explain", tech: "A", name: mode === "easy" ? ["Einfach erklären", "Explain simply"] : ["Für drei Gäste erklären", "Explain to three guests"], icon: "net", open: canExplain, done: allGuests },
-    { id: "project", tech: "B", name: ["Projekt", "Project"], icon: "sheet", open: canProject, done: Boolean(work.served) },
+    { id: "project", tech: "B", name: ["Situation Room", "Situation Room"], icon: "sheet", open: canProject, done: Boolean(work.served) },
     { id: "recall", tech: "C", name: ["Nachkochen", "Re-cook"], icon: "recall", open: Boolean(work.served), done: Boolean(work.recall) },
   ];
 
@@ -422,7 +424,7 @@ export function Neurolini({
             </p>
             <div className="mt-4 flex flex-wrap gap-2">
               <button type="button" className={primaryBtn} onClick={() => setStep("served")}>
-                {t("Zum Tagebuch", "To the diary")}
+                {t("Zur Eröffnungsrede", "To the opening statement")}
               </button>
               <button type="button" className={secondaryBtn} onClick={startRecall}>
                 {t("Noch einmal", "Once more")}
@@ -481,11 +483,13 @@ export function Neurolini({
       const pct = Math.min(1, proj.words / maxWords);
       return (
         <div>
-          <MethodHead tech="B" name={t("Projektorientierte Anwendung", "Project-based application")} extra={`${t("Lerntechnik B", "Technique B")} · ${tt(PRODUCTS[dish.project.product])}`} />
-          <div lang={lang}>
-            <h4 className="mt-2 font-serif text-2xl leading-tight text-[#1C120C]">{dish.project.title}</h4>
-            <p className="mt-2 text-[0.95rem] font-semibold leading-relaxed text-[#1C120C]">{dish.project.task}</p>
+          <MethodHead tech="B" name="Situation Rooms" extra={`${t("Lerntechnik B", "Technique B")} · ${tt(PRODUCTS[dish.project.product])}`} />
+          <div className="mt-3">
+            <SituationRoomCard roomId="frieden" spot="vertrag" task={dish.project.task} taskLang={lang} compact />
           </div>
+          <h4 lang={lang} className="mt-4 font-serif text-2xl leading-tight text-[#1C120C]">
+            {dish.project.title}
+          </h4>
           <fieldset className="mt-3">
             <legend className="text-xs font-semibold text-[#8F3A1F]">{t("Deine Vorgaben – abhaken, wenn erledigt", "Your brief – tick off when done")}</legend>
             <ul className="mt-1.5 space-y-1.5">
@@ -510,21 +514,21 @@ export function Neurolini({
               ))}
             </ul>
           </fieldset>
-          {/* Helens Tagebuch: ihr Anfang steht schon da, darunter schreibt man frei weiter */}
-          <div lang={lang} className="mt-3 overflow-hidden rounded-xl border border-[#5A080D]/20 bg-[#FFFDF8] transition focus-within:border-[#F26A21]">
-            <div className="flex items-baseline justify-between gap-3 border-b border-[#5A080D]/10 bg-[linear-gradient(158deg,#8A0F16,#22060A)] px-4 py-1.5 text-[0.6rem] font-bold uppercase tracking-[0.24em] text-[#F4A08F]">
+          {/* Die Lage im Situation Room steht schon da, darunter beginnt die eigene Eröffnungsrede */}
+          <div lang={lang} className="mt-3 overflow-hidden rounded-xl border border-[#8F3A1F]/20 bg-[#FFFDF8] transition focus-within:border-[#F26A21]">
+            <div className="flex items-baseline justify-between gap-3 border-b border-[#8F3A1F]/10 bg-[#1C120C] px-4 py-1.5 text-[0.6rem] font-bold uppercase tracking-[0.24em] text-[#F6A160]">
               <span>{dish.who}</span>
-              <span>{voice.paper.diary}</span>
+              <span>{voice.paper.statement}</span>
             </div>
-            <p className="px-4 pt-3 font-serif text-[0.98rem] italic leading-7 text-[#22060A]/80">{dish.project.setting}</p>
+            <p className="px-4 pt-3 font-serif text-[0.98rem] italic leading-7 text-[#3A1D12]/80">{dish.project.setting}</p>
             <textarea
               value={work.project}
               onChange={(e) => updateWork(key, (x) => ({ ...x, project: e.target.value }))}
               rows={7}
               spellCheck
               lang={lang}
-              aria-label={t(`${dish.project.title} – weiterschreiben`, `${dish.project.title} – continue`)}
-              placeholder={t("… hier schreibst du Helens Tagebuch weiter.", "… continue Helen's diary here.")}
+              aria-label={t(`${dish.project.title} – deine Eröffnungsrede`, `${dish.project.title} – your opening statement`)}
+              placeholder={t("… hier beginnt deine Eröffnungsrede.", "… your opening statement starts here.")}
               className="block w-full resize-y bg-transparent px-4 pb-3 pt-2 font-serif text-base leading-7 text-[#1C120C] outline-none placeholder:text-[#3A1D12]/40"
             />
           </div>
@@ -812,7 +816,7 @@ export function Neurolini({
         </div>
       </div>
 
-      {/* Küche und Netz links, die Aufgabe rechts – oder Helens fertiges Tagebuch */}
+      {/* Küche und Netz links, die Aufgabe rechts – oder die fertige Eröffnungsrede */}
       {step === "served" && work.served ? (
         <div className="mt-3">
           <ProductScene

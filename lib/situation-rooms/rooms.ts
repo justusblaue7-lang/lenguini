@@ -3,14 +3,15 @@
  * einem Projekt, das der lernenden Person etwas bedeutet. Jeder Raum hat einen Auftrag mit vier
  * Aufgaben; jede Aufgabe gehört zu einem Objekt im Raum (`spot`) und trainiert eine der drei
  * Fähigkeiten, die Schule selten abfragt: adaptives Problemlösen, Kreativität, Abstraktion.
- * Den Abschluss bewertet der Tutor – erst danach lässt sich der Raum frei gestalten.
+ * In jedem Raum wartet Lenguini, der Tiger, als Tutor: Er begrüßt, gibt zu jeder Aufgabe einen
+ * Tipp (`hint`) und bewertet die Abgaben – erst danach lässt sich der Raum frei gestalten.
  *
  * Reine Daten ohne three.js: die Seite liest sie für die Raumwahl, die 3D-Engine (engine/)
  * platziert die Spots über dieselben IDs.
  */
 import type { VocabKey } from "./vocab";
 
-export type RoomId = "verhandlung" | "produkt" | "kanal" | "serie" | "job" | "frieden";
+export type RoomId = "business" | "job" | "frieden" | "zukunft" | "bestseller";
 export type Skill = "adaptiv" | "kreativ" | "abstrakt";
 export type L = { de: string; en: string };
 
@@ -28,6 +29,8 @@ export interface RoomTask {
   title: L;
   body: L;
   spot: string;
+  /** Tipp von Lenguini */
+  hint: L;
 }
 
 export interface RoomInfo {
@@ -38,6 +41,8 @@ export interface RoomInfo {
   /** Ein Satz für die Raumwahl auf der Seite. */
   teaser: L;
   brief: L;
+  /** Lenguinis Begrüßung im Raum */
+  greeting: L;
   spots: RoomSpot[];
   tasks: RoomTask[];
 }
@@ -68,111 +73,21 @@ export const SKILLS: Record<Skill, { label: L; why: L }> = {
 
 export const ROOMS: RoomInfo[] = [
   {
-    id: "verhandlung",
+    id: "business",
     letter: "A",
-    title: { de: "Verhandlung", en: "Negotiation" },
-    place: { de: "Der Verhandlungsraum", en: "The negotiation room" },
-    teaser: {
-      de: "Zwei Seiten, ein Tisch, eine Einigung, die beide unterschreiben würden.",
-      en: "Two sides, one table, an agreement both would sign.",
-    },
-    brief: {
-      de: "Verhandle in der Zielsprache über etwas, das dir wirklich wichtig ist. Im Beispielfall soll deine Band beim Stadtfest spielen: Der Veranstalter bietet 200 €, ihr braucht 600 €.",
-      en: "Negotiate in your target language about something that truly matters to you. In the sample case your band wants to play the city festival: the organiser offers €200, you need €600.",
-    },
-    spots: [
-      {
-        id: "dossier",
-        vocab: "folder",
-        title: { de: "Das Dossier der Gegenseite", en: "The other side’s dossier" },
-        text: {
-          de: "Budget: 400 € fix. Randnotiz des Veranstalters: „Um 18 Uhr ist der Platz leer – wir brauchen jemanden, der Leute anzieht.“ Hinter der Zahl steckt ein Interesse.",
-          en: "Budget: €400, fixed. The organiser’s margin note: “At 6 pm the square is empty – we need someone who draws a crowd.” Behind the number lies an interest.",
-        },
-      },
-      {
-        id: "flipchart",
-        vocab: "flipchart",
-        title: { de: "Das Flipchart", en: "The flip chart" },
-        text: {
-          de: "Oben steht „Plan B“. Was tut ihr, wenn es keine Einigung gibt? Wer seine Alternative kennt, verhandelt ruhiger.",
-          en: "It says “Plan B” at the top. What will you do if there is no deal? Knowing your alternative makes you calmer at the table.",
-        },
-      },
-      {
-        id: "agenda",
-        vocab: "screen",
-        title: { de: "Die Agenda", en: "The agenda" },
-        text: {
-          de: "Vier Schritte: Interessen, Optionen, Kriterien, Einigung. Die Optionen sind leer – sie entstehen hier.",
-          en: "Four steps: interests, options, criteria, agreement. The options are blank – they are created here.",
-        },
-      },
-      {
-        id: "sanduhr",
-        vocab: "hourglass",
-        title: { de: "Die Sanduhr", en: "The hourglass" },
-        text: {
-          de: "Zehn Minuten. Wenn sie halb abgelaufen ist, ändert dein Tutor eine Bedingung.",
-          en: "Ten minutes. When half the sand has run through, your tutor changes a condition.",
-        },
-      },
-    ],
-    tasks: [
-      {
-        id: "interessen",
-        skill: "abstrakt",
-        spot: "dossier",
-        title: { de: "Interessen statt Positionen", en: "Interests, not positions" },
-        body: {
-          de: "Lies das Dossier und formuliere in der Zielsprache drei Interessen hinter der Forderung der Gegenseite.",
-          en: "Read the dossier and write down, in your target language, three interests behind the other side’s demand.",
-        },
-      },
-      {
-        id: "planb",
-        skill: "adaptiv",
-        spot: "flipchart",
-        title: { de: "Dein Plan B", en: "Your plan B" },
-        body: {
-          de: "Lege fest, was du ohne Einigung tust, und wo deine Grenze liegt. Begründe beides in drei Sätzen.",
-          en: "Decide what you will do without a deal and where your limit is. Justify both in three sentences.",
-        },
-      },
-      {
-        id: "optionen",
-        skill: "kreativ",
-        spot: "agenda",
-        title: { de: "Den Kuchen vergrößern", en: "Grow the pie" },
-        body: {
-          de: "Entwirf zwei Angebote, die mehr enthalten als Geld – zum Beispiel Sichtbarkeit, Zeitpunkt oder geteiltes Risiko.",
-          en: "Design two offers that contain more than money – visibility, timing or shared risk, for example.",
-        },
-      },
-      {
-        id: "runde",
-        skill: "adaptiv",
-        spot: "sanduhr",
-        title: { de: "Die Verhandlungsrunde", en: "The negotiation round" },
-        body: {
-          de: "Zehn Minuten Verhandlung mit deinem Tutor in der Zielsprache. Mittendrin ändert sich eine Bedingung – reagiere.",
-          en: "Ten minutes of negotiation with your tutor in the target language. Halfway through, a condition changes – adapt.",
-        },
-      },
-    ],
-  },
-  {
-    id: "produkt",
-    letter: "B",
-    title: { de: "Mein erstes Produkt", en: "My first product" },
+    title: { de: "Mein erstes Business", en: "My first business" },
     place: { de: "Die Werkstatt", en: "The workshop" },
     teaser: {
-      de: "Vom Ärgernis im Alltag zum Prototyp, den jemand kaufen will.",
-      en: "From an everyday annoyance to a prototype someone wants to buy.",
+      de: "Vom Ärgernis im Alltag zur Geschäftsidee, für die jemand bezahlt.",
+      en: "From an everyday annoyance to a business someone pays for.",
     },
     brief: {
-      de: "Finde ein echtes Problem aus deinem Alltag und entwickle ein Produkt, das es löst. Im Beispiel: eine Trinkflasche für alle, die beim Lernen das Trinken vergessen.",
-      en: "Find a real problem from your everyday life and develop a product that solves it. In the example: a water bottle for everyone who forgets to drink while studying.",
+      de: "Gründe in der Zielsprache dein erstes kleines Unternehmen: ein echtes Problem, echte Kundinnen und Kunden, Zahlen, die aufgehen. Im Beispiel: eine Trinkflasche für alle, die beim Lernen das Trinken vergessen – vom Prototyp bis zum ersten Verkauf.",
+      en: "Found your first small business in your target language: a real problem, real customers, numbers that add up. In the example: a water bottle for everyone who forgets to drink while studying – from prototype to first sale.",
+    },
+    greeting: {
+      de: "Willkommen in der Werkstatt! Unten wird gebaut, oben auf der Galerie gerechnet. Klick mich an, wenn du einen Tipp brauchst.",
+      en: "Welcome to the workshop! Down here we build, up on the mezzanine we do the maths. Click me whenever you need a tip.",
     },
     spots: [
       {
@@ -185,12 +100,12 @@ export const ROOMS: RoomInfo[] = [
         },
       },
       {
-        id: "statement",
+        id: "modell",
         vocab: "whiteboard",
-        title: { de: "Das Whiteboard auf der Galerie", en: "The whiteboard on the mezzanine" },
+        title: { de: "Das Geschäftsmodell auf der Galerie", en: "The business model on the mezzanine" },
         text: {
-          de: "Drei Lücken: Für wen? Welches Problem? Warum jetzt? Darunter viel Platz zum Streichen.",
-          en: "Three blanks: For whom? Which problem? Why now? Below, plenty of room for crossing out.",
+          de: "Vier Felder: Wer kauft? Was ist es wert? Was kostet es? Wie erfährt man davon? Darunter, doppelt unterstrichen: 500 € Startkapital.",
+          en: "Four boxes: Who buys? What is it worth? What does it cost? How do people hear about it? Below, underlined twice: €500 start-up capital.",
         },
       },
       {
@@ -198,8 +113,8 @@ export const ROOMS: RoomInfo[] = [
         vocab: "prototype",
         title: { de: "Der Prototypen-Tisch", en: "The prototype table" },
         text: {
-          de: "Vier Flaschen nebeneinander: Karton, Klebeband, 3D-Druck, Orange. Jede Version ändert genau eine Sache.",
-          en: "Four bottles side by side: cardboard, tape, 3D print, orange. Each version changes exactly one thing.",
+          de: "Vier Flaschen nebeneinander – Karton, Klebeband, 3D-Druck, Orange – und ein Preisschild mit Fragezeichen. Jede Version ändert genau eine Sache.",
+          en: "Four bottles side by side – cardboard, tape, 3D print, orange – and a price tag with a question mark. Each version changes exactly one thing.",
         },
       },
       {
@@ -207,8 +122,8 @@ export const ROOMS: RoomInfo[] = [
         vocab: "easel",
         title: { de: "Die Pitch-Staffelei", en: "The pitch easel" },
         text: {
-          de: "Ein leeres Plakat und eine Stoppuhr auf 1:30. Problem, Lösung, Beweis – mehr passt nicht hinein.",
-          en: "A blank poster and a stopwatch set to 1:30. Problem, solution, proof – nothing more fits.",
+          de: "Ein leeres Plakat und eine Stoppuhr auf 1:30. Problem, Lösung, Geschäftsmodell, Bitte – mehr passt nicht hinein.",
+          en: "A blank poster and a stopwatch set to 1:30. Problem, solution, business model, ask – nothing more fits.",
         },
       },
     ],
@@ -217,235 +132,63 @@ export const ROOMS: RoomInfo[] = [
         id: "befragen",
         skill: "abstrakt",
         spot: "interviews",
-        title: { de: "Problem-Interviews", en: "Problem interviews" },
+        title: { de: "Kundengespräche", en: "Customer interviews" },
         body: {
-          de: "Befrage drei Menschen in der Zielsprache zu einem Ärgernis in ihrem Alltag. Halte wörtliche Zitate fest.",
-          en: "Interview three people in your target language about an annoyance in their daily life. Record verbatim quotes.",
+          de: "Befrage drei Menschen in der Zielsprache zu einem Ärgernis in ihrem Alltag. Halte wörtliche Zitate fest und finde das Muster dahinter.",
+          en: "Interview three people in your target language about an annoyance in their daily life. Record verbatim quotes and find the pattern behind them.",
+        },
+        hint: {
+          de: "Frag nach dem letzten Mal, nicht nach Meinungen: „Wann ist dir das zuletzt passiert?“ bringt mehr als „Würdest du das kaufen?“",
+          en: "Ask about the last time, not for opinions: “When did this last happen to you?” beats “Would you buy this?”",
         },
       },
       {
-        id: "einsatz",
+        id: "modell",
         skill: "abstrakt",
-        spot: "statement",
-        title: { de: "Ein Satz", en: "One sentence" },
+        spot: "modell",
+        title: { de: "Das Geschäftsmodell", en: "The business model" },
         body: {
-          de: "Verdichte alles zu einem Problem-Statement: Für wen, welches Problem, warum jetzt.",
-          en: "Condense everything into one problem statement: for whom, which problem, why now.",
+          de: "Fülle die vier Felder auf einer Seite: Wer zahlt wofür – und warum genau bei dir? Rechne mit 500 € Startkapital.",
+          en: "Fill in the four boxes on one page: who pays for what – and why from you? Work with €500 start-up capital.",
+        },
+        hint: {
+          de: "Fang bei „Wer kauft?“ an. Lautet die Antwort „alle“, ist es noch kein Geschäftsmodell.",
+          en: "Start with “Who buys?”. If the answer is “everyone”, it isn’t a business model yet.",
         },
       },
       {
         id: "iterieren",
         skill: "adaptiv",
         spot: "prototypen",
-        title: { de: "Drei Prototypen", en: "Three prototypes" },
+        title: { de: "Prototyp und Preis", en: "Prototype and price" },
         body: {
-          de: "Baue oder skizziere drei Versionen. Nach jedem Test änderst du genau eine Sache und erklärst, warum.",
-          en: "Build or sketch three versions. After each test you change exactly one thing and explain why.",
+          de: "Baue oder skizziere drei Versionen und lege einen Preis fest. Dann verdoppelt dein Lieferant die Kosten – passe Produkt oder Preis an und begründe es.",
+          en: "Build or sketch three versions and set a price. Then your supplier doubles the cost – adapt product or price and justify it.",
+        },
+        hint: {
+          de: "Bei steigenden Kosten gibt es mehr als zwei Wege: Preis rauf, anderes Material, kleinere Auflage, Abo, Pfand … Schreib alle auf, bevor du wählst.",
+          en: "When costs rise there are more than two ways out: raise the price, change the material, a smaller batch, a subscription, a deposit … List them all before you choose.",
         },
       },
       {
         id: "pitchen",
         skill: "kreativ",
         spot: "pitch",
-        title: { de: "Der Pitch", en: "The pitch" },
+        title: { de: "Der Investoren-Pitch", en: "The investor pitch" },
         body: {
-          de: "90 Sekunden in der Zielsprache: Problem, Lösung, Beweis. Danach stellt dein Tutor zwei Investorenfragen.",
-          en: "90 seconds in your target language: problem, solution, proof. Afterwards your tutor asks two investor questions.",
+          de: "90 Sekunden in der Zielsprache: Problem, Lösung, Geschäftsmodell, deine Bitte. Danach stellt dein Tutor zwei Investorenfragen.",
+          en: "90 seconds in your target language: problem, solution, business model, your ask. Afterwards your tutor asks two investor questions.",
         },
-      },
-    ],
-  },
-  {
-    id: "kanal",
-    letter: "C",
-    title: { de: "Der perfekte YouTube-Kanal", en: "The perfect YouTube channel" },
-    place: { de: "Das Studio", en: "The studio" },
-    teaser: {
-      de: "Ein Kanal, den du selbst abonnieren würdest – gedreht in der Zielsprache.",
-      en: "A channel you would subscribe to yourself – filmed in your target language.",
-    },
-    brief: {
-      de: "Plane den Kanal, den du selbst abonnieren würdest: über dein Thema, in der Zielsprache, für ein echtes Publikum. Im Beispiel: Street-Food aus aller Welt in 60 Sekunden.",
-      en: "Plan the channel you would subscribe to yourself: about your topic, in your target language, for a real audience. In the example: street food from around the world in 60 seconds.",
-    },
-    spots: [
-      {
-        id: "konzept",
-        vocab: "notebook",
-        title: { de: "Das Kanal-Notizbuch", en: "The channel notebook" },
-        text: {
-          de: "Drei Zeilen sind vorgedruckt: Nische, Zielgruppe, Versprechen. Der Name des Kanals fehlt noch.",
-          en: "Three lines are pre-printed: niche, audience, promise. The channel name is still missing.",
-        },
-      },
-      {
-        id: "skript",
-        vocab: "script",
-        title: { de: "Das Skript am Prompter", en: "The script on the prompter" },
-        text: {
-          de: "Die ersten fünf Sekunden sind markiert: Hier entscheidet sich, ob jemand bleibt.",
-          en: "The first five seconds are highlighted: this is where viewers decide whether to stay.",
-        },
-      },
-      {
-        id: "thumbnails",
-        vocab: "thumbnail",
-        title: { de: "Die Thumbnail-Wand", en: "The thumbnail wall" },
-        text: {
-          de: "Drei Entwürfe A, B und C – ein Gesicht, eine Zahl, ein Kontrast. Welches Prinzip trägt?",
-          en: "Three drafts A, B and C – a face, a number, a contrast. Which principle works?",
-        },
-      },
-      {
-        id: "kamera",
-        vocab: "camera",
-        title: { de: "Die Kamera", en: "The camera" },
-        text: {
-          de: "Bereit für Aufnahme eins. Ringlicht an, Blick in die Linse, 60 Sekunden.",
-          en: "Ready for take one. Ring light on, eyes on the lens, 60 seconds.",
-        },
-      },
-    ],
-    tasks: [
-      {
-        id: "dna",
-        skill: "abstrakt",
-        spot: "konzept",
-        title: { de: "Kanal-DNA", en: "Channel DNA" },
-        body: {
-          de: "Beschreibe Nische, Zielgruppe und Versprechen deines Kanals in drei Sätzen und gib ihm einen Namen.",
-          en: "Describe your channel’s niche, audience and promise in three sentences and give it a name.",
-        },
-      },
-      {
-        id: "hook",
-        skill: "kreativ",
-        spot: "skript",
-        title: { de: "Das Skript", en: "The script" },
-        body: {
-          de: "Schreibe dein erstes Video: ein Hook in fünf Sekunden, drei Teile, ein Schluss, der zum nächsten Video führt.",
-          en: "Write your first video: a five-second hook, three parts and an ending that leads to the next video.",
-        },
-      },
-      {
-        id: "test",
-        skill: "abstrakt",
-        spot: "thumbnails",
-        title: { de: "Thumbnail-Test", en: "Thumbnail test" },
-        body: {
-          de: "Entwirf drei Thumbnails mit Titel. Erkläre, welches Prinzip jedes nutzt, und begründe deine Wahl.",
-          en: "Design three thumbnails with titles. Explain which principle each uses and justify your choice.",
-        },
-      },
-      {
-        id: "aufnahme",
-        skill: "adaptiv",
-        spot: "kamera",
-        title: { de: "Aufnahme", en: "Recording" },
-        body: {
-          de: "Nimm 60 Sekunden in der Zielsprache auf. Dein Tutor gibt Feedback, du drehst eine zweite Fassung.",
-          en: "Record 60 seconds in your target language. Your tutor gives feedback, you shoot a second take.",
-        },
-      },
-    ],
-  },
-  {
-    id: "serie",
-    letter: "D",
-    title: { de: "Der nächste Netflix-Hit", en: "The next Netflix hit" },
-    place: { de: "Der Writers’ Room", en: "The writers’ room" },
-    teaser: {
-      de: "Vom ersten Satz bis zum Pitch auf der Bühne.",
-      en: "From the first sentence to the pitch on stage.",
-    },
-    brief: {
-      de: "Entwickle die Serie, die du selbst in einer Nacht durchschauen würdest. Im Beispiel: Eine Dolmetscherin hört beim Gipfeltreffen ein Gespräch, das sie nie hätte verstehen dürfen.",
-      en: "Develop the series you would binge in a single night. In the example: an interpreter at a summit overhears a conversation she was never meant to understand.",
-    },
-    spots: [
-      {
-        id: "logline",
-        vocab: "indexCard",
-        title: { de: "Die Logline-Karte", en: "The logline card" },
-        text: {
-          de: "Eine einzige Karteikarte mitten auf dem Tisch. Wer will was, was steht im Weg, was steht auf dem Spiel?",
-          en: "A single index card in the middle of the table. Who wants what, what stands in the way, what is at stake?",
-        },
-      },
-      {
-        id: "figur",
-        vocab: "pinboard",
-        title: { de: "Die Figurenwand", en: "The character board" },
-        text: {
-          de: "Links: Was die Figur will. Rechts: Was sie wirklich braucht. Dazwischen ein roter Faden.",
-          en: "Left: what the character wants. Right: what she really needs. In between, a thread.",
-        },
-      },
-      {
-        id: "beats",
-        vocab: "storyboard",
-        title: { de: "Die Storyboard-Wand", en: "The storyboard wall" },
-        text: {
-          de: "Drei Reihen Karten – Akt I, II, III. Daneben ein verschlossener Umschlag: der Plot-Twist.",
-          en: "Three rows of cards – Acts I, II, III. Next to them a sealed envelope: the plot twist.",
-        },
-      },
-      {
-        id: "buehne",
-        vocab: "stage",
-        title: { de: "Die Bühne", en: "The stage" },
-        text: {
-          de: "Vorhang, Leinwand, ein Mikrofon. Hier pitchst du vor der Programmchefin.",
-          en: "Curtain, screen, a microphone. This is where you pitch to the head of programming.",
-        },
-      },
-    ],
-    tasks: [
-      {
-        id: "satz",
-        skill: "abstrakt",
-        spot: "logline",
-        title: { de: "Die Logline", en: "The logline" },
-        body: {
-          de: "Deine Serie in einem Satz: Wer will was, was steht im Weg, was steht auf dem Spiel?",
-          en: "Your series in one sentence: who wants what, what stands in the way, what is at stake?",
-        },
-      },
-      {
-        id: "figur",
-        skill: "kreativ",
-        spot: "figur",
-        title: { de: "Die Hauptfigur", en: "The protagonist" },
-        body: {
-          de: "Was will sie, was braucht sie wirklich? Schreibe eine Szene, in der beides kollidiert.",
-          en: "What does she want, what does she really need? Write a scene in which both collide.",
-        },
-      },
-      {
-        id: "twist",
-        skill: "adaptiv",
-        spot: "beats",
-        title: { de: "Writers’ Room", en: "Writers’ room" },
-        body: {
-          de: "Lege die Pilotfolge in Beats an. Dann zieht dein Tutor die Plot-Twist-Karte – baue die Geschichte um.",
-          en: "Lay out the pilot in beats. Then your tutor draws the plot-twist card – rebuild the story.",
-        },
-      },
-      {
-        id: "pitch",
-        skill: "kreativ",
-        spot: "buehne",
-        title: { de: "Der Pitch", en: "The pitch" },
-        body: {
-          de: "Fünf Minuten auf der Bühne in der Zielsprache: Welt, Figur, Staffelbogen.",
-          en: "Five minutes on stage in your target language: world, character, season arc.",
+        hint: {
+          de: "Fang mit einer Szene an, nicht mit dir: „Es ist 22 Uhr, morgen ist die Prüfung …“",
+          en: "Open with a scene, not with yourself: “It’s 10 pm, the exam is tomorrow …”",
         },
       },
     ],
   },
   {
     id: "job",
-    letter: "E",
+    letter: "B",
     title: { de: "Der ideale Job", en: "The ideal job" },
     place: { de: "Das Atrium", en: "The atrium" },
     teaser: {
@@ -455,6 +198,10 @@ export const ROOMS: RoomInfo[] = [
     brief: {
       de: "Finde heraus, welcher Job wirklich zu dir passt, und überzeuge im Vorstellungsgespräch in der Zielsprache.",
       en: "Find out which job really suits you, and convince them in a job interview in your target language.",
+    },
+    greeting: {
+      de: "Schön, dass du da bist! Setz dich zu mir – wir finden heraus, was zu dir passt. Wenn du festhängst, klick mich an.",
+      en: "Good to see you! Take a seat – let’s find out what suits you. If you get stuck, just click me.",
     },
     spots: [
       {
@@ -504,6 +251,10 @@ export const ROOMS: RoomInfo[] = [
           de: "Sammle zehn Situationen, in denen du in deinem Element warst. Was haben sie gemeinsam?",
           en: "Collect ten situations in which you were in your element. What do they have in common?",
         },
+        hint: {
+          de: "Achte auf Verben, nicht auf Orte: Hast du erklärt, gebaut, organisiert, getröstet?",
+          en: "Look at verbs, not places: were you explaining, building, organising, comforting?",
+        },
       },
       {
         id: "anzeigen",
@@ -513,6 +264,10 @@ export const ROOMS: RoomInfo[] = [
         body: {
           de: "Wähle drei echte Anzeigen in der Zielsprache. Destilliere, was alle verlangen – und was davon du schon kannst.",
           en: "Choose three real job ads in your target language. Distil what they all require – and what of it you can already do.",
+        },
+        hint: {
+          de: "Markiere jedes Wort, das in allen drei Anzeigen vorkommt. Genau diese Wörter brauchst du im Gespräch.",
+          en: "Mark every word that appears in all three ads. Those are exactly the words you’ll need in the interview.",
         },
       },
       {
@@ -524,6 +279,10 @@ export const ROOMS: RoomInfo[] = [
           de: "Erzähle deinen Weg in der Zielsprache als Geschichte, nicht als Liste.",
           en: "Tell your path in your target language as a story, not a list.",
         },
+        hint: {
+          de: "Eine Geschichte hat eine Wendung. Wo hast du etwas verändert – oder dich selbst?",
+          en: "A story has a turn. Where did you change something – or yourself?",
+        },
       },
       {
         id: "interview",
@@ -534,21 +293,29 @@ export const ROOMS: RoomInfo[] = [
           de: "Vorstellungsgespräch mit deinem Tutor – inklusive einer Frage, auf die du dich nicht vorbereiten konntest.",
           en: "A job interview with your tutor – including one question you could not prepare for.",
         },
+        hint: {
+          de: "Überrascht dich eine Frage, wiederhol sie in eigenen Worten. Das verschafft Zeit und zeigt, dass du zuhörst.",
+          en: "When a question surprises you, repeat it in your own words. It buys time and shows you’re listening.",
+        },
       },
     ],
   },
   {
     id: "frieden",
-    letter: "F",
-    title: { de: "Frieden stiften", en: "Brokering peace" },
+    letter: "C",
+    title: { de: "Friedensverhandlung", en: "Peace negotiation" },
     place: { de: "Der Salon", en: "The salon" },
     teaser: {
-      de: "Zwei Parteien, ein Fluss, ein Vertrag, den beide unterschreiben.",
-      en: "Two parties, one river, a treaty both can sign.",
+      de: "Zwei Städte, ein Fluss, ein Vertrag, den beide unterschreiben.",
+      en: "Two towns, one river, a treaty both can sign.",
     },
     brief: {
-      de: "Zwei Städte teilen sich einen Fluss: Oberau will einen Staudamm, Unterau fürchtet um sein Wasser. Du vermittelst in der Zielsprache, bis ein Vertrag steht, den beide unterschreiben. Auf Wunsch auch an einem echten historischen Konflikt.",
-      en: "Two towns share one river: Highford wants a dam, Lowford fears for its water. You mediate in your target language until there is a treaty both will sign. A real historical conflict works too.",
+      de: "Oberau will einen Staudamm, Unterau fürchtet um sein Wasser. Du leitest die Friedensverhandlung in der Zielsprache – mit Interessen statt Positionen, fairen Regeln für beide Seiten und einem Vertrag, den beide unterschreiben. Auf Wunsch auch an einem echten historischen Konflikt.",
+      en: "Highford wants a dam, Lowford fears for its water. You lead the peace negotiation in your target language – with interests instead of positions, fair rules for both sides and a treaty both will sign. A real historical conflict works too.",
+    },
+    greeting: {
+      de: "Willkommen im Salon. Heute Abend sitzen beide Bürgermeister zum ersten Mal am selben Tisch – und du führst das Gespräch. Ich helfe dir.",
+      en: "Welcome to the salon. Tonight both mayors sit at the same table for the first time – and you lead the talks. I’ll help you.",
     },
     spots: [
       {
@@ -579,24 +346,28 @@ export const ROOMS: RoomInfo[] = [
         },
       },
       {
-        id: "mediation",
-        vocab: "fireplace",
-        title: { de: "Die Sessel am Kamin", en: "The armchairs by the fireplace" },
+        id: "runde",
+        vocab: "hourglass",
+        title: { de: "Die Sanduhr am Kamin", en: "The hourglass by the fireplace" },
         text: {
-          de: "Hier beginnt die Mediation: drei Sessel, keine Seite sitzt am Kopfende.",
-          en: "This is where mediation begins: three armchairs, nobody sits at the head.",
+          de: "Zehn Minuten pro Runde. Wenn sie halb abgelaufen ist, kommt eine Nachricht, die alles ändert.",
+          en: "Ten minutes per round. When half the sand has run through, a message arrives that changes everything.",
         },
       },
     ],
     tasks: [
       {
-        id: "konfliktkarte",
+        id: "interessen",
         skill: "abstrakt",
         spot: "karte",
-        title: { de: "Die Konfliktkarte", en: "The conflict map" },
+        title: { de: "Interessen statt Positionen", en: "Interests, not positions" },
         body: {
-          de: "Wer ist beteiligt, was will jede Partei, was braucht sie wirklich? Zeichne die Karte des Konflikts und erkläre sie.",
-          en: "Who is involved, what does each party want, what does it really need? Draw the map of the conflict and explain it.",
+          de: "Zeichne die Konfliktkarte: Wer ist beteiligt, was fordert jede Seite – und welches Interesse steckt hinter der Forderung?",
+          en: "Draw the conflict map: who is involved, what does each side demand – and which interest lies behind the demand?",
+        },
+        hint: {
+          de: "Frag bei jeder Forderung „Wozu?“. Oberau will den Damm – wozu? Strom? Arbeitsplätze? Schutz vor Hochwasser?",
+          en: "Ask “What for?” about every demand. Highford wants the dam – what for? Power? Jobs? Protection from floods?",
         },
       },
       {
@@ -608,6 +379,10 @@ export const ROOMS: RoomInfo[] = [
           de: "Schreibe die Rede der Gegenseite – so überzeugend, dass sie sie selbst halten würde.",
           en: "Write the other side’s speech – so convincing that they would give it themselves.",
         },
+        hint: {
+          de: "Schreib in der Ich-Form und nimm die stärkste Sorge der anderen Seite ernst, nicht ihre schwächste.",
+          en: "Write in the first person and take the other side’s strongest worry seriously, not its weakest.",
+        },
       },
       {
         id: "klausel",
@@ -615,18 +390,254 @@ export const ROOMS: RoomInfo[] = [
         spot: "vertrag",
         title: { de: "Artikel 3", en: "Article 3" },
         body: {
-          de: "Entwirf eine Klausel, die beide Kerninteressen schützt, ohne dass jemand das Gesicht verliert.",
-          en: "Draft a clause that protects both core interests without anyone losing face.",
+          de: "Entwirf eine Klausel, die beide Kerninteressen schützt, ohne dass jemand das Gesicht verliert – mehr als nur Wasser gegen Geld.",
+          en: "Draft a clause that protects both core interests without anyone losing face – more than just water for money.",
+        },
+        hint: {
+          de: "Vergrößere den Kuchen: Strom aus dem Damm für Unterau, eine gemeinsame Kommission, Messstellen, eine Notfallregel für Dürresommer.",
+          en: "Grow the pie: power from the dam for Lowford, a joint commission, measuring stations, an emergency rule for drought summers.",
         },
       },
       {
-        id: "mediation",
+        id: "runde",
         skill: "adaptiv",
-        spot: "mediation",
-        title: { de: "Die Mediation", en: "The mediation" },
+        spot: "runde",
+        title: { de: "Die Verhandlungsrunde", en: "The negotiation round" },
         body: {
-          de: "Dein Tutor spielt beide Parteien. Du führst das Gespräch und hältst es zusammen, wenn eine Seite aufsteht.",
-          en: "Your tutor plays both parties. You lead the conversation and hold it together when one side stands up.",
+          de: "Zehn Minuten Verhandlung mit deinem Tutor, der beide Bürgermeister spielt. Mittendrin meldet die Wetterstation eine Dürre – du hältst das Gespräch zusammen.",
+          en: "Ten minutes of negotiation with your tutor playing both mayors. Halfway through, the weather station reports a drought – you hold the talks together.",
+        },
+        hint: {
+          de: "Steht eine Seite auf, fass zuerst zusammen, was beide schon erreicht haben – dann erst das Neue.",
+          en: "If one side stands up, first sum up what both have already achieved – only then the new problem.",
+        },
+      },
+    ],
+  },
+  {
+    id: "zukunft",
+    letter: "D",
+    title: { de: "Stadt der Zukunft", en: "City of the future" },
+    place: { de: "Das Zukunftslabor", en: "The future lab" },
+    teaser: {
+      de: "Eine Stadt bauen, die funktioniert – mit Ideen, die es noch nicht gibt.",
+      en: "Build a city that works – with ideas that don’t exist yet.",
+    },
+    brief: {
+      de: "Hoch über der Stadt steht ein Modell der Stadt, wie sie heute ist: Kohle, Staus, kaum Grün. Baue in der Zielsprache eine Stadt, die funktioniert – und erfinde, was ihr noch fehlt.",
+      en: "High above the city stands a model of the city as it is today: coal, traffic jams, hardly any green. In your target language, build a city that works – and invent what it is still missing.",
+    },
+    greeting: {
+      de: "Willkommen im Zukunftslabor! Da unten liegt die Stadt von heute – hier auf dem Tisch baust du die von morgen. Fass ruhig alles an.",
+      en: "Welcome to the future lab! Down there lies today’s city – here on the table you build tomorrow’s. Go ahead and touch everything.",
+    },
+    spots: [
+      {
+        id: "probleme",
+        vocab: "glassBoard",
+        title: { de: "Die Problemwand", en: "The problem wall" },
+        text: {
+          de: "Notizen von Menschen aus der Stadt: „Im Sommer kann ich nachts nicht schlafen.“ „Zwei Stunden Bus am Tag.“ „Ich kenne meine Nachbarn nicht.“",
+          en: "Notes from people in the city: “In summer I can’t sleep at night.” “Two hours on the bus every day.” “I don’t know my neighbours.”",
+        },
+      },
+      {
+        id: "modell",
+        vocab: "cityModel",
+        title: { de: "Das Stadtmodell", en: "The city model" },
+        text: {
+          de: "Acht mal fünf Felder, ein Fluss, die Stadt von heute. Bausteine lassen sich verschieben, drehen und ersetzen – die Anzeigen zeigen sofort, ob die Stadt funktioniert.",
+          en: "Eight by five squares, a river, today’s city. Pieces can be moved, turned and replaced – the gauges show at once whether the city works.",
+        },
+      },
+      {
+        id: "labor",
+        vocab: "invention",
+        title: { de: "Das Ideenlabor", en: "The idea lab" },
+        text: {
+          de: "Ein Sockel mit einem leuchtenden Fragezeichen. Hier steht, was es noch nicht gibt.",
+          en: "A plinth with a glowing question mark. This is where what doesn’t exist yet will stand.",
+        },
+      },
+      {
+        id: "fernrohr",
+        vocab: "telescope",
+        title: { de: "Das Fernrohr", en: "The telescope" },
+        text: {
+          de: "Es zeigt auf die echte Stadt. Wer hindurchschaut, sieht das Jahr 2050 – wenn man es beschreiben kann.",
+          en: "It points at the real city. Whoever looks through it sees the year 2050 – if they can describe it.",
+        },
+      },
+    ],
+    tasks: [
+      {
+        id: "muster",
+        skill: "abstrakt",
+        spot: "probleme",
+        title: { de: "Was fehlt?", en: "What is missing?" },
+        body: {
+          de: "Sammle drei Probleme aus deiner eigenen Stadt und finde das gemeinsame Muster. Formuliere es in einem Satz in der Zielsprache.",
+          en: "Collect three problems from your own town and find the common pattern. Put it into one sentence in your target language.",
+        },
+        hint: {
+          de: "Hitze, Lärm und Einsamkeit klingen verschieden – haben aber oft eine Ursache: zu wenig Platz für Menschen, zu viel für Autos.",
+          en: "Heat, noise and loneliness sound different – but often share a cause: too little space for people, too much for cars.",
+        },
+      },
+      {
+        id: "stadt",
+        skill: "adaptiv",
+        spot: "modell",
+        title: { de: "Die Stadt, die funktioniert", en: "The city that works" },
+        body: {
+          de: "Baue im Modell eine Stadt, in der alle sechs Anzeigen grün sind. Dann ruft dein Tutor die Hitzewelle aus – baue um, bis die Stadt sie übersteht.",
+          en: "Build a city in the model where all six gauges turn green. Then your tutor declares a heatwave – rebuild until the city survives it.",
+        },
+        hint: {
+          de: "Fang mit der Energie an: erst die Kohle ersetzen, dann bauen. Danach Tram zu den Wohnungen, Grün daneben, Schule und Klinik in die Mitte.",
+          en: "Start with energy: replace the coal first, then build. After that, trams to the homes, green next to them, school and clinic in the middle.",
+        },
+      },
+      {
+        id: "erfindung",
+        skill: "kreativ",
+        spot: "labor",
+        title: { de: "Die Erfindung", en: "The invention" },
+        body: {
+          de: "Erfinde etwas, das es noch nicht gibt und ein Problem deiner Stadt löst. Gib ihm einen Namen, stell es ins Modell und erkläre in fünf Sätzen, wie es funktioniert.",
+          en: "Invent something that doesn’t exist yet and solves a problem in your town. Name it, place it in the model and explain in five sentences how it works.",
+        },
+        hint: {
+          de: "Verbinde zwei Dinge, die nicht zusammengehören: Bushaltestelle + Gewächshaus. Dach + Wasserspeicher. So entsteht Neues.",
+          en: "Combine two things that don’t belong together: bus stop + greenhouse. Roof + water tank. That’s where new things come from.",
+        },
+      },
+      {
+        id: "tag2050",
+        skill: "kreativ",
+        spot: "fernrohr",
+        title: { de: "Ein Tag im Jahr 2050", en: "A day in 2050" },
+        body: {
+          de: "Schau durchs Fernrohr: Beschreibe in der Zielsprache einen Tag eines Menschen in deiner Stadt im Jahr 2050 – vom Aufwachen bis zum Abend.",
+          en: "Look through the telescope: describe, in your target language, one day of a person in your town in 2050 – from waking up to the evening.",
+        },
+        hint: {
+          de: "Zeig die Erfindungen im Alltag, statt sie zu erklären: Was hört, riecht, sieht die Person auf dem Weg zur Arbeit?",
+          en: "Show the inventions in everyday life instead of explaining them: what does the person hear, smell and see on the way to work?",
+        },
+      },
+    ],
+  },
+  {
+    id: "bestseller",
+    letter: "E",
+    title: { de: "Der Bestseller", en: "The bestseller" },
+    place: { de: "Die Dachstube", en: "The attic study" },
+    teaser: {
+      de: "Eine Geschichte, aus der man nicht mehr auftauchen will.",
+      en: "A story you never want to surface from.",
+    },
+    brief: {
+      de: "Unter dem Dach, bei Mondlicht und Ofenwärme, schreibst du in der Zielsprache die ersten Seiten deines Romans. Im Raum liegen Fundstücke, die Geschichten anstoßen: ein versiegelter Brief, eine verschlossene Truhe, ein Fenster in die Nacht, eine Schachtel voller Ideenkarten.",
+      en: "Under the roof, by moonlight and the warmth of the stove, you write the first pages of your novel in your target language. Around the room lie finds that spark stories: a sealed letter, a locked chest, a window into the night, a box full of idea cards.",
+    },
+    greeting: {
+      de: "Psst – komm herein. Hier oben hat schon manche Geschichte angefangen. Schau dich um: Jedes Ding hier will erzählt werden.",
+      en: "Psst – come in. Many a story has started up here. Look around: everything in this room wants to be told.",
+    },
+    spots: [
+      {
+        id: "brief",
+        vocab: "letter",
+        title: { de: "Der versiegelte Brief", en: "The sealed letter" },
+        text: {
+          de: "Auf dem Schreibtisch, neben Feder und Tintenfass. Adressiert „An die Person, die als Nächstes hier schreibt“. Das Siegel ist noch ganz.",
+          en: "On the desk, next to quill and inkwell. Addressed “To whoever writes here next”. The seal is still intact.",
+        },
+      },
+      {
+        id: "truhe",
+        vocab: "chest",
+        title: { de: "Die verschlossene Truhe", en: "The locked chest" },
+        text: {
+          de: "Eisenbeschläge, ein Schloss, kein Schlüssel. In den Deckel geritzt: drei Buchstaben und eine Jahreszahl.",
+          en: "Iron fittings, a lock, no key. Carved into the lid: three letters and a year.",
+        },
+      },
+      {
+        id: "fenster",
+        vocab: "roundWindow",
+        title: { de: "Das runde Fenster", en: "The round window" },
+        text: {
+          de: "Mondlicht fällt durch das Maßwerk und zeichnet ein Muster auf den Boden. Draußen: Dächer, Nebel, ein einziges erleuchtetes Fenster gegenüber.",
+          en: "Moonlight falls through the tracery and draws a pattern on the floor. Outside: rooftops, fog, a single lit window across the street.",
+        },
+      },
+      {
+        id: "karten",
+        vocab: "ideaCards",
+        title: { de: "Die Schachtel der Ideenkarten", en: "The box of idea cards" },
+        text: {
+          de: "Auf jeder Karte steht eine Wendung: „Es klopft.“ „Das Licht geht aus.“ „Der Brief ist gefälscht.“ Die oberste Karte liegt verdeckt.",
+          en: "Each card holds a twist: “A knock at the door.” “The light goes out.” “The letter is forged.” The top card lies face down.",
+        },
+      },
+    ],
+    tasks: [
+      {
+        id: "ersterSatz",
+        skill: "kreativ",
+        spot: "brief",
+        title: { de: "Der erste Satz", en: "The first line" },
+        body: {
+          de: "Öffne den Brief: Schreibe die erste Seite deines Romans in der Zielsprache – mit einem ersten Satz, der niemanden mehr loslässt.",
+          en: "Open the letter: write the first page of your novel in your target language – with a first line that won’t let anyone go.",
+        },
+        hint: {
+          de: "Fang mitten in einer Handlung an oder mit einem Widerspruch. Erklärungen dürfen warten.",
+          en: "Start in the middle of an action or with a contradiction. Explanations can wait.",
+        },
+      },
+      {
+        id: "spuren",
+        skill: "abstrakt",
+        spot: "truhe",
+        title: { de: "Spuren legen", en: "Planting clues" },
+        body: {
+          de: "Was liegt in der Truhe? Plane dein Geheimnis rückwärts: Lege drei Hinweise fest, die erst am Ende Sinn ergeben, und verteile sie über die Geschichte.",
+          en: "What is in the chest? Plan your mystery backwards: decide on three clues that only make sense at the end and spread them through the story.",
+        },
+        hint: {
+          de: "Ein guter Hinweis liegt offen da, wirkt aber nebensächlich – wie ein Detail der Einrichtung.",
+          en: "A good clue lies in plain sight but seems unimportant – like a detail of the furniture.",
+        },
+      },
+      {
+        id: "sinne",
+        skill: "kreativ",
+        spot: "fenster",
+        title: { de: "Mit allen Sinnen", en: "With all five senses" },
+        body: {
+          de: "Beschreibe den Blick aus diesem Fenster in einer Nacht deiner Geschichte – mit allen fünf Sinnen, sodass man glaubt, selbst hier zu stehen.",
+          en: "Describe the view from this window on one night of your story – with all five senses, so readers believe they are standing here.",
+        },
+        hint: {
+          de: "Riechen und Tasten wirken am stärksten, weil man sie selten liest: kalte Scheibe, Rauch vom Ofen, Staub auf dem Sims.",
+          en: "Smell and touch work best because readers rarely meet them: cold glass, smoke from the stove, dust on the sill.",
+        },
+      },
+      {
+        id: "wendung",
+        skill: "adaptiv",
+        spot: "karten",
+        title: { de: "Die Wendung", en: "The twist" },
+        body: {
+          de: "Dein Tutor zieht eine Ideenkarte. Baue die Szene so um, dass die Wendung überrascht – und im Rückblick unvermeidlich wirkt.",
+          en: "Your tutor draws an idea card. Rebuild the scene so the twist surprises – and in hindsight feels inevitable.",
+        },
+        hint: {
+          de: "Lies deine Szene nach der Karte noch einmal von vorn: Wo passt ein Satz, der die Wendung vorbereitet?",
+          en: "Reread your scene from the start after the card: where does one sentence fit that prepares the twist?",
         },
       },
     ],

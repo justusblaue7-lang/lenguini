@@ -1,17 +1,15 @@
 import type { RoomBuilder } from "../ctx";
 import type { RoomId } from "../../rooms";
-import { buildVerhandlung } from "./verhandlung";
-import { buildProdukt } from "./produkt";
-import { buildKanal } from "./kanal";
-import { buildSerie } from "./serie";
+import { buildBusiness } from "./business";
 import { buildJob } from "./job";
 import { buildFrieden } from "./frieden";
+import { buildZukunft } from "./zukunft";
+import { buildBestseller } from "./bestseller";
 
 export const BUILDERS: Record<RoomId, RoomBuilder> = {
-  verhandlung: buildVerhandlung,
-  produkt: buildProdukt,
-  kanal: buildKanal,
-  serie: buildSerie,
+  business: buildBusiness,
   job: buildJob,
   frieden: buildFrieden,
+  zukunft: buildZukunft,
+  bestseller: buildBestseller,
 };

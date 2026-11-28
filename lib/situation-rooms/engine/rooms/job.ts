@@ -8,8 +8,9 @@ import { handTex, gallery } from "./common";
 import type { RoomBuilder } from "../ctx";
 
 /**
- * E – Der ideale Job: lichtes Atrium nach der Vorlage (Glasfassade über zwei Geschosse,
- * Galerie mit Glasbrüstung, Kupfer-Pendelleuchten, Kücheninsel, Lounge).
+ * B – Der ideale Job: lichtes Atrium nach der Vorlage (Glasfassade über zwei Geschosse,
+ * Galerie mit Glasbrüstung, Kupfer-Pendelleuchten, Kücheninsel, Lounge). Lenguini sitzt in
+ * der Lounge im Sessel und schaut zum Eingang.
  */
 export const buildJob: RoomBuilder = (ctx) => {
   const { t } = ctx;
@@ -85,7 +86,8 @@ export const buildJob: RoomBuilder = (ctx) => {
   M(G.plane(4.6, 3.4), mat("#ffffff", { map: wovenRug("#e7dccb", "#b59272", 8) }), [0, 0.004, 0], [-Math.PI / 2, 0, 0], rug, { noShadow: true });
   ctx.place(item(rug, { vocab: "rug", block: false, noBlob: true }), 0.4, 2.0, 0);
   ctx.place(item(sofa(3.0, { fabric: mat("#ece6dc"), legs: black, pillows: [ctx.accent, mat("#c9b8a6")] }), { vocab: "sofa", movable: true, id: "sofa" }), 0.4, 3.65, Math.PI);
-  ctx.place(item(loungeChair({ fabric: ctx.accent, legs: oak }), { vocab: "armchair", movable: true, id: "sessel-1" }), -1.7, 1.2, 0.9);
+  ctx.place(item(loungeChair({ fabric: ctx.accent, legs: oak }), { vocab: "armchair" }), -1.7, 1.2, 0.9);
+  ctx.tutor({ x: -1.7 + Math.sin(0.9) * 0.12, z: 1.2 + Math.cos(0.9) * 0.12, ry: 0.9, pose: "sit", seat: 0.44 });
   ctx.place(item(loungeChair({ fabric: ctx.accent, legs: oak }), { vocab: "armchair", movable: true, id: "sessel-2" }), 2.5, 1.1, -0.9);
   ctx.place(item(coffeeTable(0.62, 0.4, { top: oak, base: black }), { vocab: "coffeeTable", movable: true, id: "couchtisch" }), 0.5, 2.15, 0);
   const book = item(

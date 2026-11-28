@@ -2,6 +2,7 @@ import type * as THREE from "three";
 import type { ItemMeta, V3 } from "./kit";
 import type { WalkZone } from "./nav";
 import type { FloorId, LightId } from "../store";
+import type { TigerPose } from "./tiger-geo";
 
 /** Was ein Raum-Bauplan vom Viewer bekommt. */
 export interface SpotView {
@@ -23,6 +24,42 @@ export interface PlanRect {
   x1: number;
   z1: number;
   kind: "gallery" | "stair" | "stage";
+}
+
+/** Lenguini im Raum: Position, Blickrichtung, Haltung (sitzend: Sitzfläche bei 0,47 m). */
+export interface TutorSpec {
+  x: number;
+  z: number;
+  ry: number;
+  pose: TigerPose;
+  /** Sitzhöhe (nur sitzend) */
+  seat?: number;
+  level?: number;
+  y?: number;
+}
+
+/** Stadtmodell: Mitte der Rasterfläche, Höhe der Tischplatte, Drehung um y. */
+export interface CitySpec {
+  x: number;
+  z: number;
+  y: number;
+  ry: number;
+}
+
+/** Lichtstimmung (Sonne, Himmel, Lampen, Belichtung). */
+export interface Mood {
+  elev: number;
+  az: number;
+  sun: string;
+  si: number;
+  sky: string;
+  ground: string;
+  hi: number;
+  bulb: number;
+  glass: string;
+  gi: number;
+  exp: number;
+  lamp: number;
 }
 
 export interface RoomCtx {
@@ -52,6 +89,12 @@ export interface RoomCtx {
   /** Schild mit dem Raumnamen */
   signSlot(aspect: number): THREE.Material;
   plan(r: PlanRect): void;
+  /** Lenguini, der Tutor, in diesem Raum */
+  tutor(spec: TutorSpec): void;
+  /** Stadtmodell (Bausteine verschiebbar) */
+  city(spec: CitySpec): void;
+  /** Rückruf bei jedem Wechsel der Lichtstimmung (z. B. gemaltes Fensterbild Tag/Nacht) */
+  onMood(cb: (id: LightId) => void): void;
 }
 
 export interface RoomDef {
@@ -62,6 +105,12 @@ export interface RoomDef {
   defaults: { wall: string; floor: FloorId; accent: string; light?: LightId };
   /** Belichtung (Standard 1) */
   exposure?: number;
+  /** Lichtstimmungen dieses Raums (überschreiben die Grundwerte) */
+  moods?: Partial<Record<LightId, Partial<Mood>>>;
+  /** Dunst für Fernsicht (Farbe, Beginn, Ende in m) */
+  fog?: { color: string; near: number; far: number; byMood?: Partial<Record<LightId, string>> };
+  /** Tusche mit der Entfernung ausblenden: ab, bis (m), Restanteil */
+  inkFade?: [number, number, number];
 }
 
 export type RoomBuilder = (ctx: RoomCtx) => RoomDef;

@@ -49,10 +49,10 @@ export interface Lesson {
   fragments: Record<FragmentId, string>;
   quotes: Record<Audience, string>;
   /**
-   * Das Projekt: Helens Tagebuch. Helen, 18, lebt in einem Regime, das ihr das Wahlrecht genommen
-   * hat, die Berufswahl vorschreibt, Proteste vom Militär auflösen lässt und Bücher über Liebe,
-   * Freiheit und Leidenschaft verbietet. Die Lernenden setzen ihren inneren Monolog fort: Was ist an
-   * der Demokratie das Wichtigste – und wie sähen Gesellschaft und ihre eigene Zukunft ohne sie aus?
+   * Das Projekt: der Situation Room „Friedensverhandlung“. Zwei Städte teilen sich einen Fluss –
+   * Highford will einen Staudamm, Lowford fürchtet um seine Felder. Die Lernenden eröffnen als
+   * Vermittler die Verhandlung: Welche demokratischen Regeln machen sie für beide Seiten fair, was
+   * muss Artikel 3 des Vertrags schützen, wie entscheiden beide gemeinsam?
    */
   project: { minutes: string; title: string; setting: string; conditions: string[]; task: string; taskShort: string };
   /** Abruf: den Begriff aus dem Gedächtnis erklären – einem Kindergartenkind, einem Oberstufenschüler, einem Politiker. */
@@ -82,16 +82,16 @@ const EN: Lesson = {
   },
   project: {
     minutes: "30–40",
-    title: "Helen's Diary",
-    setting: "My name is Helen, I am 18 years old and the world I live in has changed forever. Not only my right to vote has been taken away from me; the regime does not let us choose what career we are going into. Protests are being shut down by the military and books on love, freedom and passion are being banned. I know, society has seen this shift before, but the power the regime holds is so centered that I begin to loose hope in the recovery of democracy",
+    title: "The Peace Negotiation",
+    setting: "Two towns share one river. Highford wants to build a dam for power and jobs; Lowford, downstream, fears its fields will dry out. Tonight, in the salon, both mayors sit at the same round table for the first time – and you lead the talks as the mediator. The treaty is ready, except for Article 3.",
     conditions: [
-      "Write as Helen, in the first person.",
-      "Name the aspects of democracy that matter most to you, and why.",
-      "Describe what society looks like once they are gone.",
-      "Imagine your own future without democracy.",
+      "Speak as the mediator, in the first person.",
+      "Name three democratic rules that make the talks fair for both towns.",
+      "Give each town one right it keeps under the treaty.",
+      "End with a sentence both mayors could sign.",
     ],
-    task: "Continue Helen's interior monologue by pointing out what the most important aspects of democracy are and what society and her own future might look like as soon as democracy is gone.",
-    taskShort: "Continue Helen's diary: what matters most in a democracy – and what happens to society and to her future once it is gone?",
+    task: "Write your opening statement for the peace negotiation: which democratic rules make the talks fair for both towns, what must Article 3 of the treaty protect – and how will the two sides decide together?",
+    taskShort: "Open the peace negotiation as the mediator: which democratic rules make the talks fair for both towns – and what must the treaty protect?",
   },
   recall: [
     { question: "Explain “Democracy” to a kindergarten kid.", answer: "Everybody gets a say, and then we decide together." },
@@ -122,16 +122,16 @@ const ES: Lesson = {
   },
   project: {
     minutes: "30–40",
-    title: "El diario de Helen",
-    setting: "Me llamo Helen, tengo 18 años y el mundo en el que vivo ha cambiado para siempre. No solo me han quitado el derecho a votar: el régimen tampoco nos deja elegir a qué profesión nos dedicamos. El ejército disuelve las protestas y se prohíben los libros sobre el amor, la libertad y la pasión. Sé que la sociedad ya ha vivido este cambio antes, pero el régimen concentra tanto poder que empiezo a perder la esperanza de que la democracia se recupere.",
+    title: "La negociación de paz",
+    setting: "Dos pueblos comparten un río. Highford quiere construir una presa para tener electricidad y empleo; Lowford, río abajo, teme que sus campos se sequen. Esta noche, en el salón, los dos alcaldes se sientan por primera vez a la misma mesa redonda, y tú diriges las conversaciones como mediador o mediadora. El tratado está listo, salvo el artículo 3.",
     conditions: [
-      "Escribe como Helen, en primera persona.",
-      "Nombra los aspectos de la democracia que más te importan, y por qué.",
-      "Describe cómo es la sociedad cuando desaparecen.",
-      "Imagina tu propio futuro sin democracia.",
+      "Habla como mediador o mediadora, en primera persona.",
+      "Nombra tres reglas democráticas que hacen la negociación justa para los dos pueblos.",
+      "Da a cada pueblo un derecho que conserva con el tratado.",
+      "Termina con una frase que los dos alcaldes podrían firmar.",
     ],
-    task: "Continúa el monólogo interior de Helen: señala cuáles son los aspectos más importantes de la democracia y cómo podrían ser la sociedad y su propio futuro en cuanto la democracia desaparezca.",
-    taskShort: "Continúa el diario de Helen: ¿qué es lo más importante en una democracia, y qué pasa con la sociedad y con su futuro cuando desaparece?",
+    task: "Escribe tu discurso de apertura para la negociación de paz: ¿qué reglas democráticas hacen la negociación justa para los dos pueblos, qué debe proteger el artículo 3 del tratado y cómo decidirán juntas las dos partes?",
+    taskShort: "Abre la negociación de paz como mediador o mediadora: ¿qué reglas democráticas la hacen justa para los dos pueblos y qué debe proteger el tratado?",
   },
   recall: [
     { question: "Explica «Democracia» a un niño de infantil.", answer: "Todos pueden opinar, y luego decidimos juntos." },
@@ -162,16 +162,16 @@ const FR: Lesson = {
   },
   project: {
     minutes: "30–40",
-    title: "Le journal d’Helen",
-    setting: "Je m’appelle Helen, j’ai 18 ans et le monde dans lequel je vis a changé pour toujours. Non seulement on m’a retiré le droit de vote, mais le régime ne nous laisse pas choisir notre métier. Les manifestations sont dispersées par l’armée et les livres sur l’amour, la liberté et la passion sont interdits. Je sais que la société a déjà connu ce basculement, mais le régime concentre tellement de pouvoir que je commence à perdre l’espoir que la démocratie se relève.",
+    title: "La négociation de paix",
+    setting: "Deux villes partagent une rivière. Highford veut construire un barrage pour l’électricité et l’emploi ; Lowford, en aval, craint que ses champs ne s’assèchent. Ce soir, dans le salon, les deux maires s’assoient pour la première fois à la même table ronde – et c’est toi qui mènes les discussions en tant que médiateur ou médiatrice. Le traité est prêt, sauf l’article 3.",
     conditions: [
-      "Écris comme Helen, à la première personne.",
-      "Nomme les aspects de la démocratie qui comptent le plus pour toi, et pourquoi.",
-      "Décris à quoi ressemble la société quand ils disparaissent.",
-      "Imagine ton propre avenir sans démocratie.",
+      "Parle en tant que médiateur ou médiatrice, à la première personne.",
+      "Cite trois règles démocratiques qui rendent la négociation équitable pour les deux villes.",
+      "Donne à chaque ville un droit qu’elle garde grâce au traité.",
+      "Termine par une phrase que les deux maires pourraient signer.",
     ],
-    task: "Continue le monologue intérieur d’Helen : montre quels sont les aspects les plus importants de la démocratie et à quoi pourraient ressembler la société et son propre avenir dès que la démocratie aura disparu.",
-    taskShort: "Continue le journal d’Helen : qu’est-ce qui compte le plus dans une démocratie, et que deviennent la société et son avenir quand elle disparaît ?",
+    task: "Écris ton discours d’ouverture pour la négociation de paix : quelles règles démocratiques rendent la négociation équitable pour les deux villes, que doit protéger l’article 3 du traité – et comment les deux parties décideront-elles ensemble ?",
+    taskShort: "Ouvre la négociation de paix en tant que médiateur ou médiatrice : quelles règles démocratiques la rendent équitable pour les deux villes – et que doit protéger le traité ?",
   },
   recall: [
     { question: "Explique « Démocratie » à un enfant de maternelle.", answer: "Tout le monde peut donner son avis, et ensuite on décide ensemble." },

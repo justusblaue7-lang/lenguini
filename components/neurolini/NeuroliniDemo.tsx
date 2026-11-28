@@ -11,13 +11,14 @@ import { ConceptNet, type NetLink, type NetNode } from "./ConceptNet";
 import type { Jar } from "./KitchenStage";
 import { KitchenStage } from "./KitchenStage";
 import { MethodLogo, type Tech } from "@/components/TechniqueTrio";
+import { SituationRoomCard } from "@/components/situation-rooms/SituationRoomCard";
 
 /*
  * „Zuschauen“: Die drei Lerntechniken laufen an einem Begriff (Democracy) in Lenguinis Küche
  * ab – in der gewählten Kochsprache, mit denselben Inhalten wie im Gericht (lib/neurolini/democracy.ts):
  *   A  Bruchstücke frei sammeln, dann für Kleinkind, Jugendlichen und Professor erklären –
  *      die Verbindungen wachsen im Netz
- *   B  Helens Tagebuch wird serviert
+ *   B  Situation Room: die Friedensverhandlung – Raum und Auftrag rechts, zum Betreten anklickbar
  *   C  Abruffragen festigen die schwierigsten Verbindungen
  * Läuft in ruhigem Tempo von selbst (die Einfälle kommen so langsam, wie Menschen sie haben),
  * solange die Bühne im Bild ist; ein Klick auf einen Schritt hält an. Das Logo der gerade
@@ -157,7 +158,7 @@ export function NeuroliniDemo({ lang, onCook }: { lang: Lang; onCook: () => void
   const chalk: { label: Text; tech: string; done: boolean }[] = [
     { label: ["Zutaten sammeln", "Gather ingredients"], tech: "A", done: past("collect") },
     { label: ["Für drei Gäste erklären", "Explain to three guests"], tech: "A", done: past("professor") },
-    { label: ["Projekt", "Project"], tech: "B", done: past("served") },
+    { label: ["Situation Room", "Situation Room"], tech: "B", done: past("served") },
     { label: ["Nachkochen", "Re-cook"], tech: "C", done: past("recall") },
   ];
 
@@ -188,13 +189,14 @@ export function NeuroliniDemo({ lang, onCook }: { lang: Lang; onCook: () => void
     if (beat === "project" || beat === "served")
       return {
         tech: "B" as Tech,
-        kicker: t("Lerntechnik B · Projekt", "Technique B · Project"),
-        title: t("Projektorientierte Anwendung", "Project-based application"),
+        kicker: t("Lerntechnik B · Situation Rooms", "Technique B · Situation Rooms"),
+        title: t("Situation Room C: Friedensverhandlung", "Situation Room C: Peace negotiation"),
         body: t(
-          "Das Wissen wird in Helens Tagebuch angewendet: Sie ist 18, ihr Wahlrecht wurde ihr genommen, Proteste werden vom Militär aufgelöst, Bücher verboten. Aus ihrer Sicht wird reflektiert, was ohne Demokratie fehlt – für die Gesellschaft und für die eigene Zukunft.",
-          "The knowledge is applied in Helen's diary: she is 18, her right to vote has been taken away, protests are shut down by the military, books are banned. From her point of view, the project reflects on what is missing without democracy – for society and for her own future.",
+          "Das Wissen wird in einem begehbaren Raum angewendet: Als Vermittler leitest du die Verhandlung zweier Städte – mit den Regeln, die eine Demokratie fair machen.",
+          "The knowledge is applied in a room you can walk through: as the mediator you lead the talks between two towns – with the rules that make a democracy fair.",
         ),
-        sample: { tag: beat === "served" ? t("Das Endprodukt", "The end product") : lesson.project.title, text: beat === "served" ? lesson.project.title : lesson.project.taskShort },
+        sample: null,
+        room: true,
       };
     if (beat === "recall")
       return {
@@ -222,7 +224,7 @@ export function NeuroliniDemo({ lang, onCook }: { lang: Lang; onCook: () => void
   const CHIPS: { label: Text; tech: string; beat: number; on: boolean }[] = [
     { label: ["Sammeln", "Gather"], tech: "A", beat: at("collect"), on: beat === "collect" },
     { label: ["Erklären", "Explain"], tech: "A", beat: at("toddler"), on: isAudience(beat) },
-    { label: ["Projekt", "Project"], tech: "B", beat: at("project"), on: beat === "project" || beat === "served" },
+    { label: ["Situation Room", "Situation Room"], tech: "B", beat: at("project"), on: beat === "project" || beat === "served" },
     { label: ["Abruf", "Recall"], tech: "C", beat: at("recall"), on: beat === "recall" },
     { label: ["Ergebnis", "Result"], tech: "✓", beat: at("end"), on: beat === "end" },
   ];
@@ -297,6 +299,11 @@ export function NeuroliniDemo({ lang, onCook }: { lang: Lang; onCook: () => void
             </div>
             <h4 className="mt-3 font-serif text-2xl leading-tight tracking-[-0.02em] text-[#1C120C]">{card.title}</h4>
             {card.body && <p className="mt-3 text-sm leading-7 text-[#3A1D12]/80">{card.body}</p>}
+            {"room" in card && card.room && (
+              <div className="mt-4">
+                <SituationRoomCard roomId="frieden" spot="vertrag" task={beat === "served" ? `${lesson.project.title} – ${voice.paper.statement}` : lesson.project.taskShort} taskLang={lang} compact />
+              </div>
+            )}
             {card.sample && (
               <div key={`${beat}-${round}`} className="mt-4 rounded-xl bg-white/85 p-3.5">
                 <div className="text-[0.62rem] font-semibold uppercase tracking-[0.16em] text-[#D85A21]">{card.sample.tag}</div>

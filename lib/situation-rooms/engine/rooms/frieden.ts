@@ -2,14 +2,15 @@ import * as THREE from "three";
 import { B, G, M, group, item, mat, glow } from "../kit";
 import { shell, trims, gridWindow, door, mount, curtain, panelFrame, pilaster, coffers, rosette, onWall, type Opening, type Side } from "../architecture";
 import { giltChair, clothTable, clubChair, chesterSofa, crystalChandelier, coffeeTable, table, plantFig } from "../furniture";
-import { fireplace, picture, candelabra, globe, globeTexture, doveStatue, tableFlag, consoleTable, sheet, pen } from "../props";
+import { fireplace, picture, candelabra, globe, globeTexture, doveStatue, tableFlag, consoleTable, sheet, pen, hourglass } from "../props";
 import { canvasTex, documentTex, marble, ornamentCarpet, rng, HAND, INK, ORANGE, SERIF, SANS } from "../textures";
 import type { RoomBuilder, RoomCtx } from "../ctx";
 
 /**
- * F – Frieden stiften: Salon nach der Lithografie-Vorlage (Boiserie mit Goldprofilen,
+ * C – Friedensverhandlung: Salon nach der Lithografie-Vorlage (Boiserie mit Goldprofilen,
  * Kassettendecke mit Rosetten, Kristallleuchter, Kamin mit Spiegel, Samtvorhänge, Ornamentteppich).
- * Runder Tisch statt Kopfende; Kartentisch mit dem Tal von Aue.
+ * Runder Tisch statt Kopfende; Kartentisch mit dem Tal von Aue; Sanduhr am Kamin für die
+ * Verhandlungsrunde. Lenguini steht am Verhandlungstisch und empfängt.
  */
 export const buildFrieden: RoomBuilder = (ctx) => {
   const { t } = ctx;
@@ -108,7 +109,6 @@ export const buildFrieden: RoomBuilder = (ctx) => {
   ctx.place(item(candelabra({ gold, candle: cream, flame: glow("#ffd9a0", { hdr: 2.4 }) }), { vocab: "candlestick", block: false, noBlob: true }), -W / 2 + 0.25, -0.7, Math.PI / 2, { y: 1.24 });
   ctx.place(item(candelabra({ gold, candle: cream, flame: glow("#ffd9a0", { hdr: 2.4 }) }), { vocab: "candlestick", block: false, noBlob: true }), -W / 2 + 0.25, 0.7, Math.PI / 2, { y: 1.24 });
   ctx.lampLight([-6.2, 1.3, 0]);
-  ctx.spot("mediation", fp, { eye: [-2.6, 1.62, 0.5], look: [-6.2, 1.0, 0] });
   const club = item(clubChair({ fabric: ctx.accent, legs: goldDark, buttons: mat("#6a2a10") }), { vocab: "armchair", movable: true, id: "kamin-0" });
   [
     [-5.3, -1.45, 0.25],
@@ -119,7 +119,10 @@ export const buildFrieden: RoomBuilder = (ctx) => {
     if (i > 0) c.userData.item = { ...c.userData.item, id: `kamin-${i}` };
     ctx.place(c, x, z, r, { bake: i === 0 });
   });
-  ctx.place(item(coffeeTable(0.42, 0.45, { top: marbleM, base: gold }), { vocab: "coffeeTable", movable: true, id: "kamintisch" }), -5.0, 0, 0);
+  ctx.place(item(coffeeTable(0.42, 0.45, { top: marbleM, base: gold }), { vocab: "coffeeTable" }), -5.0, 0, 0);
+  const sand = item(hourglass({ wood: mat("#7a4b2e"), glass: mat("#eef3f5", { transparent: true, opacity: 0.45 }), sand: mat("#d9b58a") }), { vocab: "hourglass", block: false, noBlob: true });
+  ctx.place(sand, -5.0, 0.05, 0.3, { y: 0.45 });
+  ctx.spot("runde", sand, { eye: [-3.55, 1.38, 0.95], look: [-5.0, 0.58, 0.05] });
 
   // Nordwand: großes Bild zwischen den zwei Porträts, Sofa, Konsolen
   const big = picture(1.9, 1.35, { frame: gold, art: ctx.artSlot(1.9 / 1.35, 3), ornate: true });
@@ -153,6 +156,8 @@ export const buildFrieden: RoomBuilder = (ctx) => {
   mount(ctx.root, item(sign, { vocab: "sign", block: false, noBlob: true }), { w: W, d: D }, "s", -1.6, 1.6, 0.0);
 
   ctx.zone({ x0: -W / 2 + 0.35, z0: -D / 2 + 0.35, x1: W / 2 - 0.35, z1: D / 2 - 0.35, level: 0, y: 0 });
+  // Lenguini am Verhandlungstisch, dem Eingang zugewandt
+  ctx.tutor({ x: -1.05, z: 1.95, ry: 0.98, pose: "stand" });
 
   return {
     size: { w: W, d: D, h: H },

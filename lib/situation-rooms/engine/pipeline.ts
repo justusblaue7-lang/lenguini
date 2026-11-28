@@ -4,18 +4,21 @@ import { LAYER_DOUBLE, LAYER_MARK, LAYER_SOFT, LAYER_SOLID } from "./kit";
 /**
  * Zeichen-Pipeline („Architekturskizze“):
  *  1. Farbe   – Lambert-Licht mit Sonnenschatten in ein HDR-Ziel (4× MSAA)
- *  2. Normal/Tiefe – nur feste Körper; daraus entstehen die Tuschelinien
+ *  2. Normal/Tiefe – nur feste Körper; daraus entstehen die Tuschelinien und die Kontaktschatten
  *  3. Markierung – das überfahrene Objekt, tiefengeprüft (nur sichtbare Teile)
- *  4. Komposition – Tonwert, Tusche aus Tiefen-/Normalensprüngen, Papierkorn, Umriss, Vignette
+ *  4. Komposition – Tonwert, Umgebungsverdeckung (SSAO), Tusche aus Tiefen-/Normalensprüngen,
+ *     Papierkorn, Umriss, Vignette
  *
  * Linienstärke skaliert mit der Pixeldichte: auf 4K-Displays gleich fein wie auf 1080p.
- * `scale` (0.5–1) rendert während schneller Bewegung in eine kleinere Fläche; im Stand wird
- * in voller Auflösung nachgezeichnet.
+ * `scale` (0.5–1) rendert während schneller Bewegung in eine kleinere Fläche. Im Stand wird
+ * in voller Auflösung nachgezeichnet und über viele leicht versetzte Bilder gemittelt
+ * (progressives Supersampling direkt im Zeichenpuffer): Linien wie gestochen, Verdeckung ohne Rauschen.
  */
 export const FAR = 90;
 
 const ND_VERT = /* glsl */ `
 #include <common>
+#include <clipping_planes_pars_vertex>
 varying vec3 vN;
 varying float vZ;
 void main() {
@@ -23,27 +26,32 @@ void main() {
   #include <defaultnormal_vertex>
   #include <begin_vertex>
   #include <project_vertex>
+  #include <clipping_planes_vertex>
   vN = normalize(transformedNormal);
   vZ = -mvPosition.z;
 }`;
 
 const ND_FRAG = /* glsl */ `
+#include <clipping_planes_pars_fragment>
 uniform float uFar;
 varying vec3 vN;
 varying float vZ;
 void main() {
+  #include <clipping_planes_fragment>
   vec3 n = normalize(vN);
   if (!gl_FrontFacing) n = -n;
   gl_FragColor = vec4(n, vZ / uFar);
 }`;
 
 const MASK_FRAG = /* glsl */ `
+#include <clipping_planes_pars_fragment>
 uniform sampler2D tND;
 uniform vec2 uInv;
 uniform float uFar;
 varying vec3 vN;
 varying float vZ;
 void main() {
+  #include <clipping_planes_fragment>
   float sceneZ = texture2D(tND, gl_FragCoord.xy * uInv).w * uFar;
   if (vZ > sceneZ * 1.012 + 0.03) discard;
   gl_FragColor = vec4(1.0);
@@ -74,6 +82,10 @@ uniform vec3 uFadeColor;
 uniform float uMark;
 uniform vec3 uMarkColor;
 uniform float uWarm;
+uniform float uAO;
+uniform vec2 uTanFov;
+uniform float uFrame;
+uniform vec3 uInkFade;
 varying vec2 vUv;
 
 vec4 nd(vec2 uv) { return texture2D(tND, min(uv, uUvScale - uTexel * 0.5)); }
@@ -86,9 +98,44 @@ vec3 toSRGB(vec3 c) {
   return mix(c * 12.92, 1.055 * pow(c, vec3(1.0 / 2.4)) - 0.055, step(0.0031308, c));
 }
 
+vec3 viewPos(vec2 uvN, float z) {
+  return vec3((uvN * 2.0 - 1.0) * uTanFov * z, -z);
+}
+
+// Umgebungsverdeckung: wenige Proben je Bild, Muster dreht sich von Bild zu Bild –
+// das Mitteln im Stand macht daraus eine ruhige, weiche Verdeckung.
+float ambientOcclusion(vec2 uv, vec4 c0) {
+  float z = c0.w * uFar;
+  if (z > 40.0) return 1.0;
+  vec3 n = normalize(c0.xyz);
+  vec2 uvN = uv / uUvScale;
+  vec3 P = viewPos(uvN, z);
+  float rPx = clamp(0.42 / (z * uTanFov.y) * 0.5 / uTexel.y * uUvScale.y, 3.0, 90.0 * uDpr);
+  float ign = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))) + uFrame * 0.6180339);
+  float occ = 0.0;
+  for (int i = 0; i < 8; i++) {
+    float fi = float(i);
+    float ang = (fi + ign) * 2.3999632;
+    float rr = (fi + 0.5 + ign * 0.5) / 8.5;
+    vec2 off = vec2(cos(ang), sin(ang)) * rr * rPx * uTexel;
+    vec4 s = nd(uv + off);
+    if (dot(s.xyz, s.xyz) < 0.25) continue;
+    vec3 S = viewPos((uv + off) / uUvScale, s.w * uFar);
+    vec3 v = S - P;
+    float vv = dot(v, v);
+    float vn = dot(v, n);
+    occ += max(0.0, vn - 0.012 * z) / (vv + 0.02) * (1.0 - smoothstep(0.0, 0.7056, vv));
+  }
+  return clamp(1.0 - occ * (0.35 / 8.0), 0.0, 1.0);
+}
+
 void main() {
   vec2 uv = vUv * uUvScale;
   vec3 hdr = texture2D(tColor, uv).rgb;
+
+  // Umgebungsverdeckung (nur feste Körper)
+  vec4 cA = nd(uv);
+  if (uAO > 0.0 && dot(cA.xyz, cA.xyz) > 0.25) hdr *= mix(1.0, ambientOcclusion(uv, cA), uAO);
 
   // Tonwert: weiches Abrollen, Weiß bleibt Papierweiß
   vec3 c = 1.0 - exp(-hdr * uExposure);
@@ -111,7 +158,7 @@ void main() {
   float normalEdge = smoothstep(0.18, 0.5, max(nx, ny));
   float edge = max(depthEdge, normalEdge);
   float dist = c0.w * uFar;
-  edge *= mix(1.0, 0.5, smoothstep(9.0, 32.0, dist));
+  edge *= mix(1.0, uInkFade.z, smoothstep(uInkFade.x, uInkFade.y, dist));
   c = mix(c, uInkColor, edge * uInk);
 
   // Markierung (überfahrenes Objekt): weicher Umriss außen, Hauch innen
@@ -144,6 +191,12 @@ void main() {
 export interface FrameOpts {
   mark: boolean;
   fade: number;
+  /** Versatz in Pixeln (±0.5) für progressives Supersampling */
+  jitter?: [number, number];
+  /** Gewicht des neuen Bilds im Zeichenpuffer (1 = ersetzen) */
+  blend?: number;
+  /** Bildnummer (dreht das Probenmuster der Verdeckung) */
+  frame?: number;
 }
 
 export class SketchPipeline {
@@ -185,23 +238,27 @@ export class SketchPipeline {
     this.rtND = new THREE.WebGLRenderTarget(1, 1, { ...half, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter });
     this.rtMask = new THREE.WebGLRenderTarget(1, 1, { depthBuffer: true, stencilBuffer: false });
 
+    // Schnittebenen (z. B. Schnittansicht eines Raums) gelten auch für Linien und Markierung
     this.ndMat = new THREE.ShaderMaterial({
       vertexShader: ND_VERT,
       fragmentShader: ND_FRAG,
       uniforms: { uFar: { value: FAR } },
       side: THREE.FrontSide,
+      clipping: true,
     });
     this.ndMatDouble = new THREE.ShaderMaterial({
       vertexShader: ND_VERT,
       fragmentShader: ND_FRAG,
       uniforms: { uFar: { value: FAR } },
       side: THREE.DoubleSide,
+      clipping: true,
     });
     this.maskMat = new THREE.ShaderMaterial({
       vertexShader: ND_VERT,
       fragmentShader: MASK_FRAG,
       uniforms: { tND: { value: this.rtND.texture }, uInv: { value: new THREE.Vector2(1, 1) }, uFar: { value: FAR } },
       side: THREE.DoubleSide,
+      clipping: true,
     });
     this.comp = new THREE.ShaderMaterial({
       vertexShader: COMP_VERT,
@@ -226,8 +283,17 @@ export class SketchPipeline {
         uMark: { value: 0 },
         uMarkColor: { value: new THREE.Color("#F26A21") },
         uWarm: { value: 0.6 },
+        uAO: { value: 0.5 },
+        uTanFov: { value: new THREE.Vector2(1, 1) },
+        uFrame: { value: 0 },
+        uInkFade: { value: new THREE.Vector3(9, 32, 0.5) },
       },
+      blending: THREE.CustomBlending,
+      blendEquation: THREE.AddEquation,
+      blendSrc: THREE.ConstantAlphaFactor,
+      blendDst: THREE.OneMinusConstantAlphaFactor,
     });
+    this.comp.blendAlpha = 1;
     // sRGB-Ausgabe macht der Shader selbst
     (this.comp.uniforms.uInkColor.value as THREE.Color).convertLinearToSRGB();
     (this.comp.uniforms.uFadeColor.value as THREE.Color).convertLinearToSRGB();
@@ -256,6 +322,13 @@ export class SketchPipeline {
     const r = this.renderer;
     const vw = Math.max(1, Math.round(this.fullW * this.scale));
     const vh = Math.max(1, Math.round(this.fullH * this.scale));
+    // Subpixel-Versatz für alle Durchgänge gleich
+    const jit = o.jitter;
+    if (jit) {
+      camera.projectionMatrix.elements[8] += (jit[0] * 2) / vw;
+      camera.projectionMatrix.elements[9] += (jit[1] * 2) / vh;
+      camera.projectionMatrixInverse.copy(camera.projectionMatrix).invert();
+    }
     for (const rt of [this.rtColor, this.rtND, this.rtMask]) {
       rt.viewport.set(0, 0, vw, vh);
       rt.scissor.set(0, 0, vw, vh);
@@ -305,8 +378,19 @@ export class SketchPipeline {
     u.uDpr.value = this.dpr * this.scale;
     u.uMark.value = o.mark ? 1 : 0;
     u.uFade.value = o.fade;
+    u.uFrame.value = o.frame ?? 0;
+    const tanY = Math.tan(THREE.MathUtils.degToRad(camera.fov) / 2) / camera.zoom;
+    (u.uTanFov.value as THREE.Vector2).set(tanY * camera.aspect, tanY);
+    this.comp.blendAlpha = o.blend ?? 1;
     r.setRenderTarget(null);
+    r.autoClear = false;
     r.render(this.quadScene, this.quadCam);
+    r.autoClear = true;
+    if (jit) {
+      camera.projectionMatrix.elements[8] -= (jit[0] * 2) / vw;
+      camera.projectionMatrix.elements[9] -= (jit[1] * 2) / vh;
+      camera.projectionMatrixInverse.copy(camera.projectionMatrix).invert();
+    }
   }
 
   dispose() {

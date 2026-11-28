@@ -6,23 +6,22 @@ import { useEffect, useRef, useState } from "react";
 import { useLocale, useT } from "@/lib/i18n";
 import { ROOMS, SKILLS, type RoomId } from "@/lib/situation-rooms/rooms";
 import { isUnlocked, tasksOf, useSituationState } from "@/lib/situation-rooms/store";
+import { posterSrc } from "./posters";
 
 /**
- * Situation Rooms auf der Startseite: Raumwahl (A–F) mit gestochen scharfem Vorschaubild, darunter
+ * Situation Rooms auf der Startseite: Raumwahl (A–E) mit gestochen scharfem Vorschaubild, darunter
  * der Ablauf in drei Schritten. „Raum betreten“ öffnet den begehbaren Raum im Vollbild; die
- * 3D-Engine wird erst geladen, wenn die Sektion in die Nähe kommt (im Leerlauf vorgeladen).
+ * 3D-Engine wird erst geladen, wenn die Sektion in die Nähe kommt (im Leerlauf vorgeladen, ebenso
+ * Lenguini für den ersten Raum – er wird in einem Worker gerechnet).
  */
 const RoomViewer = dynamic(() => import("./RoomViewer"), { ssr: false });
 
-export function posterSrc(id: RoomId, locale: string) {
-  return `/situation-rooms/${id}${locale === "en" ? "-en" : ""}.webp`;
-}
 
 export function SituationRooms() {
   const t = useT();
   const { locale } = useLocale();
   const state = useSituationState();
-  const [active, setActive] = useState<RoomId>("verhandlung");
+  const [active, setActive] = useState<RoomId>("business");
   const [open, setOpen] = useState<RoomId | null>(null);
   const rootRef = useRef<HTMLDivElement>(null);
   const room = ROOMS.find((r) => r.id === active) ?? ROOMS[0];
@@ -40,6 +39,7 @@ export function SituationRooms() {
         const load = () => {
           void import("@/lib/situation-rooms/engine");
           void import("./RoomViewer");
+          void import("@/lib/situation-rooms/engine/tiger").then((m) => m.prewarmTiger([{ pose: "sit", seat: 0.52 }]));
         };
         if (window.requestIdleCallback) window.requestIdleCallback(load, { timeout: 3000 });
         else window.setTimeout(load, 1200);
@@ -60,8 +60,8 @@ export function SituationRooms() {
     <div ref={rootRef}>
       <p className="mt-7 max-w-2xl font-serif text-xl leading-[1.45] tracking-[-0.02em] text-[#4A2A18] sm:text-2xl sm:leading-[1.4]">
         {t(
-          "Ein Situation Room verbindet räumliches und situatives Denken mit einem Projekt, das dir wirklich etwas bedeutet. Du betrittst den Raum, löst den Auftrag in der Zielsprache – und wenn dein Tutor den Abschluss bestätigt, gehört der Raum dir.",
-          "A Situation Room connects spatial and situational thinking with a project that truly matters to you. You enter the room, solve the brief in your target language – and once your tutor confirms completion, the room is yours.",
+          "Ein Situation Room verbindet räumliches und situatives Denken mit einem Projekt, das dir wirklich etwas bedeutet. Du betrittst den Raum, löst den Auftrag in der Zielsprache – Lenguini, der Tiger, ist dein Tutor. Bestätigt er den Abschluss, gehört der Raum dir.",
+          "A Situation Room connects spatial and situational thinking with a project that truly matters to you. You enter the room and solve the brief in your target language – Lenguini the tiger is your tutor. Once he confirms completion, the room is yours.",
         )}
       </p>
 
@@ -116,7 +116,7 @@ export function SituationRooms() {
         </div>
 
         {/* Raumwahl */}
-        <div className="mt-4 grid grid-cols-3 gap-3 sm:grid-cols-6" role="tablist" aria-label={t("Situation Room wählen", "Choose a Situation Room")}>
+        <div className="mt-4 grid grid-cols-3 gap-3 sm:grid-cols-5" role="tablist" aria-label={t("Situation Room wählen", "Choose a Situation Room")}>
           {ROOMS.map((r) => (
             <button
               key={r.id}
@@ -147,11 +147,11 @@ export function SituationRooms() {
             ],
             [
               t("Lösen", "Solve"),
-              t("Vier Aufgaben trainieren adaptives Problemlösen, Kreativität und Abstraktion – genau das, was Schule selten abfragt und das Denken freier macht.", "Four tasks train adaptive problem solving, creativity and abstraction – exactly what school rarely asks for and what frees up thinking."),
+              t("Vier Aufgaben trainieren adaptives Problemlösen, Kreativität und Abstraktion – genau das, was Schule selten abfragt. Lenguini gibt Tipps und bewertet jede Abgabe.", "Four tasks train adaptive problem solving, creativity and abstraction – exactly what school rarely asks for. Lenguini gives tips and assesses every submission."),
             ],
             [
               t("Gestalten", "Design"),
-              t("Bestätigt dein Tutor den Abschluss, gestaltest du den Raum frei: Wände, Boden, Licht, eigene Bilder, Möbel.", "Once your tutor confirms completion, you design the room freely: walls, floor, light, your own pictures, furniture."),
+              t("Hat Lenguini alle vier Aufgaben als bestanden bewertet, gestaltest du den Raum frei: Wände, Boden, Licht, eigene Bilder, Möbel.", "Once Lenguini has passed all four tasks, you design the room freely: walls, floor, light, your own pictures, furniture."),
             ],
           ].map(([title, body], i) => (
             <li key={title} className="list-none">

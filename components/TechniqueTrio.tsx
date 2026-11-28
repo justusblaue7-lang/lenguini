@@ -1,17 +1,19 @@
 "use client";
 
+import Image from "next/image";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useT } from "@/lib/i18n";
 
 /**
- * Die drei Lerntechniken als ein ruhiges Bild ohne Erklärtext: A Feynman-Technik, B Projektorientierte
- * Anwendung, C Active Recall – drei Kreise, durch Pfeile zu einem Ablauf verbunden.
+ * Die drei Lerntechniken als ein ruhiges Bild: B Situation Rooms ist der Kern und steht groß in der
+ * Mitte, A Feynman-Technik und C Active Recall ergänzen ihn links und rechts – durch Pfeile zu einem
+ * Ablauf verbunden.
  *
- * Jeder Kreis zeigt in flacher Linienzeichnung, was Neurolini darunter vorführt (Creme, Orange,
- * Tintenbraun): A ein Netz aus Begriffen, B ein Projektblatt, das mit Amygdala und Hippocampus im
- * Gehirn verbunden ist, C die Bahn zwischen Hippocampus und präfrontalem Cortex. Das Gehirn ist
- * dieselbe Silhouette wie im "Brain"-Modell (BRAIN_OUTLINE_D in app/page.tsx). Bewegung: nur ein
- * sanftes Einblenden (globals.css).
+ * A und C zeigen in flacher Linienzeichnung, was Neurolini darunter vorführt (Creme, Orange,
+ * Tintenbraun): A ein Netz aus Begriffen, C die Bahn zwischen Hippocampus und präfrontalem Cortex.
+ * Das Gehirn ist dieselbe Silhouette wie im "Brain"-Modell (BRAIN_OUTLINE_D in app/page.tsx).
+ * B zeigt einen Situation Room als Schnittmodell – den Salon der Friedensverhandlung mit Lenguini,
+ * aufgenommen aus der Raum-Engine. Bewegung: nur ein sanftes Einblenden (globals.css).
  */
 
 const INK = "#2A1810";
@@ -64,22 +66,9 @@ function NetworkMotif() {
   );
 }
 
-/** B: ganzes Gehirn, daneben ein Projektblatt; eine Linie führt vom Blatt zur Amygdala, von dort zum Hippocampus. */
-function ProjectMotif() {
-  return (
-    <Brain view="74 30 504 504">
-      <path d={HIPPOCAMPUS_D} fill="none" stroke={ORANGE} strokeOpacity="0.4" strokeWidth="24" strokeLinecap="round" />
-      <path d="M232 346 C246 340 254 332 262 324" fill="none" stroke={ORANGE} strokeWidth="7" strokeLinecap="round" />
-      <path d="M296 324 L368 336" fill="none" stroke={ORANGE} strokeWidth="7" strokeLinecap="round" />
-      <ellipse cx="278" cy="316" rx="24" ry="20" fill={ORANGE} fillOpacity="0.6" stroke={INK} strokeOpacity="0.8" strokeWidth="4" />
-      <circle cx="374" cy="337" r="9" fill={CREAM} stroke={ORANGE} strokeWidth="5" />
-      <g transform="rotate(-5 172 358) translate(172 360) scale(1.14) translate(-172 -360)">
-        <rect x="114" y="298" width="116" height="124" rx="10" fill={CREAM} stroke={INK} strokeWidth="5" />
-        <path d="M114 308 a10 10 0 0 1 10 -10 h96 a10 10 0 0 1 10 10 v20 h-116 Z" fill={ORANGE} />
-        <path d="M132 352 H212 M132 374 H212 M132 396 H182" fill="none" stroke={INK} strokeOpacity="0.55" strokeWidth="6" strokeLinecap="round" />
-      </g>
-    </Brain>
-  );
+/** B: ein Situation Room als Schnittmodell (Salon der Friedensverhandlung mit Lenguini). */
+function RoomMotif({ sizes }: { sizes: string }) {
+  return <Image src="/situation-rooms/situation-room.webp" alt="" fill sizes={sizes} className="scale-[1.14] object-cover" />;
 }
 
 /** C: Gehirn mit präfrontalem Cortex und der kräftigen Bahn zum Hippocampus. */
@@ -102,7 +91,7 @@ export function MethodLogo({ tech, className = "h-10 w-10" }: { tech: Tech; clas
   return (
     <span className={`relative inline-block shrink-0 ${className}`} aria-hidden="true">
       <span className="absolute inset-0 overflow-hidden rounded-full border border-[#8F3A1F]/20 bg-[#FFFBF4]">
-        {tech === "A" ? <NetworkMotif /> : tech === "B" ? <ProjectMotif /> : <RecallMotif />}
+        {tech === "A" ? <NetworkMotif /> : tech === "B" ? <RoomMotif sizes="64px" /> : <RecallMotif />}
       </span>
       <span className="absolute -left-1 -top-1 flex h-[42%] w-[42%] items-center justify-center rounded-full border-2 border-[#FFFBF4] bg-[#F26A21] font-mono text-[0.6rem] font-bold leading-none text-white">{tech}</span>
     </span>
@@ -130,11 +119,28 @@ export function TechniqueTrio() {
     return () => io.disconnect();
   }, []);
 
-  const items = [
-    { key: "A", name: t("Feynman-Technik", "Feynman technique"), motif: <NetworkMotif /> },
-    { key: "B", name: t("Projektorientierte Anwendung", "Project-based application"), motif: <ProjectMotif /> },
-    { key: "C", name: "Active Recall", motif: <RecallMotif /> },
-  ];
+  const side = (key: "A" | "C", name: string, motif: ReactNode, delay: number) => (
+    <div role="listitem" className="tt-col relative flex w-[clamp(4.6rem,19vw,10.5rem)] shrink-0 flex-col items-center" style={{ transitionDelay: `${delay}s` }}>
+      <div className="relative aspect-square w-full">
+        <div className="absolute inset-0 overflow-hidden rounded-full border border-[#8F3A1F]/16 bg-[#FFFBF4]">{motif}</div>
+        <span
+          aria-hidden="true"
+          className="absolute -left-0.5 top-[6%] z-10 flex h-[clamp(1.4rem,2.8vw,1.95rem)] w-[clamp(1.4rem,2.8vw,1.95rem)] items-center justify-center rounded-full border-2 border-[#FFFBF4] bg-[#F26A21] font-mono text-[clamp(0.62rem,1.2vw,0.85rem)] font-bold text-white sm:-left-1"
+        >
+          {key}
+        </span>
+      </div>
+      <div className="absolute left-1/2 top-full mt-[clamp(0.55rem,1.4vw,1rem)] w-[calc(100%+2.4rem)] -translate-x-1/2 text-center">
+        <p className="text-balance font-serif text-[clamp(0.68rem,1.9vw,1.08rem)] font-medium leading-[1.15] tracking-[-0.02em] text-[#1C120C]">{name}</p>
+        <p className="mt-1 text-[clamp(0.52rem,1.1vw,0.7rem)] font-semibold uppercase tracking-[0.18em] text-[#8F3A1F]/60">{t("Ergänzung", "Complement")}</p>
+      </div>
+    </div>
+  );
+  const arrow = (delay: number) => (
+    <svg aria-hidden="true" viewBox="0 0 48 24" className="tt-col h-[clamp(0.8rem,2.4vw,1.4rem)] w-[clamp(0.9rem,4vw,2.6rem)] shrink-0 overflow-visible" style={{ transitionDelay: `${delay}s` }}>
+      <path d="M2 12 H42 M34 5 L44 12 L34 19" fill="none" stroke={ORANGE} strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  );
 
   return (
     <div
@@ -142,36 +148,29 @@ export function TechniqueTrio() {
       data-on={on ? "true" : "false"}
       role="list"
       aria-label={t("Die drei Lerntechniken", "The three learning techniques")}
-      className="tt -mx-2 flex max-w-[56rem] items-start justify-center gap-[clamp(0.25rem,2.2vw,1.5rem)] sm:mx-auto"
+      className="tt -mx-2 flex max-w-[60rem] items-center justify-center gap-[clamp(0.2rem,1.8vw,1.25rem)] pb-[clamp(3.2rem,8vw,5.2rem)] sm:mx-auto"
     >
-      {items.map((it, i) => (
-        <div key={it.key} className="contents">
-          <div role="listitem" className="tt-col flex w-[clamp(5rem,24.5vw,13rem)] shrink-0 flex-col items-center" style={{ transitionDelay: `${i * 0.2}s` }}>
-            <div className="relative aspect-square w-full">
-              <div className="absolute inset-0 overflow-hidden rounded-full border border-[#8F3A1F]/16 bg-[#FFFBF4]">{it.motif}</div>
-              <span
-                aria-hidden="true"
-                className="absolute -left-0.5 top-[6%] z-10 flex h-[clamp(1.6rem,3.2vw,2.2rem)] w-[clamp(1.6rem,3.2vw,2.2rem)] items-center justify-center rounded-full border-2 border-[#FFFBF4] bg-[#F26A21] font-mono text-[clamp(0.7rem,1.4vw,0.95rem)] font-bold text-white sm:-left-1"
-              >
-                {it.key}
-              </span>
-            </div>
-            <p className="-mx-[0.7rem] mt-[clamp(0.6rem,1.6vw,1.2rem)] w-[calc(100%+1.4rem)] text-balance text-center font-serif text-[clamp(0.7rem,2.2vw,1.2rem)] font-medium leading-[1.15] tracking-[-0.02em] text-[#1C120C]">
-              {it.name}
-            </p>
+      {side("A", t("Feynman-Technik", "Feynman technique"), <NetworkMotif />, 0.2)}
+      {arrow(0.3)}
+      <div role="listitem" className="tt-col relative flex w-[clamp(9.5rem,40vw,23rem)] shrink-0 flex-col items-center" style={{ transitionDelay: "0s" }}>
+        <div className="relative aspect-square w-full">
+          <div className="absolute inset-0 overflow-hidden rounded-full border-2 border-[#F26A21]/35 bg-[#FFFBF4] shadow-[0_28px_60px_rgba(143,58,31,0.18)]">
+            <RoomMotif sizes="(min-width: 1024px) 368px, 40vw" />
           </div>
-          {i < items.length - 1 && (
-            <svg
-              aria-hidden="true"
-              viewBox="0 0 48 24"
-              className="tt-col mt-[clamp(1.8rem,9.5vw,5.6rem)] h-[clamp(0.8rem,2.6vw,1.5rem)] w-[clamp(0.9rem,4.4vw,3rem)] shrink-0 overflow-visible"
-              style={{ transitionDelay: `${0.1 + i * 0.2}s` }}
-            >
-              <path d="M2 12 H42 M34 5 L44 12 L34 19" fill="none" stroke={ORANGE} strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" />
-            </svg>
-          )}
+          <span
+            aria-hidden="true"
+            className="absolute left-[7%] top-[7%] z-10 flex h-[clamp(2rem,4.4vw,3rem)] w-[clamp(2rem,4.4vw,3rem)] items-center justify-center rounded-full border-[3px] border-[#FFFBF4] bg-[#F26A21] font-mono text-[clamp(0.85rem,1.9vw,1.25rem)] font-bold text-white"
+          >
+            B
+          </span>
         </div>
-      ))}
+        <div className="absolute left-1/2 top-full mt-[clamp(0.7rem,1.8vw,1.25rem)] w-full -translate-x-1/2 text-center">
+          <p className="font-serif text-[clamp(1.05rem,3.2vw,1.9rem)] font-semibold leading-[1.05] tracking-[-0.03em] text-[#1C120C]">Situation Rooms</p>
+          <p className="mt-1 text-[clamp(0.55rem,1.15vw,0.74rem)] font-semibold uppercase tracking-[0.2em] text-[#C65220]">{t("Der Kern", "The core")}</p>
+        </div>
+      </div>
+      {arrow(0.5)}
+      {side("C", "Active Recall", <RecallMotif />, 0.6)}
     </div>
   );
 }
