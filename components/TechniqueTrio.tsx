@@ -9,8 +9,8 @@ import { useT } from "@/lib/i18n";
  * Mitte, A Feynman-Technik und C Active Recall ergänzen ihn links und rechts – durch Pfeile zu einem
  * Ablauf verbunden.
  *
- * A und C zeigen in flacher Linienzeichnung, was Neurolini darunter vorführt (Creme, Orange,
- * Tintenbraun): A ein Netz aus Begriffen, C die Bahn zwischen Hippocampus und präfrontalem Cortex.
+ * A zeigt Feynman beim Erklären (Illustration), C in flacher Linienzeichnung die Bahn zwischen
+ * Hippocampus und präfrontalem Cortex (Creme, Orange, Tintenbraun).
  * Das Gehirn ist dieselbe Silhouette wie im "Brain"-Modell (BRAIN_OUTLINE_D in app/page.tsx).
  * B zeigt einen Situation Room als Schnittmodell – den Salon der Friedensverhandlung mit Lenguini,
  * aufgenommen aus der Raum-Engine. Bewegung: nur ein sanftes Einblenden (globals.css).
@@ -41,29 +41,9 @@ function Brain({ children, view }: { children: ReactNode; view: string }) {
   );
 }
 
-/** A: sechs Begriffe um einen Kern, durch Linien verbunden. */
-function NetworkMotif() {
-  const nodes = Array.from({ length: 6 }, (_, k) => {
-    const a = (-90 + k * 60) * (Math.PI / 180);
-    return { x: 60 + Math.cos(a) * 36, y: 60 + Math.sin(a) * 36 };
-  });
-  return (
-    <svg viewBox="0 0 120 120" className="absolute inset-0 h-full w-full" aria-hidden="true">
-      <g fill="none" strokeWidth="1.8" strokeLinecap="round">
-        {nodes.map((n, k) => (
-          <path key={`s${k}`} d={`M60 60 L${n.x} ${n.y}`} stroke={ORANGE} />
-        ))}
-        {nodes.map((n, k) => {
-          const m = nodes[(k + 1) % 6];
-          return <path key={`r${k}`} d={`M${n.x} ${n.y} L${m.x} ${m.y}`} stroke={INK} strokeOpacity="0.55" />;
-        })}
-      </g>
-      {nodes.map((n, k) => (
-        <circle key={k} cx={n.x} cy={n.y} r="5.5" fill={CREAM} stroke={ORANGE} strokeWidth="2.2" />
-      ))}
-      <circle cx="60" cy="60" r="9" fill={INK} stroke={ORANGE} strokeWidth="2.4" />
-    </svg>
-  );
+/** A: Feynman erklärt – was man verstanden hat, kommt als klarer Strahl wieder heraus. */
+function FeynmanMotif({ sizes }: { sizes: string }) {
+  return <Image src="/feynman-icon.webp" alt="" fill sizes={sizes} className="object-cover" />;
 }
 
 /** B: ein Situation Room als Schnittmodell (Salon der Friedensverhandlung mit Lenguini). */
@@ -91,7 +71,7 @@ export function MethodLogo({ tech, className = "h-10 w-10" }: { tech: Tech; clas
   return (
     <span className={`relative inline-block shrink-0 ${className}`} aria-hidden="true">
       <span className="absolute inset-0 overflow-hidden rounded-full border border-[#8F3A1F]/20 bg-[#FFFBF4]">
-        {tech === "A" ? <NetworkMotif /> : tech === "B" ? <RoomMotif sizes="64px" /> : <RecallMotif />}
+        {tech === "A" ? <FeynmanMotif sizes="64px" /> : tech === "B" ? <RoomMotif sizes="64px" /> : <RecallMotif />}
       </span>
       <span className="absolute -left-1 -top-1 flex h-[42%] w-[42%] items-center justify-center rounded-full border-2 border-[#FFFBF4] bg-[#F26A21] font-mono text-[0.6rem] font-bold leading-none text-white">{tech}</span>
     </span>
@@ -150,7 +130,7 @@ export function TechniqueTrio() {
       aria-label={t("Die drei Lerntechniken", "The three learning techniques")}
       className="tt -mx-2 flex max-w-[60rem] items-center justify-center gap-[clamp(0.2rem,1.8vw,1.25rem)] pb-[clamp(3.2rem,8vw,5.2rem)] sm:mx-auto"
     >
-      {side("A", t("Feynman-Technik", "Feynman technique"), <NetworkMotif />, 0.2)}
+      {side("A", t("Feynman-Technik", "Feynman technique"), <FeynmanMotif sizes="(min-width: 1024px) 168px, 19vw" />, 0.2)}
       {arrow(0.3)}
       <div role="listitem" className="tt-col relative flex w-[clamp(9.5rem,40vw,23rem)] shrink-0 flex-col items-center" style={{ transitionDelay: "0s" }}>
         <div className="relative aspect-square w-full">
