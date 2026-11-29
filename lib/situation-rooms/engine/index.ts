@@ -1,10 +1,11 @@
 import * as THREE from "three";
 import { SketchPipeline, FAR } from "./pipeline";
 import { Walker, type Pos, type WalkZone } from "./nav";
-import { MatBank, setBank, bake, G, LAYER_DOUBLE, LAYER_MARK, LAYER_SOFT, disposeGeometryCache, sortDoubleSided, type ItemMeta, type V3 } from "./kit";
+import { MatBank, setBank, setSegmentScale, bake, G, LAYER_DOUBLE, LAYER_MARK, LAYER_SOFT, LAYER_SOLID, disposeGeometryCache, sortDoubleSided, type ItemMeta, type V3 } from "./kit";
 import { quality } from "./quality";
 import { setTextureScale, paperGrain, markerWall, planks, concrete, blobTexture, artwork, imageTexture, canvasTex, setMaxAnisotropy, rng, SANS, SERIF, ART_STYLES } from "./textures";
 import { arcLamp, loungeChair, plantFig, shelving, coffeeTable } from "./furniture";
+import { studioFloorTexture } from "./props-studio";
 import type { CitySpec, Mood, PlanRect, RoomCtx, RoomDef, SpotView, PlaceOpts, TutorSpec } from "./ctx";
 import { Tiger, tigerGeometry, prewarmTiger, type TigerGesture } from "./tiger";
 import { cityPiece, CELL } from "./city-pieces";
@@ -106,6 +107,8 @@ interface Loaded {
   tutor: TutorSpec | null;
   city: CityState | null;
   moodHooks: ((id: LightId) => void)[];
+  /** Kamerabilder für Monitore (siehe RoomCtx.feed) */
+  feeds: { rt: THREE.WebGLRenderTarget; cam: THREE.PerspectiveCamera; hide: THREE.Object3D[] }[];
 }
 
 interface CityState {
@@ -120,10 +123,11 @@ interface CityState {
 
 /** Haltungen der Tutoren in den Räumen (für das Vorrechnen im Hintergrund) */
 export const TUTOR_POSES: { pose: "stand" | "sit" | "sitBook"; seat?: number }[] = [
-  { pose: "sit", seat: 0.52 },
   { pose: "sit", seat: 0.44 },
   { pose: "stand" },
   { pose: "sitBook", seat: 0.45 },
+  { pose: "sit", seat: 0.47 },
+  { pose: "sit", seat: 0.52 },
 ];
 
 /** Halton-Folge für den Subpixel-Versatz */
@@ -188,6 +192,7 @@ export class RoomViewer {
   private needPick = false;
   private accumN = 0;
   private frameNo = 0;
+  private feedsDirty = false;
   private maxAccum = 24;
   private tutorBubble: HTMLElement | null = null;
   private citySel: string | null = null;
@@ -215,6 +220,7 @@ export class RoomViewer {
     const q = quality();
     this.maxAccum = q.accum;
     setTextureScale(q.tex);
+    setSegmentScale(q.tier === "high" ? 1.6 : q.tier === "mid" ? 1.25 : 1);
     this.paper = paperGrain();
     this.pipe = new SketchPipeline(canvas, this.paper);
     setMaxAnisotropy(this.pipe.renderer.capabilities.getMaxAnisotropy());
@@ -294,6 +300,7 @@ export class RoomViewer {
     let tutorSpec: TutorSpec | null = null;
     let citySpec: CitySpec | null = null;
     const moodHooks: ((id: LightId) => void)[] = [];
+    const feeds: Loaded["feeds"] = [];
 
     const ctx: RoomCtx = {
       t,
@@ -347,6 +354,18 @@ export class RoomViewer {
         citySpec = spec;
       },
       onMood: (cb) => moodHooks.push(cb),
+      feed: (view, w = 640, h = 360) => {
+        const rt = new THREE.WebGLRenderTarget(w, h, { type: THREE.HalfFloatType, samples: 4 });
+        const cam = new THREE.PerspectiveCamera(view.fov ?? 40, w / h, 0.05, 80);
+        cam.position.set(...view.eye);
+        cam.lookAt(new THREE.Vector3(...view.look));
+        cam.updateMatrixWorld(true);
+        cam.layers.set(LAYER_SOLID);
+        cam.layers.enable(LAYER_SOFT);
+        cam.layers.enable(LAYER_DOUBLE);
+        feeds.push({ rt, cam, hide: [] });
+        return rt.texture;
+      },
     };
 
     const def = BUILDERS[id](ctx);
@@ -354,6 +373,15 @@ export class RoomViewer {
     const tigerGeo = tutorSpec ? tigerGeometry((tutorSpec as TutorSpec).pose, (tutorSpec as TutorSpec).seat) : null;
     sortDoubleSided(root);
     root.updateMatrixWorld(true);
+    // Bildschirme, die ein Kamerabild zeigen, beim Zeichnen dieses Bilds ausblenden
+    if (feeds.length) {
+      const texs = new Set(feeds.map((f) => f.rt.texture));
+      root.traverse((o) => {
+        const m = o as THREE.Mesh;
+        const map = m.isMesh && !Array.isArray(m.material) ? (m.material as THREE.MeshBasicMaterial).map : null;
+        if (map && texs.has(map)) feeds.forEach((f) => f.hide.push(m));
+      });
+    }
     spots.forEach((s) => {
       const box = new THREE.Box3().setFromObject(s.obj);
       if (box.isEmpty()) s.obj.getWorldPosition(s.anchor).add(new THREE.Vector3(0, 1.1, 0));
@@ -367,9 +395,13 @@ export class RoomViewer {
     });
 
     this.scene.add(root);
-    const loaded: Loaded = { id, def, root, spots, movables, added: new Map(), arts, signs, rects, levels, wall, floor, accent, glass, bulb, lamps, look: null, place: { name: placeName }, tiger: null, tutor: tutorSpec, city: null, moodHooks };
+    const loaded: Loaded = { id, def, root, spots, movables, added: new Map(), arts, signs, rects, levels, wall, floor, accent, glass, bulb, lamps, look: null, place: { name: placeName }, tiger: null, tutor: tutorSpec, city: null, moodHooks, feeds };
     this.room = loaded;
     this.aimSun(def);
+    const far = def.far ?? FAR;
+    this.camera.far = far;
+    this.camera.updateProjectionMatrix();
+    this.pipe.setFar(far);
     this.scene.fog = def.fog ? new THREE.Fog(def.fog.color, def.fog.near, def.fog.far) : null;
     const fade = def.inkFade ?? [9, 32, 0.5];
     (this.pipe.comp.uniforms.uInkFade.value as THREE.Vector3).set(fade[0], fade[1], fade[2]);
@@ -401,6 +433,7 @@ export class RoomViewer {
           }
           this.placeTiger(loaded, tiger, spec);
           this.pipe.renderer.shadowMap.needsUpdate = true;
+          this.feedsDirty = true;
           this.dirty = true;
           this.emitPlan();
         } catch {
@@ -413,9 +446,30 @@ export class RoomViewer {
     }
     this.pipe.renderer.compile(this.scene, this.camera);
     this.dirty = true;
+    this.feedsDirty = true;
     this.syncCamera();
     this.renderNow(1);
     this.emitPlan();
+  }
+
+  /** Kamerabilder für die Monitore zeichnen (nur nach Änderungen). */
+  private renderFeeds() {
+    const r = this.room;
+    this.feedsDirty = false;
+    if (!r || !r.feeds.length) return;
+    const ren = this.pipe.renderer;
+    const prevBg = this.scene.background;
+    this.scene.background = null;
+    ren.setClearColor(this.scene.fog ? (this.scene.fog as THREE.Fog).color : new THREE.Color("#1a1512"), 1);
+    for (const f of r.feeds) {
+      f.hide.forEach((o) => (o.visible = false));
+      ren.setRenderTarget(f.rt);
+      ren.render(this.scene, f.cam);
+      f.hide.forEach((o) => (o.visible = true));
+    }
+    ren.setRenderTarget(null);
+    this.scene.background = prevBg;
+    this.dirty = true;
   }
 
   // -------------------------------------------------------------------------
@@ -645,6 +699,7 @@ export class RoomViewer {
     if (!r) return;
     this.scene.remove(r.root);
     r.tiger?.dispose();
+    r.feeds.forEach((f) => f.rt.dispose());
     r.root.traverse((o) => {
       const m = o as THREE.Mesh;
       if (m.isMesh && !m.userData.shared) m.geometry.dispose();
@@ -694,6 +749,9 @@ export class RoomViewer {
         break;
       case "beton":
         t = concrete(9, 204);
+        break;
+      case "studio":
+        t = studioFloorTexture();
         break;
       case "fischgrat":
         t = planks({ base: "#c99a68", seed: 12, rows: 10 });
@@ -870,6 +928,7 @@ export class RoomViewer {
     r.lamps.forEach((l) => (l.intensity = m.lamp));
     this.pipe.comp.uniforms.uExposure.value = m.exp * (r.def.exposure ?? 1);
     r.moodHooks.forEach((cb) => cb(id));
+    this.feedsDirty = true;
     if (this.scene.fog && r.def.fog) (this.scene.fog as THREE.Fog).color.set(r.def.fog.byMood?.[id] ?? r.def.fog.color);
     this.pipe.renderer.shadowMap.needsUpdate = true;
     this.dirty = true;
@@ -1139,6 +1198,7 @@ export class RoomViewer {
 
   /** Standbild in voller Auflösung (für Vorschaubilder). */
   capture(type = "image/png", quality?: number, samples = 32) {
+    this.room?.tiger?.openEyes();
     this.syncCamera();
     this.renderNow(1);
     for (let i = 1; i < samples; i++) this.renderNow(1, true, false, 64);
@@ -1345,6 +1405,7 @@ export class RoomViewer {
     const interval = now - this.lastT;
     this.lastT = now;
     if (!this.room) return;
+    if (this.feedsDirty) this.renderFeeds();
     const active = this.update(dt, now);
     this.syncCamera();
     if (this.needPick) {

@@ -11,7 +11,7 @@
  */
 import type { VocabKey } from "./vocab";
 
-export type RoomId = "business" | "job" | "frieden" | "zukunft" | "bestseller";
+export type RoomId = "job" | "frieden" | "zukunft" | "bestseller" | "studio" | "business";
 export type Skill = "adaptiv" | "kreativ" | "abstrakt";
 export type L = { de: string; en: string };
 
@@ -73,122 +73,8 @@ export const SKILLS: Record<Skill, { label: L; why: L }> = {
 
 export const ROOMS: RoomInfo[] = [
   {
-    id: "business",
-    letter: "A",
-    title: { de: "Mein erstes Business", en: "My first business" },
-    place: { de: "Die Werkstatt", en: "The workshop" },
-    teaser: {
-      de: "Vom Ärgernis im Alltag zur Geschäftsidee, für die jemand bezahlt.",
-      en: "From an everyday annoyance to a business someone pays for.",
-    },
-    brief: {
-      de: "Gründe in der Zielsprache dein erstes kleines Unternehmen: ein echtes Problem, echte Kundinnen und Kunden, Zahlen, die aufgehen. Im Beispiel: eine Trinkflasche für alle, die beim Lernen das Trinken vergessen – vom Prototyp bis zum ersten Verkauf.",
-      en: "Found your first small business in your target language: a real problem, real customers, numbers that add up. In the example: a water bottle for everyone who forgets to drink while studying – from prototype to first sale.",
-    },
-    greeting: {
-      de: "Willkommen in der Werkstatt! Unten wird gebaut, oben auf der Galerie gerechnet. Klick mich an, wenn du einen Tipp brauchst.",
-      en: "Welcome to the workshop! Down here we build, up on the mezzanine we do the maths. Click me whenever you need a tip.",
-    },
-    spots: [
-      {
-        id: "interviews",
-        vocab: "stickyNote",
-        title: { de: "Die Interview-Wand", en: "The interview wall" },
-        text: {
-          de: "Wörtliche Zitate auf Klebezetteln: „Ich merke erst abends, dass ich nichts getrunken habe.“ Orange heißt: kam mehrfach vor.",
-          en: "Verbatim quotes on sticky notes: “I only notice in the evening that I haven’t drunk anything.” Orange means: came up more than once.",
-        },
-      },
-      {
-        id: "modell",
-        vocab: "whiteboard",
-        title: { de: "Das Geschäftsmodell auf der Galerie", en: "The business model on the mezzanine" },
-        text: {
-          de: "Vier Felder: Wer kauft? Was ist es wert? Was kostet es? Wie erfährt man davon? Darunter, doppelt unterstrichen: 500 € Startkapital.",
-          en: "Four boxes: Who buys? What is it worth? What does it cost? How do people hear about it? Below, underlined twice: €500 start-up capital.",
-        },
-      },
-      {
-        id: "prototypen",
-        vocab: "prototype",
-        title: { de: "Der Prototypen-Tisch", en: "The prototype table" },
-        text: {
-          de: "Vier Flaschen nebeneinander – Karton, Klebeband, 3D-Druck, Orange – und ein Preisschild mit Fragezeichen. Jede Version ändert genau eine Sache.",
-          en: "Four bottles side by side – cardboard, tape, 3D print, orange – and a price tag with a question mark. Each version changes exactly one thing.",
-        },
-      },
-      {
-        id: "pitch",
-        vocab: "easel",
-        title: { de: "Die Pitch-Staffelei", en: "The pitch easel" },
-        text: {
-          de: "Ein leeres Plakat und eine Stoppuhr auf 1:30. Problem, Lösung, Geschäftsmodell, Bitte – mehr passt nicht hinein.",
-          en: "A blank poster and a stopwatch set to 1:30. Problem, solution, business model, ask – nothing more fits.",
-        },
-      },
-    ],
-    tasks: [
-      {
-        id: "befragen",
-        skill: "abstrakt",
-        spot: "interviews",
-        title: { de: "Kundengespräche", en: "Customer interviews" },
-        body: {
-          de: "Befrage drei Menschen in der Zielsprache zu einem Ärgernis in ihrem Alltag. Halte wörtliche Zitate fest und finde das Muster dahinter.",
-          en: "Interview three people in your target language about an annoyance in their daily life. Record verbatim quotes and find the pattern behind them.",
-        },
-        hint: {
-          de: "Frag nach dem letzten Mal, nicht nach Meinungen: „Wann ist dir das zuletzt passiert?“ bringt mehr als „Würdest du das kaufen?“",
-          en: "Ask about the last time, not for opinions: “When did this last happen to you?” beats “Would you buy this?”",
-        },
-      },
-      {
-        id: "modell",
-        skill: "abstrakt",
-        spot: "modell",
-        title: { de: "Das Geschäftsmodell", en: "The business model" },
-        body: {
-          de: "Fülle die vier Felder auf einer Seite: Wer zahlt wofür – und warum genau bei dir? Rechne mit 500 € Startkapital.",
-          en: "Fill in the four boxes on one page: who pays for what – and why from you? Work with €500 start-up capital.",
-        },
-        hint: {
-          de: "Fang bei „Wer kauft?“ an. Lautet die Antwort „alle“, ist es noch kein Geschäftsmodell.",
-          en: "Start with “Who buys?”. If the answer is “everyone”, it isn’t a business model yet.",
-        },
-      },
-      {
-        id: "iterieren",
-        skill: "adaptiv",
-        spot: "prototypen",
-        title: { de: "Prototyp und Preis", en: "Prototype and price" },
-        body: {
-          de: "Baue oder skizziere drei Versionen und lege einen Preis fest. Dann verdoppelt dein Lieferant die Kosten – passe Produkt oder Preis an und begründe es.",
-          en: "Build or sketch three versions and set a price. Then your supplier doubles the cost – adapt product or price and justify it.",
-        },
-        hint: {
-          de: "Bei steigenden Kosten gibt es mehr als zwei Wege: Preis rauf, anderes Material, kleinere Auflage, Abo, Pfand … Schreib alle auf, bevor du wählst.",
-          en: "When costs rise there are more than two ways out: raise the price, change the material, a smaller batch, a subscription, a deposit … List them all before you choose.",
-        },
-      },
-      {
-        id: "pitchen",
-        skill: "kreativ",
-        spot: "pitch",
-        title: { de: "Der Investoren-Pitch", en: "The investor pitch" },
-        body: {
-          de: "90 Sekunden in der Zielsprache: Problem, Lösung, Geschäftsmodell, deine Bitte. Danach stellt dein Tutor zwei Investorenfragen.",
-          en: "90 seconds in your target language: problem, solution, business model, your ask. Afterwards your tutor asks two investor questions.",
-        },
-        hint: {
-          de: "Fang mit einer Szene an, nicht mit dir: „Es ist 22 Uhr, morgen ist die Prüfung …“",
-          en: "Open with a scene, not with yourself: “It’s 10 pm, the exam is tomorrow …”",
-        },
-      },
-    ],
-  },
-  {
     id: "job",
-    letter: "B",
+    letter: "A",
     title: { de: "Der ideale Job", en: "The ideal job" },
     place: { de: "Das Atrium", en: "The atrium" },
     teaser: {
@@ -302,7 +188,7 @@ export const ROOMS: RoomInfo[] = [
   },
   {
     id: "frieden",
-    letter: "C",
+    letter: "B",
     title: { de: "Friedensverhandlung", en: "Peace negotiation" },
     place: { de: "Der Salon", en: "The salon" },
     teaser: {
@@ -416,7 +302,7 @@ export const ROOMS: RoomInfo[] = [
   },
   {
     id: "zukunft",
-    letter: "D",
+    letter: "C",
     title: { de: "Stadt der Zukunft", en: "City of the future" },
     place: { de: "Das Zukunftslabor", en: "The future lab" },
     teaser: {
@@ -530,7 +416,7 @@ export const ROOMS: RoomInfo[] = [
   },
   {
     id: "bestseller",
-    letter: "E",
+    letter: "D",
     title: { de: "Der Bestseller", en: "The bestseller" },
     place: { de: "Die Dachstube", en: "The attic study" },
     teaser: {
@@ -638,6 +524,234 @@ export const ROOMS: RoomInfo[] = [
         hint: {
           de: "Lies deine Szene nach der Karte noch einmal von vorn: Wo passt ein Satz, der die Wendung vorbereitet?",
           en: "Reread your scene from the start after the card: where does one sentence fit that prepares the twist?",
+        },
+      },
+    ],
+  },
+  {
+    id: "studio",
+    letter: "E",
+    title: { de: "Der nächste Netflix-Hit", en: "The next Netflix hit" },
+    place: { de: "Das Filmstudio", en: "The film studio" },
+    teaser: {
+      de: "Vom ersten Satz bis zur ersten Klappe am Set.",
+      en: "From the first sentence to the first clap on set.",
+    },
+    brief: {
+      de: "In der Studiohalle steht das Set deiner Serie: eine Wohnung bei Nacht, daneben eine Dolmetscherkabine. Kamera, Licht, Ton, Kostüme und Requisiten warten. Du entwickelst die Serie in der Zielsprache und drehst die erste Szene. Im Beispiel: Eine Dolmetscherin hört beim Gipfeltreffen ein Gespräch, das sie nie hätte verstehen dürfen.",
+      en: "In the sound stage stands the set of your series: an apartment at night, next to it an interpreter’s booth. Camera, lights, sound, costumes and props are waiting. You develop the series in your target language and shoot the first scene. In the example: an interpreter at a summit overhears a conversation she was never meant to understand.",
+    },
+    greeting: {
+      de: "Ruhe bitte – willkommen am Set! Kamera, Licht und Requisiten sind bereit. Fehlt nur noch deine Geschichte. Ich sitze im Regiestuhl, falls du einen Tipp brauchst.",
+      en: "Quiet on set – welcome! Camera, lights and props are ready. All that’s missing is your story. I’m in the director’s chair if you need a tip.",
+    },
+    spots: [
+      {
+        id: "drehbuch",
+        vocab: "script",
+        title: { de: "Das Drehbuch am Regietisch", en: "The script at the director’s table" },
+        text: {
+          de: "Pilotfolge, Fassung 1. Auf dem Deckblatt steht nur eine Zeile, mit Bleistift umkreist: die Logline. Daneben die Klappe für Szene 1, Take 1.",
+          en: "Pilot episode, draft 1. The title page holds a single line, circled in pencil: the logline. Next to it the clapperboard for scene 1, take 1.",
+        },
+      },
+      {
+        id: "kostuem",
+        vocab: "costume",
+        title: { de: "Kostüm und Maske", en: "Costume and make-up" },
+        text: {
+          de: "Am Kleiderständer hängen drei Kostüme für dieselbe Figur, am Spiegel steckt ein Foto mit der Frage: „Wer ist sie, wenn niemand zuhört?“",
+          en: "Three costumes for the same character hang on the rail; tucked into the mirror is a photo with the question: “Who is she when nobody is listening?”",
+        },
+      },
+      {
+        id: "storyboard",
+        vocab: "storyboard",
+        title: { de: "Die Storyboard-Wand", en: "The storyboard wall" },
+        text: {
+          de: "Sechs leere Bildfelder für die Schlüsselszene, darunter Notizen zu Einstellung und Ton. Ganz rechts ein Zettel vom Aufnahmeleiter: „Drehort Hotel? Noch nicht bestätigt.“",
+          en: "Six empty frames for the key scene, with notes on shot size and sound below. On the far right a note from the assistant director: “Hotel location? Not confirmed yet.”",
+        },
+      },
+      {
+        id: "kamera",
+        vocab: "camera",
+        title: { de: "Die Kamera auf dem Dolly", en: "The camera on the dolly" },
+        text: {
+          de: "Die Kamera steht auf Schienen vor dem Set, das Licht ist eingerichtet, die Markierungen kleben am Boden. Es fehlt nur noch: „Und … bitte!“",
+          en: "The camera sits on rails in front of the set, the lights are rigged, the marks are taped to the floor. All that’s missing: “And … action!”",
+        },
+      },
+    ],
+    tasks: [
+      {
+        id: "logline",
+        skill: "abstrakt",
+        spot: "drehbuch",
+        title: { de: "Die Logline", en: "The logline" },
+        body: {
+          de: "Deine Serie in einem Satz in der Zielsprache: Wer will was, was steht im Weg, was steht auf dem Spiel? Schreibe drei Fassungen und wähle die stärkste.",
+          en: "Your series in one sentence in your target language: who wants what, what stands in the way, what is at stake? Write three versions and pick the strongest.",
+        },
+        hint: {
+          de: "Streiche jedes Wort, das keine Figur, kein Ziel und kein Hindernis ist. Was übrig bleibt, ist deine Logline.",
+          en: "Cut every word that isn’t a character, a goal or an obstacle. What remains is your logline.",
+        },
+      },
+      {
+        id: "figur",
+        skill: "kreativ",
+        spot: "kostuem",
+        title: { de: "Die Hauptfigur", en: "The protagonist" },
+        body: {
+          de: "Was will sie, was braucht sie wirklich? Wähle ihr Kostüm und drei Requisiten, die das zeigen, ohne es auszusprechen – und schreibe eine kurze Szene, in der beides kollidiert.",
+          en: "What does she want, what does she really need? Choose her costume and three props that show it without saying it – and write a short scene in which both collide.",
+        },
+        hint: {
+          de: "Zeigen statt sagen: Eine Figur, die nie zu spät kommt, trägt vielleicht zwei Uhren. Lass die Requisiten erzählen.",
+          en: "Show, don’t tell: a character who is never late might wear two watches. Let the props do the talking.",
+        },
+      },
+      {
+        id: "drehplan",
+        skill: "adaptiv",
+        spot: "storyboard",
+        title: { de: "Storyboard und Drehplan", en: "Storyboard and shooting plan" },
+        body: {
+          de: "Löse die Schlüsselszene in sechs Einstellungen auf: Bildausschnitt, Kamerabewegung, Ton. Dann fällt der Drehort Hotel aus – erzähle die Szene mit dem, was im Studio steht, neu.",
+          en: "Break the key scene into six shots: framing, camera movement, sound. Then the hotel location falls through – retell the scene with what’s in the studio.",
+        },
+        hint: {
+          de: "Frag dich bei jeder Einstellung: Was soll das Publikum in diesem Moment wissen, was die Figur noch nicht weiß?",
+          en: "For each shot ask: what should the audience know in this moment that the character doesn’t know yet?",
+        },
+      },
+      {
+        id: "klappe",
+        skill: "kreativ",
+        spot: "kamera",
+        title: { de: "Szene 1, Take 1", en: "Scene 1, take 1" },
+        body: {
+          de: "Dreh die erste Szene in der Zielsprache: 90 Sekunden, zwei Figuren, ein Geheimnis. Danach gibt dein Tutor eine Regieanweisung – und du spielst Take 2.",
+          en: "Shoot the first scene in your target language: 90 seconds, two characters, one secret. Then your tutor gives a director’s note – and you play take 2.",
+        },
+        hint: {
+          de: "Die stärksten Sätze sagen das Gegenteil von dem, was die Figur meint. Schreib den Subtext an den Rand.",
+          en: "The strongest lines say the opposite of what the character means. Write the subtext in the margin.",
+        },
+      },
+    ],
+  },
+  {
+    id: "business",
+    letter: "F",
+    title: { de: "Mein erstes Business", en: "My first business" },
+    place: { de: "Die Werkstatt", en: "The workshop" },
+    teaser: {
+      de: "Vom Ärgernis im Alltag zur Geschäftsidee, für die jemand bezahlt.",
+      en: "From an everyday annoyance to a business someone pays for.",
+    },
+    brief: {
+      de: "Gründe in der Zielsprache dein erstes kleines Unternehmen: ein echtes Problem, echte Kundinnen und Kunden, Zahlen, die aufgehen. Im Beispiel: eine Trinkflasche für alle, die beim Lernen das Trinken vergessen – vom Prototyp bis zum ersten Verkauf.",
+      en: "Found your first small business in your target language: a real problem, real customers, numbers that add up. In the example: a water bottle for everyone who forgets to drink while studying – from prototype to first sale.",
+    },
+    greeting: {
+      de: "Willkommen in der Werkstatt! Unten wird gebaut, oben auf der Galerie gerechnet. Klick mich an, wenn du einen Tipp brauchst.",
+      en: "Welcome to the workshop! Down here we build, up on the mezzanine we do the maths. Click me whenever you need a tip.",
+    },
+    spots: [
+      {
+        id: "interviews",
+        vocab: "stickyNote",
+        title: { de: "Die Interview-Wand", en: "The interview wall" },
+        text: {
+          de: "Wörtliche Zitate auf Klebezetteln: „Ich merke erst abends, dass ich nichts getrunken habe.“ Orange heißt: kam mehrfach vor.",
+          en: "Verbatim quotes on sticky notes: “I only notice in the evening that I haven’t drunk anything.” Orange means: came up more than once.",
+        },
+      },
+      {
+        id: "modell",
+        vocab: "whiteboard",
+        title: { de: "Das Geschäftsmodell auf der Galerie", en: "The business model on the mezzanine" },
+        text: {
+          de: "Vier Felder: Wer kauft? Was ist es wert? Was kostet es? Wie erfährt man davon? Darunter, doppelt unterstrichen: 500 € Startkapital.",
+          en: "Four boxes: Who buys? What is it worth? What does it cost? How do people hear about it? Below, underlined twice: €500 start-up capital.",
+        },
+      },
+      {
+        id: "prototypen",
+        vocab: "prototype",
+        title: { de: "Der Prototypen-Tisch", en: "The prototype table" },
+        text: {
+          de: "Vier Flaschen nebeneinander – Karton, Klebeband, 3D-Druck, Orange – und ein Preisschild mit Fragezeichen. Jede Version ändert genau eine Sache.",
+          en: "Four bottles side by side – cardboard, tape, 3D print, orange – and a price tag with a question mark. Each version changes exactly one thing.",
+        },
+      },
+      {
+        id: "pitch",
+        vocab: "easel",
+        title: { de: "Die Pitch-Staffelei", en: "The pitch easel" },
+        text: {
+          de: "Ein leeres Plakat und eine Stoppuhr auf 1:30. Problem, Lösung, Geschäftsmodell, Bitte – mehr passt nicht hinein.",
+          en: "A blank poster and a stopwatch set to 1:30. Problem, solution, business model, ask – nothing more fits.",
+        },
+      },
+    ],
+    tasks: [
+      {
+        id: "befragen",
+        skill: "abstrakt",
+        spot: "interviews",
+        title: { de: "Kundengespräche", en: "Customer interviews" },
+        body: {
+          de: "Befrage drei Menschen in der Zielsprache zu einem Ärgernis in ihrem Alltag. Halte wörtliche Zitate fest und finde das Muster dahinter.",
+          en: "Interview three people in your target language about an annoyance in their daily life. Record verbatim quotes and find the pattern behind them.",
+        },
+        hint: {
+          de: "Frag nach dem letzten Mal, nicht nach Meinungen: „Wann ist dir das zuletzt passiert?“ bringt mehr als „Würdest du das kaufen?“",
+          en: "Ask about the last time, not for opinions: “When did this last happen to you?” beats “Would you buy this?”",
+        },
+      },
+      {
+        id: "modell",
+        skill: "abstrakt",
+        spot: "modell",
+        title: { de: "Das Geschäftsmodell", en: "The business model" },
+        body: {
+          de: "Fülle die vier Felder auf einer Seite: Wer zahlt wofür – und warum genau bei dir? Rechne mit 500 € Startkapital.",
+          en: "Fill in the four boxes on one page: who pays for what – and why from you? Work with €500 start-up capital.",
+        },
+        hint: {
+          de: "Fang bei „Wer kauft?“ an. Lautet die Antwort „alle“, ist es noch kein Geschäftsmodell.",
+          en: "Start with “Who buys?”. If the answer is “everyone”, it isn’t a business model yet.",
+        },
+      },
+      {
+        id: "iterieren",
+        skill: "adaptiv",
+        spot: "prototypen",
+        title: { de: "Prototyp und Preis", en: "Prototype and price" },
+        body: {
+          de: "Baue oder skizziere drei Versionen und lege einen Preis fest. Dann verdoppelt dein Lieferant die Kosten – passe Produkt oder Preis an und begründe es.",
+          en: "Build or sketch three versions and set a price. Then your supplier doubles the cost – adapt product or price and justify it.",
+        },
+        hint: {
+          de: "Bei steigenden Kosten gibt es mehr als zwei Wege: Preis rauf, anderes Material, kleinere Auflage, Abo, Pfand … Schreib alle auf, bevor du wählst.",
+          en: "When costs rise there are more than two ways out: raise the price, change the material, a smaller batch, a subscription, a deposit … List them all before you choose.",
+        },
+      },
+      {
+        id: "pitchen",
+        skill: "kreativ",
+        spot: "pitch",
+        title: { de: "Der Investoren-Pitch", en: "The investor pitch" },
+        body: {
+          de: "90 Sekunden in der Zielsprache: Problem, Lösung, Geschäftsmodell, deine Bitte. Danach stellt dein Tutor zwei Investorenfragen.",
+          en: "90 seconds in your target language: problem, solution, business model, your ask. Afterwards your tutor asks two investor questions.",
+        },
+        hint: {
+          de: "Fang mit einer Szene an, nicht mit dir: „Es ist 22 Uhr, morgen ist die Prüfung …“",
+          en: "Open with a scene, not with yourself: “It’s 10 pm, the exam is tomorrow …”",
         },
       },
     ],

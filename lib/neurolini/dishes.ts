@@ -57,7 +57,7 @@ const TEXTS: Record<Lang, Cooked> = {
   en: {
     opener: "Democracy is …",
     prompt: "What is democracy? Think of people, rules, rights and power – any English word.",
-    who: "Situation Room C · Peace negotiation",
+    who: "Situation Room B · Peace negotiation",
     easy: {
       conditions: ["Speak as the mediator: “I …”", "Write one rule that makes the talks fair.", "Write what each town gets."],
       task: "Open the peace negotiation.",
@@ -66,7 +66,7 @@ const TEXTS: Record<Lang, Cooked> = {
   es: {
     opener: "La democracia es …",
     prompt: "¿Qué es la democracia? Piensa en personas, reglas, derechos y poder – cualquier palabra en español.",
-    who: "Situation Room C · Negociación de paz",
+    who: "Situation Room B · Negociación de paz",
     easy: {
       conditions: ["Habla como mediador: «Yo …»", "Escribe una regla que haga la negociación justa.", "Escribe qué recibe cada pueblo."],
       task: "Abre la negociación de paz.",
@@ -75,7 +75,7 @@ const TEXTS: Record<Lang, Cooked> = {
   fr: {
     opener: "La démocratie, c’est …",
     prompt: "Qu’est-ce que la démocratie ? Pense aux gens, aux règles, aux droits et au pouvoir – n’importe quel mot en français.",
-    who: "Situation Room C · Négociation de paix",
+    who: "Situation Room B · Négociation de paix",
     easy: {
       conditions: ["Parle en tant que médiateur : « Je … »", "Écris une règle qui rend la négociation équitable.", "Écris ce que chaque ville obtient."],
       task: "Ouvre la négociation de paix.",

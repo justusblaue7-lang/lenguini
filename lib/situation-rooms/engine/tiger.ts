@@ -4,9 +4,11 @@ import { quality } from "./quality";
 import { HAND, INK, ORANGE, SANS } from "./textures";
 
 /**
- * Lenguini, der Tiger – Tutor in jedem Situation Room. Wie das Maskottchen der Seite: großer runder
- * Kopf, weiße Schnauze und Backenbart, große Augen, rosa Nase, Ohren mit schwarzem Rand, dunkelblaues
- * Trikot mit V-Ausschnitt und Bündchen in Weiß-Rot-Weiß, gestreifte Unterarme, Beine und Schwanz.
+ * Lenguini, der Tiger – Tutor in jedem Situation Room, wie auf den Maskottchen-Bildern: großer runder
+ * Kopf mit kräftigen Pinselstreifen und Brauen, Haarbüschel oben, weiße Schnauze und spitzer
+ * Backenbart, große braune Augen mit schwarzem Lidstrich, korallrote Nase, offenes Lachen mit Zunge
+ * und Eckzähnen, Ohren mit dunklem Rand. Schwarzes „LENGUINI INTERNATIONAL“-Shirt mit orangem
+ * Rundhals- und Ärmelbündchen (Druck: Globus, vier Flaggen, „LINGUA VINCIT“), gestreifte Arme.
  *
  * Die Netze rechnet ein Web Worker aus weich verschmolzenen Grundformen (tiger-geo.ts, sdf.ts);
  * ohne Worker geschieht es auf dem Hauptfaden. Fell, Streifen und Trikot kommen aus Feldern je
@@ -17,15 +19,14 @@ import { HAND, INK, ORANGE, SANS } from "./textures";
 export type { TigerPose };
 
 const COLORS = {
-  fur: "#EC8B32",
-  white: "#FBF5EA",
-  black: "#1E1713",
-  navy: "#1E2A4F",
-  trimRed: "#C9352B",
-  trimWhite: "#F7F2EA",
-  nose: "#C9504A",
-  mouth: "#5B1C1A",
-  tongue: "#E7837B",
+  fur: "#F28A22",
+  white: "#FBF0DC",
+  black: "#1A1310",
+  shirt: "#221E1D",
+  trim: "#F27A1C",
+  nose: "#E05E4C",
+  mouth: "#7A1E1B",
+  tongue: "#EF7C79",
 };
 
 const sub = (a: [number, number, number], b: [number, number, number]): [number, number, number] => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
@@ -144,40 +145,54 @@ export function prewarmTiger(specs: { pose: TigerPose; seat?: number }[]) {
 // Material
 // ---------------------------------------------------------------------------
 
-function furMaterial() {
+function furMaterial(print?: { tex: THREE.Texture; rect: [number, number, number, number] }) {
   const m = new THREE.MeshLambertMaterial({ color: "#ffffff" });
   const c = (hex: string) => ({ value: new THREE.Color(hex) });
   m.onBeforeCompile = (sh) => {
     sh.uniforms.uFur = c(COLORS.fur);
     sh.uniforms.uWhite = c(COLORS.white);
     sh.uniforms.uBlack = c(COLORS.black);
-    sh.uniforms.uNavy = c(COLORS.navy);
-    sh.uniforms.uTrimRed = c(COLORS.trimRed);
-    sh.uniforms.uTrimWhite = c(COLORS.trimWhite);
+    sh.uniforms.uShirt = c(COLORS.shirt);
+    sh.uniforms.uTrim = c(COLORS.trim);
     sh.uniforms.uNose = c(COLORS.nose);
     sh.uniforms.uMouth = c(COLORS.mouth);
     sh.uniforms.uTongue = c(COLORS.tongue);
+    sh.uniforms.uPrint = { value: print?.tex ?? null };
+    sh.uniforms.uPrintR = { value: new THREE.Vector4(...(print?.rect ?? [0, 0, 1, 1])) };
     sh.vertexShader = sh.vertexShader
-      .replace("#include <common>", "#include <common>\nattribute vec4 aF0;\nattribute vec3 aF1;\nvarying vec4 vF0;\nvarying vec3 vF1;")
-      .replace("#include <begin_vertex>", "#include <begin_vertex>\nvF0 = aF0;\nvF1 = aF1;");
+      .replace("#include <common>", "#include <common>\nattribute vec4 aF0;\nattribute vec3 aF1;\nvarying vec4 vF0;\nvarying vec3 vF1;\nvarying vec3 vLocal;\nvarying vec3 vObjN;")
+      .replace("#include <begin_vertex>", "#include <begin_vertex>\nvF0 = aF0;\nvF1 = aF1;\nvLocal = position;\nvObjN = normal;");
     sh.fragmentShader = sh.fragmentShader
       .replace(
         "#include <common>",
         `#include <common>
 varying vec4 vF0;
 varying vec3 vF1;
-uniform vec3 uFur, uWhite, uBlack, uNavy, uTrimRed, uTrimWhite, uNose, uMouth, uTongue;
-float aaStep(float e, float v) { float w = max(fwidth(v), 1e-5) * 0.75; return smoothstep(e - w, e + w, v); }`,
+varying vec3 vLocal;
+varying vec3 vObjN;
+uniform vec3 uFur, uWhite, uBlack, uShirt, uTrim, uNose, uMouth, uTongue;
+uniform vec4 uPrintR;
+${print ? "uniform sampler2D uPrint;" : ""}
+float aaStep(float e, float v) { float w = max(fwidth(v), 1e-5) * 0.75; return smoothstep(e - w, e + w, v); }
+float hash3(vec3 p) { return fract(sin(dot(p, vec3(12.9898, 78.233, 37.719))) * 43758.5453); }`,
       )
       .replace(
         "vec4 diffuseColor = vec4( diffuse, opacity );",
         `vec3 baseC = uFur;
 baseC = mix(baseC, uWhite, aaStep(0.0, vF0.y));
-vec3 cloth = uNavy;
-if (vF0.w > 0.5) {
-  cloth = mix(uTrimWhite, uTrimRed, aaStep(0.009, vF0.z));
-  cloth = mix(cloth, uTrimWhite, aaStep(0.018, vF0.z));
-  cloth = mix(cloth, uNavy, aaStep(0.025, vF0.z));
+// Shirt: leicht meliert (getragener Baumwollstoff), orange Bündchen an Kragen und Ärmeln
+vec3 cloth = uShirt * (0.9 + 0.22 * hash3(floor(vLocal * 220.0)));
+if (vF0.w > 0.5) cloth = mix(uTrim, cloth, aaStep(0.017, vF0.z));
+${
+  print
+    ? `if (vF1.z < -1.5 && vF0.z > 0.02 && vObjN.z > 0.2) {
+  vec2 puv = (vLocal.xy - uPrintR.xy) / (2.0 * uPrintR.zw) + 0.5;
+  if (puv.x > 0.0 && puv.x < 1.0 && puv.y > 0.0 && puv.y < 1.0) {
+    vec4 pc = texture2D(uPrint, puv);
+    cloth = mix(cloth, pc.rgb, pc.a);
+  }
+}`
+    : ""
 }
 baseC = mix(baseC, cloth, aaStep(0.0, vF0.z));
 baseC = mix(baseC, uNose, aaStep(0.0, vF1.x));
@@ -187,37 +202,191 @@ baseC = mix(baseC, uBlack, aaStep(0.0, vF0.x));
 vec4 diffuseColor = vec4( baseC, opacity );`,
       );
   };
-  m.customProgramCacheKey = () => "lenguini-tiger";
+  m.customProgramCacheKey = () => (print ? "lenguini-tiger-print" : "lenguini-tiger");
   return m;
+}
+
+/**
+ * Brustdruck wie auf dem Maskottchen-Shirt: „LENGUINI“ im Bogen, „INTERNATIONAL“, Globus zwischen
+ * vier Flaggen (DE, UK, FR, ES), „LINGUA VINCIT“, „EST. 2026“ – leicht verwaschen.
+ */
+function printTexture() {
+  const S = 1024;
+  const c = document.createElement("canvas");
+  c.width = c.height = S;
+  const g = c.getContext("2d")!;
+  const ORANGE_P = "#F27A1C";
+  const CREAM = "#EFE2C8";
+  const SLAB = "'Rockwell', 'Roboto Slab', 'Clarendon', 'Georgia', serif";
+  const arcText = (text: string, cx: number, cy: number, r: number, font: string, color: string, spread: number) => {
+    g.font = font;
+    g.fillStyle = color;
+    g.textAlign = "center";
+    g.textBaseline = "middle";
+    const chars = [...text];
+    const widths = chars.map((ch) => g.measureText(ch).width);
+    const total = widths.reduce((a, b) => a + b, 0) * spread;
+    let a = -Math.PI / 2 - total / r / 2;
+    chars.forEach((ch, i) => {
+      const w = widths[i] * spread;
+      a += w / r / 2;
+      g.save();
+      g.translate(cx + Math.cos(a) * r, cy + Math.sin(a) * r);
+      g.rotate(a + Math.PI / 2);
+      g.fillText(ch, 0, 0);
+      g.restore();
+      a += w / r / 2;
+    });
+  };
+  arcText("LENGUINI", S / 2, 640, 520, `900 150px ${SLAB}`, ORANGE_P, 1.06);
+  arcText("INTERNATIONAL", S / 2, 640, 410, `700 70px ${SLAB}`, CREAM, 1.08);
+  // Globus
+  const gx = S / 2;
+  const gy = 520;
+  const gr = 150;
+  g.fillStyle = "#1c1918";
+  g.beginPath();
+  g.arc(gx, gy, gr, 0, Math.PI * 2);
+  g.fill();
+  g.strokeStyle = CREAM;
+  g.lineWidth = 9;
+  g.beginPath();
+  g.arc(gx, gy, gr, 0, Math.PI * 2);
+  g.stroke();
+  g.save();
+  g.beginPath();
+  g.arc(gx, gy, gr - 4, 0, Math.PI * 2);
+  g.clip();
+  g.lineWidth = 3;
+  for (let k = -2; k <= 2; k++) {
+    g.beginPath();
+    g.ellipse(gx, gy, Math.abs(k) * 0.32 * gr + 2, gr, 0, 0, Math.PI * 2);
+    g.stroke();
+    g.beginPath();
+    g.moveTo(gx - gr, gy + k * gr * 0.36);
+    g.lineTo(gx + gr, gy + k * gr * 0.36);
+    g.stroke();
+  }
+  // Kontinente (grob: Amerika, Europa/Afrika)
+  g.fillStyle = CREAM;
+  const blob = (pts: [number, number][]) => {
+    g.beginPath();
+    pts.forEach(([px, py], i) => (i ? g.lineTo(gx + px * gr, gy + py * gr) : g.moveTo(gx + px * gr, gy + py * gr)));
+    g.closePath();
+    g.fill();
+  };
+  blob([[-0.72, -0.62], [-0.38, -0.7], [-0.3, -0.42], [-0.46, -0.18], [-0.4, 0.02], [-0.3, 0.24], [-0.36, 0.62], [-0.48, 0.5], [-0.56, 0.18], [-0.66, -0.06], [-0.82, -0.3]]);
+  blob([[0.1, -0.66], [0.34, -0.7], [0.48, -0.5], [0.36, -0.34], [0.5, -0.14], [0.56, 0.18], [0.4, 0.5], [0.28, 0.6], [0.22, 0.3], [0.1, 0.06], [0.04, -0.2], [0.16, -0.36]]);
+  g.restore();
+  // Flaggen
+  const flag = (x: number, y: number, draw: (w: number, h: number) => void) => {
+    const w = 150;
+    const h = 96;
+    g.save();
+    g.translate(x - w / 2, y - h / 2);
+    draw(w, h);
+    g.strokeStyle = CREAM;
+    g.lineWidth = 5;
+    g.strokeRect(0, 0, w, h);
+    g.restore();
+  };
+  flag(220, 450, (w, h) => {
+    ["#1a1a1a", "#d22b2b", "#f2c21b"].forEach((col, i) => {
+      g.fillStyle = col;
+      g.fillRect(0, (i * h) / 3, w, h / 3 + 1);
+    });
+  });
+  flag(220, 600, (w, h) => {
+    ["#2546a8", "#f4f1ea", "#d22b2b"].forEach((col, i) => {
+      g.fillStyle = col;
+      g.fillRect((i * w) / 3, 0, w / 3 + 1, h);
+    });
+  });
+  flag(S - 220, 450, (w, h) => {
+    g.fillStyle = "#24408e";
+    g.fillRect(0, 0, w, h);
+    g.strokeStyle = "#f4f1ea";
+    g.lineWidth = 20;
+    g.beginPath();
+    g.moveTo(0, 0);
+    g.lineTo(w, h);
+    g.moveTo(w, 0);
+    g.lineTo(0, h);
+    g.stroke();
+    g.strokeStyle = "#d22b2b";
+    g.lineWidth = 7;
+    g.stroke();
+    g.fillStyle = "#f4f1ea";
+    g.fillRect(w / 2 - 16, 0, 32, h);
+    g.fillRect(0, h / 2 - 16, w, 32);
+    g.fillStyle = "#d22b2b";
+    g.fillRect(w / 2 - 9, 0, 18, h);
+    g.fillRect(0, h / 2 - 9, w, 18);
+  });
+  flag(S - 220, 600, (w, h) => {
+    g.fillStyle = "#c8262b";
+    g.fillRect(0, 0, w, h);
+    g.fillStyle = "#f2c21b";
+    g.fillRect(0, h / 4, w, h / 2);
+    g.fillStyle = "#a8301e";
+    g.fillRect(w * 0.24, h * 0.36, 18, 28);
+  });
+  g.textAlign = "center";
+  g.textBaseline = "alphabetic";
+  g.font = `900 92px ${SLAB}`;
+  g.fillStyle = ORANGE_P;
+  g.fillText("LINGUA VINCIT", S / 2, 800);
+  g.font = `700 50px ${SLAB}`;
+  g.fillStyle = CREAM;
+  g.fillText("EST. 2026", S / 2, 880);
+  g.fillRect(S / 2 - 260, 862, 110, 5);
+  g.fillRect(S / 2 + 150, 862, 110, 5);
+  // verwaschen: feine Fehlstellen im Druck
+  g.globalCompositeOperation = "destination-out";
+  let seed = 7;
+  const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+  for (let i = 0; i < 2600; i++) {
+    g.fillStyle = `rgba(0,0,0,${0.25 + rnd() * 0.5})`;
+    const r = 1 + rnd() * 3.5;
+    g.beginPath();
+    g.arc(rnd() * S, rnd() * S, r, 0, Math.PI * 2);
+    g.fill();
+  }
+  g.globalCompositeOperation = "source-over";
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  t.anisotropy = 8;
+  return t;
 }
 
 function eyeTexture() {
   const c = document.createElement("canvas");
   c.width = c.height = 512;
   const g = c.getContext("2d")!;
-  g.fillStyle = "#FBF8F2";
+  g.fillStyle = "#FCF9F2";
   g.fillRect(0, 0, 512, 512);
-  // Iris leicht nach oben-innen: freundlicher, aufmerksamer Blick
+  // große warmbraune Iris mit dunklem Rand, leicht nach oben: freundlich und wach
   const cx = 256;
-  const cy = 248;
-  const ir = g.createRadialGradient(cx, cy - 20, 20, cx, cy, 128);
-  ir.addColorStop(0, "#7a4a2a");
-  ir.addColorStop(0.7, "#4a2a18");
-  ir.addColorStop(1, "#24140c");
+  const cy = 244;
+  const ir = g.createRadialGradient(cx - 10, cy - 30, 16, cx, cy, 150);
+  ir.addColorStop(0, "#a8682f");
+  ir.addColorStop(0.55, "#7a4220");
+  ir.addColorStop(0.88, "#4a2612");
+  ir.addColorStop(1, "#24130a");
   g.fillStyle = ir;
   g.beginPath();
-  g.arc(cx, cy, 124, 0, Math.PI * 2);
+  g.arc(cx, cy, 146, 0, Math.PI * 2);
   g.fill();
-  g.fillStyle = "#0d0907";
+  g.fillStyle = "#0b0706";
   g.beginPath();
-  g.arc(cx, cy + 4, 78, 0, Math.PI * 2);
+  g.arc(cx, cy + 4, 84, 0, Math.PI * 2);
   g.fill();
   g.fillStyle = "#ffffff";
   g.beginPath();
-  g.ellipse(cx - 46, cy - 50, 34, 30, -0.4, 0, Math.PI * 2);
+  g.ellipse(cx - 52, cy - 56, 40, 34, -0.45, 0, Math.PI * 2);
   g.fill();
   g.beginPath();
-  g.arc(cx + 42, cy + 44, 13, 0, Math.PI * 2);
+  g.arc(cx + 48, cy + 50, 15, 0, Math.PI * 2);
   g.fill();
   const t = new THREE.CanvasTexture(c);
   t.colorSpace = THREE.SRGBColorSpace;
@@ -315,6 +484,10 @@ export class Tiger {
 
   private build(geo: TigerGeo, t: (de: string, en: string) => string) {
     const fur = furMaterial();
+    const printTex = printTexture();
+    const furPrint = furMaterial({ tex: printTex, rect: geo.meta.print });
+    this.mats.push(furPrint);
+    this.texs.push(printTex);
     const lidMat = new THREE.MeshLambertMaterial({ color: COLORS.fur });
     const eyeTex = eyeTexture();
     const eyeMat = new THREE.MeshLambertMaterial({ map: eyeTex, emissive: new THREE.Color("#ffffff"), emissiveMap: eyeTex, emissiveIntensity: 0.18 });
@@ -331,8 +504,10 @@ export class Tiger {
       return me;
     };
 
-    mesh(geo.body, fur, this.root);
+    mesh(geo.body, furPrint, this.root);
     this.head.position.set(...sk.headPivot);
+    // großer Kopf wie beim Maskottchen
+    this.head.scale.setScalar(1.08);
     this.root.add(this.head);
     mesh(geo.head, fur, this.head);
     // Augen mit Lidern
@@ -342,7 +517,7 @@ export class Tiger {
       const eg = new THREE.Group();
       eg.position.set(s * EYE[0], EYE[1], EYE[2]);
       eg.rotation.y = s * 0.12;
-      eg.scale.set(1, 1.08, 0.84);
+      eg.scale.set(1, 1.12, 0.84);
       this.head.add(eg);
       const eye = new THREE.Mesh(eyeGeo, eyeMat);
       eye.castShadow = false;
@@ -358,12 +533,12 @@ export class Tiger {
     // Schnurrhaare
     for (const s of [1, -1]) {
       for (const [a, b, c] of [
-        [[0.075, 0.1, 0.188], [0.165, 0.106, 0.176], [0.255, 0.124, 0.135]],
-        [[0.078, 0.089, 0.186], [0.17, 0.082, 0.17], [0.262, 0.072, 0.128]],
-        [[0.076, 0.079, 0.183], [0.158, 0.06, 0.165], [0.24, 0.036, 0.132]],
+        [[0.078, 0.1, 0.19], [0.18, 0.108, 0.178], [0.3, 0.13, 0.13]],
+        [[0.08, 0.089, 0.188], [0.186, 0.083, 0.17], [0.31, 0.072, 0.122]],
+        [[0.078, 0.079, 0.185], [0.172, 0.058, 0.165], [0.285, 0.03, 0.126]],
       ] as [number, number, number][][]) {
         const curve = new THREE.CatmullRomCurve3([new THREE.Vector3(s * a[0], a[1], a[2]), new THREE.Vector3(s * b[0], b[1], b[2]), new THREE.Vector3(s * c[0], c[1], c[2])]);
-        const w = new THREE.Mesh(new THREE.TubeGeometry(curve, 12, 0.0019, 5), dark);
+        const w = new THREE.Mesh(new THREE.TubeGeometry(curve, 16, 0.0017, 5), dark);
         w.castShadow = false;
         this.head.add(w);
       }
@@ -400,8 +575,8 @@ export class Tiger {
       const clip = new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.035, 0.018), metal);
       clip.position.set(0, 0.14, 0.008);
       board.add(clip);
-      board.position.set(0.03, 0.868, 0.245);
-      board.rotation.set(-0.22, 0.05, 0.1);
+      board.position.set(0.035, 0.635, 0.255);
+      board.rotation.set(-0.38, 0.05, 0.1);
       board.traverse((o) => {
         o.castShadow = true;
         o.receiveShadow = true;
@@ -431,6 +606,13 @@ export class Tiger {
       this.root.add(book);
     }
     this.root.updateMatrixWorld(true);
+  }
+
+  /** Augen sofort offen (für Aufnahmen: kein halbes Blinzeln im Bild). */
+  openEyes() {
+    this.blinkT0 = -1;
+    this.nextBlink = performance.now() + 2500;
+    for (const l of this.lids) l.rotation.x = -1.05;
   }
 
   /** Gesten: Winken (Begrüßung), Nicken, Jubeln (Aufgabe bestanden). */

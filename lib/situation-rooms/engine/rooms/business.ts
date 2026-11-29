@@ -5,6 +5,7 @@ import { sofa, coffeeTable, arcLamp, pendantGlobe, plantFig, plantSnake, plantSm
 import { easel, wallBoard, workbench, pegboard, printer3d, protoBottle, laptop, sheet, cup, nameTent, piggyBank } from "../props";
 import { brick, canvasTex, documentTex, pencil, planks, rng, wovenRug, HAND, INK, ORANGE } from "../textures";
 import { handTex, notesTex, gallery, tentTex } from "./common";
+import { outside, OUTSIDE_DEF } from "./outside";
 import type { RoomBuilder } from "../ctx";
 
 /**
@@ -185,10 +186,14 @@ export const buildBusiness: RoomBuilder = (ctx) => {
   // Lenguini auf dem Sofa (rechte Hälfte, Blick in den Raum)
   ctx.tutor({ x: -2.9, z: -0.43, ry: 0, pose: "sit", seat: 0.52 });
 
+  // Aussicht: Straße und Stadt vor den Fenstern
+  outside(ctx, { groundY: -4.4, rot: 0, sunAz: Math.PI + 0.05, visible: (x) => x < -6.5, streetX: -20.5, skip: (x0, z0, x1, z1) => x0 > -21.5 && z1 > -160 && z0 < 160, host: false, style: "old", near: [-300, -240, 40, 140], radius: 1400 });
+
   return {
     size: { w: W, d: D, h: H },
     spawn: { x: 0.9, z: 4.6, yaw: 0.28, pitch: 0.03 },
     sunAz: Math.PI,
+    ...OUTSIDE_DEF,
     defaults: { wall: "#f3eee6", floor: "nuss", accent: "#F26A21" },
   };
 };

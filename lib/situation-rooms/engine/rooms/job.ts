@@ -5,6 +5,7 @@ import { sofa, loungeChair, coffeeTable, barStool, pendantPetal, plantFig, plant
 import { wallBoard, bookOpen, laptop, sheet, kitchenIsland, picture, cup } from "../props";
 import { canvasTex, documentTex, wovenRug, textBlock, HAND, INK, ORANGE, SANS } from "../textures";
 import { handTex, gallery } from "./common";
+import { outside, OUTSIDE_DEF } from "./outside";
 import type { RoomBuilder } from "../ctx";
 
 /**
@@ -151,10 +152,14 @@ export const buildJob: RoomBuilder = (ctx) => {
 
   ctx.zone({ x0: -W / 2 + 0.35, z0: -D / 2 + 0.35, x1: W / 2 - 0.35, z1: D / 2 - 0.35, level: 0, y: 0 });
 
+  // Aussicht: Straße und Stadt vor den Fenstern
+  outside(ctx, { groundY: -0.12, rot: 0, sunAz: Math.PI + 0.05, visible: (x) => x < -7, streetX: -21, skip: (x0, z0, x1, z1) => x0 > -22 && z1 > -160 && z0 < 160, host: false, near: [-300, -240, 40, 140], radius: 1400 });
+
   return {
     size: { w: W, d: D, h: H },
     spawn: { x: 3.4, z: 5.1, yaw: 0.42, pitch: 0.05 },
     sunAz: Math.PI,
+    ...OUTSIDE_DEF,
     defaults: { wall: "#f6f1ea", floor: "terrazzo", accent: "#C65220" },
   };
 };

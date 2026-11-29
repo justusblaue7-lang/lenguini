@@ -17,9 +17,13 @@ const TAG = {
   NOSE: 7,
   TUFT: 8,
   EAR: 9,
+  /** Haarbüschel oben auf dem Kopf (orange) */
+  CROWN: 10,
   TORSO: 20,
   PELVIS: 21,
   NECK: 22,
+  /** weiße Halskrause über dem Kragen */
+  RUFF: 23,
   ARM: 30,
   PAW: 31,
   LEG: 40,
@@ -114,78 +118,93 @@ function smoothPath(pts: Vec3[], n: number): Vec3[] {
 // ---------------------------------------------------------------------------
 
 const HC: Vec3 = [0, 0.17, -0.005];
-export const EYE: Vec3 = [0.074, 0.198, 0.136];
-export const EYE_R = 0.05;
+export const EYE: Vec3 = [0.076, 0.196, 0.134];
+export const EYE_R = 0.055;
 
 function headPrims(): { prims: Prim[]; nose: Prim[]; cavity: Prim[]; sockets: Prim[] } {
   const prims: Prim[] = [];
-  prims.push(ellipsoid(HC, [0.19, 0.165, 0.17], null, 0, TAG.HEAD));
-  prims.push(ellipsoid([0, 0.245, 0.055], [0.15, 0.1, 0.11], null, 0.05, TAG.HEAD));
+  // Schädel: breit und rund, Backen weit ausladend (wie das Maskottchen)
+  prims.push(ellipsoid(HC, [0.198, 0.166, 0.17], null, 0, TAG.HEAD));
+  prims.push(ellipsoid([0, 0.25, 0.05], [0.158, 0.1, 0.112], null, 0.05, TAG.HEAD));
   prims.push(ellipsoid([0, 0.05, -0.02], [0.13, 0.08, 0.12], null, 0.06, TAG.HEAD));
   for (const s of [1, -1]) {
-    prims.push(ellipsoid([s * 0.072, 0.247, 0.112], [0.064, 0.032, 0.05], [0, 0, -s * 0.15], 0.03, TAG.BROW));
-    prims.push(ellipsoid([s * 0.12, 0.095, 0.045], [0.118, 0.096, 0.105], null, 0.05, TAG.CHEEK));
+    prims.push(ellipsoid([s * 0.074, 0.25, 0.11], [0.066, 0.032, 0.05], [0, 0, -s * 0.15], 0.03, TAG.BROW));
+    prims.push(ellipsoid([s * 0.128, 0.092, 0.04], [0.124, 0.098, 0.106], null, 0.05, TAG.CHEEK));
   }
-  prims.push(ellipsoid([0, 0.17, 0.125], [0.052, 0.082, 0.07], [0.25, 0, 0], 0.04, TAG.BRIDGE));
-  for (const s of [1, -1]) prims.push(sphere([s * 0.047, 0.1, 0.163], 0.058, 0.025, TAG.MUZZLE));
-  prims.push(ellipsoid([0, 0.042, 0.126], [0.058, 0.036, 0.05], null, 0.03, TAG.CHIN));
-  const nose = [ellipsoid([0, 0.146, 0.207], [0.05, 0.024, 0.031], [0.12, 0, 0], 0.012, TAG.NOSE), sphere([0, 0.129, 0.204], 0.017, 0.016, TAG.NOSE)];
+  prims.push(ellipsoid([0, 0.17, 0.125], [0.05, 0.08, 0.07], [0.25, 0, 0], 0.04, TAG.BRIDGE));
+  for (const s of [1, -1]) prims.push(sphere([s * 0.05, 0.1, 0.164], 0.06, 0.025, TAG.MUZZLE));
+  prims.push(ellipsoid([0, 0.04, 0.124], [0.062, 0.04, 0.052], null, 0.03, TAG.CHIN));
+  // große, runde Nase (Korallrot)
+  // Nase: gerundetes Dreieck, oben breit, unten zur Spitze
+  const nose = [ellipsoid([0, 0.15, 0.208], [0.054, 0.026, 0.032], [0.14, 0, 0], 0.012, TAG.NOSE), cone([0, 0.146, 0.214], [0, 0.126, 0.208], 0.028, 0.011, 0.012, TAG.NOSE)];
   prims.push(...nose);
-  // Backenbart: kurze, weiche Büschel nach außen
+  // Backenbart: kräftige, spitze Büschel nach außen und unten
+  const spike = (a: Vec3, b: Vec3, ra: number, tag: number = TAG.TUFT) => prims.push(cone(a, b, ra, 0.006, 0.022, tag));
   for (const s of [1, -1]) {
-    prims.push(cone([s * 0.18, 0.1, 0.0], [s * 0.262, 0.07, -0.028], 0.05, 0.008, 0.024, TAG.TUFT));
-    prims.push(cone([s * 0.17, 0.052, 0.02], [s * 0.244, 0.006, -0.002], 0.044, 0.008, 0.024, TAG.TUFT));
-    prims.push(cone([s * 0.18, 0.15, -0.02], [s * 0.25, 0.146, -0.058], 0.038, 0.007, 0.024, TAG.TUFT));
-    prims.push(cone([s * 0.14, 0.03, 0.05], [s * 0.19, -0.018, 0.045], 0.034, 0.007, 0.024, TAG.TUFT));
+    spike([s * 0.18, 0.1, 0.0], [s * 0.3, 0.078, -0.035], 0.056);
+    spike([s * 0.17, 0.05, 0.02], [s * 0.275, -0.018, -0.006], 0.05);
+    spike([s * 0.185, 0.15, -0.02], [s * 0.272, 0.172, -0.07], 0.042);
+    spike([s * 0.13, 0.025, 0.06], [s * 0.19, -0.052, 0.058], 0.04);
   }
-  // Ohren mit Mulde
+  // Kinnbart
+  spike([0, 0.035, 0.12], [0, -0.04, 0.11], 0.03);
+  for (const s of [1, -1]) spike([s * 0.035, 0.035, 0.115], [s * 0.065, -0.03, 0.095], 0.026);
+  // Büschel oben auf dem Kopf
+  spike([0.0, 0.3, 0.03], [0.025, 0.405, -0.02], 0.036, TAG.CROWN);
+  spike([-0.045, 0.3, 0.02], [-0.085, 0.38, -0.02], 0.03, TAG.CROWN);
+  spike([0.05, 0.3, 0.0], [0.095, 0.37, -0.04], 0.028, TAG.CROWN);
+  // Ohren mit Mulde und Flaum
   const cavity: Prim[] = [];
   const sockets: Prim[] = [];
-  const ears: Prim[] = [];
   for (const s of [1, -1]) {
-    const rot: Vec3 = [-0.22, s * 0.42, -s * 0.36];
-    const c: Vec3 = [s * 0.142, 0.322, -0.042];
-    const ear = ellipsoid(c, [0.07, 0.072, 0.028], rot, 0.025, TAG.EAR);
+    const rot: Vec3 = [-0.22, s * 0.42, -s * 0.38];
+    const c: Vec3 = [s * 0.148, 0.326, -0.044];
+    const ear = ellipsoid(c, [0.076, 0.076, 0.03], rot, 0.025, TAG.EAR);
     ear.data = { side: s };
-    ears.push(ear);
     prims.push(ear);
     const fwd = rotate(rot, [0, 0, 1]);
-    prims.push(ellipsoid(add(c, scale(fwd, 0.027)), [0.05, 0.052, 0.026], rot, 0.008, TAG.EAR, true));
+    prims.push(ellipsoid(add(c, scale(fwd, 0.029)), [0.054, 0.056, 0.027], rot, 0.008, TAG.EAR, true));
+    // Flaum in der Ohrmulde
+    const up = rotate(rot, [0, 1, 0]);
+    const inner = add(c, add(scale(fwd, 0.008), scale(up, -0.02)));
+    prims.push(cone(inner, add(inner, add(scale(up, 0.05), scale(fwd, 0.012))), 0.016, 0.004, 0.008, TAG.TUFT));
   }
-  // Augenhöhlen und Mund (ausgeschnitten)
+  // Augenhöhlen (ausgeschnitten)
   for (const s of [1, -1]) {
-    const so = sphere([s * EYE[0], EYE[1], EYE[2] + 0.004], 0.046, 0.014, TAG.SOCKET, true);
+    const so = sphere([s * EYE[0], EYE[1], EYE[2] + 0.004], 0.051, 0.014, TAG.SOCKET, true);
     sockets.push(so);
     prims.push(so);
   }
   return { prims, nose, cavity, sockets };
 }
 
-/** Kopfstreifen in Kugelwinkeln (φ: 0 vorn, + zur linken Seite des Tigers; θ: + oben). */
+/** Kopfstreifen in Kugelwinkeln (φ: 0 vorn, + zur linken Seite des Tigers; θ: + oben) – kräftig wie gemalt. */
 const HEAD_STRIPES: { pts: [number, number][]; w: number }[] = [
-  // Stirnmitte
-  { pts: [[0, 0.86], [0.0, 0.7], [0.01, 0.52]], w: 0.016 },
-  { pts: [[0.17, 0.84], [0.15, 0.7], [0.19, 0.58]], w: 0.012 },
-  // Bogen über der Braue
-  { pts: [[0.26, 0.5], [0.42, 0.6], [0.62, 0.6], [0.78, 0.5]], w: 0.022 },
-  // Schläfen
-  { pts: [[0.82, 0.86], [0.92, 0.6], [0.88, 0.36], [0.8, 0.24]], w: 0.03 },
-  { pts: [[1.12, 0.8], [1.2, 0.52], [1.12, 0.26]], w: 0.03 },
-  { pts: [[1.45, 0.72], [1.55, 0.44], [1.5, 0.22]], w: 0.026 },
+  // Brauen: dicke Pinselstriche über den Augen, nach außen steigend
+  { pts: [[0.13, 0.47], [0.26, 0.565], [0.45, 0.62], [0.66, 0.6], [0.8, 0.52]], w: 0.034 },
+  // Stirn: Mittelstrich und zwei Seitenstriche
+  { pts: [[0, 0.98], [0.0, 0.83], [0.012, 0.66]], w: 0.03 },
+  { pts: [[0.19, 1.0], [0.165, 0.86], [0.2, 0.73]], w: 0.024 },
+  { pts: [[0.36, 1.02], [0.38, 0.9], [0.45, 0.79]], w: 0.02 },
+  // Schläfen: drei waagerechte, spitz zulaufende Striche
+  { pts: [[1.38, 0.66], [1.14, 0.63], [0.9, 0.69]], w: 0.034 },
+  { pts: [[1.5, 0.43], [1.24, 0.4], [0.98, 0.45]], w: 0.036 },
+  { pts: [[1.55, 0.21], [1.3, 0.19], [1.07, 0.24]], w: 0.03 },
   // Hinterkopf
-  { pts: [[1.9, 0.95], [2.0, 0.55], [1.95, 0.2]], w: 0.03 },
-  { pts: [[2.4, 1.0], [2.45, 0.6], [2.4, 0.25]], w: 0.03 },
+  { pts: [[1.9, 0.98], [2.0, 0.58], [1.95, 0.2]], w: 0.032 },
+  { pts: [[2.4, 1.02], [2.46, 0.62], [2.4, 0.26]], w: 0.032 },
+  { pts: [[2.9, 1.08], [2.95, 0.7], [2.92, 0.32]], w: 0.03 },
   // Backen (auf Weiß)
-  { pts: [[1.62, 0.0], [1.38, -0.04], [1.12, -0.03]], w: 0.024 },
-  { pts: [[1.66, -0.2], [1.42, -0.22], [1.2, -0.18]], w: 0.022 },
+  { pts: [[1.72, 0.0], [1.46, -0.035], [1.18, -0.02]], w: 0.028 },
+  { pts: [[1.74, -0.21], [1.52, -0.235], [1.27, -0.19]], w: 0.026 },
 ];
 
 /** Grenze des weißen Untergesichts (θ in Abhängigkeit von |φ|). */
 function whiteBoundary(aphi: number) {
   const pts: [number, number][] = [
-    [0, -0.36],
-    [0.1, -0.33],
-    [0.2, -0.12],
+    [0, -0.075],
+    [0.1, -0.07],
+    [0.2, -0.05],
     [0.32, 0.0],
     [0.55, -0.02],
     [0.78, 0.03],
@@ -218,12 +237,14 @@ function headFields(h: ReturnType<typeof headPrims>, x: number, y: number, z: nu
 
   // Weiß: Untergesicht, Brauenflecken, Büschel
   let white = (whiteBoundary(aphi) - theta) * R0;
+  // helle Flecken über den Augen, unter den Brauen
   for (const s of [1, -1]) {
-    const dphi = (phi - s * 0.5) / 0.2;
-    const dth = (theta - 0.4) / 0.105;
+    const dphi = (phi - s * 0.4) / 0.17;
+    const dth = (theta - 0.43) / 0.075;
     white = Math.max(white, (1 - Math.sqrt(dphi * dphi + dth * dth)) * 0.02);
   }
   if (near.tag === TAG.TUFT) white = Math.max(white, 0.02);
+  if (near.tag === TAG.CROWN) white = Math.min(white, -0.01);
 
   // Schwarz: Streifen, Schnurrhaarpunkte, Lidstrich
   let black = -1;
@@ -233,19 +254,26 @@ function headFields(h: ReturnType<typeof headPrims>, x: number, y: number, z: nu
     const pts = st.pts.map(([p, t]) => [p * Math.cos(t) * R0, t * R0] as [number, number]);
     black = Math.max(black, stripe2(X, Y, pts, st.w));
   }
+  // Schnurrhaarpunkte: kleine Reihe auf jedem Polster
   for (const [dp, dt] of [
-    [0.26, -0.235],
-    [0.33, -0.265],
-    [0.3, -0.31],
-    [0.38, -0.3],
-    [0.235, -0.285],
+    [0.2, -0.16],
+    [0.265, -0.17],
+    [0.33, -0.19],
+    [0.245, -0.215],
   ]) {
     const d = Math.hypot((aphi - dp) * Math.cos(theta) * R0, (theta - dt) * R0);
-    black = Math.max(black, 0.0045 - d);
+    black = Math.max(black, 0.0033 - d);
   }
+  // Lidstrich: kräftiger Rand um die Augen, oben dicker (wie gezeichnet)
   let socket = Infinity;
   for (const s of h.sockets) socket = Math.min(socket, Math.abs(primDist(s, x, y, z)));
-  black = Math.max(black, 0.0035 - socket);
+  const lidW = 0.0058 + 0.0072 * smooth(EYE[1] - 0.012, EYE[1] + 0.035, y);
+  black = Math.max(black, lidW - socket);
+  // Haarbüschel oben: schwarze Spitzenstreifen
+  if (near.tag === TAG.CROWN) {
+    const t = coneT(near, x, y, z);
+    black = Math.max(black, (t - 0.72) * 0.05);
+  }
 
   // Ohren: Rückseite schwarz mit weißem Fleck, vorn weiß mit schwarzem Rand
   if (near.tag === TAG.EAR) {
@@ -269,19 +297,21 @@ function headFields(h: ReturnType<typeof headPrims>, x: number, y: number, z: nu
 
   // Mund, aufgemalt: offenes Lächeln zwischen Oberlippe (ω) und Unterlippe (U), Eckzähne, Zunge
   const u = Math.abs(X);
-  const lipTop = (q: number) => -0.0605 - 0.0062 * Math.sin(Math.PI * clamp(q / 0.034, 0, 1)) + 0.45 * Math.max(0, q - 0.03);
-  const lipLow = (q: number) => -0.096 + 0.0445 * (q / 0.05) ** 2;
+  const lipTop = (q: number) => -0.061 - 0.0068 * Math.sin(Math.PI * clamp(q / 0.036, 0, 1)) + 0.42 * Math.max(0, q - 0.033);
+  const lipLow = (q: number) => -0.108 + 0.054 * (q / 0.054) ** 2;
   const om = lipTop(u);
   let mouth = Math.min(om - Y, Y - lipLow(u));
-  if (u > 0.05) mouth = Math.min(mouth, (0.05 - u) * 2);
+  if (u > 0.054) mouth = Math.min(mouth, (0.054 - u) * 2);
   if (Math.abs(phi) > 1.2) mouth = -1;
-  const outline = Math.abs(phi) < 1.2 && u < 0.053 ? 0.0027 - Math.abs(mouth) : -1;
-  for (const u0 of [0.019]) {
-    const fang = Math.min(Y - (lipTop(u0) - 0.0105 + 2.1 * Math.abs(u - u0)), om - Y + 0.003);
+  // Umriss nur am Rand der Öffnung (keine Streulinien an den Mundwinkeln)
+  const inBand = Math.abs(phi) < 1.2 && u < 0.057 && Y > lipLow(Math.min(u, 0.054)) - 0.005 && Y < om + 0.005;
+  const outline = inBand ? 0.003 - Math.abs(mouth) : -1;
+  for (const u0 of [0.022]) {
+    const fang = Math.min(Y - (lipTop(u0) - 0.0135 + 2.0 * Math.abs(u - u0)), om - Y + 0.003);
     mouth = Math.min(mouth, -fang);
   }
-  const tc = lipLow(0) + 0.0105;
-  let tongue = (1 - Math.hypot(u / 0.027, (Y - tc) / 0.0115)) * 0.01;
+  const tc = lipLow(0) + 0.0125;
+  let tongue = (1 - Math.hypot(u / 0.032, (Y - tc) / 0.0135)) * 0.01;
   tongue = Math.min(tongue, mouth - 0.001);
   black = Math.max(black, outline);
   // Nasensteg und Lachfalten
@@ -305,7 +335,10 @@ interface Skeleton {
   headPivot: Vec3;
   hem: number;
   collar: number;
-  vBottom: number;
+  /** Halsachse (z) – der Rundhalsausschnitt sitzt vorn etwas tiefer */
+  neckZ: number;
+  /** Brustdruck: Mitte (x, y) und halbe Größe (x, y) */
+  print: [number, number, number, number];
   torso: Prim[];
   legs: Prim[];
   armL: Prim[];
@@ -321,7 +354,8 @@ interface Skeleton {
 }
 
 const ARM_OUT_L: Vec3 = [0.8, 0, -0.6];
-const CUFF = 0.74;
+/** T-Shirt: kurzer Ärmel endet nach einem Drittel der Armlänge */
+const CUFF = 0.3;
 
 function armPrims(side: number, shoulder: Vec3, elbow: Vec3, wrist: Vec3, paw: Vec3, pawRot: Vec3): { upper: Prim[]; lower: Prim[] } {
   const out: Vec3 = [side * ARM_OUT_L[0], ARM_OUT_L[1], ARM_OUT_L[2]];
@@ -329,14 +363,14 @@ function armPrims(side: number, shoulder: Vec3, elbow: Vec3, wrist: Vec3, paw: V
   const lenF = Math.hypot(...sub(wrist, elbow));
   const len = lenU + lenF;
   const sE = lenU / len;
-  const cuffPt = lerp3(elbow, wrist, (CUFF - sE) / (1 - sE));
-  const upper = cone(shoulder, elbow, 0.07, 0.061, 0.035, TAG.ARM);
+  const upper = cone(shoulder, elbow, 0.07, 0.06, 0.035, TAG.ARM);
   upper.data = { s0: 0, s1: sE, side, ox: out[0], oy: out[1], oz: out[2], len };
-  const sleeve = cone(elbow, cuffPt, 0.061, 0.06, 0, TAG.ARM);
-  sleeve.data = { s0: sE, s1: CUFF, side, ox: out[0], oy: out[1], oz: out[2], len };
-  const furStart = lerp3(elbow, wrist, (CUFF - 0.02 - sE) / (1 - sE));
-  const fur = cone(furStart, wrist, 0.05, 0.046, 0.006, TAG.ARM);
-  fur.data = { s0: CUFF - 0.02, s1: 1, side, ox: out[0], oy: out[1], oz: out[2], len, furOnly: 1 };
+  // weiter Ärmel bis zum Saum (scharfe Kante zum Arm)
+  const cuffPt = lerp3(shoulder, elbow, CUFF / sE);
+  const sleeve = cone(lerp3(shoulder, elbow, 0.08), cuffPt, 0.083, 0.078, 0.004, TAG.ARM);
+  sleeve.data = { s0: 0.08 * sE, s1: CUFF, side, ox: out[0], oy: out[1], oz: out[2], len, sleeve: 1 };
+  const fur = cone(elbow, wrist, 0.06, 0.046, 0.01, TAG.ARM);
+  fur.data = { s0: sE, s1: 1, side, ox: out[0], oy: out[1], oz: out[2], len, furOnly: 1 };
   const pw = ellipsoid(paw, [0.062, 0.07, 0.06], pawRot, 0.022, TAG.PAW);
   pw.data = { side };
   // Fingerkerben
@@ -346,7 +380,7 @@ function armPrims(side: number, shoulder: Vec3, elbow: Vec3, wrist: Vec3, paw: V
     const b = add(paw, rotate(pawRot, [dx, -0.045, 0.04]));
     grooves.push(cone(a, b, 0.0055, 0.0055, 0.005, TAG.PAW, true));
   }
-  return { upper: [upper], lower: [sleeve, fur, pw, ...grooves] };
+  return { upper: [upper, sleeve], lower: [fur, pw, ...grooves] };
 }
 
 function legPrims(side: number, hip: Vec3, knee: Vec3, ankle: Vec3, foot: Vec3): Prim[] {
@@ -365,6 +399,18 @@ function tailPrims(pts: Vec3[]): Prim[] {
   return chain(path, radii, 0.012, TAG.TAIL, { side: 0, out: [0, 1, 0], len: 0 }, 0.03);
 }
 
+/** Weiße Halskrause: spitze Büschel rund um den Hals vorn, über dem Kragen. */
+function ruff(collar: number, neckZ: number): Prim[] {
+  const out: Prim[] = [];
+  for (let k = -3; k <= 3; k++) {
+    const a = k * 0.36;
+    const base: Vec3 = [Math.sin(a) * 0.085, collar + 0.035, neckZ + Math.cos(a) * 0.085];
+    const tip: Vec3 = [Math.sin(a) * 0.13, collar - 0.012 - (k === 0 ? 0.012 : 0), neckZ + Math.cos(a) * 0.125];
+    out.push(cone(base, tip, 0.03, 0.005, 0.018, TAG.RUFF));
+  }
+  return out;
+}
+
 function skeleton(pose: TigerPose, seat = 0.47): Skeleton {
   if (pose === "stand") {
     // kürzere, kräftige Beine; Pullover reicht über die Hüfte
@@ -377,8 +423,9 @@ function skeleton(pose: TigerPose, seat = 0.47): Skeleton {
       cone([0, 0.94, -0.01], [0, 1.07, 0.0], 0.095, 0.086, 0.05, TAG.NECK),
     ];
     const legs = [...legPrims(1, [0.1, 0.56, 0], [0.116, 0.31, 0.03], [0.12, 0.1, 0.0], [0.125, 0.058, 0.07]), ...legPrims(-1, [-0.1, 0.56, 0], [-0.116, 0.31, 0.03], [-0.12, 0.1, 0.0], [-0.125, 0.058, 0.07])];
-    // linker Arm hält das Klemmbrett vor dem Bauch
-    const L = armPrims(1, [0.18, 0.95, -0.015], [0.258, 0.77, 0.0], [0.07, 0.712, 0.262], [0.04, 0.717, 0.292], [0, -0.9, 0]);
+    torso.push(...ruff(1.012, -0.005));
+    // linker Arm hält das Klemmbrett vor dem Bauch (unter dem Brustdruck)
+    const L = armPrims(1, [0.18, 0.95, -0.015], [0.262, 0.745, 0.0], [0.1, 0.625, 0.25], [0.07, 0.628, 0.28], [0, -0.9, 0]);
     const shoulderR: Vec3 = [-0.18, 0.95, -0.015];
     const elbowR: Vec3 = [-0.252, 0.765, -0.02];
     const R = armPrims(-1, shoulderR, elbowR, [-0.264, 0.605, 0.035], [-0.268, 0.543, 0.055], [0.1, 0, 0]);
@@ -392,7 +439,7 @@ function skeleton(pose: TigerPose, seat = 0.47): Skeleton {
       [0.35, 0.6, -0.36],
       [0.33, 0.71, -0.3],
     ]);
-    return { headPivot: [0, 1.052, 0.0], hem: 0.565, collar: 1.012, vBottom: 0.84, torso, legs, armL: [...L.upper, ...L.lower], shoulderR, elbowR, upperR: R.upper, lowerR: R.lower, tailBase: [0, 0.54, -0.15], tail, prop: "clipboard", seat: 0 };
+    return { headPivot: [0, 1.052, 0.0], hem: 0.565, collar: 1.012, neckZ: -0.005, print: [0, 0.872, 0.112, 0.112], torso, legs, armL: [...L.upper, ...L.lower], shoulderR, elbowR, upperR: R.upper, lowerR: R.lower, tailBase: [0, 0.54, -0.15], tail, prop: "clipboard", seat: 0 };
   }
   const S = seat;
   const torso: Prim[] = [
@@ -402,6 +449,7 @@ function skeleton(pose: TigerPose, seat = 0.47): Skeleton {
     sphere([0.165, S + 0.457, -0.065], 0.08, 0.06, TAG.TORSO),
     sphere([-0.165, S + 0.457, -0.065], 0.08, 0.06, TAG.TORSO),
     cone([0, S + 0.44, -0.06], [0, S + 0.575, -0.05], 0.095, 0.086, 0.05, TAG.NECK),
+    ...ruff(S + 0.522, -0.055),
   ];
   const legs = [...legPrims(1, [0.1, S + 0.09, -0.05], [0.125, S + 0.085, 0.29], [0.13, 0.1, 0.33], [0.134, 0.055, 0.4]), ...legPrims(-1, [-0.1, S + 0.09, -0.05], [-0.125, S + 0.085, 0.29], [-0.13, 0.1, 0.33], [-0.134, 0.055, 0.4])];
   const book = pose === "sitBook";
@@ -423,7 +471,7 @@ function skeleton(pose: TigerPose, seat = 0.47): Skeleton {
     [-0.205, S - 0.16, 0.37],
     [-0.2, S - 0.27, 0.35],
   ]);
-  return { headPivot: [0, S + 0.562, -0.05], hem: S + 0.02, collar: S + 0.522, vBottom: S + 0.345, torso, legs, armL: [...L.upper, ...L.lower], shoulderR, elbowR, upperR: R.upper, lowerR: R.lower, tailBase: [-0.02, S + 0.06, -0.2], tail, prop: book ? "book" : null, seat: S };
+  return { headPivot: [0, S + 0.562, -0.05], hem: S + 0.02, collar: S + 0.522, neckZ: -0.055, print: [0, S + 0.37, 0.108, 0.108], torso, legs, armL: [...L.upper, ...L.lower], shoulderR, elbowR, upperR: R.upper, lowerR: R.lower, tailBase: [-0.02, S + 0.06, -0.2], tail, prop: book ? "book" : null, seat: S };
 }
 
 function limbFields(p: Prim, x: number, y: number, z: number, out: Float32Array, o: number) {
@@ -455,7 +503,7 @@ function limbFields(p: Prim, x: number, y: number, z: number, out: Float32Array,
   if (p.tag === TAG.ARM) {
     cloth = p.data.furOnly ? -1 : (CUFF - s) * L;
     trim = 1;
-    band([0.82, 0.89, 0.955], 0.017, 1);
+    band([0.4, 0.52, 0.64, 0.76, 0.87, 0.95], 0.019, 1);
   } else if (p.tag === TAG.LEG) {
     band([0.16, 0.34, 0.6, 0.8], 0.022, 1.4);
     // innen weiß
@@ -487,19 +535,22 @@ function bodyFields(sk: Skeleton, prims: Prim[], x: number, y: number, z: number
   let trim = 0;
   if (p.tag === TAG.TORSO || p.tag === TAG.PELVIS || p.tag === TAG.NECK) {
     const hem = y - sk.hem;
-    const frontZ = sk.seat ? -0.0 : 0.05;
-    const vw = Math.max(0, (y - sk.vBottom) * 0.62);
-    const cv = Math.max(Math.abs(x) - vw, (frontZ - z) * 1.0, sk.vBottom - y);
-    const col = sk.collar - y;
-    cloth = Math.min(hem, cv, col);
-    trim = clamp((hem - Math.min(cv, col)) / 0.01 + 0.5, 0, 1);
-    // Brust im V weiß, am Hals die Kehle
+    // Rundhals: vorn etwas tiefer ausgeschnitten
+    const front = clamp((z - sk.neckZ) / 0.08, 0, 1) * (1 - clamp(Math.abs(x) / 0.12, 0, 1));
+    const col = sk.collar - 0.032 * front - y;
+    cloth = Math.min(hem, col);
+    trim = clamp((hem - col) / 0.01 + 0.5, 0, 1);
+    // Kehle weiß
     if (p.tag === TAG.NECK) {
       const t = coneT(p, x, y, z);
-      white = z - (p.az + p.bdz * t) - 0.04;
-    } else white = -cv;
+      white = z - (p.az + p.bdz * t) - 0.035;
+    }
+    // Brustdruck nur auf dem Oberkörper
+    if (p.tag === TAG.TORSO) out1[o1 + 2] = -2;
     // Rücken über dem Kragen: zwei Streifen
     if (y > sk.collar - 0.02 && z < 0) black = Math.max(black, 0.012 - Math.abs(y - (sk.collar + 0.05)) - Math.max(0, Math.abs(x) - 0.06) * 0.4);
+  } else if (p.tag === TAG.RUFF) {
+    white = 0.02;
   } else if (p.tag === TAG.FOOT) {
     black = 0.007 - Math.abs(z - (p.cz - 0.03)) - Math.max(0, Math.abs(x - p.cx) - 0.03) * 0.5;
     black = Math.min(black, y - (p.cy + 0.02));
@@ -555,6 +606,7 @@ function buildPart(prims: Prim[], h: number, fields: (x: number, y: number, z: n
 
 export interface PoseMeta {
   headPivot: Vec3;
+  print: [number, number, number, number];
   shoulderR: Vec3;
   elbowR: Vec3;
   tailBase: Vec3;
@@ -573,7 +625,8 @@ export interface PoseData {
 /** Kopf (für alle Haltungen gleich). */
 export function headData(q = 1): PartData {
   const hp = headPrims();
-  return buildPart(hp.prims, 0.0066 * q, (x, y, z, out, o, out1, o1) => headFields(hp, x, y, z, out, o, o1, out1));
+  // Kopf feiner als der Körper: Augenränder, Mund und Streifen sind aufgemalte Felder je Ecke
+  return buildPart(hp.prims, 0.0052 * q, (x, y, z, out, o, out1, o1) => headFields(hp, x, y, z, out, o, o1, out1));
 }
 
 /** Körper, rechter Arm (Ober- und Unterarm) und Schwanz einer Haltung. */
@@ -584,7 +637,7 @@ export function poseData(pose: TigerPose, seat = 0.47, q = 1): PoseData {
   const upperR = buildPart(sk.upperR, 0.009 * q, (x, y, z, out, o, out1, o1) => bodyFields(sk, sk.upperR, x, y, z, out, o, out1, o1), sk.shoulderR);
   const lowerR = buildPart(sk.lowerR, 0.0082 * q, (x, y, z, out, o, out1, o1) => bodyFields(sk, sk.lowerR, x, y, z, out, o, out1, o1), sk.elbowR);
   const tail = buildPart(sk.tail, 0.009 * q, (x, y, z, out, o, out1, o1) => bodyFields(sk, sk.tail, x, y, z, out, o, out1, o1), sk.tailBase);
-  return { meta: { headPivot: sk.headPivot, shoulderR: sk.shoulderR, elbowR: sk.elbowR, tailBase: sk.tailBase, prop: sk.prop, seat: sk.seat }, body, upperR, lowerR, tail };
+  return { meta: { headPivot: sk.headPivot, print: sk.print, shoulderR: sk.shoulderR, elbowR: sk.elbowR, tailBase: sk.tailBase, prop: sk.prop, seat: sk.seat }, body, upperR, lowerR, tail };
 }
 
 /** Alle Typed Arrays (für die Übergabe aus dem Worker). */

@@ -51,6 +51,7 @@ const FLOORS: { id: FloorId; de: string; en: string; swatch: string }[] = [
   { id: "fischgrat", de: "Fischgrät", en: "Parquet", swatch: "repeating-linear-gradient(45deg,#c99a68 0 8px,#b8885a 8px 16px)" },
   { id: "beton", de: "Beton", en: "Concrete", swatch: "radial-gradient(circle at 30% 30%,#d9d4cd,#c9c3bb)" },
   { id: "terrazzo", de: "Terrazzo", en: "Terrazzo", swatch: "radial-gradient(circle at 20% 30%,#F26A21 0 2px,transparent 3px),radial-gradient(circle at 70% 60%,#1C120C 0 2px,transparent 3px),radial-gradient(circle at 45% 80%,#a89a8b 0 2px,transparent 3px),#ebe4d9" },
+  { id: "studio", de: "Studioboden", en: "Studio floor", swatch: "radial-gradient(circle at 30% 30%,#635c56,#4b4540)" },
 ];
 const LIGHTS: { id: LightId; de: string; en: string }[] = [
   { id: "morgen", de: "Morgen", en: "Morning" },
@@ -58,7 +59,7 @@ const LIGHTS: { id: LightId; de: string; en: string }[] = [
   { id: "abend", de: "Abend", en: "Evening" },
   { id: "nacht", de: "Nacht", en: "Night" },
 ];
-const ROOM_LIGHT: Record<RoomId, LightId> = { business: "mittag", job: "mittag", frieden: "mittag", zukunft: "mittag", bestseller: "nacht" };
+const ROOM_LIGHT: Record<RoomId, LightId> = { job: "mittag", frieden: "mittag", zukunft: "mittag", bestseller: "nacht", studio: "mittag", business: "mittag" };
 const CATALOG: { kind: CatalogKind; de: string; en: string }[] = [
   { kind: "pflanze", de: "Pflanze", en: "Plant" },
   { kind: "leuchte", de: "Leuchte", en: "Lamp" },

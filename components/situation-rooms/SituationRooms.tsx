@@ -9,7 +9,7 @@ import { isUnlocked, tasksOf, useSituationState } from "@/lib/situation-rooms/st
 import { posterSrc } from "./posters";
 
 /**
- * Situation Rooms auf der Startseite: Raumwahl (A–E) mit gestochen scharfem Vorschaubild, darunter
+ * Situation Rooms auf der Startseite: Raumwahl (A–F) mit gestochen scharfem Vorschaubild, darunter
  * der Ablauf in drei Schritten. „Raum betreten“ öffnet den begehbaren Raum im Vollbild; die
  * 3D-Engine wird erst geladen, wenn die Sektion in die Nähe kommt (im Leerlauf vorgeladen, ebenso
  * Lenguini für den ersten Raum – er wird in einem Worker gerechnet).
@@ -21,7 +21,7 @@ export function SituationRooms() {
   const t = useT();
   const { locale } = useLocale();
   const state = useSituationState();
-  const [active, setActive] = useState<RoomId>("business");
+  const [active, setActive] = useState<RoomId>("job");
   const [open, setOpen] = useState<RoomId | null>(null);
   const rootRef = useRef<HTMLDivElement>(null);
   const room = ROOMS.find((r) => r.id === active) ?? ROOMS[0];
@@ -39,7 +39,7 @@ export function SituationRooms() {
         const load = () => {
           void import("@/lib/situation-rooms/engine");
           void import("./RoomViewer");
-          void import("@/lib/situation-rooms/engine/tiger").then((m) => m.prewarmTiger([{ pose: "sit", seat: 0.52 }]));
+          void import("@/lib/situation-rooms/engine/tiger").then((m) => m.prewarmTiger([{ pose: "sit", seat: 0.44 }]));
         };
         if (window.requestIdleCallback) window.requestIdleCallback(load, { timeout: 3000 });
         else window.setTimeout(load, 1200);
@@ -116,7 +116,7 @@ export function SituationRooms() {
         </div>
 
         {/* Raumwahl */}
-        <div className="mt-4 grid grid-cols-3 gap-3 sm:grid-cols-5" role="tablist" aria-label={t("Situation Room wählen", "Choose a Situation Room")}>
+        <div className="mt-4 grid grid-cols-3 gap-3 sm:grid-cols-6" role="tablist" aria-label={t("Situation Room wählen", "Choose a Situation Room")}>
           {ROOMS.map((r) => (
             <button
               key={r.id}

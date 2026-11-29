@@ -4,6 +4,7 @@ import { shell, trims, gridWindow, door, mount, curtain, panelFrame, pilaster, c
 import { giltChair, clothTable, clubChair, chesterSofa, crystalChandelier, coffeeTable, table, plantFig } from "../furniture";
 import { fireplace, picture, candelabra, globe, globeTexture, doveStatue, tableFlag, consoleTable, sheet, pen, hourglass } from "../props";
 import { canvasTex, documentTex, marble, ornamentCarpet, rng, HAND, INK, ORANGE, SERIF, SANS } from "../textures";
+import { lakeGarden, OUTSIDE_DEF } from "./outside";
 import type { RoomBuilder, RoomCtx } from "../ctx";
 
 /**
@@ -159,10 +160,14 @@ export const buildFrieden: RoomBuilder = (ctx) => {
   // Lenguini am Verhandlungstisch, dem Eingang zugewandt
   ctx.tutor({ x: -1.05, z: 1.95, ry: 0.98, pose: "stand" });
 
+  // Aussicht: Terrasse, Garten und See vor den Ostfenstern
+  lakeGarden(ctx, W / 2 + 0.3);
+
   return {
     size: { w: W, d: D, h: H },
     spawn: { x: 2.4, z: 4.2, yaw: 0.36, pitch: 0.04 },
     sunAz: 0,
+    ...OUTSIDE_DEF,
     defaults: { wall: "#f7f2ea", floor: "fischgrat", accent: "#B4471C" },
   };
 };

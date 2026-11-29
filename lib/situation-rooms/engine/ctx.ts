@@ -95,6 +95,11 @@ export interface RoomCtx {
   city(spec: CitySpec): void;
   /** Rückruf bei jedem Wechsel der Lichtstimmung (z. B. gemaltes Fensterbild Tag/Nacht) */
   onMood(cb: (id: LightId) => void): void;
+  /**
+   * Kamerabild für einen Monitor: Die Engine zeichnet den Raum aus dieser Sicht in eine Textur
+   * (nach dem Laden, nach jedem Lichtwechsel und wenn Lenguini dazukommt).
+   */
+  feed(view: { eye: V3; look: V3; fov?: number }, w?: number, h?: number): THREE.Texture;
 }
 
 export interface RoomDef {
@@ -111,6 +116,8 @@ export interface RoomDef {
   fog?: { color: string; near: number; far: number; byMood?: Partial<Record<LightId, string>> };
   /** Tusche mit der Entfernung ausblenden: ab, bis (m), Restanteil */
   inkFade?: [number, number, number];
+  /** Sichtweite der Kamera in m (Standard 90; Fernsicht über eine Stadt braucht mehr) */
+  far?: number;
 }
 
 export type RoomBuilder = (ctx: RoomCtx) => RoomDef;

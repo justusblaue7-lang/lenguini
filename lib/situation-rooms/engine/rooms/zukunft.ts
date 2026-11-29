@@ -1,12 +1,13 @@
 import * as THREE from "three";
-import { B, G, M, group, item, mat, glow, tube, bakeStatic, trackMat, LAYER_SOFT, type V3 } from "../kit";
+import { B, G, M, group, item, mat, glow, tube, bakeStatic, trackMat, type V3 } from "../kit";
 import { shell, door, mount, type Opening } from "../architecture";
 import { plantFig, barStool } from "../furniture";
 import { picture, wallBoard } from "../props";
-import { curvedSofa, glassTable, terrarium, floatingPlanter, ideaPedestal, telescope, glassBoard, glassNotesTexture, greenWallTexture, modelTable, airTaxi, skyline } from "../props-future";
+import { curvedSofa, glassTable, terrarium, floatingPlanter, ideaPedestal, telescope, glassBoard, glassNotesTexture, greenWallTexture, modelTable, airTaxi } from "../props-future";
+import { futureCity } from "../props-city";
+import { skyDome } from "./outside";
 import { cityMapTexture, CELL } from "../city-pieces";
 import { COLS, ROWS } from "../../city";
-import { canvasTex } from "../textures";
 import type { RoomBuilder } from "../ctx";
 
 /**
@@ -109,43 +110,25 @@ export const buildZukunft: RoomBuilder = (ctx) => {
   }
   mount(ctx.root, door(1.4, 2.6, { frame: steel, leaf: white, handle: chrome, double: true }), S, "s", 5.2, 0);
 
-  // Skyline mit Himmel (Farbe folgt der Stimmung)
-  const skyTex = { day: skyTexture("day"), dusk: skyTexture("dusk"), night: skyTexture("night") };
-  const skyMat = trackMat(new THREE.MeshBasicMaterial({ map: skyTex.day, side: THREE.BackSide, fog: false, depthWrite: false }));
-  const sky = new THREE.Mesh(new THREE.SphereGeometry(78, 40, 20), skyMat);
-  sky.layers.set(LAYER_SOFT);
-  sky.userData.noPick = true;
-  sky.renderOrder = -10;
-  sky.position.set(0, 0, 0);
-  ctx.root.add(sky);
-  ctx.onMood((id) => {
-    skyMat.map = id === "nacht" ? skyTex.night : id === "abend" ? skyTex.dusk : skyTex.day;
-    skyMat.needsUpdate = true;
-  });
-  const city = skyline({
-    white: mat("#eeeae2"),
-    glass: mat("#aebdc4"),
-    grey: mat("#8d979c"),
-    green: mat("#86a670"),
-    leaf: mat("#729462"),
-    accent: ctx.accent,
-    ground: mat("#cfd3c4"),
-    glow: orangeGlow,
-  });
-  city.traverse((o) => {
-    const m = o as THREE.Mesh;
-    if (m.isMesh) m.castShadow = false;
-  });
-  ctx.root.add(item(city, { vocab: "skyscraper", block: false, noBlob: true }));
-  for (const [x, y, z, ry, s] of [
-    [-14, 4, -32, 0.6, 1],
-    [19, 9, -48, -0.4, 1.2],
-    [6, 1.5, -21, 0.2, 0.7],
+  // Die Stadt unten: Straßen, Fluss, Parks, Küste, Hochhäuser – Himmel mit Wolken und Bergen
+  skyDome(ctx);
+  const GROUND = -94.5;
+  // Schatten auf dem Stadtplan für die Mittagssonne (Raumsonne: sunAz + 0,05, Höhe 0,82)
+  const SUN_AZ = -Math.PI / 2 + 0.5;
+  const city = futureCity({ groundY: GROUND, rot: 0.32, sunAz: SUN_AZ + 0.05, sunElev: 0.82, visible: (x, z) => z < 8 || x < -9 });
+  ctx.root.add(item(city.group, { vocab: "skyscraper", block: false, noBlob: true }));
+  ctx.onMood((id) => city.setMood(id));
+  // Lufttaxis auf ihren Bahnen zwischen den Türmen
+  for (const [x, y, z, ry, sc] of [
+    [-26, 6, -58, 0.6, 2.2],
+    [34, 18, -120, -0.4, 2.6],
+    [-80, -14, -170, 0.2, 2.6],
+    [12, 30, -260, 1.2, 3.2],
   ] as [number, number, number, number, number][]) {
     const taxi = airTaxi({ body: mat("#f7f4ee"), glass: mat("#3a4650"), ring: dark, accent: ctx.accent });
     taxi.position.set(x, y, z);
     taxi.rotation.y = ry;
-    taxi.scale.setScalar(s);
+    taxi.scale.setScalar(sc);
     ctx.root.add(item(taxi, { vocab: "drone", block: false, noBlob: true }));
   }
 
@@ -242,40 +225,11 @@ export const buildZukunft: RoomBuilder = (ctx) => {
   return {
     size: { w: W, d: D, h: H },
     spawn: { x: 0.35, z: 5.15, yaw: 0.02, pitch: 0.0 },
-    sunAz: -Math.PI / 2 + 0.5,
+    sunAz: SUN_AZ,
     defaults: { wall: "#f4f1ec", floor: "eiche", accent: "#F26A21", light: "mittag" },
     exposure: 1.0,
-    fog: { color: "#eef0ec", near: 32, far: 118, byMood: { abend: "#f3dcc4", nacht: "#2e3852" } },
-    inkFade: [20, 85, 0.3],
+    fog: { color: "#dde6ea", near: 90, far: 1600, byMood: { abend: "#efc7a6", nacht: "#232a45" } },
+    inkFade: [40, 420, 0.22],
+    far: 1900,
   };
 };
-
-/** Himmel als Verlauf (Tag, Abend, Nacht) – auf der Innenseite einer großen Kugel. */
-function skyTexture(kind: "day" | "dusk" | "night") {
-  return canvasTex(
-    64,
-    512,
-    (g, w, h) => {
-      const gr = g.createLinearGradient(0, 0, 0, h);
-      if (kind === "day") {
-        gr.addColorStop(0, "#d9e3e8");
-        gr.addColorStop(0.45, "#eef0ee");
-        gr.addColorStop(0.55, "#f6f1ea");
-        gr.addColorStop(1, "#f3efe8");
-      } else if (kind === "dusk") {
-        gr.addColorStop(0, "#9fb0c6");
-        gr.addColorStop(0.42, "#f0c9a6");
-        gr.addColorStop(0.55, "#f5d9bd");
-        gr.addColorStop(1, "#e9d6c4");
-      } else {
-        gr.addColorStop(0, "#141c30");
-        gr.addColorStop(0.45, "#2a3654");
-        gr.addColorStop(0.55, "#3b4866");
-        gr.addColorStop(1, "#2a3146");
-      }
-      g.fillStyle = gr;
-      g.fillRect(0, 0, w, h);
-    },
-    { wrap: false },
-  );
-}

@@ -332,6 +332,11 @@ export class SketchPipeline {
     this.outScene.add(out);
   }
 
+  /** Sichtweite (Tiefe im Normalen-Puffer ist darauf normiert) */
+  setFar(far: number) {
+    for (const m of [this.ndMat, this.ndMatDouble, this.maskMat, this.comp]) m.uniforms.uFar.value = far;
+  }
+
   setSize(cssW: number, cssH: number, dpr: number) {
     this.dpr = dpr;
     this.renderer.setPixelRatio(dpr);

@@ -66,21 +66,31 @@ export function disposeGeometryCache() {
 
 const r3 = (n: number) => Math.round(n * 1000) / 1000;
 
+/**
+ * Feinheit runder Formen je Gerät (schnelle Rechner: glattere Umrisse). Kleine Segmentzahlen
+ * (Vierkant, Pyramide, Achteck) bleiben bewusst, wie sie sind.
+ */
+let segK = 1;
+export function setSegmentScale(k: number) {
+  segK = Math.max(1, k);
+}
+const sg = (n: number) => (n >= 12 ? Math.round(n * segK) : n);
+
 export const G = {
   box: (w: number, h: number, d: number) => cached(`b${r3(w)},${r3(h)},${r3(d)}`, () => new THREE.BoxGeometry(w, h, d)),
   rbox: (w: number, h: number, d: number, r: number, s = 3) =>
-    cached(`rb${r3(w)},${r3(h)},${r3(d)},${r3(r)},${s}`, () => new RoundedBoxGeometry(w, h, d, s, Math.min(r, Math.min(w, h, d) / 2 - 0.0005))),
+    cached(`rb${r3(w)},${r3(h)},${r3(d)},${r3(r)},${s}`, () => new RoundedBoxGeometry(w, h, d, segK > 1.3 ? s + 1 : s, Math.min(r, Math.min(w, h, d) / 2 - 0.0005))),
   cyl: (rt: number, rb: number, h: number, seg = 28, open = false) =>
-    cached(`c${r3(rt)},${r3(rb)},${r3(h)},${seg},${open}`, () => new THREE.CylinderGeometry(rt, rb, h, seg, 1, open)),
-  sph: (r: number, ws = 28, hs = 18) => cached(`s${r3(r)},${ws},${hs}`, () => new THREE.SphereGeometry(r, ws, hs)),
+    cached(`c${r3(rt)},${r3(rb)},${r3(h)},${sg(seg)},${open}`, () => new THREE.CylinderGeometry(rt, rb, h, sg(seg), 1, open)),
+  sph: (r: number, ws = 28, hs = 18) => cached(`s${r3(r)},${sg(ws)},${sg(hs)}`, () => new THREE.SphereGeometry(r, sg(ws), sg(hs))),
   torus: (R: number, r: number, rs = 10, ts = 56, arc = Math.PI * 2) =>
-    cached(`t${r3(R)},${r3(r)},${rs},${ts},${r3(arc)}`, () => new THREE.TorusGeometry(R, r, rs, ts, arc)),
-  cone: (r: number, h: number, seg = 16) => cached(`co${r3(r)},${r3(h)},${seg}`, () => new THREE.ConeGeometry(r, h, seg)),
+    cached(`t${r3(R)},${r3(r)},${sg(rs)},${sg(ts)},${r3(arc)}`, () => new THREE.TorusGeometry(R, r, sg(rs), sg(ts), arc)),
+  cone: (r: number, h: number, seg = 16) => cached(`co${r3(r)},${r3(h)},${sg(seg)}`, () => new THREE.ConeGeometry(r, h, sg(seg))),
   plane: (w: number, h: number) => cached(`p${r3(w)},${r3(h)}`, () => new THREE.PlaneGeometry(w, h)),
-  circle: (r: number, seg = 48) => cached(`ci${r3(r)},${seg}`, () => new THREE.CircleGeometry(r, seg)),
-  ring: (ri: number, ro: number, seg = 64) => cached(`r${r3(ri)},${r3(ro)},${seg}`, () => new THREE.RingGeometry(ri, ro, seg)),
+  circle: (r: number, seg = 48) => cached(`ci${r3(r)},${sg(seg)}`, () => new THREE.CircleGeometry(r, sg(seg))),
+  ring: (ri: number, ro: number, seg = 64) => cached(`r${r3(ri)},${r3(ro)},${sg(seg)}`, () => new THREE.RingGeometry(ri, ro, sg(seg))),
   lathe: (key: string, pts: [number, number][], seg = 40) =>
-    cached(`l${key},${seg}`, () => new THREE.LatheGeometry(pts.map(([x, y]) => new THREE.Vector2(x, y)), seg)),
+    cached(`l${key},${sg(seg)}`, () => new THREE.LatheGeometry(pts.map(([x, y]) => new THREE.Vector2(x, y)), sg(seg))),
   custom: <T extends THREE.BufferGeometry>(key: string, make: () => T) => cached(`x${key}`, make),
 };
 
@@ -142,9 +152,9 @@ export function slab(key: string, shape: THREE.Shape, h: number, bevel = 0) {
 
 /** Röhre entlang Punkten (Lampenbögen, Neonschrift, Handläufe). */
 export function tube(key: string, pts: V3[], r: number, seg = 48, closed = false) {
-  return G.custom(`tube${key},${r3(r)}`, () => {
+  return G.custom(`tube${key},${r3(r)},${segK}`, () => {
     const curve = new THREE.CatmullRomCurve3(pts.map((p) => new THREE.Vector3(...p)), closed, "catmullrom", 0.2);
-    return new THREE.TubeGeometry(curve, seg, r, 10, closed);
+    return new THREE.TubeGeometry(curve, sg(seg), r, sg(12) - 2, closed);
   });
 }
 

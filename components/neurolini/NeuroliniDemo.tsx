@@ -190,7 +190,7 @@ export function NeuroliniDemo({ lang, onCook }: { lang: Lang; onCook: () => void
       return {
         tech: "B" as Tech,
         kicker: t("Lerntechnik B · Situation Rooms", "Technique B · Situation Rooms"),
-        title: t("Situation Room C: Friedensverhandlung", "Situation Room C: Peace negotiation"),
+        title: t("Situation Room B: Friedensverhandlung", "Situation Room B: Peace negotiation"),
         body: t(
           "Das Wissen wird in einem begehbaren Raum angewendet: Als Vermittler leitest du die Verhandlung zweier Städte – mit den Regeln, die eine Demokratie fair machen.",
           "The knowledge is applied in a room you can walk through: as the mediator you lead the talks between two towns – with the rules that make a democracy fair.",

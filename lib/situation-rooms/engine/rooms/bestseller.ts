@@ -266,98 +266,237 @@ export const buildBestseller: RoomBuilder = (ctx) => {
   };
 };
 
-/** Gemalter Blick durchs Rundfenster: Dächer, Nebel, Mond (Nacht) oder heller Himmel (Tag). */
+/**
+ * Gemalter Blick durchs Rundfenster: Altstadtdächer mit Gauben, Schornsteinen und Antennen, ein
+ * Kirchturm im Dunst, Nebel über der Gasse, gegenüber ein einziges erleuchtetes Fenster; nachts
+ * Mond mit Hof und Sternen, tagsüber ein bedeckter heller Himmel mit Vögeln.
+ */
 function windowView(night: boolean, t: (de: string, en: string) => string) {
   void t;
   return canvasTex(
-    1024,
-    1024,
+    1536,
+    1536,
     (g, w, h) => {
       const r = rng(night ? 5 : 6);
       const sky = g.createLinearGradient(0, 0, 0, h);
-      sky.addColorStop(0, night ? "#1f2b48" : "#cfdbe3");
-      sky.addColorStop(0.62, night ? "#3a4a6c" : "#eef0ea");
-      sky.addColorStop(1, night ? "#4b5878" : "#f3eee4");
+      sky.addColorStop(0, night ? "#101a33" : "#b9c8d4");
+      sky.addColorStop(0.55, night ? "#2c3b5e" : "#e3e7e4");
+      sky.addColorStop(1, night ? "#46557a" : "#f1ede4");
       g.fillStyle = sky;
       g.fillRect(0, 0, w, h);
       if (night) {
-        for (let i = 0; i < 140; i++) {
-          g.fillStyle = `rgba(255,248,230,${0.25 + r() * 0.6})`;
+        for (let i = 0; i < 420; i++) {
+          const b = r();
+          g.fillStyle = `rgba(255,248,230,${0.18 + b * 0.7})`;
           g.beginPath();
-          g.arc(r() * w, r() * h * 0.55, 1 + r() * 2.2, 0, Math.PI * 2);
+          g.arc(r() * w, r() * h * 0.6, 0.8 + b * b * 2.6, 0, Math.PI * 2);
           g.fill();
         }
         const mx = w * 0.7;
-        const my = h * 0.26;
-        const halo = g.createRadialGradient(mx, my, 40, mx, my, 260);
-        halo.addColorStop(0, "rgba(255,244,214,0.55)");
-        halo.addColorStop(1, "rgba(255,244,214,0)");
-        g.fillStyle = halo;
-        g.fillRect(0, 0, w, h);
+        const my = h * 0.24;
+        for (const [rad, a] of [
+          [420, 0.18],
+          [240, 0.35],
+          [140, 0.5],
+        ]) {
+          const halo = g.createRadialGradient(mx, my, 60, mx, my, rad);
+          halo.addColorStop(0, `rgba(255,244,214,${a})`);
+          halo.addColorStop(1, "rgba(255,244,214,0)");
+          g.fillStyle = halo;
+          g.fillRect(mx - rad, my - rad, rad * 2, rad * 2);
+        }
         g.fillStyle = "#fff4d8";
         g.beginPath();
-        g.arc(mx, my, 70, 0, Math.PI * 2);
+        g.arc(mx, my, 92, 0, Math.PI * 2);
         g.fill();
-        g.fillStyle = "rgba(220,205,170,0.35)";
+        g.fillStyle = "rgba(205,190,150,0.35)";
         for (const [x, y, rr] of [
-          [-18, -10, 16],
-          [20, 22, 11],
-          [8, -30, 8],
+          [-26, -16, 22],
+          [28, 30, 15],
+          [10, -44, 11],
+          [-36, 34, 9],
+          [40, -10, 7],
         ]) {
           g.beginPath();
           g.arc(mx + x, my + y, rr, 0, Math.PI * 2);
           g.fill();
         }
-      }
-      // Wolkenbänder
-      for (let i = 0; i < 6; i++) {
-        g.fillStyle = night ? "rgba(150,165,200,0.16)" : "rgba(255,255,255,0.6)";
-        g.beginPath();
-        g.ellipse(r() * w, h * (0.12 + r() * 0.35), 160 + r() * 200, 22 + r() * 20, 0, 0, Math.PI * 2);
-        g.fill();
-      }
-      // Dächer in drei Lagen
-      const layers = night ? ["#2b3754", "#202a42", "#141b2c"] : ["#a7b2bd", "#8a96a3", "#6d7884"];
-      layers.forEach((col, li) => {
-        g.fillStyle = col;
-        let x = -40;
-        const base = h * (0.62 + li * 0.1);
-        g.beginPath();
-        g.moveTo(-40, h);
-        while (x < w + 40) {
-          const bw = 90 + r() * 140;
-          const bh = 60 + r() * 120 - li * 10;
-          g.lineTo(x, base - bh * 0.4);
-          g.lineTo(x + bw / 2, base - bh);
-          g.lineTo(x + bw, base - bh * 0.4);
-          if (r() < 0.6) {
-            const cx = x + bw * (0.2 + r() * 0.5);
-            g.lineTo(cx, base - bh * 0.4 - (cx - x) * 0.1);
-          }
-          x += bw;
+      } else {
+        // Vögel
+        g.strokeStyle = "rgba(60,64,70,0.7)";
+        g.lineWidth = 3;
+        for (let i = 0; i < 9; i++) {
+          const x = w * (0.15 + r() * 0.6);
+          const y = h * (0.12 + r() * 0.2);
+          const s = 10 + r() * 8;
+          g.beginPath();
+          g.moveTo(x - s, y);
+          g.quadraticCurveTo(x - s / 2, y - s * 0.6, x, y);
+          g.quadraticCurveTo(x + s / 2, y - s * 0.6, x + s, y);
+          g.stroke();
         }
-        g.lineTo(w + 40, h);
-        g.closePath();
+      }
+      // Wolkenschleier
+      for (let i = 0; i < 9; i++) {
+        const cy = h * (0.08 + r() * 0.4);
+        const gr = g.createLinearGradient(0, cy - 30, 0, cy + 30);
+        const c = night ? "160,176,210" : "255,255,255";
+        gr.addColorStop(0, `rgba(${c},0)`);
+        gr.addColorStop(0.5, `rgba(${c},${night ? 0.14 : 0.5})`);
+        gr.addColorStop(1, `rgba(${c},0)`);
+        g.fillStyle = gr;
+        g.beginPath();
+        g.ellipse(r() * w, cy, 240 + r() * 320, 26 + r() * 26, (r() - 0.5) * 0.1, 0, Math.PI * 2);
         g.fill();
-        // Schornsteine
-        for (let k = 0; k < 5; k++) g.fillRect(r() * w, base - 140 - r() * 40, 18, 60);
-      });
-      // ein einziges erleuchtetes Fenster gegenüber
-      g.fillStyle = night ? "#ffb35c" : "#c9d2d8";
-      g.fillRect(w * 0.36, h * 0.71, 26, 34);
+      }
+      // Kirchturm und ferne Dächer im Dunst
+      const farC = night ? "#33405f" : "#aeb7bf";
+      g.fillStyle = farC;
+      g.fillRect(w * 0.2, h * 0.34, 46, h * 0.3);
+      g.beginPath();
+      g.moveTo(w * 0.2 - 10, h * 0.34);
+      g.lineTo(w * 0.2 + 23, h * 0.2);
+      g.lineTo(w * 0.2 + 56, h * 0.34);
+      g.fill();
+      g.fillRect(w * 0.2 + 21, h * 0.16, 4, h * 0.045);
+      g.fillRect(w * 0.2 + 15, h * 0.175, 16, 4);
       if (night) {
-        const glowG = g.createRadialGradient(w * 0.36 + 13, h * 0.71 + 17, 4, w * 0.36 + 13, h * 0.71 + 17, 70);
-        glowG.addColorStop(0, "rgba(255,180,92,0.45)");
+        g.fillStyle = "rgba(255,214,150,0.7)";
+        g.beginPath();
+        g.arc(w * 0.2 + 23, h * 0.39, 9, 0, Math.PI * 2);
+        g.fill();
+      }
+      // Häuserreihen: je Haus Giebel, Dachziegel, Gauben, Schornsteine, Fenster
+      const rows = [
+        { base: 0.62, scale: 0.55, col: night ? "#2a3654" : "#9aa5b0", roof: night ? "#232d47" : "#87929e", lit: 0.12 },
+        { base: 0.74, scale: 0.8, col: night ? "#1f2840" : "#7f8b98", roof: night ? "#19223a" : "#6c7784", lit: 0.16 },
+        { base: 0.92, scale: 1.15, col: night ? "#151c2e" : "#68727e", roof: night ? "#10162a" : "#545e6b", lit: 0.0 },
+      ];
+      rows.forEach((row, ri) => {
+        let x = -60;
+        while (x < w + 60) {
+          const bw = (130 + r() * 150) * row.scale;
+          const wallH = (120 + r() * 90) * row.scale;
+          const roofH = (80 + r() * 70) * row.scale;
+          const base = h * row.base;
+          const top = base - wallH;
+          g.fillStyle = row.col;
+          g.fillRect(x, top, bw, h - top);
+          // Satteldach
+          g.fillStyle = row.roof;
+          g.beginPath();
+          g.moveTo(x - 6, top);
+          g.lineTo(x + bw / 2, top - roofH);
+          g.lineTo(x + bw + 6, top);
+          g.closePath();
+          g.fill();
+          g.strokeStyle = night ? "rgba(255,255,255,0.05)" : "rgba(255,255,255,0.12)";
+          g.lineWidth = 2;
+          for (let k = 1; k < 6; k++) {
+            const yy = top - (roofH * k) / 6;
+            const half = (bw / 2 + 6) * (1 - k / 6);
+            g.beginPath();
+            g.moveTo(x + bw / 2 - half, yy);
+            g.lineTo(x + bw / 2 + half, yy);
+            g.stroke();
+          }
+          // Gaube
+          if (r() < 0.5) {
+            const dx = x + bw * (0.3 + r() * 0.3);
+            const dw = 34 * row.scale;
+            const dy = top - roofH * 0.45;
+            g.fillStyle = row.col;
+            g.fillRect(dx, dy, dw, 34 * row.scale);
+            g.fillStyle = row.roof;
+            g.beginPath();
+            g.moveTo(dx - 5, dy);
+            g.lineTo(dx + dw / 2, dy - 18 * row.scale);
+            g.lineTo(dx + dw + 5, dy);
+            g.fill();
+            const on = night && r() < 0.35;
+            g.fillStyle = on ? "#ffbf6a" : night ? "#0d1322" : "#4b5560";
+            g.fillRect(dx + 8 * row.scale, dy + 8 * row.scale, dw - 16 * row.scale, 20 * row.scale);
+          }
+          // Schornstein mit Rauch
+          if (r() < 0.7) {
+            const cx = x + bw * (0.15 + r() * 0.7);
+            const cy = top - roofH * (0.35 + r() * 0.4);
+            g.fillStyle = row.roof;
+            g.fillRect(cx, cy - 46 * row.scale, 18 * row.scale, 46 * row.scale);
+            g.fillRect(cx - 3, cy - 50 * row.scale, 24 * row.scale, 6 * row.scale);
+            if (r() < 0.4) {
+              const sm = g.createRadialGradient(cx + 10, cy - 90 * row.scale, 4, cx + 10, cy - 90 * row.scale, 60 * row.scale);
+              sm.addColorStop(0, night ? "rgba(170,180,210,0.18)" : "rgba(255,255,255,0.4)");
+              sm.addColorStop(1, "rgba(170,180,210,0)");
+              g.fillStyle = sm;
+              g.fillRect(cx - 60, cy - 160 * row.scale, 140, 140 * row.scale);
+            }
+          }
+          // Antenne
+          if (r() < 0.25) {
+            g.strokeStyle = row.roof;
+            g.lineWidth = 3;
+            const ax = x + bw / 2;
+            const ay = top - roofH;
+            g.beginPath();
+            g.moveTo(ax, ay);
+            g.lineTo(ax, ay - 50 * row.scale);
+            g.moveTo(ax - 18 * row.scale, ay - 40 * row.scale);
+            g.lineTo(ax + 18 * row.scale, ay - 40 * row.scale);
+            g.moveTo(ax - 12 * row.scale, ay - 30 * row.scale);
+            g.lineTo(ax + 12 * row.scale, ay - 30 * row.scale);
+            g.stroke();
+          }
+          // Fenster (nachts wenige erleuchtet)
+          for (let fy = top + 22 * row.scale; fy < base - 30 * row.scale; fy += 62 * row.scale)
+            for (let fx = x + 18 * row.scale; fx < x + bw - 30 * row.scale; fx += 48 * row.scale) {
+              const on = night && r() < row.lit;
+              g.fillStyle = on ? `rgba(255,${180 + r() * 40},${100 + r() * 40},0.9)` : night ? "rgba(8,12,22,0.65)" : "rgba(70,80,92,0.55)";
+              g.fillRect(fx, fy, 22 * row.scale, 32 * row.scale);
+            }
+          void ri;
+          x += bw + r() * 8;
+        }
+      });
+      // das eine erleuchtete Fenster gegenüber – mit Vorhang und Schatten einer Person
+      const lx = w * 0.38;
+      const ly = h * 0.79;
+      const lw = 58;
+      const lh = 82;
+      if (night) {
+        const glowG = g.createRadialGradient(lx + lw / 2, ly + lh / 2, 6, lx + lw / 2, ly + lh / 2, 170);
+        glowG.addColorStop(0, "rgba(255,180,92,0.5)");
         glowG.addColorStop(1, "rgba(255,180,92,0)");
         g.fillStyle = glowG;
-        g.fillRect(w * 0.36 - 60, h * 0.71 - 60, 150, 150);
+        g.fillRect(lx - 140, ly - 140, lw + 280, lh + 280);
       }
-      // Nebel
-      const fog = g.createLinearGradient(0, h * 0.6, 0, h);
+      g.fillStyle = night ? "#ffbb66" : "#c9d2d8";
+      g.fillRect(lx, ly, lw, lh);
+      g.fillStyle = night ? "rgba(150,70,30,0.55)" : "rgba(160,120,100,0.5)";
+      g.fillRect(lx, ly, 14, lh);
+      g.fillRect(lx + lw - 12, ly, 12, lh);
+      if (night) {
+        g.fillStyle = "rgba(60,30,20,0.55)";
+        g.beginPath();
+        g.arc(lx + 32, ly + 34, 10, 0, Math.PI * 2);
+        g.fill();
+        g.fillRect(lx + 22, ly + 44, 20, 38);
+      }
+      g.fillStyle = night ? "#10162a" : "#545e6b";
+      g.fillRect(lx - 4, ly + lh, lw + 8, 6);
+      // Nebel über der Gasse und Laternenschein
+      const fog = g.createLinearGradient(0, h * 0.58, 0, h);
       fog.addColorStop(0, night ? "rgba(120,135,170,0)" : "rgba(255,255,255,0)");
-      fog.addColorStop(1, night ? "rgba(120,135,170,0.45)" : "rgba(255,255,255,0.6)");
+      fog.addColorStop(1, night ? "rgba(120,135,170,0.5)" : "rgba(255,255,255,0.62)");
       g.fillStyle = fog;
-      g.fillRect(0, h * 0.6, w, h * 0.4);
+      g.fillRect(0, h * 0.58, w, h * 0.42);
+      if (night) {
+        const lamp = g.createRadialGradient(w * 0.62, h * 0.97, 4, w * 0.62, h * 0.97, 220);
+        lamp.addColorStop(0, "rgba(255,206,140,0.55)");
+        lamp.addColorStop(1, "rgba(255,206,140,0)");
+        g.fillStyle = lamp;
+        g.fillRect(w * 0.62 - 220, h * 0.77, 440, 260);
+      }
     },
     { wrap: false },
   );

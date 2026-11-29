@@ -10,7 +10,7 @@ import { START_CITY, type CityPiece, type Scenario } from "./city";
  * Dazu das Stadtmodell der „Stadt der Zukunft“ (Bausteine und die aktuelle Lage: normal/Hitzewelle).
  */
 export type TaskStatus = "open" | "submitted" | "revise" | "approved";
-export type FloorId = "eiche" | "nuss" | "beton" | "terrazzo" | "fischgrat";
+export type FloorId = "eiche" | "nuss" | "beton" | "terrazzo" | "fischgrat" | "studio";
 export type LightId = "morgen" | "mittag" | "abend" | "nacht";
 export type CatalogKind = "pflanze" | "leuchte" | "sessel" | "regal" | "skulptur" | "tisch";
 
