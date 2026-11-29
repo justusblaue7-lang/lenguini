@@ -46,7 +46,7 @@ export function SituationRoomCard({ roomId, task, taskLang, spot, compact = fals
         {compact ? (
           // Kompakt: Raum und Auftrag in einem Bild – beides auf einen Blick
           <span className="relative block aspect-[16/8.4] w-full overflow-hidden bg-[#EFE6D8]">
-            <Image src={posterSrc(roomId, locale)} alt="" fill sizes="(min-width: 1024px) 520px, 100vw" className="object-cover transition duration-700 ease-out motion-safe:group-hover:scale-[1.03]" />
+            <Image src={posterSrc(roomId, locale)} alt="" fill sizes="(min-width: 1024px) 600px, 100vw" quality={90} className="object-cover transition duration-700 ease-out motion-safe:group-hover:scale-[1.03]" />
             <span aria-hidden="true" className="absolute inset-0 bg-[linear-gradient(180deg,rgba(28,18,12,0.55)_0%,rgba(28,18,12,0)_26%,rgba(28,18,12,0)_40%,rgba(28,18,12,0.86)_100%)]" />
             <span className="absolute inset-x-3 top-3 flex items-start justify-between gap-3">
               {label}
@@ -62,7 +62,7 @@ export function SituationRoomCard({ roomId, task, taskLang, spot, compact = fals
         ) : (
           <>
             <span className="relative block aspect-[16/9] w-full overflow-hidden bg-[#EFE6D8]">
-              <Image src={posterSrc(roomId, locale)} alt="" fill sizes="(min-width: 1024px) 520px, 100vw" className="object-cover transition duration-700 ease-out motion-safe:group-hover:scale-[1.03]" />
+              <Image src={posterSrc(roomId, locale)} alt="" fill sizes="(min-width: 1024px) 600px, 100vw" quality={90} className="object-cover transition duration-700 ease-out motion-safe:group-hover:scale-[1.03]" />
               <span aria-hidden="true" className="absolute inset-x-0 bottom-0 h-1/2 bg-gradient-to-t from-[#1C120C]/70 to-transparent" />
               <span className="absolute inset-x-3 bottom-3 flex items-end justify-between gap-3">
                 {label}

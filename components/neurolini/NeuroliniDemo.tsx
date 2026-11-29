@@ -1,65 +1,72 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { AUDIENCES, DEMOCRACY, FRAGMENT_IDS, LINKS, type Audience, type FragmentId } from "@/lib/neurolini/democracy";
-import { findDish } from "@/lib/neurolini/dishes";
+import { AUDIENCES, DEMOCRACY, type Audience, type FragmentId } from "@/lib/neurolini/democracy";
 import { pairKey } from "@/lib/neurolini/kitchen";
 import { VOICE, type Lang, type Text } from "@/lib/neurolini/lang";
 import { usePrefersReducedMotion } from "@/lib/motion";
 import { useT } from "@/lib/i18n";
 import { ConceptNet, type NetLink, type NetNode } from "./ConceptNet";
-import type { Jar } from "./KitchenStage";
-import { KitchenStage } from "./KitchenStage";
 import { MethodLogo, type Tech } from "@/components/TechniqueTrio";
 import { SituationRoomCard } from "@/components/situation-rooms/SituationRoomCard";
 
 /*
- * „Zuschauen“: Die drei Lerntechniken laufen an einem Begriff (Democracy) in Lenguinis Küche
- * ab – in der gewählten Kochsprache, mit denselben Inhalten wie im Gericht (lib/neurolini/democracy.ts):
- *   A  Bruchstücke frei sammeln, dann für Kleinkind, Jugendlichen und Professor erklären –
- *      die Verbindungen wachsen im Netz
- *   B  Situation Room: die politische Verhandlung – Raum und Auftrag rechts, zum Betreten anklickbar
- *   C  Abruffragen festigen die schwierigsten Verbindungen
- * Läuft in ruhigem Tempo von selbst (die Einfälle kommen so langsam, wie Menschen sie haben),
- * solange die Bühne im Bild ist; ein Klick auf einen Schritt hält an. Das Logo der gerade
- * gezeigten Lerntechnik steht immer sichtbar daneben.
+ * Der Ablauf an einem Wort (für Eltern): oben die drei Schritte als klare Leiste
+ * (1 Feynman-Technik → 2 Situation Rooms → 3 Active Recall), darunter links das Bild zum
+ * Schritt – das Begriffsnetz bzw. der Situation Room –, rechts in ruhigen Worten, was passiert.
+ * Beispiel: „Democracy“ in der gewählten Sprache, fünf Grundpfeiler.
+ * Läuft in ruhigem Tempo von selbst, solange es im Bild ist; ein Klick auf einen Schritt hält an.
  * Bei reduzierter Bewegung: kein Selbstlauf, jeder Schritt vollständig.
  */
 
-type BeatId = "collect" | "toddler" | "teen" | "professor" | "project" | "served" | "recall" | "end";
-/** Ein Einfall alle 1,8 Sekunden – ungefähr so schnell, wie Menschen frei assoziieren. */
-const IDEA_MS = 1800;
-const ROUND_MS = 5200;
+type BeatId = "collect" | "toddler" | "teen" | "professor" | "project" | "recall" | "end";
+const IDEA_MS = 1500;
+const ROUND_MS = 5600;
 const BEATS: { id: BeatId; ms: number }[] = [
-  { id: "collect", ms: IDEA_MS * 10 + 2400 },
-  { id: "toddler", ms: 9000 },
-  { id: "teen", ms: 10000 },
-  { id: "professor", ms: 11000 },
-  { id: "project", ms: 11000 },
-  { id: "served", ms: 7000 },
+  { id: "collect", ms: IDEA_MS * 5 + 2600 },
+  { id: "toddler", ms: 7500 },
+  { id: "teen", ms: 8000 },
+  { id: "professor", ms: 8500 },
+  { id: "project", ms: 12000 },
   { id: "recall", ms: ROUND_MS * 3 },
   { id: "end", ms: 8000 },
 ];
 const TICK = 200;
+
+/** Fünf Grundpfeiler genügen, um das Prinzip zu sehen. */
+const DEMO_IDS: FragmentId[] = ["people", "vote", "majority", "speech", "courts"];
+/** Verbindungen, die beim Erklären wachsen – je Erklärung mehr Tiefe. */
+const DEMO_LINKS: Record<Audience, Array<[FragmentId, FragmentId]>> = {
+  toddler: [
+    ["people", "vote"],
+    ["vote", "majority"],
+  ],
+  teen: [
+    ["people", "speech"],
+    ["vote", "speech"],
+  ],
+  professor: [
+    ["courts", "majority"],
+    ["courts", "speech"],
+    ["people", "courts"],
+  ],
+};
+/** Was das Projekt aufgreift und worauf die drei Abruffragen zielen. */
+const PROJECT_IDS: FragmentId[] = ["people", "vote", "speech", "courts"];
+const RECALL_IDS: FragmentId[] = ["people", "vote", "courts"];
 const AUDIENCE: Record<Audience, Text> = {
   toddler: ["Erklärt einem Kleinkind", "Explained to a toddler"],
   teen: ["Erklärt einem Jugendlichen", "Explained to a teenager"],
   professor: ["Erklärt einem Professor", "Explained to a professor"],
 };
-/** Die Pfeiler, die das Projekt aufgreift (je eine Rahmenbedingung) – plus die Menschen selbst. */
-const PROJECT_IDS: FragmentId[] = ["vote", "assembly", "speech", "power", "people"];
-/** Worauf die drei Abruffragen zielen: Kindergartenkind, Oberstufe, Politik. */
-const RECALL_IDS: FragmentId[] = ["people", "vote", "courts"];
-
 const isAudience = (b: BeatId): b is Audience => (AUDIENCES as string[]).includes(b);
+const PHASE: Record<BeatId, 0 | 1 | 2 | 3> = { collect: 0, toddler: 0, teen: 0, professor: 0, project: 1, recall: 2, end: 3 };
 
-export function NeuroliniDemo({ lang, onCook }: { lang: Lang; onCook: () => void }) {
+export function NeuroliniDemo({ lang, onTry }: { lang: Lang; onTry: () => void }) {
   const t = useT();
   const lesson = DEMOCRACY[lang];
   const voice = VOICE[lang];
-  const dish = findDish(lang, "democracy")!;
   const word = (id: FragmentId) => lesson.fragments[id];
-  const recallRounds = lesson.recall;
   const tt = (x: Text) => t(x[0], x[1]);
   const reduced = usePrefersReducedMotion();
   const ref = useRef<HTMLDivElement>(null);
@@ -71,7 +78,7 @@ export function NeuroliniDemo({ lang, onCook }: { lang: Lang; onCook: () => void
   useEffect(() => {
     const el = ref.current;
     if (!el) return;
-    const io = new IntersectionObserver((entries) => setVisible(entries.some((e) => e.isIntersecting)), { threshold: 0.25 });
+    const io = new IntersectionObserver((entries) => setVisible(entries.some((e) => e.isIntersecting)), { threshold: 0.3 });
     io.observe(el);
     return () => io.disconnect();
   }, []);
@@ -85,23 +92,22 @@ export function NeuroliniDemo({ lang, onCook }: { lang: Lang; onCook: () => void
     return () => window.clearInterval(id);
   }, [playing]);
 
-  // Angehalten oder ohne Bewegung: jeden Schritt vollständig zeigen
   const beat = BEATS[pos.beat].id;
   const time = playing ? pos.t : BEATS[pos.beat].ms;
   const at = (id: BeatId) => BEATS.findIndex((b) => b.id === id);
   const past = (id: BeatId) => pos.beat > at(id);
-  const reached = (id: BeatId) => pos.beat >= at(id);
+  const phase = PHASE[beat];
 
-  // --- Netz und Gläser aus dem Zeitpunkt ableiten ---------------------------------
-  const shownCount = beat === "collect" ? Math.min(FRAGMENT_IDS.length, Math.floor(time / IDEA_MS) + 1) : FRAGMENT_IDS.length;
-  const fragments = FRAGMENT_IDS.slice(0, shownCount).map((id) => ({ id, word: word(id) }));
-  const explained = AUDIENCES.filter((id) => past(id) || (beat === id && time > 1600));
+  // --- Netz aus dem Zeitpunkt ableiten ------------------------------------------------
+  const shown = beat === "collect" ? Math.min(DEMO_IDS.length, Math.floor(time / IDEA_MS) + 1) : DEMO_IDS.length;
+  const ids = DEMO_IDS.slice(0, shown);
+  const explained = AUDIENCES.filter((id) => past(id) || (beat === id && time > 1200));
   const weights = new Map<string, number>();
-  for (const aud of explained)
-    for (const [a, b] of LINKS[aud]) weights.set(pairKey(word(a), word(b)), (weights.get(pairKey(word(a), word(b))) ?? 0) + 1);
-  const round = beat === "recall" ? Math.min(recallRounds.length - 1, Math.floor(time / ROUND_MS)) : -1;
-  const recalled = beat === "end" ? recallRounds.length : beat === "recall" ? round + (time % ROUND_MS > ROUND_MS * 0.55 ? 1 : 0) : 0;
-  // Abruf festigt die Verbindungen der gefragten Pfeiler
+  for (const aud of explained) for (const [a, b] of DEMO_LINKS[aud]) weights.set(pairKey(word(a), word(b)), (weights.get(pairKey(word(a), word(b))) ?? 0) + 1);
+  // Angehalten: die Frage, bei der man steht (nach einem Klick auf den Schritt die erste), mit Antwort
+  const round = beat === "recall" ? Math.min(lesson.recall.length - 1, Math.floor((playing ? time : pos.t) / ROUND_MS)) : -1;
+  const answerShown = beat === "recall" && (time % ROUND_MS >= ROUND_MS * 0.5 || !playing);
+  const recalled = beat === "end" ? RECALL_IDS.length : beat === "recall" ? round + (answerShown ? 1 : 0) : 0;
   RECALL_IDS.slice(0, recalled).forEach((id) => {
     for (const k of [...weights.keys()]) if (k.split("|").includes(word(id))) weights.set(k, weights.get(k)! + 1);
   });
@@ -109,220 +115,174 @@ export function NeuroliniDemo({ lang, onCook }: { lang: Lang; onCook: () => void
     const [a, b] = k.split("|");
     return { a, b, w };
   });
-
-  const usedIds = new Set(explained.flatMap((aud) => LINKS[aud].flat()));
-  const inProject = reached("project");
-  const current = new Set<FragmentId>(
-    beat === "collect"
-      ? [fragments[fragments.length - 1].id]
-      : isAudience(beat)
-        ? LINKS[beat].flat()
-        : beat === "project"
-          ? PROJECT_IDS
-          : beat === "recall"
-            ? [RECALL_IDS[round]]
-            : [],
-  );
-  const nodes: NetNode[] = fragments.map((f) => ({
-    label: f.word,
-    used: usedIds.has(f.id),
-    project: inProject && PROJECT_IDS.includes(f.id),
-    active: current.has(f.id) && beat !== "collect",
+  const used = new Set(explained.flatMap((aud) => DEMO_LINKS[aud].flat()));
+  const current = new Set<FragmentId>(isAudience(beat) ? DEMO_LINKS[beat].flat() : beat === "recall" ? [RECALL_IDS[round]] : beat === "collect" ? [ids[ids.length - 1]] : []);
+  const nodes: NetNode[] = ids.map((id) => ({
+    label: word(id),
+    used: used.has(id),
+    project: phase >= 1 && PROJECT_IDS.includes(id),
+    active: current.has(id),
     pruned: false,
-    degree: links.filter((l) => l.w > 0 && (l.a === f.word || l.b === f.word)).length,
+    degree: links.filter((l) => l.a === word(id) || l.b === word(id)).length,
   }));
-  const jars: Jar[] = fragments.map((f) => ({
-    label: f.word,
-    used: usedIds.has(f.id),
-    project: inProject && PROJECT_IDS.includes(f.id),
-    active: current.has(f.id),
-    pruned: false,
-  }));
+  const heat = [0.3, 0.65, 0.9, 1][phase];
 
-  const heat = beat === "collect" ? 0.2 : beat === "toddler" ? 0.35 : beat === "teen" ? 0.5 : beat === "professor" ? 0.65 : beat === "project" ? 0.85 : 1;
-  const speech =
-    beat === "collect"
-      ? voice.collectAsk(lesson.word)
-      : isAudience(beat)
-        ? voice.quote(lesson.quotes[beat])
-        : beat === "project"
-          ? voice.projectNow(lesson.project.title)
-          : beat === "served"
-            ? voice.served(lesson.project.title)
-            : beat === "recall"
-              ? time % ROUND_MS < ROUND_MS * 0.55
-                ? recallRounds[round].question
-                : recallRounds[round].answer
-              : lesson.essence;
-
-  const chalk: { label: Text; tech: string; done: boolean }[] = [
-    { label: ["Zutaten sammeln", "Gather ingredients"], tech: "A", done: past("collect") },
-    { label: ["Für drei Gäste erklären", "Explain to three guests"], tech: "A", done: past("professor") },
-    { label: ["Situation Room", "Situation Room"], tech: "B", done: past("served") },
-    { label: ["Nachkochen", "Re-cook"], tech: "C", done: past("recall") },
-  ];
-
-  // --- Text zum Schritt: die Techniken in den Worten der Seite (Substantivgruppen, ohne Anrede) ---
-  const card = (() => {
+  // --- Text zum Schritt -----------------------------------------------------------------
+  const copy = (() => {
     if (beat === "collect")
       return {
-        tech: "A" as Tech,
-        kicker: t("Lerntechnik A · Feynman-Technik", "Technique A · Feynman technique"),
+        sub: t("Sammeln", "Collect"),
         title: t("Freie Assoziation rund um den Begriff", "Free association around the concept"),
         body: t(
-          "Alles, was zum Begriff gehört, kommt ungeordnet in den Topf: Menschen, Regeln, Rechte. Verbunden ist noch nichts.",
-          "Everything that belongs to the concept goes into the pot, unsorted: people, rules, rights. Nothing is linked yet.",
+          "Wörter, die zum Kernbegriff passen, werden gesammelt und spannen ein Netz an Assoziationen.",
+          "Words that fit the core concept are collected and span a network of associations.",
         ),
-        sample: null,
       };
     if (isAudience(beat))
       return {
-        tech: "A" as Tech,
-        kicker: t("Lerntechnik A · Feynman-Technik", "Technique A · Feynman technique"),
+        sub: t("Erklären", "Explain"),
         title: t("Adressatengerechte Erklärung auf drei Komplexitätsebenen", "Audience-appropriate explanation on three levels of complexity"),
         body: t(
-          "Der Begriff wird in seine Grundpfeiler zerlegt und einem Kleinkind, einem Jugendlichen und einem Professor erklärt. Wer erklärt, muss Zusammenhänge herstellen, die zum tatsächlichen Verstehen eines Sachverhaltes führen.",
-          "The term is taken apart into its pillars and explained to a toddler, a teenager and a professor. Explaining means making connections that lead to genuine understanding of a subject.",
+          "Der Begriff wird einem Kleinkind, einem Jugendlichen und einem Professor erklärt. Wer erklärt, muss Zusammenhänge herstellen – das führt zum tatsächlichen Verstehen.",
+          "The concept is explained to a toddler, a teenager and a professor. Explaining means making connections – that is what leads to real understanding.",
         ),
         sample: { tag: tt(AUDIENCE[beat]), text: voice.quote(lesson.quotes[beat]) },
       };
-    if (beat === "project" || beat === "served")
+    if (beat === "project")
       return {
-        tech: "B" as Tech,
-        kicker: t("Lerntechnik B · Situation Rooms", "Technique B · Situation Rooms"),
-        title: t("Situation Room B: Politische Verhandlung", "Situation Room B: Political negotiation"),
+        sub: t("Situation Room B: Politische Verhandlung", "Situation Room B: Political negotiation"),
+        title: t("Anwenden im eigenen Projekt", "Applying it in a project"),
         body: t(
-          "Das Wissen wird in einem begehbaren Raum angewendet: Als Vermittler leitest du die Verhandlung zweier Städte – mit den Regeln, die eine Demokratie fair machen.",
-          "The knowledge is applied in a room you can walk through: as the mediator you lead the talks between two towns – with the rules that make a democracy fair.",
+          "Das Wissen wird in Form eines Projekts in einem begehbaren Raum angewendet: Als Vermittler leitest du die Verhandlung zwischen zwei Parteien – die Kerngedanken von Demokratie sollen hierbei herausgestellt werden.",
+          "The knowledge is applied as a project in a room you can walk through: as the mediator you lead the negotiation between two parties – bringing out the core ideas of democracy along the way.",
         ),
-        sample: null,
-        room: true,
       };
     if (beat === "recall")
       return {
-        tech: "C" as Tech,
-        kicker: t("Lerntechnik C · Active Recall", "Technique C · Active recall"),
-        title: t(
-          "Festigung der Verbindung und Langzeitspeicherung durch gezieltes Wiederholen schwieriger Inhalte",
-          "Strengthening the connection and long-term storage through targeted repetition of difficult content",
+        sub: `${t("Frage", "Question")} ${round + 1} / ${lesson.recall.length}`,
+        title: t("Festigung durch gezielte Abfrage", "Consolidation through targeted retrieval"),
+        body: t(
+          "Gezielte Fragen holen das Wissen ohne Nachsehen aus dem Gedächtnis. Jede Antwort stärkt die Verbindungen – so wird es langfristig gespeichert.",
+          "Targeted questions bring the knowledge back from memory without looking it up. Every answer strengthens the connections – that is how it is stored long term.",
         ),
-        body: "",
-        sample: { tag: `${t("Frage", "Question")} ${round + 1}`, text: recallRounds[round].question, answer: time % ROUND_MS >= ROUND_MS * 0.55 || !playing ? recallRounds[round].answer : null },
+        sample: { tag: lesson.recall[round].question, text: answerShown ? lesson.recall[round].answer : "…", recall: true },
       };
     return {
-      tech: null,
-      kicker: t("Das ganze Netz", "The whole network"),
-      title: t("Drei Techniken. Ein Wort.", "Three techniques. One word."),
+      sub: t("Ergebnis", "Result"),
+      title: t("Drei Schritte. Ein Begriff, der sitzt.", "Three steps. A concept that sticks."),
       body: t(
-        "Aus losen Bruchstücken ist ein Netz geworden: erklärt, in einem eigenen Projekt angewendet und aus dem Gedächtnis abgerufen. So wird aus Zutaten ein Gericht – und aus Wissen ein Gespräch.",
-        "Loose fragments have become a network: explained, applied in a project of one's own and recalled from memory. That is how ingredients become a dish – and knowledge becomes conversation.",
+        "Aus losen Wörtern ist ein Netz geworden: verstanden, in einem eigenen Projekt angewendet und gezielt abgefragt. So wird aus Vokabeln Sprache, die man benutzen kann.",
+        "Loose words have become a network: understood, applied in a project of one's own and retrieved on purpose. That is how vocabulary becomes language you can use.",
       ),
-      sample: null,
     };
   })();
 
-  const CHIPS: { label: Text; tech: string; beat: number; on: boolean }[] = [
-    { label: ["Sammeln", "Gather"], tech: "A", beat: at("collect"), on: beat === "collect" },
-    { label: ["Erklären", "Explain"], tech: "A", beat: at("toddler"), on: isAudience(beat) },
-    { label: ["Situation Room", "Situation Room"], tech: "B", beat: at("project"), on: beat === "project" || beat === "served" },
-    { label: ["Abruf", "Recall"], tech: "C", beat: at("recall"), on: beat === "recall" },
-    { label: ["Ergebnis", "Result"], tech: "✓", beat: at("end"), on: beat === "end" },
+  const steps: { tech: Tech; n: string; name: string; sub: string; beat: BeatId; span: BeatId[] }[] = [
+    { tech: "A", n: "01", name: t("Feynman-Technik", "Feynman technique"), sub: t("Echtes Verständnis", "Real understanding"), beat: "collect", span: ["collect", "toddler", "teen", "professor"] },
+    { tech: "B", n: "02", name: "Situation Rooms", sub: t("Projekte", "Projects"), beat: "project", span: ["project"] },
+    { tech: "C", n: "03", name: "Active Recall", sub: t("Gezielte Abfrage", "Targeted retrieval"), beat: "recall", span: ["recall"] },
   ];
+  // Fortschritt je Schritt (0 … 1)
+  const progress = (span: BeatId[]) => {
+    const total = span.reduce((s, id) => s + BEATS[at(id)].ms, 0);
+    let done = 0;
+    for (const id of span) {
+      if (past(id)) done += BEATS[at(id)].ms;
+      else if (beat === id) done += time;
+    }
+    return Math.min(1, done / total);
+  };
 
   return (
     <div ref={ref}>
-      {/* Schritte: springen und anhalten */}
-      <div className="-mx-1 flex items-center gap-2 overflow-x-auto px-1 pb-1">
-        <ol className="flex shrink-0 gap-1.5" aria-label={t("Schritte der Vorschau", "Preview steps")}>
-          {CHIPS.map((c) => (
-            <li key={c.beat}>
+      {/* Die drei Schritte */}
+      <ol className="grid grid-cols-3 gap-3 sm:gap-5" aria-label={t("Die drei Schritte", "The three steps")}>
+        {steps.map((s, i) => {
+          const on = phase === i;
+          const p = progress(s.span);
+          return (
+            <li key={s.n}>
               <button
                 type="button"
-                aria-current={c.on ? "step" : undefined}
+                aria-current={on ? "step" : undefined}
                 onClick={() => {
-                  setPos({ beat: c.beat, t: 0 });
+                  setPos({ beat: at(s.beat), t: 0 });
                   setPaused(true);
                 }}
-                className={`flex shrink-0 items-center gap-2 whitespace-nowrap rounded-full border py-1 pl-1 pr-3.5 text-xs font-bold transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#F26A21] ${
-                  c.on ? "border-[#1C120C] bg-[#1C120C] text-white" : "border-[#8F3A1F]/15 bg-white text-[#3A1D12] hover:border-[#F26A21]"
+                className={`group flex w-full items-center gap-3 rounded-2xl px-3 py-3 text-left transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#F26A21] sm:gap-4 sm:px-4 ${
+                  on ? "bg-white shadow-[0_14px_34px_rgba(143,58,31,0.12)]" : "hover:bg-white/55"
                 }`}
               >
-                {c.tech === "✓" ? (
-                  <span className={`flex h-7 w-7 items-center justify-center rounded-full text-[0.7rem] ${c.on ? "bg-[#F26A21] text-white" : "bg-[#8F3A1F]/10"}`}>✓</span>
-                ) : (
-                  <MethodLogo tech={c.tech as Tech} className="h-7 w-7" />
-                )}
-                {tt(c.label)}
+                <MethodLogo tech={s.tech} className="h-11 w-11 sm:h-14 sm:w-14" />
+                <span className="min-w-0">
+                  <span className="block text-[0.62rem] font-semibold uppercase tracking-[0.2em] text-[#C65220]/80">{s.n} · {s.sub}</span>
+                  <span className={`mt-0.5 block font-serif text-lg font-semibold leading-tight tracking-[-0.02em] sm:text-xl ${on || phase === 3 ? "text-[#1C120C]" : "text-[#1C120C]/55"}`}>{s.name}</span>
+                </span>
               </button>
+              <span className="mx-3 mt-2 block h-[3px] overflow-hidden rounded-full bg-[#8F3A1F]/10 sm:mx-4" aria-hidden="true">
+                <span className="block h-full rounded-full bg-[#F26A21] transition-[width] duration-200 ease-linear" style={{ width: `${(phase === 3 ? 1 : p) * 100}%` }} />
+              </span>
             </li>
-          ))}
-        </ol>
-        {!reduced && (
-          <button
-            type="button"
-            onClick={() => setPaused((p) => !p)}
-            aria-label={paused ? t("Vorschau abspielen", "Play preview") : t("Vorschau anhalten", "Pause preview")}
-            className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-[#8F3A1F]/15 bg-white text-[#3A1D12] transition hover:border-[#F26A21] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#F26A21]"
-          >
-            <svg viewBox="0 0 20 20" className="h-3.5 w-3.5" aria-hidden="true">
-              {paused ? <path d="M6 4.5v11l9-5.5z" fill="currentColor" /> : <path d="M6 4.5h3v11H6zM11 4.5h3v11h-3z" fill="currentColor" />}
-            </svg>
-          </button>
-        )}
-        <span className="ml-auto hidden h-1 w-32 overflow-hidden rounded-full bg-[#8F3A1F]/12 sm:block" aria-hidden="true">
-          <span className="block h-full rounded-full bg-[#F26A21] transition-[width] duration-200 ease-linear" style={{ width: `${((pos.beat + time / BEATS[pos.beat].ms) / BEATS.length) * 100}%` }} />
-        </span>
-      </div>
+          );
+        })}
+      </ol>
 
-      {/* Küche und Netz links, was gerade passiert rechts */}
-      <div className="mt-3 grid gap-4 lg:grid-cols-[minmax(0,1.08fr)_minmax(0,1fr)]">
-        <div className="flex min-w-0 flex-col gap-3">
-          <KitchenStage dish={dish} jars={jars} speech={speech} steps={chalk} heat={heat} served={reached("served")} focus={focus} onFocus={setFocus} />
-          <div className="rounded-[1.5rem] border border-[#8F3A1F]/12 bg-[#FFFBF4]/90 p-3 shadow-[0_18px_44px_rgba(80,45,24,0.08)] sm:p-4">
-            <ConceptNet
-              core={lesson.word}
-              summary={[t(`${fragments.length} Begriffe`, `${fragments.length} concepts`), t(`${links.length} Verbindungen`, `${links.length} links`)]}
-              nodes={nodes}
-              links={links}
-              emphasis={new Set(isAudience(beat) ? LINKS[beat].map(([a, b]) => pairKey(word(a), word(b))) : [])}
-              heat={heat}
-              focus={focus}
-              onFocus={setFocus}
-            />
-          </div>
-        </div>
-        <div className="relative min-h-[26rem]">
-          <div className="flex flex-col overflow-y-auto rounded-[1.5rem] border border-[#8F3A1F]/12 bg-[#FFFBF4]/90 p-5 shadow-[0_18px_44px_rgba(80,45,24,0.08)] sm:p-6 lg:absolute lg:inset-0" aria-live="polite">
-            <div className="flex items-center gap-4">
-              {card.tech ? <MethodLogo key={card.tech} tech={card.tech} className="h-16 w-16" /> : null}
-              <div className="text-[0.62rem] font-semibold uppercase tracking-[0.18em] text-[#8F3A1F]/65">{card.kicker}</div>
+      {/* Bild links, Text rechts */}
+      <div className="mt-8 grid gap-8 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)] lg:items-center">
+        <div className="min-w-0">
+          {phase === 1 ? (
+            <SituationRoomCard roomId="frieden" spot="vertrag" task={lesson.project.taskShort} taskLang={lang} compact />
+          ) : (
+            <div className="rounded-[1.75rem] bg-white/70 p-4 ring-1 ring-[#8F3A1F]/10 sm:p-5">
+              <ConceptNet
+                core={lesson.word}
+                summary={[t(`${ids.length} Begriffe`, `${ids.length} concepts`), t(`${links.length} Verbindungen`, `${links.length} links`)]}
+                nodes={nodes}
+                links={links}
+                emphasis={new Set(isAudience(beat) ? DEMO_LINKS[beat].map(([a, b]) => pairKey(word(a), word(b))) : [])}
+                heat={heat}
+                focus={focus}
+                onFocus={setFocus}
+                plain
+              />
             </div>
-            <h4 className="mt-3 font-serif text-2xl leading-tight tracking-[-0.02em] text-[#1C120C]">{card.title}</h4>
-            {card.body && <p className="mt-3 text-sm leading-7 text-[#3A1D12]/80">{card.body}</p>}
-            {"room" in card && card.room && (
-              <div className="mt-4">
-                <SituationRoomCard roomId="frieden" spot="vertrag" task={beat === "served" ? `${lesson.project.title} – ${voice.paper.statement}` : lesson.project.taskShort} taskLang={lang} compact />
-              </div>
-            )}
-            {card.sample && (
-              <div key={`${beat}-${round}`} className="mt-4 rounded-xl bg-white/85 p-3.5">
-                <div className="text-[0.62rem] font-semibold uppercase tracking-[0.16em] text-[#D85A21]">{card.sample.tag}</div>
-                <p lang={lang} className="mt-1 font-serif text-[1.02rem] leading-relaxed text-[#1C120C]">
-                  {card.sample.text}
-                </p>
-                {"answer" in card.sample && card.sample.answer && (
-                  <p lang={lang} className="mt-1.5 text-sm leading-6 text-[#6B3B24]">
-                    → {card.sample.answer}
-                  </p>
-                )}
-              </div>
+          )}
+        </div>
+
+        <div className="min-w-0" aria-live="polite">
+          <p className="text-[0.68rem] font-semibold uppercase tracking-[0.2em] text-[#C65220]/80">{copy.sub}</p>
+          <h4 className="mt-2 font-serif text-[1.7rem] font-semibold leading-[1.12] tracking-[-0.025em] text-[#1C120C]">{copy.title}</h4>
+          <p className="mt-3 max-w-xl text-[1.02rem] leading-7 text-[#4A2A18]/85">{copy.body}</p>
+          {"sample" in copy && copy.sample && (
+            <figure key={`${beat}-${round}`} className="mt-5 max-w-xl border-l-2 border-[#F26A21] pl-4">
+              <figcaption lang={"recall" in copy.sample ? lang : undefined} className="text-[0.78rem] font-semibold text-[#C65220]">
+                {copy.sample.tag}
+              </figcaption>
+              <blockquote lang={lang} className="mt-1 font-serif text-[1.08rem] leading-relaxed text-[#1C120C]">
+                {"recall" in copy.sample ? (copy.sample.text === "…" ? "…" : `→ ${copy.sample.text}`) : copy.sample.text}
+              </blockquote>
+            </figure>
+          )}
+          <div className="mt-7 flex flex-wrap items-center gap-3">
+            {!reduced && (
+              <button
+                type="button"
+                onClick={() => setPaused((p) => !p)}
+                className="inline-flex items-center gap-2 rounded-full bg-white px-4 py-2 text-sm font-semibold text-[#1C120C] ring-1 ring-[#8F3A1F]/15 transition hover:ring-[#F26A21] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#F26A21]"
+              >
+                <svg viewBox="0 0 20 20" className="h-3.5 w-3.5" aria-hidden="true">
+                  {paused ? <path d="M6 4.5v11l9-5.5z" fill="currentColor" /> : <path d="M6 4.5h3v11H6zM11 4.5h3v11h-3z" fill="currentColor" />}
+                </svg>
+                {paused ? t("Abspielen", "Play") : t("Anhalten", "Pause")}
+              </button>
             )}
             <button
               type="button"
-              onClick={onCook}
-              className="mt-auto self-start rounded-full bg-[#F26A21] px-5 py-2.5 text-sm font-bold text-white shadow-[0_10px_24px_rgba(242,106,33,0.3)] transition hover:bg-[#D4521A] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1C120C]"
+              onClick={onTry}
+              className="inline-flex items-center gap-2 rounded-full px-2 py-2 text-sm font-semibold text-[#C65220] transition hover:text-[#1C120C] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#F26A21]"
             >
-              {t("Selbst kochen", "Cook it yourself")}
+              {t("Mit eigenem Wort ausprobieren", "Try it with your own word")}
+              <span aria-hidden="true">→</span>
             </button>
           </div>
         </div>

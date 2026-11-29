@@ -197,10 +197,7 @@ export function KitchenStage({
   return (
     <div className="relative w-full select-none overflow-hidden rounded-[1.5rem] [container-type:inline-size] border border-[#8F3A1F]/12 shadow-[0_18px_44px_rgba(80,45,24,0.1)]">
       <style>{`
-        .ks-bob { transform-box: fill-box; transform-origin: 50% 100%; animation: ksBob 3.6s ease-in-out infinite; }
-        @keyframes ksBob { 0%,100% { transform: translateY(0) rotate(0deg); } 50% { transform: translateY(-3px) rotate(-0.6deg); } }
-        .ks-swing { transform-box: fill-box; transform-origin: 50% 0; animation: ksSwing 4.5s ease-in-out infinite; }
-        @keyframes ksSwing { 0%,100% { transform: rotate(-3deg); } 50% { transform: rotate(3deg); } }
+        /* Lenguini und die Lampe stehen still (kein Schaukeln) */
         .ks-steam { transform-box: fill-box; animation: ksSteam 3.4s ease-in-out infinite; }
         @keyframes ksSteam { 0% { transform: translateY(6px); opacity: 0; } 40% { opacity: var(--o, .5); } 100% { transform: translateY(-14px); opacity: 0; } }
         .ks-pop { transform-box: fill-box; transform-origin: 50% 100%; animation: ksPop .55s cubic-bezier(.3,1.6,.5,1); }
@@ -209,7 +206,7 @@ export function KitchenStage({
         @keyframes ksGlow { 0%,100% { opacity: .25; } 50% { opacity: .6; } }
         .ks-say { animation: ksSay .45s ease; }
         @keyframes ksSay { from { opacity: 0; transform: translateY(4px); } }
-        [data-motion="reduce"] .ks-bob, [data-motion="reduce"] .ks-swing, [data-motion="reduce"] .ks-steam, [data-motion="reduce"] .ks-pop, [data-motion="reduce"] .ks-glow, [data-motion="reduce"] .ks-say { animation: none; }
+        [data-motion="reduce"] .ks-steam, [data-motion="reduce"] .ks-pop, [data-motion="reduce"] .ks-glow, [data-motion="reduce"] .ks-say { animation: none; }
         [data-motion="reduce"] .ks-dot { display: none; }
         .ks-jar:focus-visible .ks-glass { stroke: ${ORANGE}; stroke-width: 3; }
       `}</style>

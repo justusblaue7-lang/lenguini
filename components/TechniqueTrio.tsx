@@ -19,17 +19,17 @@ const ORANGE = "#F26A21";
 
 /** A: Feynman erklärt – was man verstanden hat, kommt als klarer Strahl wieder heraus. */
 function FeynmanMotif({ sizes }: { sizes: string }) {
-  return <Image src="/feynman-icon.webp" alt="" fill sizes={sizes} className="object-cover" />;
+  return <Image src="/feynman-icon.webp" alt="" fill sizes={sizes} quality={90} className="object-cover" />;
 }
 
 /** B: ein Situation Room als Schnittmodell (Salon der politischen Verhandlung mit Lenguini). */
 function RoomMotif({ sizes }: { sizes: string }) {
-  return <Image src="/situation-rooms/situation-room.webp" alt="" fill sizes={sizes} className="scale-[1.14] object-cover" />;
+  return <Image src="/situation-rooms/situation-room.webp" alt="" fill sizes={sizes} quality={90} className="scale-[1.14] object-cover" />;
 }
 
 /** C: aus dem aufgeschlagenen Buch wächst ein Netz von Neuronen – Abrufen macht die Spur hell. */
 function RecallMotif({ sizes }: { sizes: string }) {
-  return <Image src="/active-recall-icon.webp" alt="" fill sizes={sizes} className="object-cover" />;
+  return <Image src="/active-recall-icon.webp" alt="" fill sizes={sizes} quality={90} className="object-cover" />;
 }
 
 export type Tech = "A" | "B" | "C";
@@ -67,7 +67,7 @@ export function TechniqueTrio() {
     return () => io.disconnect();
   }, []);
 
-  const side = (key: "A" | "C", name: string, motif: ReactNode, delay: number) => (
+  const side = (key: "A" | "C", name: string, sub: string, motif: ReactNode, delay: number) => (
     <div role="listitem" className="tt-col relative flex w-[clamp(4.6rem,19vw,10.5rem)] shrink-0 flex-col items-center" style={{ transitionDelay: `${delay}s` }}>
       <div className="relative aspect-square w-full">
         <div className="absolute inset-0 overflow-hidden rounded-full border border-[#8F3A1F]/16 bg-[#FFFBF4]">{motif}</div>
@@ -80,7 +80,7 @@ export function TechniqueTrio() {
       </div>
       <div className="absolute left-1/2 top-full mt-[clamp(0.55rem,1.4vw,1rem)] w-[calc(100%+2.4rem)] -translate-x-1/2 text-center">
         <p className="text-balance font-serif text-[clamp(0.68rem,1.9vw,1.08rem)] font-medium leading-[1.15] tracking-[-0.02em] text-[#1C120C]">{name}</p>
-        <p className="mt-1 text-[clamp(0.52rem,1.1vw,0.7rem)] font-semibold uppercase tracking-[0.18em] text-[#8F3A1F]/60">{t("Ergänzung", "Complement")}</p>
+        <p className="mt-1 text-[clamp(0.52rem,1.1vw,0.7rem)] font-semibold uppercase tracking-[0.18em] text-[#8F3A1F]/60">{sub}</p>
       </div>
     </div>
   );
@@ -98,7 +98,7 @@ export function TechniqueTrio() {
       aria-label={t("Die drei Lerntechniken", "The three learning techniques")}
       className="tt -mx-2 flex max-w-[60rem] items-center justify-center gap-[clamp(0.2rem,1.8vw,1.25rem)] pb-[clamp(3.2rem,8vw,5.2rem)] sm:mx-auto"
     >
-      {side("A", t("Feynman-Technik", "Feynman technique"), <FeynmanMotif sizes="(min-width: 1024px) 168px, 19vw" />, 0.2)}
+      {side("A", t("Feynman-Technik", "Feynman technique"), t("Echtes Verständnis", "Real understanding"), <FeynmanMotif sizes="(min-width: 1024px) 168px, 19vw" />, 0.2)}
       {arrow(0.3)}
       <div role="listitem" className="tt-col relative flex w-[clamp(9.5rem,40vw,23rem)] shrink-0 flex-col items-center" style={{ transitionDelay: "0s" }}>
         <div className="relative aspect-square w-full">
@@ -114,11 +114,11 @@ export function TechniqueTrio() {
         </div>
         <div className="absolute left-1/2 top-full mt-[clamp(0.7rem,1.8vw,1.25rem)] w-full -translate-x-1/2 text-center">
           <p className="font-serif text-[clamp(1.05rem,3.2vw,1.9rem)] font-semibold leading-[1.05] tracking-[-0.03em] text-[#1C120C]">Situation Rooms</p>
-          <p className="mt-1 text-[clamp(0.55rem,1.15vw,0.74rem)] font-semibold uppercase tracking-[0.2em] text-[#C65220]">{t("Der Kern", "The core")}</p>
+          <p className="mt-1 text-[clamp(0.55rem,1.15vw,0.74rem)] font-semibold uppercase tracking-[0.2em] text-[#C65220]">{t("Projekte", "Projects")}</p>
         </div>
       </div>
       {arrow(0.5)}
-      {side("C", "Active Recall", <RecallMotif sizes="(min-width: 1024px) 168px, 19vw" />, 0.6)}
+      {side("C", "Active Recall", t("Gezielte Abfrage", "Targeted retrieval"), <RecallMotif sizes="(min-width: 1024px) 168px, 19vw" />, 0.6)}
     </div>
   );
 }

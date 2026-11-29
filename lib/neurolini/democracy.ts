@@ -55,7 +55,7 @@ export interface Lesson {
    * muss Artikel 3 des Vertrags schützen, wie entscheiden beide gemeinsam?
    */
   project: { minutes: string; title: string; setting: string; conditions: string[]; task: string; taskShort: string };
-  /** Abruf: den Begriff aus dem Gedächtnis erklären – einem Kindergartenkind, einem Oberstufenschüler, einem Politiker. */
+  /** Abruf: den Begriff aus dem Gedächtnis erklären (Kindergartenkind, Oberstufe) und zuletzt: Was passiert ohne Demokratie? */
   recall: { question: string; answer: string }[];
   /** Der Schlusssatz der Vorschau: was das Wort wörtlich heißt. */
   essence: string;
@@ -96,7 +96,7 @@ const EN: Lesson = {
   recall: [
     { question: "Explain “Democracy” to a kindergarten kid.", answer: "Everybody gets a say, and then we decide together." },
     { question: "Explain democracy to a high school student.", answer: "The people choose who governs in free elections, and everyone may say what they think – even against the government." },
-    { question: "Explain democracy to a politician.", answer: "Your power is only borrowed from the people: independent courts, a free press and the next election keep it in check." },
+    { question: "What can happen if democracy is no longer in place?", answer: "Without democracy, a few leaders gain total control and citizens lose their basic rights, freedoms, and political voice." },
   ],
   essence: "Democracy: rule (kratos) by the people (demos).",
 };
@@ -136,7 +136,7 @@ const ES: Lesson = {
   recall: [
     { question: "Explica «Democracia» a un niño de infantil.", answer: "Todos pueden opinar, y luego decidimos juntos." },
     { question: "Explica la democracia a un estudiante de bachillerato.", answer: "El pueblo elige en elecciones libres quién gobierna, y todos pueden decir lo que piensan, incluso contra el gobierno." },
-    { question: "Explica la democracia a un político.", answer: "Su poder solo es prestado por el pueblo: los tribunales independientes, la prensa libre y las próximas elecciones lo limitan." },
+    { question: "¿Qué puede pasar si la democracia deja de existir?", answer: "Sin democracia, unos pocos líderes se hacen con el control total y los ciudadanos pierden sus derechos básicos, sus libertades y su voz política." },
   ],
   essence: "Democracia: el gobierno (kratos) del pueblo (demos).",
 };
@@ -176,7 +176,7 @@ const FR: Lesson = {
   recall: [
     { question: "Explique « Démocratie » à un enfant de maternelle.", answer: "Tout le monde peut donner son avis, et ensuite on décide ensemble." },
     { question: "Explique la démocratie à un lycéen.", answer: "Le peuple choisit ses dirigeants lors d’élections libres, et chacun peut dire ce qu’il pense, même contre le gouvernement." },
-    { question: "Explique la démocratie à un responsable politique.", answer: "Votre pouvoir n’est qu’emprunté au peuple : des tribunaux indépendants, une presse libre et les prochaines élections le limitent." },
+    { question: "Que peut-il se passer si la démocratie disparaît ?", answer: "Sans démocratie, quelques dirigeants prennent le contrôle total et les citoyens perdent leurs droits fondamentaux, leurs libertés et leur voix politique." },
   ],
   essence: "Démocratie : le pouvoir (kratos) du peuple (demos).",
 };

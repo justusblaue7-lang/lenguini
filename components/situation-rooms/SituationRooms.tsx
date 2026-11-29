@@ -70,8 +70,8 @@ export function SituationRooms() {
     <div ref={rootRef}>
       <p className="mt-7 max-w-2xl font-serif text-xl leading-[1.45] tracking-[-0.02em] text-[#4A2A18] sm:text-2xl sm:leading-[1.4]">
         {t(
-          "Ein Situation Room verbindet räumliches und situatives Denken mit einem Projekt, das sich in der Lebenswelt des Lernenden abspielt.",
-          "A Situation Room connects spatial and situational thinking with a project set in the learner’s own world.",
+          "Projekte, die sich in der Zielsprache des Lernenden an eigenen Interessen und Stärken orientieren",
+          "Projects in the learner’s target language, built around their own interests and strengths",
         )}
       </p>
 
@@ -85,6 +85,7 @@ export function SituationRooms() {
               alt={t(`Situation Room ${r.letter}: ${r.place.de}`, `Situation Room ${r.letter}: ${r.place.en}`)}
               fill
               sizes="(min-width: 1280px) 1216px, 100vw"
+              quality={90}
               className={`object-cover transition-[opacity,transform] duration-700 ease-out motion-safe:group-hover:scale-[1.015] ${r.id === active ? "opacity-100" : "opacity-0"}`}
             />
           ))}
@@ -138,7 +139,7 @@ export function SituationRooms() {
               className={`group relative overflow-hidden rounded-2xl text-left ring-1 transition ${r.id === active ? "ring-2 ring-[#F26A21]" : "ring-[#1C120C]/10 hover:ring-[#1C120C]/25"}`}
             >
               <span className="relative block aspect-[16/10] w-full bg-[#EFE6D8]">
-                <Image src={posterSrc(r.id, locale)} alt="" fill sizes="(min-width: 1280px) 200px, 33vw" className={`object-cover transition duration-500 ${r.id === active ? "" : "opacity-80 saturate-[0.7] group-hover:opacity-100 group-hover:saturate-100"}`} />
+                <Image src={posterSrc(r.id, locale)} alt="" fill sizes="(min-width: 1280px) 200px, 33vw" quality={90} className={`object-cover transition duration-500 ${r.id === active ? "" : "opacity-80 saturate-[0.7] group-hover:opacity-100 group-hover:saturate-100"}`} />
               </span>
               <span className="flex items-center gap-2 bg-[#FFFBF6] px-3 py-2">
                 <span className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-md text-[0.75rem] font-bold ${r.id === active ? "bg-[#F26A21] text-white" : "bg-[#1C120C]/8 text-[#1C120C]/70"}`}>{r.letter}</span>
@@ -152,16 +153,19 @@ export function SituationRooms() {
         <ol className="mt-14 grid gap-8 border-t border-[#1C120C]/12 pt-8 sm:grid-cols-3">
           {[
             [
-              t("Betreten", "Enter"),
-              t("Jeder Raum ist begehbar. Jedes Objekt trägt sein Wort in der Zielsprache – Vokabeln mit Ort statt Liste, zum Anhören per Klick.", "Every room is walkable. Every object carries its word in the target language – vocabulary with a place instead of a list, audible with one click."),
+              t("Erkundung", "Exploration"),
+              t("Situation Rooms liefern Inspiration für die Anwendung von Sprache in Projekten", "Situation Rooms provide inspiration for using language in projects"),
             ],
             [
-              t("Lösen", "Solve"),
-              t("Vier Aufgaben trainieren adaptives Problemlösen, Kreativität und Abstraktion – genau das, was Schule selten abfragt. Lenguini gibt Tipps und bewertet jede Abgabe.", "Four tasks train adaptive problem solving, creativity and abstraction – exactly what school rarely asks for. Lenguini gives tips and assesses every submission."),
+              t("Angeleitete Bearbeitung", "Guided work"),
+              t("Kontextrelevante Projekte, die Problemlösen und Kreativität in den Mittelpunkt stellen", "Context-relevant projects that put problem solving and creativity at the centre"),
             ],
             [
-              t("Gestalten", "Design"),
-              t("Hat Lenguini alle vier Aufgaben als bestanden bewertet, gestaltest du den Raum frei: Wände, Boden, Licht, eigene Bilder, Möbel.", "Once Lenguini has passed all four tasks, you design the room freely: walls, floor, light, your own pictures, furniture."),
+              t("Konstruktion", "Construction"),
+              t(
+                "Freie Gestaltung von Situation Rooms, um weiterführende Sprachanwendung in der Lebenswelt des Lernenden zu unterstützen",
+                "Freely designing Situation Rooms to support further use of the language in the learner’s own world",
+              ),
             ],
           ].map(([title, body], i) => (
             <li key={title} className="list-none">

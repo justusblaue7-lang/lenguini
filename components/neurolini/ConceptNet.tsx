@@ -85,7 +85,10 @@ export function ConceptNet({
   heat,
   focus,
   onFocus,
+  plain = false,
 }: {
+  /** ohne Küchen-Symbol in der Mitte (Ablauf für Eltern) */
+  plain?: boolean;
   core: string;
   /** Kurze Zählung über dem Netz, z. B. „8 Zutaten“, „5 Verbindungen“, „2 noch lose“. */
   summary: string[];
@@ -145,8 +148,8 @@ export function ConceptNet({
         <g aria-hidden="true">
           <circle cx={center.x} cy={center.y} r={L.hub + 12} fill={ORANGE} opacity={0.06 + 0.16 * heat} />
           <circle cx={center.x} cy={center.y} r={L.hub} fill={CREAM} stroke={ORANGE} strokeOpacity={0.35 + 0.6 * heat} strokeWidth={2} />
-          <Icon id="pot" x={center.x} y={center.y - L.hub * 0.42} size={L.hub * 0.42} width={1.6} />
-          <text x={center.x} y={center.y + L.hub * 0.26} textAnchor="middle" fill={INK} className="font-serif" style={{ fontSize: Math.min(L.hub * 0.42, ((L.hub * 1.75) / Math.max(core.length, 1)) * 1.75), fontWeight: 700 }}>
+          {!plain && <Icon id="pot" x={center.x} y={center.y - L.hub * 0.42} size={L.hub * 0.42} width={1.6} />}
+          <text x={center.x} y={center.y + (plain ? L.hub * 0.14 : L.hub * 0.26)} textAnchor="middle" fill={INK} className="font-serif" style={{ fontSize: Math.min(L.hub * 0.42, ((L.hub * 1.75) / Math.max(core.length, 1)) * 1.75), fontWeight: 700 }}>
             {core}
           </text>
         </g>
