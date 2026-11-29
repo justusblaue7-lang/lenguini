@@ -15,7 +15,6 @@ import { Footer } from "@/components/Footer";
 import { LanguageSwitcher } from "@/components/LanguageSwitcher";
 import { MotionSwitch } from "@/components/MotionSwitch";
 import { TechniqueTrio } from "@/components/TechniqueTrio";
-import { SynapseScroll } from "@/components/scroll/SynapseScroll";
 import { NeuroliniSection } from "@/components/neurolini/NeuroliniSection";
 import { SituationRooms } from "@/components/situation-rooms/SituationRooms";
 import { BRAINSTEM_D, BRAIN_OUTLINE_D, CEREBELLUM_D, HIPPOCAMPUS_D } from "@/lib/neuro/brain-shape";
@@ -930,10 +929,6 @@ function LearningSequenceBar() {
       if (bar) {
         const stuck = String(bar.getBoundingClientRect().top <= 17);
         if (bar.dataset.stuck !== stuck) bar.dataset.stuck = stuck;
-        // Während die Neuronen-Szene den Bildschirm füllt, tritt die Leiste zurück (Kino-Moment)
-        const scene = document.getElementById("neuroplastizitaet")?.getBoundingClientRect();
-        const over = String(Boolean(scene && scene.top < 120 && scene.bottom > 160));
-        if (bar.dataset.over !== over) bar.dataset.over = over;
       }
       if (suppressObserver.current) return;
       const referenceY = Math.min(window.innerHeight * 0.3, 220);
@@ -2353,6 +2348,50 @@ function NeuroFactorOrb({
   );
 }
 
+/**
+ * Lenguini's Brain zum Aufklappen: zu ist nur die Überschrift mit einer Taste zu sehen; das Modell
+ * wird erst beim ersten Öffnen gebaut und gleitet weich auf (Höhe über grid-template-rows).
+ */
+function BrainDisclosure() {
+  const t = useT();
+  const [open, setOpen] = useState(false);
+  const [mounted, setMounted] = useState(false);
+  const toggle = () => {
+    setMounted(true);
+    setOpen((o) => !o);
+  };
+  return (
+    <div className="mt-6">
+      <div className="flex justify-center">
+        <button
+          type="button"
+          onClick={toggle}
+          aria-expanded={open}
+          aria-controls="lenguini-brain"
+          className="group inline-flex items-center gap-3 rounded-full bg-white/80 px-6 py-3 text-[0.98rem] font-semibold text-[#1C120C] shadow-[0_12px_30px_rgba(143,58,31,0.12)] ring-1 ring-[#C65220]/15 backdrop-blur transition hover:bg-white"
+        >
+          {open ? t("Gehirn zuklappen", "Close the brain") : t("Gehirn aufklappen", "Open the brain")}
+          <span aria-hidden="true" className={`flex h-7 w-7 items-center justify-center rounded-full bg-[#F26A21] text-white transition-transform duration-500 ${open ? "rotate-180" : ""}`}>
+            <svg viewBox="0 0 16 16" className="h-3.5 w-3.5" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+              <path d="M3.5 6 8 10.5 12.5 6" />
+            </svg>
+          </span>
+        </button>
+      </div>
+      <div
+        id="lenguini-brain"
+        className="grid transition-[grid-template-rows,opacity] duration-700 ease-[cubic-bezier(0.22,1,0.36,1)]"
+        style={{ gridTemplateRows: open ? "1fr" : "0fr", opacity: open ? 1 : 0 }}
+        inert={!open}
+      >
+        <div className="min-h-0 overflow-hidden">
+          <div className="pt-8">{mounted && <NeuroplasticityModel />}</div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 function NeuroplasticityModel() {
   const t = useT();
   const [tilt, setTilt] = useState(BRAIN_BASE_TILT);
@@ -3528,11 +3567,10 @@ function RevealIn({
  * Farbfeld hinter allen Inhaltssektionen (von „Warum Lenguini“ bis „Kontakt“): EINE durchgehende
  * Ebene statt eines Hintergrunds pro Sektion – so kann es an Sektionsgrenzen keine Kanten geben.
  *
- * Die Neuronen-Szene steht mitten in diesem Feld (vor den Lerntechniken). Ihre Ränder sind
- * flaches #F26A21; das Feld läuft deshalb an drei Stellen in exakt dieses Orange: oben am Hero
- * und unmittelbar vor und nach der Szene. Diese orangen Bänder liegen ganz oben im Stapel und
- * erreichen an der Naht volle Deckkraft – die Naht ist pixelgleich. Die Lage der Szene wird zur
- * Laufzeit gemessen (--st / --sb am Feld-Container, siehe Home()).
+ * Oben setzt das Feld pixelgleich im Orange des Hero (#F26A21) an und klingt über ein Band weich
+ * ins helle Pfirsich-Weiß aus – danach läuft der helle Orange-Verlauf ohne Unterbrechung bis zum
+ * Footer. Die Lichter sind an der Oberkante der Lerntechniken verankert (--st / --sb, zur Laufzeit
+ * gemessen, siehe Home()), damit sie bei jeder Seitenhöhe an derselben Stelle liegen.
  *
  * Dazwischen: weiße Mittelspalte für Text und Karten, oranges und pfirsichfarbenes Licht von den
  * Rändern, abwechselnd links und rechts. Alles klingt über neun Stufen derselben weichen Kurve
@@ -3556,14 +3594,12 @@ function bandStops(edge: string, dir: 1 | -1) {
   return dir === 1 ? stops : [...stops].reverse();
 }
 
-/** Position unterhalb der Szene. */
+/** Position unterhalb des Ankers (Oberkante der Lerntechniken). */
 const below = (px: number) => `calc(var(--sb) + ${px}px)`;
 
 const CONTENT_FIELD = [
-  // Orange Bänder an den Nähten (ganz oben im Stapel)
+  // Oranges Band an der Hero-Naht (ganz oben im Stapel)
   `linear-gradient(180deg, ${bandStops("0px", 1).join(", ")})`,
-  // Ein Verlauf für vor UND nach der Szene: davor und danach transparent, dazwischen Orange
-  `linear-gradient(180deg, ${[...bandStops("var(--st)", -1), ...bandStops("var(--sb)", 1)].join(", ")})`,
   // Weiße Mittelspalte: dort liegen Text und Karten, dort bleibt es hell
   fieldGlow("50%", "calc(var(--st) * 0.5)", "40%", "560px", FIELD_WHITE, 0.5),
   fieldGlow("50%", below(800), "40%", "640px", FIELD_WHITE, 0.5),
@@ -3594,17 +3630,17 @@ export default function Home() {
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
   const t = useT();
 
-  // Lage der Neuronen-Szene im Farbfeld messen: an ihren Kanten läuft das Feld exakt in ihr Orange.
+  // Anker der Lichter im Farbfeld messen (Oberkante der Lerntechniken).
   const fieldRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const field = fieldRef.current;
-    const scene = document.getElementById("neuroplastizitaet");
+    const scene = document.getElementById("konzept");
     if (!field || !scene) return;
     const update = () => {
       const f = field.getBoundingClientRect();
       const r = scene.getBoundingClientRect();
       field.style.setProperty("--st", `${Math.round(r.top - f.top)}px`);
-      field.style.setProperty("--sb", `${Math.round(r.bottom - f.top)}px`);
+      field.style.setProperty("--sb", `${Math.round(r.top - f.top)}px`);
     };
     update();
     const ro = new ResizeObserver(update);
@@ -3861,15 +3897,14 @@ export default function Home() {
         </div>
       </section>
 
-      {/* Ab hier bis „Kontakt“ liegt alles auf EINEM Farbfeld (CONTENT_FIELD). Die Leiste und die
-          Neuronen-Szene sind direkte Kinder dieser Ebene (kein overflow-Vorfahre): `sticky` klebt
-          nur innerhalb des direkten Elternelements, und die Ebene umfasst den ganzen Rest der Seite.
-          --st/--sb (Ober- und Unterkante der Szene) misst Home() zur Laufzeit; die Startwerte
-          gelten nur bis zur ersten Messung und liegen weit unter dem ersten Bildschirm. */}
+      {/* Ab hier bis „Kontakt“ liegt alles auf EINEM Farbfeld (CONTENT_FIELD). Die Leiste ist
+          direktes Kind dieser Ebene (kein overflow-Vorfahre): `sticky` klebt nur innerhalb des
+          direkten Elternelements, und die Ebene umfasst den ganzen Rest der Seite. --st/--sb
+          (Anker der Lichter) misst Home() zur Laufzeit; die Startwerte gelten bis zur ersten Messung. */}
       <div
         ref={fieldRef}
         className="relative -mt-px"
-        style={{ "--st": "1700px", "--sb": "4040px" } as CSSProperties}
+        style={{ "--st": "1700px", "--sb": "1700px" } as CSSProperties}
       >
         <div aria-hidden="true" className="pointer-events-none absolute inset-0" style={{ backgroundImage: CONTENT_FIELD }} />
         <div aria-hidden="true" className="pointer-events-none absolute inset-0 opacity-[0.05]" style={{ backgroundImage: FIELD_GRAIN }} />
@@ -3893,13 +3928,6 @@ export default function Home() {
           <SituationRooms />
         </div>
       </section>
-
-      {/* Neuronen-Szene als Auftakt der Lerntechniken: erst Angebot und Ansatz, dann die
-          Wissenschaft dahinter. Davor und danach Raum, in dem das Feld weich ins Orange der
-          Szene läuft (siehe CONTENT_FIELD). */}
-      <div aria-hidden="true" className="h-56" />
-      <SynapseScroll />
-      <div aria-hidden="true" className="h-56" />
 
       {/* Lerntechniken: Überschrift und die drei Techniken als Bild, darunter Neurolini –
           dieselben drei Techniken an einem Wort, zum Zuschauen oder Selbstkochen. Der untere
@@ -3946,9 +3974,7 @@ export default function Home() {
             </p>
           </div>
 
-          <div className="mt-6">
-            <NeuroplasticityModel />
-          </div>
+          <BrainDisclosure />
         </div>
       </section>
 
