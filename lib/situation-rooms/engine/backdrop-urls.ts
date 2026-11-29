@@ -7,6 +7,7 @@ import type { RoomId } from "../rooms";
  */
 export const BACKDROP_OF: Partial<Record<RoomId, string>> = {
   job: "boulevard",
+  frieden: "see",
   zukunft: "zukunft",
   business: "hof",
 };

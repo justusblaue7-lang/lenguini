@@ -3,6 +3,7 @@ import { ZUKUNFT_GROUND, ZUKUNFT_SUN_AZ } from "../engine/rooms/zukunft";
 import type { BakeScene } from "./bake";
 import { yardScene } from "./yard-scene";
 import { streetScene } from "./street-scene";
+import { lakeScene } from "./lake-scene";
 
 /**
  * Außenszenen zum Backen der Fernsicht – je Panorama eine. Hier zählen weder Dreiecke noch
@@ -11,6 +12,7 @@ import { streetScene } from "./street-scene";
 export const BAKE_SCENES: Record<string, () => BakeScene> = {
   hof: yardScene,
   boulevard: streetScene,
+  see: lakeScene,
   zukunft: () => {
     const city = futureCity({
       groundY: ZUKUNFT_GROUND,

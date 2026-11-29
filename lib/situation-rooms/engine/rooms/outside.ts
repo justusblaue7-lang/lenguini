@@ -2,6 +2,7 @@ import * as THREE from "three";
 import { B, C, G, M, bake, group, item, mat, glow, trackMat, LAYER_SOFT } from "../kit";
 import { canvasTex, rng } from "../textures";
 import { citySkyTexture } from "../props-city";
+import { backdrop, type BackdropSpec } from "../backdrop";
 import type { RoomCtx } from "../ctx";
 
 /**
@@ -61,9 +62,6 @@ export function lakeGarden(ctx: RoomCtx, x0: number, glassOpacity = 0.05) {
   const yew = mat("#3f5d36");
   const trunk = mat("#6b5444");
   const waterM = mat("#7f9fae");
-  const white = mat("#f4f1ea");
-  const roofRed = mat("#b5533a");
-  const hillM = mat("#8f9c80");
   const GY = -0.7;
   const tx1 = x0 + 5.2;
 
@@ -278,49 +276,25 @@ export function lakeGarden(ctx: RoomCtx, x0: number, glassOpacity = 0.05) {
   }
   bake(shore);
   ctx.root.add(item(shore, { vocab: "park", block: false, noBlob: true }));
-  const lake = new THREE.Mesh(new THREE.PlaneGeometry(4000, 8000), mat("#7d9fb1"));
-  lake.rotation.x = -Math.PI / 2;
-  lake.position.set(LX1 + 2000, GY - 0.6, 0);
-  lake.userData.noPick = true;
-  lake.raycast = () => undefined;
-  ctx.root.add(item(lake, { vocab: "map", block: false, noBlob: true }));
-  const far = group();
-  // Fontäne im See
-  M(G.cone(4.5, 140, 16), glow("#ffffff", { hdr: 1.05 }), [x0 + 560, GY + 70, -160], undefined, far, { soft: true, noShadow: true });
-  M(G.cone(14, 40, 16), trackMat(new THREE.MeshBasicMaterial({ color: "#ffffff", transparent: true, opacity: 0.25, depthWrite: false })), [x0 + 560, GY + 120, -160], [Math.PI, 0, 0], far, { soft: true, noShadow: true });
-  // Segelboote
-  for (let k = 0; k < 9; k++) {
-    const bx = x0 + 160 + r() * 700;
-    const bz = (r() - 0.5) * 900;
-    const s = 1.4 + r() * 1.2;
-    B(far, 2.2 * s, 0.6 * s, 7 * s, white, bx, GY - 0.5, bz, r() * 3);
-    C(far, 0.06 * s, 0.06 * s, 9 * s, mat("#3b3634"), bx, GY, bz, 6);
-    const sail = new THREE.Shape();
-    sail.moveTo(0, 0);
-    sail.lineTo(0, 8.5 * s);
-    sail.lineTo(3.4 * s, 0.3 * s);
-    sail.closePath();
-    M(new THREE.ShapeGeometry(sail), mat("#fbf8f2", { side: THREE.DoubleSide }), [bx, GY + 0.6 * s, bz], [0, r() * 6, 0], far, { noShadow: true });
-  }
-  // Hügel und Städtchen am anderen Ufer
-  for (let k = 0; k < 14; k++) {
-    const z = -1500 + k * 230 + (r() - 0.5) * 80;
-    M(G.sph(1, 24, 12), hillM, [x0 + 1350 + r() * 300, GY - 30, z], undefined, far, { noShadow: true, scale: [260 + r() * 140, 90 + r() * 120, 200 + r() * 120] });
-  }
-  for (let k = 0; k < 40; k++) {
-    const hx = x0 + 1180 + r() * 90;
-    const hz = -260 + r() * 520;
-    const hw = 8 + r() * 10;
-    B(far, hw, 7 + r() * 9, 10 + r() * 8, white, hx, GY - 1, hz);
-    M(G.cone(hw * 0.75, 6, 4), roofRed, [hx, GY + 14, hz], [0, Math.PI / 4, 0], far, { noShadow: true });
-  }
-  C(far, 4, 4, 38, white, x0 + 1200, GY - 1, 40, 8);
-  M(G.cone(4.6, 18, 8), mat("#5b6b73"), [x0 + 1200, GY + 46, 40], undefined, far, { noShadow: true });
-  bake(far);
-  far.traverse((o) => {
-    o.userData.noPick = true;
-    (o as THREE.Mesh).raycast = () => undefined;
-    if ((o as THREE.Mesh).isMesh) o.castShadow = false;
-  });
-  ctx.root.add(item(far, { vocab: "map", block: false, noBlob: true }));
+  // See und Gegenufer: gebackenes Panorama (bake/lake-scene.ts)
+  backdrop(ctx, lakeView(x0));
+}
+
+/**
+ * Fernsicht vom Salon (Ostfenster): der See ab der Uferpromenade, Fontäne, Segelboote, Dampfer,
+ * das Gegenufer mit Städtchen, Burg, Weinbergen und Bergen. Ab x = x0 + 104 (Promenade) gebacken.
+ */
+export const LAKE = { gy: -0.7, shore: 104, far: 1150 };
+const deg = Math.PI / 180;
+export function lakeView(x0: number): BackdropSpec {
+  return {
+    name: "see",
+    center: [0, 1.62, 0],
+    az: [-72 * deg, 144 * deg],
+    el: [-12 * deg, 24 * deg],
+    ground: LAKE.gy - 0.6,
+    groundRect: [x0 + LAKE.shore, -2800, x0 + LAKE.far, 2800],
+    radius: 1250,
+    vocab: "lake",
+  };
 }

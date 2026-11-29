@@ -437,7 +437,9 @@ export default function RoomViewer({ roomId, onClose, onSwitch, initialSpot }: {
       )}
 
       {/* Kopfzeile */}
-      <div data-sr-hud className="pointer-events-none absolute inset-x-0 top-0 flex items-start justify-between gap-4 p-4">
+      {/* Bricht auf schmalen Bildschirmen (Handy hochkant: 1100 px Layoutbreite) um – der
+          Schließen-Knopf bleibt immer sichtbar, rechts in der zweiten Zeile. */}
+      <div data-sr-hud className="pointer-events-none absolute inset-x-0 top-0 flex flex-wrap items-start justify-between gap-x-4 gap-y-2 p-4">
         <div className={`${PANEL} pointer-events-auto flex items-center gap-3 py-2 pl-2 pr-4`}>
           <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#F26A21] text-lg font-bold text-white">{room.letter}</span>
           <div className="min-w-0">
@@ -506,7 +508,7 @@ export default function RoomViewer({ roomId, onClose, onSwitch, initialSpot }: {
           </button>
         </div>
 
-        <div className="pointer-events-auto flex items-center gap-2">
+        <div className="pointer-events-auto ml-auto flex items-center gap-2">
           <div className={`${PANEL} flex items-center gap-1 p-1.5`} role="group" aria-label={t("Wörter im Raum in", "Words in the room in")}>
             <span className="hidden px-2 text-[0.7rem] font-semibold uppercase tracking-[0.16em] text-[#1C120C]/45 xl:inline">{t("Wörter", "Words")}</span>
             {TARGET_LANGS.map((l) => (

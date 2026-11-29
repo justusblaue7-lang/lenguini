@@ -21,6 +21,8 @@ export interface BakeScene {
   shadow?: { center: V3; half: number; size?: number; bias?: number; normalBias?: number };
   inkFade?: [number, number, number];
   fog?: { near: number; far: number };
+  /** Sichtweite beim Backen (für sehr ferne Berge) */
+  far?: number;
 }
 
 const SHADOW_ONLY = 5;
@@ -64,6 +66,10 @@ export async function prepareBake(viewer: unknown, mood: LightId) {
   a.room.moodHooks.push((id: LightId) => sc.setMood?.(id));
   sc.setMood?.(mood);
   if (sc.inkFade) (a.pipe.comp.uniforms.uInkFade.value as THREE.Vector3).set(...sc.inkFade);
+  if (sc.far) {
+    a.camera.far = sc.far;
+    a.pipe.setFar(sc.far);
+  }
   if (sc.fog && a.scene.fog) {
     a.scene.fog.near = sc.fog.near;
     a.scene.fog.far = sc.fog.far;

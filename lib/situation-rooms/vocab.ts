@@ -129,6 +129,7 @@ export const VOCAB = {
   parcel: { de: "das Paket", en: "parcel", es: "el paquete", fr: "le colis" },
   extinguisher: { de: "der Feuerlöscher", en: "fire extinguisher", es: "el extintor", fr: "l’extincteur" },
   courtyard: { de: "der Hof", en: "courtyard", es: "el patio", fr: "la cour" },
+  lake: { de: "der See", en: "lake", es: "el lago", fr: "le lac" },
   street: { de: "die Straße", en: "street", es: "la calle", fr: "la rue" },
   tree: { de: "der Baum", en: "tree", es: "el árbol", fr: "l’arbre" },
   bicycle: { de: "das Fahrrad", en: "bicycle", es: "la bicicleta", fr: "le vélo" },
