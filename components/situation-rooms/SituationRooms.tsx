@@ -60,8 +60,8 @@ export function SituationRooms() {
     <div ref={rootRef}>
       <p className="mt-7 max-w-2xl font-serif text-xl leading-[1.45] tracking-[-0.02em] text-[#4A2A18] sm:text-2xl sm:leading-[1.4]">
         {t(
-          "Ein Situation Room verbindet räumliches und situatives Denken mit einem Projekt, das dir wirklich etwas bedeutet. Du betrittst den Raum, löst den Auftrag in der Zielsprache – Lenguini, der Tiger, ist dein Tutor. Bestätigt er den Abschluss, gehört der Raum dir.",
-          "A Situation Room connects spatial and situational thinking with a project that truly matters to you. You enter the room and solve the brief in your target language – Lenguini the tiger is your tutor. Once he confirms completion, the room is yours.",
+          "Ein Situation Room verbindet räumliches und situatives Denken mit einem Projekt, das sich in der Lebenswelt des Lernenden abspielt.",
+          "A Situation Room connects spatial and situational thinking with a project set in the learner’s own world.",
         )}
       </p>
 
