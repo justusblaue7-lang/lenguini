@@ -4,7 +4,7 @@ import { LANG_IDS, MODE_IDS, frTypo, type Lang, type Mode, type Text } from "./l
 /*
  * Was gekocht wird: der Begriff „Democracy“ – dasselbe Beispiel wie in der Vorschau
  * (components/neurolini/NeuroliniDemo.tsx), mit den Grundpfeilern als Vorrat und dem Situation
- * Room „Friedensverhandlung“ als Projekt (lib/neurolini/democracy.ts): Die Lernenden eröffnen als
+ * Room „Politische Verhandlung“ als Projekt (lib/neurolini/democracy.ts): Die Lernenden eröffnen als
  * Vermittler die Verhandlung zweier Städte – mit den Regeln, die eine Demokratie fair machen.
  *
  * Zwei Schwierigkeiten (ohne Niveau-Etiketten):
@@ -57,28 +57,28 @@ const TEXTS: Record<Lang, Cooked> = {
   en: {
     opener: "Democracy is …",
     prompt: "What is democracy? Think of people, rules, rights and power – any English word.",
-    who: "Situation Room B · Peace negotiation",
+    who: "Situation Room B · Political negotiation",
     easy: {
       conditions: ["Speak as the mediator: “I …”", "Write one rule that makes the talks fair.", "Write what each town gets."],
-      task: "Open the peace negotiation.",
+      task: "Open the political negotiation.",
     },
   },
   es: {
     opener: "La democracia es …",
     prompt: "¿Qué es la democracia? Piensa en personas, reglas, derechos y poder – cualquier palabra en español.",
-    who: "Situation Room B · Negociación de paz",
+    who: "Situation Room B · Negociación política",
     easy: {
       conditions: ["Habla como mediador: «Yo …»", "Escribe una regla que haga la negociación justa.", "Escribe qué recibe cada pueblo."],
-      task: "Abre la negociación de paz.",
+      task: "Abre la negociación política.",
     },
   },
   fr: {
     opener: "La démocratie, c’est …",
     prompt: "Qu’est-ce que la démocratie ? Pense aux gens, aux règles, aux droits et au pouvoir – n’importe quel mot en français.",
-    who: "Situation Room B · Négociation de paix",
+    who: "Situation Room B · Négociation politique",
     easy: {
       conditions: ["Parle en tant que médiateur : « Je … »", "Écris une règle qui rend la négociation équitable.", "Écris ce que chaque ville obtient."],
-      task: "Ouvre la négociation de paix.",
+      task: "Ouvre la négociation politique.",
     },
   },
 };

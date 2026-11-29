@@ -63,7 +63,7 @@ export const VOCAB = {
   indexCard: { de: "die Karteikarte", en: "index card", es: "la ficha", fr: "la fiche" },
   folder: { de: "die Mappe", en: "folder", es: "la carpeta", fr: "la chemise" },
   document: { de: "das Dokument", en: "document", es: "el documento", fr: "le document" },
-  treaty: { de: "der Friedensvertrag", en: "peace treaty", es: "el tratado de paz", fr: "le traité de paix" },
+  treaty: { de: "der Vertrag", en: "treaty", es: "el tratado", fr: "le traité" },
   pen: { de: "der Füller", en: "fountain pen", es: "la pluma", fr: "le stylo-plume" },
   glass: { de: "das Glas", en: "glass", es: "el vaso", fr: "le verre" },
   carafe: { de: "die Karaffe", en: "carafe", es: "la jarra", fr: "la carafe" },

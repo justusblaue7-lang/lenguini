@@ -189,15 +189,15 @@ export const ROOMS: RoomInfo[] = [
   {
     id: "frieden",
     letter: "B",
-    title: { de: "Friedensverhandlung", en: "Peace negotiation" },
+    title: { de: "Politische Verhandlung", en: "Political negotiation" },
     place: { de: "Der Salon", en: "The salon" },
     teaser: {
       de: "Zwei Städte, ein Fluss, ein Vertrag, den beide unterschreiben.",
       en: "Two towns, one river, a treaty both can sign.",
     },
     brief: {
-      de: "Oberau will einen Staudamm, Unterau fürchtet um sein Wasser. Du leitest die Friedensverhandlung in der Zielsprache – mit Interessen statt Positionen, fairen Regeln für beide Seiten und einem Vertrag, den beide unterschreiben. Auf Wunsch auch an einem echten historischen Konflikt.",
-      en: "Highford wants a dam, Lowford fears for its water. You lead the peace negotiation in your target language – with interests instead of positions, fair rules for both sides and a treaty both will sign. A real historical conflict works too.",
+      de: "Oberau will einen Staudamm, Unterau fürchtet um sein Wasser. Du leitest die politische Verhandlung in der Zielsprache – mit Interessen statt Positionen, fairen Regeln für beide Seiten und einem Vertrag, den beide unterschreiben. Auf Wunsch auch an einem echten historischen Konflikt.",
+      en: "Highford wants a dam, Lowford fears for its water. You lead the political negotiation in your target language – with interests instead of positions, fair rules for both sides and a treaty both will sign. A real historical conflict works too.",
     },
     greeting: {
       de: "Willkommen im Salon. Heute Abend sitzen beide Bürgermeister zum ersten Mal am selben Tisch – und du führst das Gespräch. Ich helfe dir.",

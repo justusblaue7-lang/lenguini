@@ -9,59 +9,27 @@ import { useT } from "@/lib/i18n";
  * Mitte, A Feynman-Technik und C Active Recall ergänzen ihn links und rechts – durch Pfeile zu einem
  * Ablauf verbunden.
  *
- * A zeigt Feynman beim Erklären (Illustration), C in flacher Linienzeichnung die Bahn zwischen
- * Hippocampus und präfrontalem Cortex (Creme, Orange, Tintenbraun).
- * Das Gehirn ist dieselbe Silhouette wie im "Brain"-Modell (BRAIN_OUTLINE_D in app/page.tsx).
- * B zeigt einen Situation Room als Schnittmodell – den Salon der Friedensverhandlung mit Lenguini,
+ * A zeigt Feynman beim Erklären, C ein Buch, aus dem ein Netz von Neuronen wächst – beide als
+ * Illustration im selben Stil (Gouache-Korn, Koralle, Creme, Pflaume).
+ * B zeigt einen Situation Room als Schnittmodell – den Salon der politischen Verhandlung mit Lenguini,
  * aufgenommen aus der Raum-Engine. Bewegung: nur ein sanftes Einblenden (globals.css).
  */
 
-const INK = "#2A1810";
 const ORANGE = "#F26A21";
-const CREAM = "#FFF9F1";
-
-// Umriss, Kleinhirn, Hirnstamm (SVG-Koordinaten des Neuroplastizitäts-Modells, 640×470)
-const BRAIN_D =
-  "M104 226 C106 178, 146 134, 206 112 C270 88, 350 90, 416 122 C478 152, 528 198, 538 244 C544 274, 530 296, 502 306 C488 312, 476 316, 466 322 C446 338, 418 352, 388 358 C352 364, 312 356, 284 340 C264 328, 250 314, 246 300 C243 288, 249 279, 260 275 C242 268, 202 262, 168 258 C134 254, 102 250, 104 226 Z";
-const CEREBELLUM_D =
-  "M466 322 C498 310, 532 318, 546 340 C560 364, 540 390, 508 396 C474 402, 446 390, 436 370 C428 352, 444 330, 466 322 Z";
-const STEM_D = "M388 358 C392 382, 400 406, 412 424 C418 434, 432 432, 434 420 C438 398, 434 370, 428 350";
-const HIPPOCAMPUS_D = "M300 330 C342 348 394 336 432 292";
-const TRACT_D = "M376 338 C330 300 262 262 178 190";
-
-/** Gehirn im Ausschnitt `view`; die Areale liegen als `children` darüber. */
-function Brain({ children, view }: { children: ReactNode; view: string }) {
-  return (
-    <svg viewBox={view} className="absolute inset-0 h-full w-full" aria-hidden="true">
-      <path d={CEREBELLUM_D} fill="#FBD5B0" stroke={INK} strokeOpacity="0.6" strokeWidth="4" />
-      <path d={STEM_D} fill="none" stroke={INK} strokeOpacity="0.6" strokeWidth="4" strokeLinecap="round" />
-      <path d={BRAIN_D} fill="#FDE3C8" stroke={INK} strokeOpacity="0.78" strokeWidth="5" strokeLinejoin="round" />
-      {children}
-    </svg>
-  );
-}
 
 /** A: Feynman erklärt – was man verstanden hat, kommt als klarer Strahl wieder heraus. */
 function FeynmanMotif({ sizes }: { sizes: string }) {
   return <Image src="/feynman-icon.webp" alt="" fill sizes={sizes} className="object-cover" />;
 }
 
-/** B: ein Situation Room als Schnittmodell (Salon der Friedensverhandlung mit Lenguini). */
+/** B: ein Situation Room als Schnittmodell (Salon der politischen Verhandlung mit Lenguini). */
 function RoomMotif({ sizes }: { sizes: string }) {
   return <Image src="/situation-rooms/situation-room.webp" alt="" fill sizes={sizes} className="scale-[1.14] object-cover" />;
 }
 
-/** C: Gehirn mit präfrontalem Cortex und der kräftigen Bahn zum Hippocampus. */
-function RecallMotif() {
-  return (
-    <Brain view="84 62 384 384">
-      <ellipse cx="176" cy="188" rx="66" ry="64" fill={ORANGE} fillOpacity="0.25" stroke={ORANGE} strokeOpacity="0.7" strokeWidth="4" strokeDasharray="10 8" />
-      <path d={HIPPOCAMPUS_D} fill="none" stroke={ORANGE} strokeOpacity="0.4" strokeWidth="22" strokeLinecap="round" />
-      <path d={TRACT_D} fill="none" stroke={ORANGE} strokeWidth="16" strokeLinecap="round" />
-      <circle cx="176" cy="190" r="14" fill={CREAM} stroke={INK} strokeWidth="5" />
-      <circle cx="376" cy="338" r="11" fill={CREAM} stroke={ORANGE} strokeWidth="5" />
-    </Brain>
-  );
+/** C: aus dem aufgeschlagenen Buch wächst ein Netz von Neuronen – Abrufen macht die Spur hell. */
+function RecallMotif({ sizes }: { sizes: string }) {
+  return <Image src="/active-recall-icon.webp" alt="" fill sizes={sizes} className="object-cover" />;
 }
 
 export type Tech = "A" | "B" | "C";
@@ -71,7 +39,7 @@ export function MethodLogo({ tech, className = "h-10 w-10" }: { tech: Tech; clas
   return (
     <span className={`relative inline-block shrink-0 ${className}`} aria-hidden="true">
       <span className="absolute inset-0 overflow-hidden rounded-full border border-[#8F3A1F]/20 bg-[#FFFBF4]">
-        {tech === "A" ? <FeynmanMotif sizes="64px" /> : tech === "B" ? <RoomMotif sizes="64px" /> : <RecallMotif />}
+        {tech === "A" ? <FeynmanMotif sizes="64px" /> : tech === "B" ? <RoomMotif sizes="64px" /> : <RecallMotif sizes="64px" />}
       </span>
       <span className="absolute -left-1 -top-1 flex h-[42%] w-[42%] items-center justify-center rounded-full border-2 border-[#FFFBF4] bg-[#F26A21] font-mono text-[0.6rem] font-bold leading-none text-white">{tech}</span>
     </span>
@@ -150,7 +118,7 @@ export function TechniqueTrio() {
         </div>
       </div>
       {arrow(0.5)}
-      {side("C", "Active Recall", <RecallMotif />, 0.6)}
+      {side("C", "Active Recall", <RecallMotif sizes="(min-width: 1024px) 168px, 19vw" />, 0.6)}
     </div>
   );
 }

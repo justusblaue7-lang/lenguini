@@ -9,7 +9,7 @@ import type { Work } from "@/lib/neurolini/store";
 import { useT } from "@/lib/i18n";
 
 /*
- * B fertig: die Eröffnungsrede aus dem Situation Room „Friedensverhandlung“ schlägt sich auf.
+ * B fertig: die Eröffnungsrede aus dem Situation Room „Politische Verhandlung“ schlägt sich auf.
  * Links die Mappe (Tinte und Gold, mit den eigenen Zutaten), rechts das Blatt in Handschrift:
  * zuerst die Lage, dann – Satz für Satz – die eigene Rede; die Zutaten sind darin markiert.
  * Darunter Unterschriftenzeilen beider Städte und ein Siegel. Ein fertiges Produkt, das bleibt
@@ -67,7 +67,7 @@ export function ProductScene({
     const url = URL.createObjectURL(new Blob([fileText], { type: "text/plain;charset=utf-8" }));
     const a = document.createElement("a");
     a.href = url;
-    a.download = `neurolini-${dish.lang}-peace-negotiation.txt`;
+    a.download = `neurolini-${dish.lang}-political-negotiation.txt`;
     a.click();
     URL.revokeObjectURL(url);
   };

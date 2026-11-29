@@ -49,7 +49,7 @@ export interface Lesson {
   fragments: Record<FragmentId, string>;
   quotes: Record<Audience, string>;
   /**
-   * Das Projekt: der Situation Room „Friedensverhandlung“. Zwei Städte teilen sich einen Fluss –
+   * Das Projekt: der Situation Room „Politische Verhandlung“. Zwei Städte teilen sich einen Fluss –
    * Highford will einen Staudamm, Lowford fürchtet um seine Felder. Die Lernenden eröffnen als
    * Vermittler die Verhandlung: Welche demokratischen Regeln machen sie für beide Seiten fair, was
    * muss Artikel 3 des Vertrags schützen, wie entscheiden beide gemeinsam?
@@ -82,7 +82,7 @@ const EN: Lesson = {
   },
   project: {
     minutes: "30–40",
-    title: "The Peace Negotiation",
+    title: "The Political Negotiation",
     setting: "Two towns share one river. Highford wants to build a dam for power and jobs; Lowford, downstream, fears its fields will dry out. Tonight, in the salon, both mayors sit at the same round table for the first time – and you lead the talks as the mediator. The treaty is ready, except for Article 3.",
     conditions: [
       "Speak as the mediator, in the first person.",
@@ -90,8 +90,8 @@ const EN: Lesson = {
       "Give each town one right it keeps under the treaty.",
       "End with a sentence both mayors could sign.",
     ],
-    task: "Write your opening statement for the peace negotiation: which democratic rules make the talks fair for both towns, what must Article 3 of the treaty protect – and how will the two sides decide together?",
-    taskShort: "Open the peace negotiation as the mediator: which democratic rules make the talks fair for both towns – and what must the treaty protect?",
+    task: "Write your opening statement for the political negotiation: which democratic rules make the talks fair for both towns, what must Article 3 of the treaty protect – and how will the two sides decide together?",
+    taskShort: "Open the political negotiation as the mediator: which democratic rules make the talks fair for both towns – and what must the treaty protect?",
   },
   recall: [
     { question: "Explain “Democracy” to a kindergarten kid.", answer: "Everybody gets a say, and then we decide together." },
@@ -122,7 +122,7 @@ const ES: Lesson = {
   },
   project: {
     minutes: "30–40",
-    title: "La negociación de paz",
+    title: "La negociación política",
     setting: "Dos pueblos comparten un río. Highford quiere construir una presa para tener electricidad y empleo; Lowford, río abajo, teme que sus campos se sequen. Esta noche, en el salón, los dos alcaldes se sientan por primera vez a la misma mesa redonda, y tú diriges las conversaciones como mediador o mediadora. El tratado está listo, salvo el artículo 3.",
     conditions: [
       "Habla como mediador o mediadora, en primera persona.",
@@ -130,8 +130,8 @@ const ES: Lesson = {
       "Da a cada pueblo un derecho que conserva con el tratado.",
       "Termina con una frase que los dos alcaldes podrían firmar.",
     ],
-    task: "Escribe tu discurso de apertura para la negociación de paz: ¿qué reglas democráticas hacen la negociación justa para los dos pueblos, qué debe proteger el artículo 3 del tratado y cómo decidirán juntas las dos partes?",
-    taskShort: "Abre la negociación de paz como mediador o mediadora: ¿qué reglas democráticas la hacen justa para los dos pueblos y qué debe proteger el tratado?",
+    task: "Escribe tu discurso de apertura para la negociación política: ¿qué reglas democráticas hacen la negociación justa para los dos pueblos, qué debe proteger el artículo 3 del tratado y cómo decidirán juntas las dos partes?",
+    taskShort: "Abre la negociación política como mediador o mediadora: ¿qué reglas democráticas la hacen justa para los dos pueblos y qué debe proteger el tratado?",
   },
   recall: [
     { question: "Explica «Democracia» a un niño de infantil.", answer: "Todos pueden opinar, y luego decidimos juntos." },
@@ -162,7 +162,7 @@ const FR: Lesson = {
   },
   project: {
     minutes: "30–40",
-    title: "La négociation de paix",
+    title: "La négociation politique",
     setting: "Deux villes partagent une rivière. Highford veut construire un barrage pour l’électricité et l’emploi ; Lowford, en aval, craint que ses champs ne s’assèchent. Ce soir, dans le salon, les deux maires s’assoient pour la première fois à la même table ronde – et c’est toi qui mènes les discussions en tant que médiateur ou médiatrice. Le traité est prêt, sauf l’article 3.",
     conditions: [
       "Parle en tant que médiateur ou médiatrice, à la première personne.",
@@ -170,8 +170,8 @@ const FR: Lesson = {
       "Donne à chaque ville un droit qu’elle garde grâce au traité.",
       "Termine par une phrase que les deux maires pourraient signer.",
     ],
-    task: "Écris ton discours d’ouverture pour la négociation de paix : quelles règles démocratiques rendent la négociation équitable pour les deux villes, que doit protéger l’article 3 du traité – et comment les deux parties décideront-elles ensemble ?",
-    taskShort: "Ouvre la négociation de paix en tant que médiateur ou médiatrice : quelles règles démocratiques la rendent équitable pour les deux villes – et que doit protéger le traité ?",
+    task: "Écris ton discours d’ouverture pour la négociation politique : quelles règles démocratiques rendent la négociation équitable pour les deux villes, que doit protéger l’article 3 du traité – et comment les deux parties décideront-elles ensemble ?",
+    taskShort: "Ouvre la négociation politique en tant que médiateur ou médiatrice : quelles règles démocratiques la rendent équitable pour les deux villes – et que doit protéger le traité ?",
   },
   recall: [
     { question: "Explique « Démocratie » à un enfant de maternelle.", answer: "Tout le monde peut donner son avis, et ensuite on décide ensemble." },

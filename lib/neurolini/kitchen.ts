@@ -12,7 +12,7 @@ export type { Text } from "./lang";
  *                        Professor) – Zutaten, die im Satz aufeinanderfolgen, verbinden sich,
  *                        wiederholte Verbindungen werden dicker.
  *   B Situation Room     Anwendung im begehbaren Raum mit fertigem Produkt (Eröffnungsrede
- *                        der Friedensverhandlung). Was im Projekt verwendet wird, leuchtet im Netz.
+ *                        der politischen Verhandlung). Was im Projekt verwendet wird, leuchtet im Netz.
  *   C Active Recall      Die schwierigsten eigenen Verbindungen aus dem Gedächtnis
  *                        nachkochen; gewusst stärkt, vergessen schwächt.
  *

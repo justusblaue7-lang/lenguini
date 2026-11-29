@@ -8,7 +8,7 @@ import { lakeGarden, OUTSIDE_DEF } from "./outside";
 import type { RoomBuilder, RoomCtx } from "../ctx";
 
 /**
- * C – Friedensverhandlung: Salon nach der Lithografie-Vorlage (Boiserie mit Goldprofilen,
+ * B – Politische Verhandlung: Salon nach der Lithografie-Vorlage (Boiserie mit Goldprofilen,
  * Kassettendecke mit Rosetten, Kristallleuchter, Kamin mit Spiegel, Samtvorhänge, Ornamentteppich).
  * Runder Tisch statt Kopfende; Kartentisch mit dem Tal von Aue; Sanduhr am Kamin für die
  * Verhandlungsrunde. Lenguini steht am Verhandlungstisch und empfängt.

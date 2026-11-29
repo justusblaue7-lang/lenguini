@@ -18,7 +18,7 @@ import { SituationRoomCard } from "@/components/situation-rooms/SituationRoomCar
  * ab – in der gewählten Kochsprache, mit denselben Inhalten wie im Gericht (lib/neurolini/democracy.ts):
  *   A  Bruchstücke frei sammeln, dann für Kleinkind, Jugendlichen und Professor erklären –
  *      die Verbindungen wachsen im Netz
- *   B  Situation Room: die Friedensverhandlung – Raum und Auftrag rechts, zum Betreten anklickbar
+ *   B  Situation Room: die politische Verhandlung – Raum und Auftrag rechts, zum Betreten anklickbar
  *   C  Abruffragen festigen die schwierigsten Verbindungen
  * Läuft in ruhigem Tempo von selbst (die Einfälle kommen so langsam, wie Menschen sie haben),
  * solange die Bühne im Bild ist; ein Klick auf einen Schritt hält an. Das Logo der gerade
@@ -190,7 +190,7 @@ export function NeuroliniDemo({ lang, onCook }: { lang: Lang; onCook: () => void
       return {
         tech: "B" as Tech,
         kicker: t("Lerntechnik B · Situation Rooms", "Technique B · Situation Rooms"),
-        title: t("Situation Room B: Friedensverhandlung", "Situation Room B: Peace negotiation"),
+        title: t("Situation Room B: Politische Verhandlung", "Situation Room B: Political negotiation"),
         body: t(
           "Das Wissen wird in einem begehbaren Raum angewendet: Als Vermittler leitest du die Verhandlung zweier Städte – mit den Regeln, die eine Demokratie fair machen.",
           "The knowledge is applied in a room you can walk through: as the mediator you lead the talks between two towns – with the rules that make a democracy fair.",

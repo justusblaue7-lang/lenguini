@@ -19,7 +19,7 @@ import { SituationRoomCard } from "@/components/situation-rooms/SituationRoomCar
  * Gebaut nach den drei Lerntechniken der Seite, nicht als Lückentext:
  *   A Feynman-Technik  Zutaten frei sammeln, dann den Begriff für drei Gäste erklären –
  *                      Verbindungen entstehen und vertiefen sich im Netz.
- *   B Situation Room   Anwendung im begehbaren Raum (Friedensverhandlung) mit fertigem Produkt:
+ *   B Situation Room   Anwendung im begehbaren Raum (politische Verhandlung) mit fertigem Produkt:
  *                      der Eröffnungsrede als Vermittler.
  *   C Active Recall    Den Begriff aus dem Gedächtnis erklären: erst einem Kindergartenkind, dann
  *                      jemandem aus der Oberstufe, dann der Politik. Nach jeder Antwort sagt man,
