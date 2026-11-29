@@ -5,7 +5,9 @@ import { sofa, loungeChair, coffeeTable, barStool, pendantPetal, plantFig, plant
 import { wallBoard, bookOpen, laptop, sheet, kitchenIsland, picture, cup } from "../props";
 import { canvasTex, documentTex, wovenRug, textBlock, HAND, INK, ORANGE, SANS } from "../textures";
 import { handTex, gallery } from "./common";
-import { outside, OUTSIDE_DEF } from "./outside";
+import { skyDome, OUTSIDE_DEF } from "./outside";
+import { backdrop } from "../backdrop";
+import { streetNear, JOB_VIEW } from "./street";
 import type { RoomBuilder } from "../ctx";
 
 /**
@@ -152,8 +154,14 @@ export const buildJob: RoomBuilder = (ctx) => {
 
   ctx.zone({ x0: -W / 2 + 0.35, z0: -D / 2 + 0.35, x1: W / 2 - 0.35, z1: D / 2 - 0.35, level: 0, y: 0 });
 
-  // Aussicht: Straße und Stadt vor den Fenstern
-  outside(ctx, { groundY: -0.12, rot: 0, sunAz: Math.PI + 0.05, visible: (x) => x < -7, streetX: -21, skip: (x0, z0, x1, z1) => x0 > -22 && z1 > -160 && z0 < 160, host: false, near: [-300, -240, 40, 140], radius: 1400 });
+  // Aussicht: der Boulevard vor der Glasfassade (gebackenes Panorama + echte Bäume, Bahn, Autos)
+  skyDome(ctx);
+  backdrop(ctx, JOB_VIEW);
+  streetNear(ctx);
+  const glass = ctx.glass as THREE.MeshBasicMaterial;
+  glass.transparent = true;
+  glass.opacity = 0.05;
+  glass.depthWrite = false;
 
   return {
     size: { w: W, d: D, h: H },

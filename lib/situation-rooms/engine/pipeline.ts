@@ -86,6 +86,8 @@ uniform float uAO;
 uniform vec2 uTanFov;
 uniform float uFrame;
 uniform vec3 uInkFade;
+uniform float uPaper;
+uniform float uVignette;
 varying vec2 vUv;
 
 vec4 nd(vec2 uv) { return texture2D(tND, min(uv, uUvScale - uTexel * 0.5)); }
@@ -177,12 +179,12 @@ void main() {
 
   // Papier: Korn auf ~1 CSS-Pixel, leicht warm
   float paper = texture2D(tPaper, gl_FragCoord.xy / (512.0 * uDpr)).r;
-  c *= mix(1.0, paper / 0.955, 0.85);
+  c *= mix(1.0, paper / 0.955, uPaper);
   c = mix(c, c * vec3(1.02, 1.0, 0.965), uWarm);
 
   // Vignette
   vec2 q = vUv - 0.5;
-  c *= mix(1.0, 0.9, smoothstep(0.35, 0.95, dot(q, q) * 2.2));
+  c *= mix(1.0, 0.9 + 0.1 * (1.0 - uVignette), smoothstep(0.35, 0.95, dot(q, q) * 2.2));
 
   c = mix(c, uFadeColor, uFade);
   gl_FragColor = vec4(c, 1.0);
@@ -306,6 +308,9 @@ export class SketchPipeline {
         uTanFov: { value: new THREE.Vector2(1, 1) },
         uFrame: { value: 0 },
         uInkFade: { value: new THREE.Vector3(9, 32, 0.5) },
+        // Papierkorn und Vignette (0 beim Backen der Fernsicht: kommen im Raum ohnehin dazu)
+        uPaper: { value: 0.85 },
+        uVignette: { value: 1 },
       },
       blending: THREE.CustomBlending,
       blendEquation: THREE.AddEquation,

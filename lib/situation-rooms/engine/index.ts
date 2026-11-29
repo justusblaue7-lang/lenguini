@@ -127,7 +127,6 @@ export const TUTOR_POSES: { pose: "stand" | "sit" | "sitBook"; seat?: number }[]
   { pose: "stand" },
   { pose: "sitBook", seat: 0.45 },
   { pose: "sit", seat: 0.47 },
-  { pose: "sit", seat: 0.52 },
 ];
 
 /** Halton-Folge für den Subpixel-Versatz */
@@ -301,6 +300,8 @@ export class RoomViewer {
     let citySpec: CitySpec | null = null;
     const moodHooks: ((id: LightId) => void)[] = [];
     const feeds: Loaded["feeds"] = [];
+    const waits: Promise<unknown>[] = [];
+    let loadedRef: Loaded | null = null;
 
     const ctx: RoomCtx = {
       t,
@@ -366,6 +367,17 @@ export class RoomViewer {
         feeds.push({ rt, cam, hide: [] });
         return rt.texture;
       },
+      exposure: this.pipe.comp.uniforms.uExposure as THREE.IUniform<number>,
+      invalidate: () => {
+        if (this.room && this.room === loadedRef) {
+          this.dirty = true;
+          this.feedsDirty = true;
+        }
+      },
+      wait: (p, ms) => {
+        waits.push(Promise.race([p.catch(() => undefined), new Promise((res) => setTimeout(res, ms))]));
+      },
+      alive: () => !this.disposed && (loadedRef === null || this.room === loadedRef),
     };
 
     const def = BUILDERS[id](ctx);
@@ -397,6 +409,7 @@ export class RoomViewer {
     this.scene.add(root);
     const loaded: Loaded = { id, def, root, spots, movables, added: new Map(), arts, signs, rects, levels, wall, floor, accent, glass, bulb, lamps, look: null, place: { name: placeName }, tiger: null, tutor: tutorSpec, city: null, moodHooks, feeds };
     this.room = loaded;
+    loadedRef = loaded;
     this.aimSun(def);
     const far = def.far ?? FAR;
     this.camera.far = far;
@@ -407,6 +420,12 @@ export class RoomViewer {
     (this.pipe.comp.uniforms.uInkFade.value as THREE.Vector3).set(fade[0], fade[1], fade[2]);
     if (citySpec) this.initCity(loaded, citySpec);
     this.applyLook(look);
+    // nachgeladene Bilder (Fernsicht) – kurz darauf warten
+    if (waits.length) {
+      await Promise.all(waits);
+      waits.length = 0;
+      if (this.room !== loaded || this.disposed) return;
+    }
 
     const sp = this.walker.resolveAny(def.spawn.x, def.spawn.z, 0) ?? { x: def.spawn.x, y: 0, z: def.spawn.z, level: 0 };
     this.pos = sp;

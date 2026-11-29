@@ -100,6 +100,14 @@ export interface RoomCtx {
    * (nach dem Laden, nach jedem Lichtwechsel und wenn Lenguini dazukommt).
    */
   feed(view: { eye: V3; look: V3; fov?: number }, w?: number, h?: number): THREE.Texture;
+  /** Belichtung der Komposition (geteilte Uniform – für schon getonte Bilder) */
+  exposure: THREE.IUniform<number>;
+  /** neu zeichnen (z. B. wenn ein Bild nachgeladen ist) */
+  invalidate(): void;
+  /** Beim Betreten höchstens `ms` auf dieses Laden warten (danach kommt es nach). */
+  wait(p: Promise<unknown>, ms: number): void;
+  /** Raum noch geladen? (für spät eintreffende Bilder) */
+  alive(): boolean;
 }
 
 export interface RoomDef {

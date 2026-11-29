@@ -300,19 +300,24 @@ export function citySkyTexture(kind: "day" | "dusk" | "night") {
           const s = (0.4 + (1 - el) * 0.9) * (w / 4096);
           const parts = 6 + Math.floor(r() * 8);
           for (let k = 0; k < parts; k++) {
-            const px = cx + (r() - 0.5) * 260 * s;
+            const px0 = cx + (r() - 0.5) * 260 * s;
             const py = cy + (r() - 0.5) * 40 * s;
             const pr = (30 + r() * 60) * s;
-            const gr = g.createRadialGradient(px, py - pr * 0.3, pr * 0.1, px, py, pr);
-            const top = kind === "day" ? "255,255,255" : "255,226,200";
-            const bot = kind === "day" ? "214,222,230" : "214,150,140";
-            gr.addColorStop(0, `rgba(${top},${0.55 + r() * 0.3})`);
-            gr.addColorStop(0.6, `rgba(${bot},${0.35})`);
-            gr.addColorStop(1, `rgba(${bot},0)`);
-            g.fillStyle = gr;
-            g.beginPath();
-            g.ellipse(px, py, pr * 1.6, pr * 0.8, 0, 0, Math.PI * 2);
-            g.fill();
+            const a0 = 0.55 + r() * 0.3;
+            // nahtlos rundum: am Rand auch auf der anderen Seite zeichnen
+            for (const px of [px0 - w, px0, px0 + w]) {
+              if (px + pr * 1.7 < 0 || px - pr * 1.7 > w) continue;
+              const gr = g.createRadialGradient(px, py - pr * 0.3, pr * 0.1, px, py, pr);
+              const top = kind === "day" ? "255,255,255" : "255,226,200";
+              const bot = kind === "day" ? "214,222,230" : "214,150,140";
+              gr.addColorStop(0, `rgba(${top},${a0})`);
+              gr.addColorStop(0.6, `rgba(${bot},${0.35})`);
+              gr.addColorStop(1, `rgba(${bot},0)`);
+              g.fillStyle = gr;
+              g.beginPath();
+              g.ellipse(px, py, pr * 1.6, pr * 0.8, 0, 0, Math.PI * 2);
+              g.fill();
+            }
           }
         }
         if (kind === "dusk") {
@@ -332,11 +337,18 @@ export function citySkyTexture(kind: "day" | "dusk" | "night") {
         g.beginPath();
         g.moveTo(0, hz + 2);
         let y = base;
+        const ys: number[] = [];
         for (let x = 0; x <= w; x += 8) {
           y += (rr() - 0.5) * amp * 0.25;
           y = Math.max(base - amp, Math.min(base + amp * 0.2, y));
+          ys.push(y);
+        }
+        // Anfang und Ende gleich hoch (nahtlos rundum)
+        const drift = ys[ys.length - 1] - ys[0];
+        for (let i = 0, x = 0; x <= w; x += 8, i++) {
+          const yy = ys[i] - (drift * i) / (ys.length - 1);
           const peak = Math.max(0, Math.sin((x / w) * Math.PI * 7 + seed) * amp * 0.6);
-          g.lineTo(x, hz - (hz - y) * 0 - peak - (base - y) * 0.6 - 2);
+          g.lineTo(x, hz - peak - (base - yy) * 0.6 - 2);
         }
         g.lineTo(w, hz + 2);
         g.closePath();
@@ -438,6 +450,38 @@ class Batch {
         [0, 1, 0],
         q.map((p) => [p[0] / tile, -p[2] / tile]),
       );
+    }
+  }
+  /** Satteldach (First entlang x oder z) auf Höhe y0, Firsthöhe rise; Giebeldreiecke inklusive. */
+  gable(cx: number, y0: number, cz: number, w: number, d: number, rise: number, alongX: boolean, tile = 7) {
+    const hw = w / 2;
+    const hd = d / 2;
+    const P = (a: number, y: number, b: number) => (alongX ? [cx + a, y, cz + b] : [cx + b, y, cz + a]);
+    const span = alongX ? hd : hw;
+    const len = alongX ? hw : hd;
+    const sl = Math.hypot(span, rise);
+    for (const s2 of [-1, 1]) {
+      const n = alongX ? [0, span / sl, (s2 * rise) / sl] : [(s2 * rise) / sl, span / sl, 0];
+      const q = [P(-len, y0, s2 * span), P(len, y0, s2 * span), P(len, y0 + rise, 0), P(-len, y0 + rise, 0)];
+      const ordered = (s2 > 0) === alongX ? q : [q[1], q[0], q[3], q[2]];
+      this.quad(ordered, n, [
+        [0, 0],
+        [(2 * len) / tile, 0],
+        [(2 * len) / tile, sl / tile],
+        [0, sl / tile],
+      ]);
+    }
+    for (const e of [-1, 1]) {
+      const b = this.pos.length / 3;
+      const pts = [P(e * len, y0, -span), P(e * len, y0, span), P(e * len, y0 + rise, 0)];
+      const n = alongX ? [e, 0, 0] : [0, 0, e];
+      for (const p of pts) {
+        this.pos.push(p[0], p[1], p[2]);
+        this.nor.push(n[0], n[1], n[2]);
+        this.uv.push(0, 0);
+      }
+      if ((e > 0) === alongX) this.idx.push(b, b + 2, b + 1);
+      else this.idx.push(b, b + 1, b + 2);
     }
   }
   /** Zylinder (rund oder vieleckig), u entlang des Umfangs. */
@@ -756,6 +800,10 @@ export interface CityOpts {
   style?: "future" | "old";
   /** fein gezeichneter Bodenbereich (Stadtrahmen x0, z0, x1, z1) */
   near?: [number, number, number, number];
+  /** Feinheit der Texturen (Backen der Fernsicht: 2–4) */
+  detail?: number;
+  /** echte Sonnenschatten statt gemalter auf dem Stadtplan (Backen) */
+  realShadows?: boolean;
   /** nur Blöcke bis zu diesem Abstand */
   radius?: number;
 }
@@ -774,7 +822,8 @@ export function futureCity(o: CityOpts): FutureCity {
   const seed = o.seed ?? 5;
   const old = o.style === "old";
   const q = quality();
-  const fsz = q.tier === "phone" ? 256 : 512;
+  const DT = o.detail ?? 1;
+  const fsz = (q.tier === "phone" ? 256 : 512) * DT;
   const r = rng(seed);
   const g = new THREE.Group();
   g.rotation.y = rot;
@@ -794,9 +843,9 @@ export function futureCity(o: CityOpts): FutureCity {
     trackMat(new THREE.MeshBasicMaterial({ map: night[k] }));
   }
   const roofs = {
-    gravel: trackMat(new THREE.MeshLambertMaterial({ color: "#ffffff", map: roofTex("gravel", 256) })),
-    green: trackMat(new THREE.MeshLambertMaterial({ color: "#ffffff", map: roofTex("green", 256) })),
-    solar: trackMat(new THREE.MeshLambertMaterial({ color: "#ffffff", map: roofTex("solar", 256) })),
+    gravel: trackMat(new THREE.MeshLambertMaterial({ color: "#ffffff", map: roofTex("gravel", 256 * DT) })),
+    green: trackMat(new THREE.MeshLambertMaterial({ color: "#ffffff", map: roofTex("green", 256 * DT) })),
+    solar: trackMat(new THREE.MeshLambertMaterial({ color: "#ffffff", map: roofTex("solar", 256 * DT) })),
   };
   const white = trackMat(new THREE.MeshLambertMaterial({ color: "#efebe4" }));
   const concrete = trackMat(new THREE.MeshLambertMaterial({ color: "#bdb8ae" }));
@@ -804,6 +853,7 @@ export function futureCity(o: CityOpts): FutureCity {
   const leaf = trackMat(new THREE.MeshLambertMaterial({ color: "#6f9256" }));
   const water = trackMat(new THREE.MeshLambertMaterial({ color: "#7d9fb0" }));
   const redLight = trackMat(new THREE.MeshBasicMaterial({ color: new THREE.Color("#ff4a3a").multiplyScalar(2.2) }));
+  const tileRoof = trackMat(new THREE.MeshLambertMaterial({ color: "#9b5b45" }));
 
   const batches = new Map<THREE.Material, Batch>();
   const B = (m: THREE.Material) => {
@@ -857,6 +907,22 @@ export function futureCity(o: CityOpts): FutureCity {
   const tower = (x: number, z: number, w: number, d: number, hgt: number, kind: Kind) => {
     const podH = snap(10 + r() * 8);
     const fm = facades[kind];
+    if (DT > 1) {
+      hgt = snap(hgt * (0.55 + r() * 0.75));
+      // Rundturm mit Sockel und abgestufter Krone
+      if (r() < 0.22) {
+        B(facades.stone).box(x, groundY, z, w, podH, d, 0, groundY);
+        feet.push({ x, z, w, d, yaw: 0, h: podH });
+        roofCap(x, groundY + podH, z, w, d, "green");
+        const R = Math.min(w, d) * 0.36;
+        B(fm).cyl(x, groundY + podH, z, R, R, hgt - podH, 28, groundY, false);
+        B(concrete).cyl(x, groundY + hgt, z, R + 0.6, R + 0.6, 1.2, 28, groundY);
+        B(fm).cyl(x, groundY + hgt + 1.2, z, R * 0.7, R * 0.55, FLOOR * 3, 28, groundY, false);
+        B(concrete).cyl(x, groundY + hgt + 1.2 + FLOOR * 3, z, R * 0.6, R * 0.2, 4, 28, groundY);
+        feet.push({ x, z, w: R * 2, d: R * 2, yaw: 0, h: hgt });
+        return;
+      }
+    }
     B(facades.stone).box(x, groundY, z, w, podH, d, 0, groundY);
     feet.push({ x, z, w, d, yaw: 0, h: podH });
     roofCap(x, groundY + podH, z, w, d, "green");
@@ -902,6 +968,19 @@ export function futureCity(o: CityOpts): FutureCity {
   };
 
   const midrise = (x: number, z: number, w: number, d: number, hgt: number, kind: Kind) => {
+    // beim Backen: ein Drittel Altbau (Ziegel, Steildach) zwischen den Neubauten
+    if (DT > 1 && !old && hgt < 30 && r() < 0.35) {
+      const k2: Kind = r() < 0.6 ? "brick" : "stone";
+      B(facades[k2]).box(x, groundY, z, w, hgt, d, 0, groundY);
+      feet.push({ x, z, w, d, yaw: 0, h: hgt + 4 });
+      const ridgeAlongX = w > d;
+      const rw = ridgeAlongX ? w : d;
+      const rd = ridgeAlongX ? d : w;
+      B(tileRoof).gable(x, groundY + hgt, z, w + 0.6, d + 0.6, Math.tan(0.62) * (rd / 2), ridgeAlongX);
+      void rw;
+      if (r() < 0.6) B(facades.brick).box(x + (r() - 0.5) * w * 0.4, groundY + hgt, z + (r() - 0.5) * d * 0.3, 1.0, Math.tan(0.62) * rd * 0.5 + 1.4, 1.0, 0, groundY, { tile: 7 });
+      return;
+    }
     B(facades[kind]).box(x, groundY, z, w, hgt, d, 0, groundY);
     feet.push({ x, z, w, d, yaw: 0, h: hgt });
     const roof = r();
@@ -1043,28 +1122,44 @@ export function futureCity(o: CityOpts): FutureCity {
   // Eigener Turm unter dem Labor (Fassade bis zur Straße)
   if (o.host !== false) B(facades.glass).box(0, groundY, 0, 17, -groundY - 0.3, 13, -rot, groundY, { top: false });
 
-  // Bäume (instanziert)
-  const treeGeo = new THREE.IcosahedronGeometry(1, 1);
-  const trunkGeo = new THREE.CylinderGeometry(0.18, 0.25, 1, 5);
-  const tm = new THREE.InstancedMesh(treeGeo, leaf, trees.length);
-  const tm2 = new THREE.InstancedMesh(trunkGeo, concrete, trees.length);
+  // Bäume (instanziert): Stamm und eine Krone aus vier Ballen in zwei Grüntönen
+  const treeGeo = new THREE.IcosahedronGeometry(1, DT > 1 ? 2 : 1);
+  const trunkGeo = new THREE.CylinderGeometry(0.14, 0.24, 1, 6);
+  const leafDark = trackMat(new THREE.MeshLambertMaterial({ color: "#5b7a47" }));
+  const bark = trackMat(new THREE.MeshLambertMaterial({ color: "#6b5444" }));
+  const tmA = new THREE.InstancedMesh(treeGeo, leaf, trees.length * 2);
+  const tmB = new THREE.InstancedMesh(treeGeo, leafDark, trees.length * 2);
+  const tm2 = new THREE.InstancedMesh(trunkGeo, bark, trees.length);
   const mtx = new THREE.Matrix4();
   const qn = new THREE.Quaternion();
-  let n2 = 0;
+  const eul = new THREE.Euler();
+  let nA = 0;
+  let nB = 0;
   trees.forEach(([x, y, z], k) => {
-    const s = 2.2 + r() * 2.1;
-    mtx.compose(new THREE.Vector3(x, y + s * 1.25 + 1.5, z), qn.setFromEuler(new THREE.Euler(0, r() * 6, 0)), new THREE.Vector3(s, s * (0.9 + r() * 0.3), s));
-    tm.setMatrixAt(k, mtx);
-    if (y <= groundY + 0.5) {
-      mtx.compose(new THREE.Vector3(x, y + 1.25, z), qn.identity(), new THREE.Vector3(1, 2.5, 1));
-      tm2.setMatrixAt(n2++, mtx);
+    const onGround = y <= groundY + 0.5;
+    const s = (onGround ? 2.0 : 1.3) + r() * (onGround ? 2.0 : 1.0);
+    const th = onGround ? 2.4 + r() * 1.2 : 0.9;
+    mtx.compose(new THREE.Vector3(x, y + th / 2, z), qn.identity(), new THREE.Vector3(1 + s * 0.15, th + s * 0.4, 1 + s * 0.15));
+    tm2.setMatrixAt(k, mtx);
+    const cy = y + th + s * 0.72;
+    const blobs: [number, number, number, number][] = [[0, 0, 0, s]];
+    for (let j = 0; j < 3; j++) {
+      const a2 = (j / 3) * Math.PI * 2 + r() * 1.5;
+      blobs.push([Math.cos(a2) * s * 0.62, (r() - 0.2) * s * 0.45, Math.sin(a2) * s * 0.62, s * (0.55 + r() * 0.2)]);
     }
+    blobs.forEach(([dx, dy, dz, rr], j) => {
+      mtx.compose(new THREE.Vector3(x + dx, cy + dy, z + dz), qn.setFromEuler(eul.set(r() * 3, r() * 3, 0)), new THREE.Vector3(rr, rr * (0.8 + r() * 0.2), rr));
+      if ((j + k) % 2) tmB.setMatrixAt(nB++, mtx);
+      else tmA.setMatrixAt(nA++, mtx);
+    });
+    void k;
   });
-  tm2.count = n2;
-  for (const m of [tm, tm2]) {
+  tmA.count = nA;
+  tmB.count = nB;
+  for (const m of [tmA, tmB, tm2]) {
     m.instanceMatrix.needsUpdate = true;
-    m.castShadow = false;
-    m.receiveShadow = false;
+    m.castShadow = DT > 1;
+    m.receiveShadow = DT > 1;
     m.userData.noPick = true;
     m.raycast = () => undefined;
     g.add(m);
@@ -1168,13 +1263,13 @@ export function futureCity(o: CityOpts): FutureCity {
   const swx = (sunW.x / Math.hypot(sunW.x, sunW.z)) * k0;
   const swz = (sunW.z / Math.hypot(sunW.x, sunW.z)) * k0;
   // Welt → Stadtrahmen (inverse Drehung)
-  const shadow = { feet, dx: swx * cr - swz * sr, dz: swx * sr + swz * cr };
+  const shadow = o.realShadows ? null : { feet, dx: swx * cr - swz * sr, dz: swx * sr + swz * cr };
   const exFar: [number, number, number, number] = [X0 - 200, Z0 - 300, X1 + 200, Z1 + 200];
-  const big = q.tier === "phone" ? 2048 : 4096;
+  const big = (q.tier === "phone" ? 2048 : 4096) * DT;
   const farDay = planTexture(p, exFar, big / (q.tex || 1), false, false, shadow);
 
   const exNear: [number, number, number, number] = o.near ?? [-420, -560, 300, 160];
-  const nearDay = planTexture(p, exNear, 2048 / (q.tex || 1), false, true, shadow);
+  const nearDay = planTexture(p, exNear, (2048 * DT) / (q.tex || 1), false, true, shadow);
 
   // Straßenlicht bei Nacht: erst beim ersten Abend/Nacht zeichnen
   const groundMat = trackMat(new THREE.MeshLambertMaterial({ color: "#ffffff", map: farDay, emissive: new THREE.Color("#ffffff"), emissiveIntensity: 0 }));
@@ -1182,7 +1277,7 @@ export function futureCity(o: CityOpts): FutureCity {
   const ensureNight = () => {
     if (groundMat.emissiveMap) return;
     groundMat.emissiveMap = planTexture(p, exFar, big / 2 / (q.tex || 1), true, false);
-    nearMat.emissiveMap = planTexture(p, exNear, 1024 / (q.tex || 1), true, true);
+    nearMat.emissiveMap = planTexture(p, exNear, (1024 * DT) / (q.tex || 1), true, true);
     trackMat(new THREE.MeshBasicMaterial({ map: groundMat.emissiveMap }));
     trackMat(new THREE.MeshBasicMaterial({ map: nearMat.emissiveMap }));
     groundMat.needsUpdate = true;

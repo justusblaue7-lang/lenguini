@@ -4,8 +4,8 @@ import { shell, door, mount, type Opening } from "../architecture";
 import { plantFig, barStool } from "../furniture";
 import { picture, wallBoard } from "../props";
 import { curvedSofa, glassTable, terrarium, floatingPlanter, ideaPedestal, telescope, glassBoard, glassNotesTexture, greenWallTexture, modelTable, airTaxi } from "../props-future";
-import { futureCity } from "../props-city";
 import { skyDome } from "./outside";
+import { backdrop, type BackdropSpec } from "../backdrop";
 import { cityMapTexture, CELL } from "../city-pieces";
 import { COLS, ROWS } from "../../city";
 import type { RoomBuilder } from "../ctx";
@@ -16,6 +16,21 @@ import type { RoomBuilder } from "../ctx";
  * geschwungene Sofas, Glastische, hängende Terrarien, lebende Wand. In der Mitte das Stadtmodell,
  * an dem Lenguini steht: Bausteine verschieben, drehen, ersetzen – die Anzeigen rechnen mit.
  */
+/** Fernsicht: gebackenes Panorama der Stadt 94,5 m unter dem Labor (Szene: bake/scenes.ts) */
+export const ZUKUNFT_GROUND = -94.5;
+export const ZUKUNFT_SUN_AZ = -Math.PI / 2 + 0.5;
+const deg = Math.PI / 180;
+export const ZUKUNFT_VIEW: BackdropSpec = {
+  name: "zukunft",
+  center: [0, 1.62, 0],
+  az: [135 * deg, 220 * deg],
+  el: [-62 * deg, 34 * deg],
+  ground: ZUKUNFT_GROUND,
+  groundRect: [-420, -420, 420, 420],
+  radius: 400,
+  vocab: "skyscraper",
+};
+
 export const buildZukunft: RoomBuilder = (ctx) => {
   const { t } = ctx;
   const W = 16;
@@ -42,8 +57,8 @@ export const buildZukunft: RoomBuilder = (ctx) => {
   const stem = mat("#6b4e3d");
   const soil = mat("#5a4434");
   const orangeGlow = glow("#ffb27a", { hdr: 1.6 });
-  const glassM = trackMat(new THREE.MeshBasicMaterial({ color: "#e9f1f3", transparent: true, opacity: 0.1, depthWrite: false, side: THREE.DoubleSide }));
-  const glassTint = trackMat(new THREE.MeshBasicMaterial({ color: "#dfe9ec", transparent: true, opacity: 0.32, depthWrite: false }));
+  const glassM = trackMat(new THREE.MeshBasicMaterial({ color: "#e9f1f3", transparent: true, opacity: 0.05, depthWrite: false, side: THREE.DoubleSide }));
+  const glassTint = trackMat(new THREE.MeshBasicMaterial({ color: "#dfe9ec", transparent: true, opacity: 0.18, depthWrite: false }));
 
   // Flache Decke nur über dem hinteren Teil, mit Lichtringen
   const ceil = group();
@@ -112,12 +127,8 @@ export const buildZukunft: RoomBuilder = (ctx) => {
 
   // Die Stadt unten: Straßen, Fluss, Parks, Küste, Hochhäuser – Himmel mit Wolken und Bergen
   skyDome(ctx);
-  const GROUND = -94.5;
-  // Schatten auf dem Stadtplan für die Mittagssonne (Raumsonne: sunAz + 0,05, Höhe 0,82)
-  const SUN_AZ = -Math.PI / 2 + 0.5;
-  const city = futureCity({ groundY: GROUND, rot: 0.32, sunAz: SUN_AZ + 0.05, sunElev: 0.82, visible: (x, z) => z < 8 || x < -9 });
-  ctx.root.add(item(city.group, { vocab: "skyscraper", block: false, noBlob: true }));
-  ctx.onMood((id) => city.setMood(id));
+  const SUN_AZ = ZUKUNFT_SUN_AZ;
+  backdrop(ctx, ZUKUNFT_VIEW);
   // Lufttaxis auf ihren Bahnen zwischen den Türmen
   for (const [x, y, z, ry, sc] of [
     [-26, 6, -58, 0.6, 2.2],
@@ -228,7 +239,7 @@ export const buildZukunft: RoomBuilder = (ctx) => {
     sunAz: SUN_AZ,
     defaults: { wall: "#f4f1ec", floor: "eiche", accent: "#F26A21", light: "mittag" },
     exposure: 1.0,
-    fog: { color: "#dde6ea", near: 90, far: 1600, byMood: { abend: "#efc7a6", nacht: "#232a45" } },
+    fog: { color: "#dde6ea", near: 220, far: 2600, byMood: { abend: "#efc7a6", nacht: "#232a45" } },
     inkFade: [40, 420, 0.22],
     far: 1900,
   };

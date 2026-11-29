@@ -1,13 +1,12 @@
 import * as THREE from "three";
 import { B, C, G, M, bake, group, item, mat, glow, trackMat, LAYER_SOFT } from "../kit";
 import { canvasTex, rng } from "../textures";
-import { futureCity, citySkyTexture, type CityOpts } from "../props-city";
+import { citySkyTexture } from "../props-city";
 import type { RoomCtx } from "../ctx";
 
 /**
- * Aussicht vor den Fenstern: dieselbe Stadt wie unter dem Zukunftslabor, hier von der Straße oder
- * aus einem Altbau gesehen – mit Himmel (Wolken, Berge), Verkehr, Bäumen, Licht bei Nacht.
- * Das Fensterglas wird dafür durchsichtig (leichter Schleier statt weißer Fläche).
+ * Draußen: Himmelskuppel, Dunst/Sichtweite für Räume mit Fernsicht und der Seegarten vor dem
+ * Salon. Stadt, Hof und Boulevard kommen als gebackene Panoramen (siehe ../backdrop.ts).
  */
 /**
  * Himmelskuppel mit Wolken und Bergen; Abend- und Nachthimmel werden erst gezeichnet, wenn die
@@ -22,6 +21,7 @@ export function skyDome(ctx: RoomCtx) {
   sky.userData.noPick = true;
   sky.raycast = () => undefined;
   sky.renderOrder = -10;
+  sky.userData.keepInBake = true;
   ctx.root.add(sky);
   ctx.onMood((id) => {
     skyMat.map = get(id === "nacht" ? "night" : id === "abend" ? "dusk" : "day");
@@ -34,17 +34,6 @@ function trackTex(ctx: RoomCtx, t: THREE.Texture) {
   void ctx;
   trackMat(new THREE.MeshBasicMaterial({ map: t }));
   return t;
-}
-
-export function outside(ctx: RoomCtx, o: Omit<CityOpts, "sunElev">, glassOpacity = 0.05) {
-  skyDome(ctx);
-  const city = futureCity({ ...o, sunElev: 0.82 });
-  ctx.root.add(item(city.group, { vocab: "skyscraper", block: false, noBlob: true }));
-  ctx.onMood((id) => city.setMood(id));
-  const glass = ctx.glass as THREE.MeshBasicMaterial;
-  glass.transparent = true;
-  glass.opacity = glassOpacity;
-  glass.depthWrite = false;
 }
 
 /** Dunst und Sichtweite für Räume mit Stadtblick. */
@@ -230,19 +219,49 @@ export function lakeGarden(ctx: RoomCtx, x0: number, glassOpacity = 0.05) {
     crowns.push([x0 + 10 + r() * 86, GY, side * (22 + r() * 30), 3 + r() * 2.6, 0]);
   }
   for (let z = -54; z <= 54; z += 7) if (Math.abs(z) > 6) crowns.push([LX1 - 9, GY, z + (r() - 0.5) * 2, 1.6, 1]);
+  // Kronen aus vier Ballen in zwei Grüntönen, die Stämme reichen bis in die Krone
   const crownGeo = new THREE.IcosahedronGeometry(1, 2);
-  const tree = new THREE.InstancedMesh(crownGeo, mat("#6f9256"), crowns.length);
-  const stem = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.22, 0.32, 1, 6), trunk, crowns.length);
+  const leafA = mat("#6f9256");
+  const leafB = mat("#5b7a47");
+  const treeA = new THREE.InstancedMesh(crownGeo, leafA, crowns.length * 3);
+  const treeB = new THREE.InstancedMesh(crownGeo, leafB, crowns.length * 3);
+  const stem = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.2, 0.34, 1, 7), trunk, crowns.length);
   const m4 = new THREE.Matrix4();
   const qq = new THREE.Quaternion();
+  const eu = new THREE.Euler();
+  let nA = 0;
+  let nB = 0;
   crowns.forEach(([x, y, z, s, poplar], k) => {
-    const hgt = poplar ? 13 : 4 + s;
-    m4.compose(new THREE.Vector3(x, y + hgt * (poplar ? 0.55 : 0.85) + 1.2, z), qq.setFromEuler(new THREE.Euler(0, r() * 6, 0)), poplar ? new THREE.Vector3(s, hgt * 0.5, s) : new THREE.Vector3(s, s * 0.9, s));
-    tree.setMatrixAt(k, m4);
-    m4.compose(new THREE.Vector3(x, y + 1.6, z), qq.identity(), new THREE.Vector3(1, 3.2, 1));
+    if (poplar) {
+      // Pappel: schlanke Säule aus übereinanderliegenden Ballen
+      const top = 14;
+      m4.compose(new THREE.Vector3(x, y + top * 0.45, z), qq.identity(), new THREE.Vector3(1, top * 0.9, 1));
+      stem.setMatrixAt(k, m4);
+      for (let j = 0; j < 4; j++) {
+        m4.compose(new THREE.Vector3(x + (r() - 0.5) * 0.4, y + 3.6 + j * 2.6, z + (r() - 0.5) * 0.4), qq.setFromEuler(eu.set(0, r() * 6, 0)), new THREE.Vector3(1.7 - j * 0.2, 2.4, 1.7 - j * 0.2));
+        if (j % 2) treeB.setMatrixAt(nB++, m4);
+        else treeA.setMatrixAt(nA++, m4);
+      }
+      return;
+    }
+    const th = 2.6 + s * 0.35;
+    const cy = y + th + s * 0.7;
+    m4.compose(new THREE.Vector3(x, y + (th + s * 0.6) / 2, z), qq.identity(), new THREE.Vector3(1 + s * 0.08, th + s * 0.6, 1 + s * 0.08));
     stem.setMatrixAt(k, m4);
+    const blobs: [number, number, number, number][] = [[0, 0, 0, s]];
+    for (let j = 0; j < 3; j++) {
+      const a = (j / 3) * Math.PI * 2 + r() * 1.4;
+      blobs.push([Math.cos(a) * s * 0.65, (r() - 0.25) * s * 0.5, Math.sin(a) * s * 0.65, s * (0.55 + r() * 0.2)]);
+    }
+    blobs.forEach(([dx, dy, dz, rr], j) => {
+      m4.compose(new THREE.Vector3(x + dx, cy + dy, z + dz), qq.setFromEuler(eu.set(r() * 3, r() * 3, 0)), new THREE.Vector3(rr, rr * 0.85, rr));
+      if ((j + k) % 2) treeB.setMatrixAt(nB++, m4);
+      else treeA.setMatrixAt(nA++, m4);
+    });
   });
-  for (const im of [tree, stem]) {
+  treeA.count = nA;
+  treeB.count = nB;
+  for (const im of [treeA, treeB, stem]) {
     im.instanceMatrix.needsUpdate = true;
     im.castShadow = true;
     im.receiveShadow = true;

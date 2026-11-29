@@ -1,208 +1,427 @@
 import * as THREE from "three";
-import { G, M, group, item, mat } from "../kit";
-import { shell, gridWindow, door, mount, stair, ibeam, type Opening } from "../architecture";
-import { sofa, coffeeTable, arcLamp, pendantGlobe, plantFig, plantSnake, plantSmall, table, desk, officeChair, shelving, chair, loungeChair, sideboard } from "../furniture";
-import { easel, wallBoard, workbench, pegboard, printer3d, protoBottle, laptop, sheet, cup, nameTent, piggyBank } from "../props";
-import { brick, canvasTex, documentTex, pencil, planks, rng, wovenRug, HAND, INK, ORANGE } from "../textures";
-import { handTex, notesTex, gallery, tentTex } from "./common";
-import { outside, OUTSIDE_DEF } from "./outside";
+import { B, C, G, M, RB, bake, group, item, mat, rod, worldUV, type V3 } from "../kit";
+import { shell, gridWindow, door, mount, type Opening } from "../architecture";
+import { barStool, coffeeTable, arcLamp, pendantDome, plantFig, plantSnake, table } from "../furniture";
+import { workbench, pegboard, printer3d, protoBottle, laptop, sheet, cup, nameTent, piggyBank } from "../props";
+import {
+  neonSign,
+  chalkTex,
+  annoyanceWallTex,
+  cuttingMatTex,
+  knolledKettle,
+  ideaDice,
+  materialLibrary,
+  palletSofa,
+  crate,
+  stripeTex,
+  marketStall,
+  laserCutter,
+  cargoBike,
+  parcels,
+  cardboardProtos,
+  rollingBoard,
+  extinguisher,
+  slidingGate,
+  corrugatedTex,
+  pallet,
+  inventionTex,
+} from "../props-workshop";
+import { wallBoard } from "../props";
+import { brick, canvasTex, documentTex, pencil, rng, wovenRug, HAND, INK, ORANGE } from "../textures";
+import { tentTex, handTex } from "./common";
+import { skyDome, OUTSIDE_DEF } from "./outside";
+import { yardNear, YARD_VIEW } from "./yard";
+import { backdrop } from "../backdrop";
 import type { RoomBuilder } from "../ctx";
 
 /**
- * A – Mein erstes Business: Werkstatt-Loft nach der Vorlage (Galerie mit Stahltreppe,
- * Industriefenster, Holzdecke mit Stahlträgern, Sofa-Ecke). Unten bauen, oben rechnen.
- * Lenguini sitzt auf dem Sofa – Platz für eine zweite Person neben ihm.
+ * F – Mein erstes Business: die Ideenwerkstatt. Eine eingeschossige Shedhalle im Fabrikhof –
+ * Sägezahndach mit Oberlichtern nach Norden, Stahlfachwerk, geweißter Backstein, Betonboden,
+ * ein großes Schiebetor steht offen zum Hof. Alles hier soll auf Produktideen bringen:
+ * die Ärgernis-Wand unter der Neonschrift „Was nervt dich?“, ein zerlegter Wasserkocher mit dem
+ * Was-wäre-wenn-Würfel, die Materialbibliothek, die Prototypen-Werkbank mit Lasercutter und
+ * 3D-Drucker, der Marktstand aus Obstkisten am Tor. Lenguini sitzt auf dem Paletten-Sofa.
  */
 export const buildBusiness: RoomBuilder = (ctx) => {
   const { t } = ctx;
-  const W = 13;
-  const D = 11;
-  const H = 6.4;
-  const GY = 3.1;
-  ctx.levels[1] = GY;
+  const W = 14;
+  const D = 10.5;
+  const H = 4.3;
+  const HG = 1.8;
+  const TD = 3.5;
+  const S = { w: W, d: D };
+  const gate = { at: -0.6, w: 4.6, h: 3.8 };
   const openings: Opening[] = [
-    { side: "w", at: 1.7, w: 5.0, y0: 0.7, y1: 5.7 },
-    { side: "s", at: -4.6, w: 1.1, y0: 0, y1: 2.3 },
-    { side: "e", at: -4.0, w: 1.8, y0: GY + 0.6, y1: GY + 2.6 },
+    { side: "w", at: gate.at, w: gate.w, y0: 0, y1: gate.h },
+    { side: "e", at: 4.0, w: 1.0, y0: 0, y1: 2.2 },
   ];
   ctx.wall.map = brick(4, true);
-  const ceiling = mat("#ffffff", { map: planks({ base: "#d4ad7f", seed: 17, rows: 10, vary: 0.05 }) });
-  const sh = shell({ w: W, d: D, h: H, openings, wall: ctx.wall, floor: ctx.floor, ceiling, wallTile: 2 });
+  const sh = shell({ w: W, d: D, h: H, openings, wall: ctx.wall, floor: ctx.floor, ceiling: mat("#f2eee8"), wallTile: 2 });
+  sh.group.remove(sh.ceiling);
   ctx.root.add(sh.group);
 
-  const steel = mat("#2e2a28");
-  const steelLight = mat("#4a4542");
+  const steel = mat("#33403b");
+  const steelLight = mat("#55605b");
+  const dark = mat("#2b2522");
   const oak = mat("#c99a68");
+  const pine = mat("#d2ad7c");
+  const pineDark = mat("#a7835a");
   const cream = mat("#efe7da");
-  const greyFabric = mat("#b9b3aa");
-  const lamp = { body: steel, bulb: ctx.bulb, cord: steel };
+  const card = mat("#c4a27a");
+  const roofUnder = mat("#f1ece4");
+  const lamp = { body: mat("#2f4a3f"), bulb: ctx.bulb, cord: dark };
 
-  // Industriefenster West (über zwei Geschosse), kleines Fenster oben Ost, Tür
-  mount(ctx.root, gridWindow(5.0, 5.0, 5, 6, { frame: steel, glass: ctx.glass, bar: 0.045, sill: steelLight }), { w: W, d: D }, "w", 1.7, 0.7);
-  mount(ctx.root, gridWindow(1.8, 2.0, 3, 3, { frame: steel, glass: ctx.glass, bar: 0.045 }), { w: W, d: D }, "e", -4.0, GY + 0.6);
-  mount(ctx.root, door(1.1, 2.3, { frame: steel, leaf: mat("#3d3733"), handle: steelLight }), { w: W, d: D }, "s", -4.6, 0);
-
-  // Stahlträger unter der Holzdecke
-  for (let i = 0; i < 5; i++) {
-    const b = ibeam(W, 0.3, 0.16, steel);
-    b.position.set(0, H, -4.4 + i * 2.2);
-    ctx.root.add(item(b, { vocab: "beam", block: false, noBlob: true }));
+  // ---- Sägezahndach: drei Sheds à 4 m, Oberlichter nach Norden ----------------------------
+  const roof = group();
+  const teeth = [-D / 2, -D / 2 + TD, -D / 2 + 2 * TD];
+  const L = Math.hypot(TD, HG);
+  const slope = Math.atan2(HG, TD);
+  for (const zA of teeth) {
+    const zB = zA + TD;
+    const panel = M(G.box(W + 0.6, 0.14, L + 0.1), roofUnder, [0, H + HG / 2 + 0.07, (zA + zB) / 2], [slope, 0, 0], roof);
+    panel.castShadow = true;
+    // Pfetten
+    for (const f of [0.08, 0.5, 0.92]) {
+      const y = H + HG * (1 - f);
+      const z = zA + TD * f;
+      M(G.box(W, 0.12, 0.1), steel, [0, y - 0.06, z], [slope, 0, 0], roof);
+    }
   }
+  bakeRoof(roof);
+  bake(roof);
+  ctx.root.add(item(roof, { vocab: "ceiling", block: false, noBlob: true }));
+  // Oberlichter (Glasbänder)
+  for (const zA of teeth) {
+    const win = gridWindow(W, HG, 12, 2, { frame: steel, glass: ctx.glass, bar: 0.05, depth: 0.04 });
+    win.position.set(0, H, zA);
+    ctx.root.add(item(bake(win), { vocab: "skylight", block: false, noBlob: true }));
+  }
+  // Giebelfelder Ost/West über der Traufe
+  const gable = new THREE.BufferGeometry();
+  const gp: number[] = [];
+  for (const x of [-W / 2 - 0.3, W / 2]) {
+    for (const zA of teeth) {
+      const zB = zA + TD;
+      const x0 = x;
+      const x1 = x + 0.3;
+      const a: V3[] = [
+        [x0, H, zA],
+        [x0, H + HG, zA],
+        [x0, H, zB],
+      ];
+      const b: V3[] = a.map((p) => [x1, p[1], p[2]]);
+      gp.push(...a[0], ...a[2], ...a[1], ...b[0], ...b[1], ...b[2]);
+      // Schräge Oberkante
+      gp.push(...a[1], ...a[2], ...b[2], ...a[1], ...b[2], ...b[1]);
+    }
+  }
+  gable.setAttribute("position", new THREE.Float32BufferAttribute(gp, 3));
+  gable.computeVertexNormals();
+  gable.setAttribute("uv", new THREE.Float32BufferAttribute(new Float32Array((gp.length / 3) * 2), 2));
+  worldUV(gable, 2);
+  const gm = M(gable, ctx.wall);
+  ctx.root.add(item(gm, { vocab: "wall", block: false, noBlob: true }));
+  // Fachwerkbinder
+  const truss = group();
+  for (const x of [-5, -1.7, 1.7, 5])
+    for (const zA of teeth) {
+      const zB = zA + TD;
+      const zm = zA + TD / 2;
+      B(truss, 0.1, 0.18, TD, steel, x, H - 0.18, zm);
+      B(truss, 0.1, HG, 0.12, steel, x, H, zA + 0.06);
+      rod(truss, [x, H + HG, zA + 0.06], [x, H, zB], 0.045, steel, 8);
+      rod(truss, [x, H - 0.05, zm], [x, H + HG / 2, zm], 0.03, steel, 8);
+      rod(truss, [x, H - 0.05, zA + 0.1], [x, H + HG / 2, zm], 0.025, steel, 8);
+      rod(truss, [x, H - 0.05, zB - 0.1], [x, H + HG / 2, zm], 0.025, steel, 8);
+    }
+  ctx.place(item(truss, { vocab: "beam", block: false, noBlob: true }), 0, 0, 0);
 
-  // Galerie mit Treppe an der Ostwand
-  const gal = gallery(ctx, {
-    x0: -W / 2,
-    x1: W / 2,
-    z0: -D / 2,
-    z1: -2.2,
-    y: GY,
-    under: mat("#e9e3da"),
-    beam: steel,
-    post: steel,
-    rail: steel,
-    columns: [-4.4, -0.6, 3.2],
-    railFrom: -W / 2,
-    railTo: 5.1,
-  });
-  const st = stair(1.15, 3.6, GY, { tread: oak, steel, rail: steel, rails: [-1] });
-  st.userData.walk = 2;
-  ctx.place(st, 5.75, 1.4, 0, { meta: { vocab: "stairs", block: false, noBlob: true } });
-  ctx.zone({ x0: 5.35, z0: -2.7, x1: 6.15, z1: 1.4, level: 2, y: 0, ramp: { axis: "z", from: 1.4, to: -2.2, y0: 0, y1: GY } });
-  ctx.block(5.15, -2.2, W / 2, 0.85, 0);
-  ctx.plan({ x0: 5.2, z0: -2.2, x1: 6.3, z1: 1.4, kind: "stair" });
+  // ---- Tor zum Hof ---------------------------------------------------------------------
+  const sheet2 = mat("#ffffff", { map: corrugatedTex("#6f7d78") });
+  for (const [zc, s] of [
+    [gate.at - gate.w / 2 - 1.17, 1],
+    [gate.at + gate.w / 2 + 1.17, -1],
+  ] as [number, number][]) {
+    const leaf = slidingGate(2.3, gate.h + 0.1, { frame: steel, sheet: sheet2 });
+    leaf.position.set(-W / 2 + 0.12, 0, zc);
+    leaf.rotation.y = Math.PI / 2;
+    void s;
+    ctx.root.add(item(bake(leaf), { vocab: "slidingDoor", block: false, noBlob: true }));
+  }
+  const track = group();
+  B(track, 0.1, 0.14, D - 0.2, steel, 0, 0, 0);
+  track.position.set(-W / 2 + 0.1, gate.h + 0.12, 0);
+  ctx.root.add(item(track, { vocab: "slidingDoor", block: false, noBlob: true }));
+  ctx.block(-W / 2, -D / 2, -W / 2 + 0.25, gate.at - gate.w / 2, 0);
+  ctx.block(-W / 2, gate.at + gate.w / 2, -W / 2 + 0.25, D / 2, 0);
+  mount(ctx.root, door(1.0, 2.2, { frame: steel, leaf: mat("#3d4a45"), handle: steelLight }), S, "e", 4.0, 0);
+  mount(ctx.root, item(extinguisher({ red: mat("#c8372d"), dark }), { vocab: "extinguisher", block: false, noBlob: true }), S, "e", 4.85, 0.55, 0);
 
-  // Schild an der Galeriekante
-  const sign = group();
-  M(G.plane(2.4, 0.3), ctx.signSlot(2.4 / 0.3), [0, 0, 0], undefined, sign);
-  sign.position.set(-1.2, GY - 0.17, -2.2 + 0.145);
-  ctx.root.add(item(sign, { vocab: "sign", block: false, noBlob: true }));
-  void gal;
+  // ---- Nordwand: „Was nervt dich?“ über der Ärgernis-Wand ---------------------------------
+  const neon = neonSign(t("Was nervt dich?", "What bugs you?"), 3.4, { color: "#ff7a2e", mount: steelLight, hdr: 1.7 });
+  mount(ctx.root, item(neon, { vocab: "neonSign", block: false, noBlob: true }), S, "n", -0.6, 3.15, 0.0);
+  const wall = item(wallBoard(4.4, 2.2, annoyanceWallTex(t), { frame: oak, depth: 0.04 }), { vocab: "stickyNote", block: false, noBlob: true });
+  mount(ctx.root, wall, S, "n", -0.6, 0.85, 0.0);
+  ctx.spot("interviews", wall, { eye: [-0.6, 1.66, -1.8], look: [-0.6, 1.92, -D / 2] });
 
-  // Sofa-Ecke am Fenster
-  ctx.place(item(sofa(3.0, { fabric: greyFabric, legs: steel, pillows: [ctx.accent, mat("#efe7da")] }), { vocab: "sofa", movable: true, id: "sofa" }), -3.4, -0.55, 0);
-  ctx.place(item(sofa(2.0, { fabric: greyFabric, legs: steel, pillows: [ctx.accent] }), { vocab: "sofa", movable: true, id: "sofa-2" }), -5.4, 1.35, Math.PI / 2);
-  const rug = group();
-  M(G.plane(3.6, 2.7), mat("#ffffff", { map: wovenRug("#d8c8b0", "#8f6a4a", 5) }), [0, 0.004, 0], [-Math.PI / 2, 0, 0], rug, { noShadow: true });
-  ctx.place(item(rug, { vocab: "rug", block: false, noBlob: true }), -3.5, 1.1, 0);
-  ctx.place(item(coffeeTable(0.42, 0.42, { top: oak, base: steel, drum: true }), { vocab: "coffeeTable", movable: true, id: "tisch-1" }), -3.9, 1.0, 0);
-  ctx.place(item(coffeeTable(0.32, 0.5, { top: oak, base: steel, drum: true }), { vocab: "sideTable", movable: true, id: "tisch-2" }), -3.0, 1.45, 0);
-  const tableCups = group();
-  cup(tableCups, 0, 0, 0, cream);
-  cup(tableCups, 0.16, 0, 0.1, cream);
-  ctx.place(item(tableCups, { vocab: "cup", block: false, noBlob: true }), -4.0, 1.0, 0.3, { y: 0.42 });
-  ctx.place(item(arcLamp({ body: steel, bulb: ctx.bulb, cord: steel, base: mat("#f2ede4") }, 1.6, 2.15), { vocab: "floorLamp", movable: true, id: "bogenlampe" }), -6.0, 2.9, -0.55);
-  ctx.place(item(plantFig(2.2, { pot: cream, leaf: mat("#5f7a4f", { side: THREE.DoubleSide }), stem: mat("#6b4e3d"), seed: 6 }), { vocab: "plant", movable: true, id: "feige" }), -5.9, -1.6, 0);
-  for (const [x, z, h] of [
-    [-3.2, 0.7, 3.4],
-    [-4.4, 1.2, 3.8],
-    [1.8, 0.8, 3.6],
+  // ---- Zerlegt-Tisch in der Mitte ---------------------------------------------------------
+  const tdX = -0.6;
+  const tdZ = -1.0;
+  ctx.place(item(table(2.4, 1.2, 0.92, { top: oak, legs: steel, style: "steel", thick: 0.06 }), { vocab: "table" }), tdX, tdZ, 0);
+  const tear = group();
+  M(G.plane(1.6, 0.9), mat("#ffffff", { map: cuttingMatTex() }), [0, 0.003, 0], [-Math.PI / 2, 0, 0], tear, { noShadow: true });
+  const parts = knolledKettle({ shell: mat("#e7e2d8"), dark, metal: mat("#b9bec0"), copper: mat("#b87333"), pcb: mat("#2f6d4a"), accent: ctx.accent });
+  parts.position.y = 0.005;
+  tear.add(parts);
+  ctx.place(item(tear, { vocab: "parts", block: false, noBlob: true }), tdX - 0.15, tdZ, 0, { y: 0.92 });
+  ctx.spot("zerlegt", tear, { eye: [tdX + 0.2, 1.95, tdZ + 1.55], look: [tdX - 0.15, 0.95, tdZ - 0.05] });
+  const dice = ideaDice(t, 0.2);
+  ctx.place(item(dice, { vocab: "dice", block: false, noBlob: true }), tdX + 0.88, tdZ + 0.22, 0.4, { y: 0.92 });
+  ctx.place(item(nameTent(tentTex(t("Was wäre, wenn …?", "What if …?")), { card: mat("#fbf8f2") }), { vocab: "indexCard", block: false, noBlob: true }), tdX + 0.86, tdZ - 0.3, -0.3, { y: 0.92 });
+  const tools = group();
+  for (let k = 0; k < 3; k++) rod(tools, [k * 0.04, 0.008, 0], [k * 0.04 + 0.02, 0.008, 0.18], 0.006, [dark, ctx.accent, steelLight][k], 6);
+  ctx.place(item(tools, { vocab: "tools", block: false, noBlob: true }), tdX + 0.75, tdZ + 0.38, 0.3, { y: 0.92 });
+  for (const [x, z, r] of [
+    [tdX - 0.7, tdZ + 0.85, 0.1],
+    [tdX + 0.4, tdZ + 0.85, -0.2],
+    [tdX - 0.3, tdZ - 0.85, Math.PI],
+    [tdX + 1.5, tdZ + 0.1, -Math.PI / 2],
   ] as [number, number, number][])
-    ctx.place(item(pendantGlobe(0.17, H - h, lamp), { vocab: "pendantLamp", block: false, noBlob: true }), x, z, 0, { y: H });
-  ctx.lampLight([-3.6, 2.7, 0.8]);
-  ctx.lampLight([1.8, 2.6, 0.8]);
+    ctx.place(item(barStool({ shell: pine, frame: steel, h: 0.66 }), { vocab: "stool", movable: true, id: `hocker-${x.toFixed(1)}-${z.toFixed(1)}` }), x, z, r);
 
-  // Pitch-Staffelei, zur Sofa-Ecke gedreht
-  const ea = item(
-    easel(handTex([t("# Pitch · 1:30", "# Pitch · 1:30"), t("Problem", "Problem"), "~", t("Lösung", "Solution"), "~", t("Geschäftsmodell", "Business model"), "~", t("Unsere Bitte", "Our ask"), "~"], { seed: 9, w: 1024, h: 1340 }), { wood: oak }),
-    { vocab: "easel", movable: true, id: "staffelei" },
-  );
-  ctx.place(ea, -1.05, 0.45, 0.42);
-  ctx.spot("pitch", ea, { eye: [-0.2, 1.62, 2.4], look: [-1.05, 1.28, 0.45] });
+  // Geschäftsmodell auf dem Rollboard
+  ctx.place(item(rollingBoard(modelTex(t), { frame: steelLight, wheel: dark }), { vocab: "whiteboard", movable: true, id: "rollboard" }), 2.4, -2.1, -Math.PI / 2 + 0.35);
 
-  // Prototypen-Tisch
-  ctx.place(item(table(2.6, 1.1, 0.92, { top: oak, legs: steel, style: "steel", thick: 0.06 }), { vocab: "table" }), 1.8, 0.8, 0);
+  // ---- Materialbibliothek (Nordwand Ost) ---------------------------------------------------
+  ctx.place(item(materialLibrary(2.8, 2.3, { frame: steel, shelf: pine, label: cream }), { vocab: "materialSample" }), 4.3, -D / 2 + 0.26, 0);
+
+  // ---- Prototypen-Werkbank (Ostwand) --------------------------------------------------------
+  const bx = W / 2 - 0.45;
+  ctx.place(item(workbench(2.6, { top: oak, steel, extra: ctx.accent }), { vocab: "workbench" }), bx, -1.8, -Math.PI / 2);
+  mount(ctx.root, item(pegboard(2.6, 1.15, { board: oak, tool: steelLight, handle: dark }), { vocab: "tools", block: false, noBlob: true }), S, "e", -1.8, 1.25, 0.0);
   const protos = group();
   ([0, 1, 2, 3] as const).forEach((k) => {
     const b = protoBottle(k);
-    b.position.set(-0.6 + k * 0.38, 0, 0);
+    b.position.set(-0.45 + k * 0.3, 0, 0);
     protos.add(b);
   });
-  ctx.place(item(protos, { vocab: "prototype", block: false, noBlob: true }), 1.65, 0.62, 0, { y: 0.92 });
-  ctx.spot("prototypen", protos, { eye: [1.55, 1.5, 2.55], look: [1.65, 1.0, 0.62] });
-  ctx.place(item(nameTent(tentTex("?,– €"), { card: mat("#fbf8f2") }), { vocab: "priceTag", block: false, noBlob: true }), 1.7, 1.05, -0.15, { y: 0.92 });
+  ctx.place(item(protos, { vocab: "prototype", block: false, noBlob: true }), bx - 0.1, -2.0, -Math.PI / 2, { y: 0.91 });
+  ctx.spot("prototypen", protos, { eye: [bx - 1.95, 1.55, -2.05], look: [bx - 0.1, 1.02, -2.0] });
+  ctx.place(item(nameTent(tentTex("?,– €"), { card: mat("#fbf8f2") }), { vocab: "priceTag", block: false, noBlob: true }), bx - 0.32, -1.45, -Math.PI / 2 - 0.2, { y: 0.91 });
+  ctx.place(item(cardboardProtos({ card, dark, foam: mat("#9fb7a7"), accent: ctx.accent }), { vocab: "cardboard", block: false, noBlob: true }), bx - 0.05, -0.75, -Math.PI / 2, { y: 0.91 });
+  ctx.place(item(printer3d({ frame: steel, bed: mat("#e9e3da"), part: ctx.accent }), { vocab: "printer3d", block: false, noBlob: true }), bx, -2.8, -Math.PI / 2, { y: 0.91 });
   const sk = documentTex(t("Flasche V3", "Bottle V3"), [t("Zu schwer – Wand dünner.", "Too heavy – thinner wall."), t("Deckel klemmt.", "Lid sticks."), "~"], { seed: 21, w: 1024, h: 1448 });
   const papers = group();
   sheet(papers, 0.21, 0.297, sk, 0, 0, 0, 0.2);
   sheet(papers, 0.21, 0.297, documentTex(t("Test 2", "Test 2"), ["~", "~"], { seed: 22 }), 0.25, 0.001, 0.05, -0.3);
-  ctx.place(item(papers, { vocab: "document", block: false, noBlob: true }), 2.6, 1.05, 0, { y: 0.92 });
-  ctx.place(item(laptop(null, { body: mat("#c9c4bc") }), { vocab: "laptop", block: false, noBlob: true }), 0.75, 1.0, 0.3, { y: 0.92 });
+  ctx.place(item(papers, { vocab: "document", block: false, noBlob: true }), bx - 0.15, -1.15, -Math.PI / 2, { y: 0.91 });
+  ctx.place(item(laserCutter({ body: mat("#e9e6df"), dark: mat("#2f3432"), lid: glow2("#ff8a3d"), accent: ctx.accent }), { vocab: "laserCutter" }), W / 2 - 0.5, 0.9, -Math.PI / 2);
+  ctx.place(item(plantSnake(0.9, { pot: steelLight, leaf: mat("#52704a", { side: THREE.DoubleSide }), seed: 3 }), { vocab: "plant", movable: true, id: "bogenhanf" }), W / 2 - 0.45, -4.4, 0);
+
+  // Schwerlastregal mit Kisten und Behältern (Ostwand Süd), Skizzenbahn über dem Lasercutter
+  const rack = group();
+  for (const x of [-0.8, 0.8]) for (const z of [-0.25, 0.25]) B(rack, 0.06, 2.4, 0.06, ctx.accent, x, 0, z);
+  const binCols = [mat("#3A6EA5"), mat("#e7c85a"), mat("#c8372d"), mat("#2f5d4f")];
+  for (let j = 0; j < 4; j++) {
+    const y = 0.15 + j * 0.62;
+    B(rack, 1.7, 0.04, 0.56, pine, 0, y, 0);
+    B(rack, 1.7, 0.06, 0.04, ctx.accent, 0, y - 0.03, 0.27);
+    for (let k = 0; k < 4; k++) {
+      if ((j + k) % 3 === 0) B(rack, 0.36, 0.3, 0.44, card, -0.6 + k * 0.4, y + 0.04, 0);
+      else {
+        B(rack, 0.34, 0.2, 0.42, binCols[(j * 2 + k) % 4], -0.6 + k * 0.4, y + 0.04, 0);
+        B(rack, 0.14, 0.05, 0.005, cream, -0.6 + k * 0.4, y + 0.12, 0.212);
+      }
+    }
+  }
+  ctx.place(item(rack, { vocab: "shelf" }), W / 2 - 0.35, 2.45, -Math.PI / 2);
+  const roll = wallBoard(2.2, 1.1, handTex([t("# Skizzen", "# Sketches"), t("Lampe aus Karton?", "Cardboard lamp?"), "~", t("Ladekabel-Ordner", "Charger organiser"), "~", t("Brotdose, die nicht ausläuft", "Lunchbox that doesn’t leak"), "~"], { w: 1400, h: 700, bg: "#d9b58a", seed: 33, scale: 0.62 }), { frame: dark, depth: 0.01 });
+  mount(ctx.root, item(roll, { vocab: "document", block: false, noBlob: true }), S, "e", 0.9, 1.45, 0.0);
+  // Werkzeugwagen
+  const cart = group();
+  RB(cart, 0.75, 0.82, 0.45, 0.03, mat("#c8372d"), 0, 0.08, 0);
+  for (let k = 0; k < 4; k++) B(cart, 0.7, 0.012, 0.005, dark, 0, 0.25 + k * 0.17, 0.226);
+  for (const [x, z] of [
+    [-0.3, -0.18],
+    [0.3, -0.18],
+    [-0.3, 0.18],
+    [0.3, 0.18],
+  ])
+    C(cart, 0.04, 0.04, 0.03, dark, x, 0.02, z, 12).rotation.z = Math.PI / 2;
+  ctx.place(item(cart, { vocab: "tools", movable: true, id: "werkzeugwagen" }), 5.3, 0.1, -Math.PI / 2 + 0.2);
+  // Lampen-Prototypen aus Karton über der Werkbank
+  for (const [z, d, s2] of [
+    [-2.6, 1.3, 0.22],
+    [-1.6, 1.0, 0.16],
+    [-0.7, 1.5, 0.2],
+  ] as [number, number, number][]) {
+    const lp = group();
+    rod(lp, [0, 0, 0], [0, -d, 0], 0.004, dark, 4);
+    M(G.cone(s2, s2 * 0.9, 6), card, [0, -d - s2 * 0.3, 0], undefined, lp);
+    ctx.place(item(lp, { vocab: "prototype", block: false, noBlob: true }), W / 2 - 1.2, z, 0, { y: H - 0.2 });
+  }
+
+  // ---- Marktstand am Tor --------------------------------------------------------------------
+  const products = [0, 1, 2, 3, 4, 5, 6].map((k) => {
+    const p = k % 3 === 2 ? group() : protoBottle(3);
+    if (k % 3 === 2) B(p, 0.11, 0.14, 0.09, card, 0, 0, 0);
+    return p;
+  });
+  const stall = marketStall(chalkTex([t("# Pitch · 1:30", "# Pitch · 1:30"), t("Problem?", "Problem?"), "~", t("Lösung?", "Solution?"), "~", t("Preis?", "Price?"), "~", t("! Bitte?", "! Ask?")], { w: 700, h: 930, seed: 6 }), {
+    wood: pine,
+    frame: steel,
+    awning: stripeTex("#F26A21", "#f6efe2", 10),
+    products,
+    till: mat("#4a6f8a"),
+    accent: ctx.accent,
+  });
+  ctx.place(item(stall.group, { vocab: "marketStall", movable: false }), -4.5, -4.3, 0.1);
+  ctx.spot("pitch", stall.group, { eye: [-4.1, 1.62, -1.6], look: [-4.4, 1.15, -4.1] });
   for (const [x, z, r] of [
-    [1.2, 1.75, Math.PI + 0.1],
-    [2.4, 1.75, Math.PI - 0.15],
-    [1.8, -0.15, 0.05],
-  ] as [number, number, number][])
-    ctx.place(item(chair({ frame: steel, seat: oak }), { vocab: "chair", movable: true, id: `stuhl-${x}-${z}` }), x, z, r);
+    [-6.2, -2.2, 0.4],
+    [-2.9, -3.0, -0.3],
+  ] as [number, number, number][]) {
+    const cr = group();
+    const c1 = crate({ wood: pineDark }, 0.5, 0.36, 0.3);
+    cr.add(c1);
+    const c2 = crate({ wood: pine }, 0.5, 0.36, 0.3);
+    c2.position.set(0.04, 0.3, 0);
+    c2.rotation.y = 0.2;
+    cr.add(c2);
+    ctx.place(item(cr, { vocab: "crate", movable: true, id: `kisten-${x}` }), x, z, r);
+  }
+  ctx.place(item(piggyBank({ body: ctx.accent, dark }), { vocab: "piggyBank", block: false, noBlob: true }), -3.75, -4.2, -0.5, { y: 0.88 });
 
-  // Interview-Wand an der Ostwand
-  const quotes = [
-    { de: "Ich merke erst abends, dass ich nichts getrunken habe.", en: "I only notice in the evening that I haven’t drunk anything.", hot: true },
-    { de: "Wasser ist einfach langweilig.", en: "Water is just boring." },
-    { de: "Beim Lernen vergesse ich alles um mich herum.", en: "When I study I forget everything around me.", hot: true },
-    { de: "Apps nerven mich nach zwei Tagen.", en: "Apps annoy me after two days." },
-    { de: "Ich trinke nur, wenn mir jemand ein Glas hinstellt.", en: "I only drink if someone puts a glass in front of me.", hot: true },
-    { de: "Kopfweh nach der Uni.", en: "Headache after uni." },
-    { de: "Bloß nichts, das piept.", en: "Nothing that beeps, please." },
-    { de: "Die Flasche bleibt immer im Bus liegen.", en: "The bottle always stays on the bus.", hot: true },
-    { de: "Ich hätte gern was Schönes auf dem Schreibtisch.", en: "I’d like something nice on my desk." },
-    { de: "In der Bibliothek darf ich nur Wasser.", en: "Only water is allowed in the library." },
-    { de: "Ich sehe nicht, wie viel noch drin ist.", en: "I can’t see how much is left.", hot: true },
-    { de: "Ich nehme sie überallhin mit.", en: "I take it everywhere." },
+  // ---- Paletten-Sofa (Lenguini) -------------------------------------------------------------
+  const sofaX = -6.35;
+  const sofaZ = 3.25;
+  ctx.place(item(palletSofa({ wood: pine, dark: pineDark, cushion: mat("#d8cfc2"), back: mat("#cfc5b6"), pillow: ctx.accent }), { vocab: "sofa", movable: true, id: "sofa" }), sofaX, sofaZ, Math.PI / 2);
+  ctx.tutor({ x: sofaX + 0.08, z: sofaZ - 0.6, ry: Math.PI / 2, pose: "sit", seat: 0.44 });
+  const rug = group();
+  M(G.plane(2.6, 3.4), mat("#ffffff", { map: wovenRug("#d9c9b0", "#b5532a", 11) }), [0, 0.004, 0], [-Math.PI / 2, 0, 0], rug, { noShadow: true });
+  ctx.place(item(rug, { vocab: "rug", block: false, noBlob: true }), -4.95, 3.2, 0);
+  const ct = group();
+  for (const [x, z] of [
+    [0, 0],
+    [0.52, 0],
+  ]) {
+    const c = crate({ wood: pineDark }, 0.5, 0.36, 0.34);
+    c.position.set(x, 0, z);
+    ct.add(c);
+  }
+  B(ct, 1.1, 0.03, 0.5, oak, 0.26, 0.34, 0);
+  cup(ct, 0.1, 0.37, 0.05, cream);
+  cup(ct, 0.36, 0.37, -0.08, cream);
+  ctx.place(item(ct, { vocab: "coffeeTable", movable: true, id: "kistentisch" }), -5.05, 3.0, Math.PI / 2);
+  ctx.place(item(laptop(null, { body: mat("#c9c4bc") }), { vocab: "laptop", block: false, noBlob: true }), -5.03, 3.45, Math.PI / 2 + 0.3, { y: 0.37 });
+  ctx.place(item(arcLamp({ body: steel, bulb: ctx.bulb, cord: steel, base: mat("#f2ede4") }, 1.5, 2.1), { vocab: "floorLamp", movable: true, id: "bogenlampe" }), -6.6, 4.75, Math.PI);
+  ctx.place(item(plantFig(2.1, { pot: cream, leaf: mat("#5f7a4f", { side: THREE.DoubleSide }), stem: mat("#6b4e3d"), seed: 6 }), { vocab: "plant", movable: true, id: "feige" }), -4.1, 4.8, 0);
+  ctx.place(item(coffeeTable(0.3, 0.45, { top: oak, base: steel, drum: true }), { vocab: "sideTable", movable: true, id: "beistell" }), -5.4, 4.85, 0);
+
+  // ---- Ideen-Galerie: Ärger → Erfindung (Südwand) --------------------------------------------
+  const A = t("Ärger|", "Annoyance|");
+  const I = t("Idee|", "Idea|");
+  const cards = [
+    { year: "1955", title: t("Klettverschluss", "Hook-and-loop fastener"), annoy: A + t("Kletten im Hundefell, nach jedem Spaziergang.", "Burrs stuck in the dog’s fur after every walk."), idea: I + t("Unters Mikroskop damit – winzige Haken. Das kann man nachbauen.", "Under the microscope – tiny hooks. That can be copied."), who: "George de Mestral", icon: 0 },
+    { year: "1908", title: t("Kaffeefilter aus Papier", "Paper coffee filter"), annoy: A + t("Kaffeesatz zwischen den Zähnen.", "Coffee grounds between your teeth."), idea: I + t("Löschpapier aus dem Schulheft des Sohnes in eine gelochte Dose.", "Blotting paper from her son’s exercise book in a pierced tin."), who: "Melitta Bentz", icon: 1 },
+    { year: "1903", title: t("Scheibenwischer", "Windscreen wiper"), annoy: A + t("Im Schneetreiben muss der Straßenbahnfahrer ständig das Fenster öffnen.", "In the snow the tram driver keeps having to open the window to see."), idea: I + t("Ein Hebel innen, ein Gummiarm außen.", "A lever inside, a rubber arm outside."), who: "Mary Anderson", icon: 2 },
+    { year: "1886", title: t("Spülmaschine", "Dishwasher"), annoy: A + t("Das Personal zerbricht beim Spülen das gute Porzellan.", "The staff keep chipping the good china while washing up."), idea: I + t("Teller in ein Drahtgestell, Wasser kommt von unten.", "Plates in a wire rack, water sprays from below."), who: "Josephine Cochrane", icon: 3 },
+    { year: "1980", title: t("Haftnotizen", "Sticky notes"), annoy: A + t("Lesezeichen fallen im Chor aus dem Liederbuch.", "Bookmarks keep falling out of the choir hymnbook."), idea: I + t("Ein Kleber, der eigentlich zu schwach war.", "A glue that was actually too weak."), who: "Spencer Silver & Art Fry", icon: 4 },
   ];
-  const wall = item(
-    wallBoard(3.2, 1.7, notesTex(quotes.map((q) => ({ text: t(q.de, q.en), hot: q.hot })), { cols: 6, title: t("Interviews – wörtlich", "Interviews – verbatim"), seed: 5 }), { frame: steel }),
-    { vocab: "stickyNote", block: false, noBlob: true },
+  const gal = group();
+  cards.forEach((c, i) => {
+    const fr = group(gal, [i * 0.98, 0, 0]);
+    B(fr, 0.8, 1.06, 0.03, oak, 0, 0, 0);
+    M(G.plane(0.72, 0.96), mat("#ffffff", { map: inventionTex({ ...c, seed: 40 + i }) }), [0, 0.53, 0.017], undefined, fr, { noShadow: true });
+  });
+  const galTitle = group(gal, [1.96, 1.2, 0]);
+  M(G.plane(2.4, 0.3), mat("#ffffff", { map: tentTex(t("Ärger → Erfindung", "Annoyance → invention")) }), [0, 0.15, 0.01], undefined, galTitle, { noShadow: true });
+  mount(ctx.root, item(bake(gal), { vocab: "painting", block: false, noBlob: true }), S, "s", 0.9, 1.1, 0.0);
+
+  // ---- Versand: Lastenrad, Pakete, Palette (Südwand Ost) ------------------------------------
+  const lab = canvasTex(
+    600,
+    220,
+    (g, w, h) => {
+      g.fillStyle = "#f6efe2";
+      g.fillRect(0, 0, w, h);
+      g.font = `700 92px ${HAND}`;
+      g.fillStyle = ORANGE;
+      g.fillText(t("Lieferung", "Delivery"), 30, 140);
+      void h;
+    },
+    { wrap: false },
   );
-  mount(ctx.root, wall, { w: W, d: D }, "e", 3.4, 0.85, 0.0);
-  ctx.spot("interviews", wall, { eye: [4.55, 1.62, 3.4], look: [W / 2, 1.68, 3.4] });
+  ctx.place(item(cargoBike({ frame: mat("#2f5d7a"), tyre: dark, box: pine, seat: dark, label: mat("#ffffff", { map: lab }) }), { vocab: "cargoBike", movable: true, id: "lastenrad" }), 2.2, D / 2 - 0.55, 0);
+  ctx.place(item(parcels({ card, tape: mat("#d9c8a8") }, 5), { vocab: "parcel", movable: true, id: "pakete" }), 4.3, D / 2 - 0.5, 0.1);
+  const pp = group();
+  for (let k = 0; k < 3; k++) {
+    const p = pallet({ wood: pine, dark: pineDark });
+    p.position.y = k * 0.144;
+    pp.add(p);
+  }
+  const pk = parcels({ card, tape: mat("#d9c8a8") }, 9);
+  pk.position.y = 0.432;
+  pp.add(pk);
+  ctx.place(item(pp, { vocab: "pallet" }), 5.9, D / 2 - 0.55, 0);
 
-  // Unter der Galerie: Werkbank, Lochwand, 3D-Drucker, Materialregal, Teeküche
-  ctx.place(item(workbench(2.2, { top: oak, steel, extra: mat("#F26A21") }), { vocab: "workbench" }), 0.6, -D / 2 + 0.5, 0);
-  mount(ctx.root, item(pegboard(2.2, 1.0, { board: oak, tool: steelLight, handle: mat("#1C120C") }), { vocab: "tools", block: false, noBlob: true }), { w: W, d: D }, "n", 0.6, 1.2, 0.0);
-  ctx.place(item(sideboard(0.9, 0.8, 0.6, { body: steelLight, legs: steel, doors: 2 }), { vocab: "sideboard" }), 2.4, -D / 2 + 0.4, 0);
-  ctx.place(item(printer3d({ frame: steel, bed: mat("#e9e3da"), part: mat("#F26A21") }), { vocab: "printer3d", block: false, noBlob: true }), 2.4, -D / 2 + 0.42, 0, { y: 0.82 });
-  ctx.place(item(shelving(1.8, 2.4, 0.5, { frame: steel, rows: 4, seed: 70, decor: cream }), { vocab: "shelf" }), -2.0, -D / 2 + 0.3, 0);
-  ctx.place(item(sideboard(2.4, 0.9, 0.62, { body: mat("#f2ede4"), top: oak, legs: steel, doors: 4 }), { vocab: "kitchenIsland" }), -5.0, -D / 2 + 0.35, 0);
-  ctx.place(item(table(1.1, 0.8, 0.75, { top: oak, legs: steel, style: "four" }), { vocab: "table", movable: true, id: "kuechentisch" }), -4.6, -3.4, 0);
-  ctx.place(item(chair({ frame: steel, seat: ctx.accent }), { vocab: "chair", movable: true, id: "kuechenstuhl-1" }), -5.0, -2.75, Math.PI);
-  ctx.place(item(chair({ frame: steel, seat: ctx.accent }), { vocab: "chair", movable: true, id: "kuechenstuhl-2" }), -4.2, -2.75, Math.PI + 0.2);
-  ctx.place(item(plantSnake(0.9, { pot: steelLight, leaf: mat("#52704a", { side: THREE.DoubleSide }), seed: 3 }), { vocab: "plant", movable: true, id: "bogenhanf" }), 4.4, -D / 2 + 0.5, 0);
+  // ---- Licht ----------------------------------------------------------------------------------
+  for (const [x, z] of [
+    [tdX - 0.6, tdZ],
+    [tdX + 0.7, tdZ],
+    [bx - 0.5, -1.9],
+    [-4.5, -4.0],
+    [-5.0, 3.1],
+    [4.3, -4.2],
+    [2.6, 2.6],
+  ] as [number, number][])
+    ctx.place(item(pendantDome(0.26, H - 2.95, lamp), { vocab: "pendantLamp", block: false, noBlob: true }), x, z, 0, { y: H - 0.18 });
+  ctx.lampLight([tdX, 2.6, tdZ]);
+  ctx.lampLight([bx - 0.6, 2.5, -1.8]);
   ctx.lampLight([-4.6, 2.5, -3.6]);
+  ctx.lampLight([-5.0, 2.5, 3.1]);
 
-  // Galerie: Denkraum
-  const lv = { level: 1 };
-  ctx.place(item(desk(1.6, 0.75, { top: oak, legs: steel }), { vocab: "desk", movable: true, id: "galerie-tisch" }), -4.0, -4.6, 0, lv);
-  ctx.place(item(officeChair({ seat: ctx.accent, frame: steel }), { vocab: "officeChair", movable: true, id: "galerie-stuhl" }), -4.0, -3.85, Math.PI + 0.3, lv);
-  ctx.place(item(laptop(null, { body: mat("#c9c4bc") }), { vocab: "laptop", block: false, noBlob: true }), -4.1, -4.65, 0.1, { level: 1, y: GY + 0.755 });
-  ctx.place(item(piggyBank({ body: ctx.accent, dark: mat("#2b2522") }), { vocab: "piggyBank", block: false, noBlob: true }), -4.62, -4.55, 0.5, { level: 1, y: GY + 0.755 });
-  ctx.place(item(shelving(2.2, 2.4, 0.38, { frame: oak, rows: 5, seed: 33, decor: cream }), { vocab: "bookshelf" }), 1.4, -D / 2 + 0.22, 0, lv);
-  ctx.place(item(loungeChair({ fabric: greyFabric, legs: oak }), { vocab: "armchair", movable: true, id: "galerie-sessel" }), 3.6, -3.6, -0.6, lv);
-  ctx.place(item(plantSmall({ pot: cream, leaf: mat("#5f7a4f", { side: THREE.DoubleSide }), seed: 4, s: 1.6 }), { vocab: "plant", block: false, noBlob: true }), -3.4, -4.7, 0, { level: 1, y: GY + 0.755 });
-  const wb = item(wallBoard(2.4, 1.3, modelTex(t), { frame: steelLight, tray: true }), { vocab: "whiteboard", block: false, noBlob: true });
-  mount(ctx.root, wb, { w: W, d: D }, "n", -1.4, GY + 0.95, 0.0);
-  ctx.spot("modell", wb, { eye: [-1.4, GY + 1.62, -3.0], look: [-1.4, GY + 1.6, -D / 2] });
-  ctx.lampLight([-2.0, GY + 2.4, -4.0]);
+  ctx.zone({ x0: -W / 2 + 0.3, z0: -D / 2 + 0.35, x1: W / 2 - 0.35, z1: D / 2 - 0.35, level: 0, y: 0 });
 
-  ctx.zone({ x0: -W / 2 + 0.35, z0: -D / 2 + 0.35, x1: W / 2 - 0.35, z1: D / 2 - 0.35, level: 0, y: 0 });
-  // Lenguini auf dem Sofa (rechte Hälfte, Blick in den Raum)
-  ctx.tutor({ x: -2.9, z: -0.43, ry: 0, pose: "sit", seat: 0.52 });
-
-  // Aussicht: Straße und Stadt vor den Fenstern
-  outside(ctx, { groundY: -4.4, rot: 0, sunAz: Math.PI + 0.05, visible: (x) => x < -6.5, streetX: -20.5, skip: (x0, z0, x1, z1) => x0 > -21.5 && z1 > -160 && z0 < 160, host: false, style: "old", near: [-300, -240, 40, 140], radius: 1400 });
+  // ---- Hof ------------------------------------------------------------------------------------
+  skyDome(ctx);
+  backdrop(ctx, YARD_VIEW);
+  yardNear(ctx);
+  const glass = ctx.glass as THREE.MeshBasicMaterial;
+  glass.transparent = true;
+  glass.opacity = 0.05;
+  glass.depthWrite = false;
 
   return {
-    size: { w: W, d: D, h: H },
-    spawn: { x: 0.9, z: 4.6, yaw: 0.28, pitch: 0.03 },
-    sunAz: Math.PI,
+    size: { w: W, d: D, h: H + HG },
+    spawn: { x: 4.6, z: 3.5, yaw: 1.0, pitch: 0.02 },
+    sunAz: Math.PI - 0.35,
     ...OUTSIDE_DEF,
-    defaults: { wall: "#f3eee6", floor: "nuss", accent: "#F26A21" },
+    defaults: { wall: "#f3eee6", floor: "beton", accent: "#F26A21" },
   };
 };
 
-/** Geschäftsmodell auf dem Whiteboard: vier Felder, darunter das Startkapital. */
+/** Leuchtendes Fenster des Lasercutters. */
+function glow2(hex: string) {
+  const m = mat(hex);
+  (m as THREE.MeshLambertMaterial).emissive = new THREE.Color(hex);
+  (m as THREE.MeshLambertMaterial).emissiveIntensity = 0.35;
+  return m;
+}
+
+/** Dach als ein Mesh pro Material. */
+function bakeRoof(g: THREE.Object3D) {
+  g.traverse((o) => {
+    const m = o as THREE.Mesh;
+    if (m.isMesh) m.receiveShadow = true;
+  });
+}
+
+/** Geschäftsmodell auf dem Rollboard: vier Felder, darunter das Startkapital. */
 function modelTex(t: (de: string, en: string) => string) {
   return canvasTex(
     1400,
-    760,
+    810,
     (g, w, h) => {
       const r = rng(12);
       g.fillStyle = "#FDFCF9";

@@ -24,7 +24,15 @@ export function SituationRooms() {
   const [active, setActive] = useState<RoomId>("job");
   const [open, setOpen] = useState<RoomId | null>(null);
   const rootRef = useRef<HTMLDivElement>(null);
+  const activeRef = useRef<RoomId>("job");
+  const warm = useRef(false);
   const room = ROOMS.find((r) => r.id === active) ?? ROOMS[0];
+
+  // Fernsicht des gewählten Raums vorab laden (nachdem die Sektion in Sicht war)
+  useEffect(() => {
+    activeRef.current = active;
+    if (warm.current) void import("@/lib/situation-rooms/engine/backdrop-urls").then((m) => m.prefetchBackdropFor(active));
+  }, [active]);
 
   // Engine und Oberfläche im Leerlauf vorladen, sobald die Sektion naht
   useEffect(() => {
@@ -35,8 +43,10 @@ export function SituationRooms() {
       ([e]) => {
         if (!e.isIntersecting || done) return;
         done = true;
+        warm.current = true;
         io.disconnect();
         const load = () => {
+          void import("@/lib/situation-rooms/engine/backdrop-urls").then((m) => m.prefetchBackdropFor(activeRef.current));
           void import("@/lib/situation-rooms/engine");
           void import("./RoomViewer");
           void import("@/lib/situation-rooms/engine/tiger").then((m) => m.prewarmTiger([{ pose: "sit", seat: 0.44 }]));

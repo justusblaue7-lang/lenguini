@@ -28,6 +28,11 @@ export type Draw = (g: CanvasRenderingContext2D, w: number, h: number) => void;
 
 let maxAniso = 8;
 let texScale = 1;
+let texCap = 4096;
+/** Größte Kantenlänge gezeichneter Texturen (beim Backen der Fernsicht höher). */
+export function setTextureCap(n: number) {
+  texCap = n;
+}
 /** Texturen feiner zeichnen (Qualitätsstufe); Zeichenfunktionen arbeiten weiter in ihren Maßen. */
 export function setTextureScale(k: number) {
   texScale = Math.max(1, k);
@@ -46,7 +51,7 @@ export interface TexOpts {
 export function canvasTex(w: number, h: number, draw: Draw, o: TexOpts = {}): THREE.CanvasTexture {
   const c = document.createElement("canvas");
   // höchstens 4096 px Kante; kleine Datentexturen (Korn, Schatten) bleiben, wie sie sind
-  const k = o.data || w * h < 256 * 256 ? 1 : Math.min(texScale, 4096 / Math.max(w, h));
+  const k = o.data || w * h < 256 * 256 ? 1 : Math.min(texScale, texCap / Math.max(w, h));
   c.width = Math.round(w * k);
   c.height = Math.round(h * k);
   const g = c.getContext("2d")!;
