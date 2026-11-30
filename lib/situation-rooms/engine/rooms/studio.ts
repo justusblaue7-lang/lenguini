@@ -40,17 +40,16 @@ import {
   slate,
   slateStripes,
   scriptStack,
-  interpreterBooth,
-  boothSignTexture,
   craftTable,
 } from "../props-studio";
 import type { RoomBuilder } from "../ctx";
+import { mobileWhiteboard, boardView, BOARD_ASPECT } from "../props-board";
 
 /**
- * E – Der nächste Netflix-Hit: Studiohalle mit gebautem Set. Im Licht steht die Wohnung der
- * Dolmetscherin bei Nacht (drei Kulissenwände, Fenster mit Nachtkulisse, Sofa, Schreibtisch,
- * Küchenzeile), davor Kamerawagen auf Schienen, Tonangel, Scheinwerfer, Flaggen, Aufheller.
- * Links die Dolmetscherkabine als zweites Set, rechts der Greenscreen mit Kamerakran.
+ * E – Der nächste Netflix-Hit: Studiohalle mit gebautem Set. Im Licht steht eine Wohnung bei
+ * Nacht (drei Kulissenwände, Fenster mit Nachtkulisse, Sofa, Schreibtisch, Küchenzeile), davor
+ * Kamerawagen auf Schienen, Tonangel, Scheinwerfer, Flaggen, Aufheller. Links das Whiteboard des
+ * Writers' Room, rechts der Greenscreen mit Kamerakran.
  * Vorn die Video Village – Lenguini im Regiestuhl, Monitore mit dem echten Kamerabild –,
  * Maske und Kostüm, Storyboard-Wand, Verpflegung, Transportkisten. Darüber das Lichtgitter.
  */
@@ -325,25 +324,7 @@ export const buildStudio: RoomBuilder = (ctx) => {
     ctx.place(item(sl, { vocab: "spotlight", block: false, noBlob: true }), x, z, 0, { y: 5.4 + 0.75 });
   }
 
-  // -------------------------------------------------------------------------
-  // Dolmetscherkabine (zweites Set, West)
-  // -------------------------------------------------------------------------
-  const booth = interpreterBooth({
-    wall: mat("#e4ddd2"),
-    frame: mat("#3b3634"),
-    desk: mat("#a07a55"),
-    console: mat("#2b2624"),
-    glass: trackMat(new THREE.MeshBasicMaterial({ color: "#dfe9ec", transparent: true, opacity: 0.22, depthWrite: false })),
-    panel: mat("#6f7a80"),
-    lamp: glow("#ff5a3c", { hdr: 1.6 }),
-    sign: glow("#ffffff", { map: boothSignTexture(), hdr: 1.15 }),
-    extra: mat("#fbf8f2"),
-  }, 2.5, 1.9, 2.35);
-  const boothBase = group();
-  B(boothBase, 2.7, 0.15, 2.2, black, 0, 0, 0);
-  booth.position.y = 0.15;
-  boothBase.add(booth);
-  ctx.place(item(boothBase, { vocab: "interpreterBooth" }), -9.25, -1.95, 1.0);
+  // Westen: Lichtstativ (dort steht auch das Whiteboard des Raums)
   ctx.place(item(standLight(2.3, 0.8, 0.32, rig), { vocab: "spotlight" }), -6.4, 0.9, Math.atan2(-2.6, -2.6));
 
   // -------------------------------------------------------------------------
@@ -523,7 +504,7 @@ export const buildStudio: RoomBuilder = (ctx) => {
   crate2.position.set(0.05, 0.2, 0.0);
   crate2.rotation.y = 0.2;
   crates.add(crate2);
-  ctx.place(item(crates, { vocab: "set" }), -4.6, 3.2, -0.4);
+  ctx.place(item(crates, { vocab: "set" }), -5.7, 2.9, -0.4);
   // Markierungen für die Schauspieler auf dem Set
   for (const [x, z, c] of [
     [-3.0, -4.1, orange],
@@ -537,6 +518,11 @@ export const buildStudio: RoomBuilder = (ctx) => {
   }
 
   // Laufzonen: Hallenboden um das Podest, Podest selbst
+  // Whiteboard des Writers' Room: angeklickt öffnet sich das digitale Whiteboard des Raums
+  const wb = item(mobileWhiteboard(ctx.boardSlot(BOARD_ASPECT, { glow: 0.3 }), { frame: mat("#c9ccce"), dark: mat("#1f1b19") }), { vocab: "whiteboard" });
+  ctx.place(wb, -3.6, 4.4, 1.0);
+  ctx.spot("whiteboard", wb, boardView(-3.6, 4.4, 1.0));
+
   ctx.zone({ x0: -W / 2 + 0.35, z0: pz1, x1: W / 2 - 0.35, z1: D / 2 - 0.35, level: 0, y: 0 });
   ctx.zone({ x0: -W / 2 + 0.35, z0: -D / 2 + 0.35, x1: px0, z1: pz1, level: 0, y: 0 });
   ctx.zone({ x0: px1, z0: -D / 2 + 0.35, x1: W / 2 - 0.35, z1: pz1, level: 0, y: 0 });

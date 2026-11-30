@@ -3,8 +3,8 @@ import { B, C, G, M, RB, group, mat, glow, rod, type V3 } from "./kit";
 import { canvasTex, rng, pencil, wrapLines, SANS, HAND, INK, ORANGE } from "./textures";
 
 /**
- * Requisiten der Ideenwerkstatt (F – Mein erstes Business): Neonschrift, Ärgernis-Wand,
- * zerlegter Wasserkocher auf der Schneidematte, Was-wäre-wenn-Würfel, Materialbibliothek,
+ * Requisiten der Ideenwerkstatt (F – Mein erstes Business): Neonschrift, Wand der Ideen,
+ * zerlegter Wasserkocher auf der Schneidematte, Materialbibliothek,
  * Paletten-Sofa, Marktstand aus Obstkisten, Kreidetafeln, Lasercutter, Lastenrad, Pakete.
  * Ursprung unten mittig, Vorderseite nach +z; Wandobjekte stehen in der XY-Ebene.
  */
@@ -114,8 +114,8 @@ export function chalkTex(lines: string[], o: { w?: number; h?: number; seed?: nu
   );
 }
 
-/** Ärgernis-Wand: Kork, Polaroids mit Skizzen, Zitate, rote Fäden, Punkte für die Häufigsten. */
-export function annoyanceWallTex(t: T) {
+/** Wand der Ideen: Kork, Polaroids mit Skizzen aus dem Alltag, rote Fäden, Punkte für die Häufigsten. */
+export function ideaWallTex(t: T) {
   return canvasTex(
     2600,
     1300,
@@ -132,14 +132,14 @@ export function annoyanceWallTex(t: T) {
       g.translate(70, 60);
       g.rotate(-0.02);
       g.fillStyle = "#fbf8f2";
-      g.fillRect(0, 0, 760, 150);
-      g.font = `700 108px ${HAND}`;
+      g.fillRect(0, 0, 1080, 150);
+      g.font = `700 96px ${HAND}`;
       g.fillStyle = INK;
-      g.fillText(t("Was nervt?", "What bugs you?"), 34, 112);
+      g.fillText(t("Was fehlt? Was stört?", "What’s missing? What bugs you?"), 34, 108);
       g.restore();
       g.font = `500 40px ${HAND}`;
       g.fillStyle = "rgba(28,18,12,0.7)";
-      g.fillText(t("gesammelt im Hof · ein Punkt = „nervt mich auch“", "collected in the yard · one dot = “bugs me too”"), 880, 150);
+      g.fillText(t("gesammelt im Hof · ein Punkt = „kenne ich auch“", "collected in the yard · one dot = “me too”"), 1200, 150);
 
       // Skizzen für die Polaroids
       const ink = (lw = 7) => {
@@ -463,51 +463,6 @@ export function knolledKettle(o: { shell: Mat; dark: Mat; metal: Mat; copper: Ma
   M(G.torus(0.05, 0.005, 6, 32), o.dark, [col(4) + 0.15, 0.005, row(1)], [Math.PI / 2, 0, 0], g);
   // Schrauben in einer Reihe
   for (let k = 0; k < 9; k++) C(g, 0.004, 0.004, 0.018, o.metal, -0.7 + k * 0.03, 0, 0.42, 8);
-  return g;
-}
-
-/** Was-wäre-wenn-Würfel: sechs Fragen auf einer Atlas-Textur (3 × 2). */
-export function ideaDice(t: T, s = 0.2) {
-  const words = [t("kleiner?", "smaller?"), t("ohne Strom?", "no power?"), t("für Kinder?", "for kids?"), t("zum Teilen?", "to share?"), t("zum Mieten?", "to rent?"), t("aus Abfall?", "from waste?")];
-  const tex = canvasTex(
-    1536,
-    1024,
-    (g, w, h) => {
-      for (let i = 0; i < 6; i++) {
-        const x = (i % 3) * 512;
-        const y = Math.floor(i / 3) * 512;
-        g.fillStyle = i % 2 ? "#f6efe2" : "#F26A21";
-        g.fillRect(x, y, 512, 512);
-        g.strokeStyle = "rgba(28,18,12,0.35)";
-        g.lineWidth = 10;
-        g.strokeRect(x + 14, y + 14, 484, 484);
-        g.font = `700 74px ${HAND}`;
-        g.fillStyle = i % 2 ? INK : "#fffaf2";
-        g.textAlign = "center";
-        const ls = wrapLines(g, words[i], 440);
-        ls.forEach((l, k) => g.fillText(l, x + 256, y + 270 - (ls.length - 1) * 42 + k * 84));
-        g.textAlign = "start";
-      }
-      void w;
-      void h;
-    },
-    { wrap: false },
-  );
-  const geo = G.custom(`dice${s}`, () => {
-    const b = new THREE.BoxGeometry(s, s, s);
-    const uv = b.attributes.uv as THREE.BufferAttribute;
-    for (let f = 0; f < 6; f++) {
-      const cx = f % 3;
-      const cy = Math.floor(f / 3);
-      for (let k = 0; k < 4; k++) {
-        const i = f * 4 + k;
-        uv.setXY(i, (cx + uv.getX(i)) / 3, 1 - (cy + 1 - uv.getY(i)) / 2);
-      }
-    }
-    return b;
-  });
-  const g = group();
-  M(geo, mat("#ffffff", { map: tex }), [0, s / 2, 0], [0.0, 0.5, 0], g);
   return g;
 }
 

@@ -9,6 +9,7 @@ import { skyDome, OUTSIDE_DEF } from "./outside";
 import { backdrop } from "../backdrop";
 import { streetNear, JOB_VIEW } from "./street";
 import type { RoomBuilder } from "../ctx";
+import { mobileWhiteboard, boardView, BOARD_ASPECT } from "../props-board";
 
 /**
  * B – Der ideale Job: lichtes Atrium nach der Vorlage (Glasfassade über zwei Geschosse,
@@ -94,7 +95,7 @@ export const buildJob: RoomBuilder = (ctx) => {
   ctx.place(item(loungeChair({ fabric: ctx.accent, legs: oak }), { vocab: "armchair", movable: true, id: "sessel-2" }), 2.5, 1.1, -0.9);
   ctx.place(item(coffeeTable(0.62, 0.4, { top: oak, base: black }), { vocab: "coffeeTable", movable: true, id: "couchtisch" }), 0.5, 2.15, 0);
   const book = item(
-    bookOpen({ cover: mat("#1C120C"), pages: mat("#fbf8f2"), tex: handTex([t("# Mein Element", "# My element"), "1. ~", "2. ~", "3. ~", t("Muster?", "Pattern?")], { w: 1400, h: 900, seed: 27 }) }),
+    bookOpen({ cover: mat("#1C120C"), pages: mat("#fbf8f2"), tex: handTex([t("# Mein Element", "# My element"), "1. ~", "2. ~", "3. ~", t("Meine Stärken:", "My strengths:")], { w: 1400, h: 900, seed: 27 }) }),
     { vocab: "book", block: false, noBlob: true },
   );
   ctx.place(book, 0.45, 2.15, 0.2, { y: 0.4 });
@@ -116,9 +117,10 @@ export const buildJob: RoomBuilder = (ctx) => {
   ctx.place(item(loungeChair({ fabric: mat("#d8cbb8"), legs: oak }), { vocab: "armchair", movable: true, id: "gespraech-1" }), -5.0, 4.1, Math.PI);
   ctx.place(item(loungeChair({ fabric: mat("#d8cbb8"), legs: oak }), { vocab: "armchair", movable: true, id: "gespraech-2" }), -5.0, 1.9, 0);
   ctx.place(item(coffeeTable(0.3, 0.5, { top: oak, base: black, drum: true }), { vocab: "sideTable", movable: true, id: "gespraech-tisch" }), -5.95, 3.0, 0);
+  // Notizzettel mit der Strategie fürs Gespräch
   const card = group();
-  B(card, 0.15, 0.003, 0.1, mat("#F26A21"), 0, 0, 0);
-  ctx.place(item(card, { vocab: "indexCard", block: false, noBlob: true }), -5.95, 3.0, 0.3, { y: 0.5 });
+  sheet(card, 0.148, 0.21, handTex([t("# Meine Strategie", "# My strategy"), t("1. Stärke", "1. Strength"), "~", t("2. Interesse", "2. Interest"), "~", t("3. Beispiel", "3. Example")], { w: 740, h: 1050, seed: 29 }), 0, 0, 0, 0);
+  ctx.place(item(card, { vocab: "notebook", block: false, noBlob: true }), -5.95, 3.0, 0.3, { y: 0.5 });
   ctx.spot("gespraech", card, { eye: [-2.9, 1.5, 3.0], look: [-5.2, 0.62, 3.0] });
   ctx.place(item(plantFig(2.6, { pot: cream, leaf: mat("#5f7a4f", { side: THREE.DoubleSide }), stem: mat("#6b4e3d"), seed: 21 }), { vocab: "plant", movable: true, id: "feige" }), -6.1, -0.9, 0);
 
@@ -141,7 +143,7 @@ export const buildJob: RoomBuilder = (ctx) => {
     ctx.place(item(officeChair({ seat: i === 1 ? ctx.accent : mat("#b9b3aa"), frame: black }), { vocab: "officeChair", movable: true, id: `buerostuhl-${i}` }), x, -3.85, Math.PI + (i - 1) * 0.3, lv);
     if (i !== 1) ctx.place(item(laptop(null, { body: mat("#c9c4bc") }), { vocab: "laptop", block: false, noBlob: true }), x, -4.7, 0.1 * i, { level: 1, y: GY + 0.755 });
   });
-  const cv = documentTex(t("Lebenslauf – Entwurf", "CV – draft"), [t("Profil", "Profile"), "~", t("Stationen", "Experience"), "~", t("Die Lücke 2023: Was erzählt sie?", "The gap in 2023: what does it say?")], { seed: 44 });
+  const cv = documentTex(t("Lebenslauf – Entwurf", "CV – draft"), [t("Profil", "Profile"), "~", t("Stationen", "Experience"), "~", t("Meine Geschichte: zwei Erfahrungen", "My story: two experiences")], { seed: 44 });
   const cvG = group();
   sheet(cvG, 0.21, 0.297, cv, 0, 0, 0, 0.12);
   sheet(cvG, 0.21, 0.297, documentTex(t("Anschreiben", "Cover letter"), ["~", "~", "~"], { seed: 45 }), 0.26, 0.0005, 0.04, -0.15);
@@ -151,6 +153,11 @@ export const buildJob: RoomBuilder = (ctx) => {
   ctx.place(item(plantFig(1.8, { pot: cream, leaf: mat("#5f7a4f", { side: THREE.DoubleSide }), stem: mat("#6b4e3d"), seed: 22 }), { vocab: "plant", movable: true, id: "galerie-feige" }), -6.2, -4.9, 0, lv);
   ctx.lampLight([-2.0, GY + 2.4, -4.2]);
   ctx.lampLight([2.4, 2.6, -4.1]);
+
+  // Whiteboard: angeklickt öffnet sich das digitale Whiteboard des Raums
+  const wb = item(mobileWhiteboard(ctx.boardSlot(BOARD_ASPECT), { frame: mat("#c9ccce"), dark: mat("#2b2522") }), { vocab: "whiteboard" });
+  ctx.place(wb, -2.4, -1.9, 0.45);
+  ctx.spot("whiteboard", wb, boardView(-2.4, -1.9, 0.45));
 
   ctx.zone({ x0: -W / 2 + 0.35, z0: -D / 2 + 0.35, x1: W / 2 - 0.35, z1: D / 2 - 0.35, level: 0, y: 0 });
 
@@ -203,7 +210,7 @@ function jobsTex(t: (de: string, en: string) => string) {
           g.font = `500 38px ${SANS}`;
           g.fillStyle = INK;
           g.fillText(`• ${l}`, -230, -50 + k * 70);
-          if (["Team player", "Fluent English", "Self-starter"].includes(l)) {
+          if ((i === 0 && l === "Portfolio") || (i === 2 && l === "Storytelling")) {
             g.strokeStyle = ORANGE;
             g.lineWidth = 6;
             g.beginPath();
@@ -214,7 +221,7 @@ function jobsTex(t: (de: string, en: string) => string) {
         });
         g.font = `500 34px ${HAND}`;
         g.fillStyle = ORANGE;
-        if (i === 2) g.fillText(t("alle drei!", "all three!"), -230, 360);
+        if (i !== 1) g.fillText(t("gefällt mir!", "love this!"), -230, 360);
         g.restore();
       });
       void h;

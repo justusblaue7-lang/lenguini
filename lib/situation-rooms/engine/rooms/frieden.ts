@@ -3,14 +3,18 @@ import { B, G, M, group, item, mat, glow } from "../kit";
 import { shell, trims, gridWindow, door, mount, curtain, panelFrame, pilaster, coffers, rosette, onWall, type Opening, type Side } from "../architecture";
 import { giltChair, clothTable, clubChair, chesterSofa, crystalChandelier, coffeeTable, table, plantFig } from "../furniture";
 import { fireplace, picture, candelabra, globe, globeTexture, doveStatue, tableFlag, consoleTable, sheet, pen, hourglass } from "../props";
-import { canvasTex, documentTex, marble, ornamentCarpet, rng, HAND, INK, ORANGE, SERIF, SANS } from "../textures";
+import { documentTex, marble, ornamentCarpet } from "../textures";
+import { parties, partyFlagTex, partyPosterTex, lengioneMapTex, MAP_SITES } from "../props-politics";
 import { lakeGarden, OUTSIDE_DEF } from "./outside";
 import type { RoomBuilder, RoomCtx } from "../ctx";
+import { mobileWhiteboard, boardView, BOARD_ASPECT } from "../props-board";
 
 /**
  * B – Politische Verhandlung: Salon nach der Lithografie-Vorlage (Boiserie mit Goldprofilen,
  * Kassettendecke mit Rosetten, Kristallleuchter, Kamin mit Spiegel, Samtvorhänge, Ornamentteppich).
- * Runder Tisch statt Kopfende; Kartentisch mit dem Tal von Aue; Sanduhr am Kamin für die
+ * Der Salon im Rathaus von Tigerville: Drei Parteien (Tiger, Leopard, Löwe) streiten über neue
+ * Sportstätten in Lengione. Runder Tisch mit Vertrag und drei Tischfahnen, Kartentisch mit der
+ * Karte von Lengione, die drei Wahlplakate an der Nordwand, Sanduhr am Kamin für die
  * Verhandlungsrunde. Lenguini steht am Verhandlungstisch und empfängt.
  */
 export const buildFrieden: RoomBuilder = (ctx) => {
@@ -78,30 +82,33 @@ export const buildFrieden: RoomBuilder = (ctx) => {
   });
   const ty = 0.762;
   const treaty = documentTex(
-    t("Vertrag von Aue", "Treaty of Aue"),
+    t("Vertrag über die Sportstätten von Lengione", "Agreement on Lengione’s sports facilities"),
     [
-      t("Präambel – Im Willen, den Fluss als gemeinsames Erbe zu bewahren …", "Preamble – Determined to preserve the river as a shared heritage …"),
-      t("Artikel 1 – Wasserrechte", "Article 1 – Water rights"),
-      t("Artikel 2 – Strom aus dem Staudamm", "Article 2 – Power from the dam"),
+      t("Präambel – Im Willen, ganz Lengione in Bewegung zu bringen …", "Preamble – Determined to get all of Lengione moving …"),
+      t("Artikel 1 – Standorte", "Article 1 – Sites"),
+      t("Artikel 2 – Finanzierung", "Article 2 – Funding"),
       t("Artikel 3 –", "Article 3 –"),
       "~",
-      t("Oberau ________    Unterau ________", "Highford ________    Lowford ________"),
+      t("Tiger ______   Leopard ______   Löwe ______", "Tiger ______   Leopard ______   Lion ______"),
     ],
     { seed: 61, serif: true, accent: "#b8862f" },
   );
   const docs = group();
   sheet(docs, 0.23, 0.32, treaty, 0, 0, 0, 0.08);
-  sheet(docs, 0.21, 0.297, documentTex(t("Anlage A – Pegelstände", "Annex A – Water levels"), ["~", "~"], { seed: 62, serif: true }), 0.3, 0.0006, -0.1, -0.35);
+  sheet(docs, 0.21, 0.297, documentTex(t("Anlage A – Kosten der drei Projekte", "Annex A – Cost of the three projects"), ["~", "~"], { seed: 62, serif: true }), 0.3, 0.0006, -0.1, -0.35);
   const p = pen({ body: mat("#1C120C"), cap: gold });
   p.position.set(0.16, 0.003, 0.12);
   p.rotation.y = 0.7;
   docs.add(p);
   ctx.place(item(docs, { vocab: "treaty", block: false, noBlob: true }), tx - 0.05, tz + 0.12, 0, { y: ty });
   ctx.spot("vertrag", docs, { eye: [tx + 0.45, 1.5, tz + 1.55], look: [tx - 0.05, ty, tz + 0.12] });
-  const flagUp = tableFlag(flagTex(0), { pole: gold });
-  const flagDown = tableFlag(flagTex(1), { pole: gold });
-  ctx.place(item(flagUp, { vocab: "flag", block: false, noBlob: true }), tx - 0.45, tz - 0.45, 0.6, { y: ty });
-  ctx.place(item(flagDown, { vocab: "flag", block: false, noBlob: true }), tx + 0.45, tz - 0.45, 2.5, { y: ty });
+  // je Partei eine Tischfahne
+  const P = parties(t);
+  P.forEach((pa, i) => {
+    const a = -Math.PI / 2 + (i - 1) * 0.95;
+    const f = tableFlag(partyFlagTex(pa), { pole: gold });
+    ctx.place(item(f, { vocab: "flag", block: false, noBlob: true }), tx + Math.cos(a) * 0.6, tz + Math.sin(a) * 0.6, -a + Math.PI / 2 + 0.5, { y: ty });
+  });
 
   // Kamin mit Spiegel und Mediationssesseln (West)
   const fp = item(fireplace({ marble: marbleM, dark: mat("#2b2522"), gold, mirror: mat("#cfd8dc"), fire: glow("#ffb36b", { hdr: 2.2 }) }), { vocab: "fireplace", block: true });
@@ -125,17 +132,19 @@ export const buildFrieden: RoomBuilder = (ctx) => {
   ctx.place(sand, -5.0, 0.05, 0.3, { y: 0.45 });
   ctx.spot("runde", sand, { eye: [-3.55, 1.38, 0.95], look: [-5.0, 0.58, 0.05] });
 
-  // Nordwand: großes Bild zwischen den zwei Porträts, Sofa, Konsolen
+  // Nordwand: die drei Wahlplakate (Tiger, Leopard, Löwe), darunter Sofa und Konsole;
+  // das große Bild hängt gegenüber an der Südwand
   const big = picture(1.9, 1.35, { frame: gold, art: ctx.artSlot(1.9 / 1.35, 3), ornate: true });
-  mount(ctx.root, item(big, { vocab: "painting", block: false, noBlob: true }), { w: W, d: D }, "n", 0, 2.7, 0.0);
-  const portraits = group();
-  [-1, 1].forEach((s) => {
-    const pic = picture(0.95, 1.25, { frame: gold, art: mat("#ffffff", { map: portraitTex(s < 0 ? 0 : 1, t) }), ornate: true });
-    pic.position.set(s * 2.8, 0, 0);
-    portraits.add(pic);
+  mount(ctx.root, item(big, { vocab: "painting", block: false, noBlob: true }), { w: W, d: D }, "s", 2.8, 2.7, 0.0);
+  const posters = group();
+  const frameDark = mat("#2a211c");
+  P.forEach((pa, i) => {
+    const pic = picture(1.2, 1.68, { frame: frameDark, art: mat("#ffffff", { map: partyPosterTex(pa, t) }) });
+    pic.position.set((i - 1) * 2.8, 0, 0);
+    posters.add(pic);
   });
-  mount(ctx.root, item(portraits, { vocab: "portrait", block: false, noBlob: true }), { w: W, d: D }, "n", 0, 2.7, 0.0);
-  ctx.spot("portraets", portraits, { eye: [0, 1.75, -0.4], look: [0, 2.45, -D / 2] });
+  mount(ctx.root, item(posters, { vocab: "poster", block: false, noBlob: true }), { w: W, d: D }, "n", 0, 2.6, 0.0);
+  ctx.spot("portraets", posters, { eye: [0, 1.75, -0.2], look: [0, 2.45, -D / 2] });
   ctx.place(item(chesterSofa(2.3, { fabric: mat("#e9dcc4"), legs: goldDark, buttons: mat("#b8a27e") }), { vocab: "sofa", movable: true, id: "sofa" }), 0, -D / 2 + 0.6, 0);
   ctx.place(item(consoleTable(1.3, { gold, top: marbleM }), { vocab: "sideTable" }), -5.6, -D / 2 + 0.3, 0);
   ctx.place(item(candelabra({ gold, candle: cream, flame: glow("#ffd9a0", { hdr: 2.4 }) }), { vocab: "candlestick", block: false, noBlob: true }), -5.6, -D / 2 + 0.3, 0, { y: 0.87 });
@@ -143,9 +152,13 @@ export const buildFrieden: RoomBuilder = (ctx) => {
   // Kartentisch, Globus, Taube
   ctx.place(item(table(2.2, 1.3, 0.82, { top: mat("#7a4b2e"), legs: goldDark, style: "four", thick: 0.06 }), { vocab: "table" }), 4.6, -2.7, 0.15);
   const mapG = group();
-  M(G.plane(2.0, 1.15), mat("#ffffff", { map: mapTex(t) }), [0, 0.002, 0], [-Math.PI / 2, 0, 0], mapG, { noShadow: true });
-  const r = rng(9);
-  for (let i = 0; i < 6; i++) M(G.sph(0.018, 10, 8), mat(i % 2 ? "#1C120C" : ORANGE), [(r() - 0.5) * 1.6, 0.02, (r() - 0.5) * 0.9], undefined, mapG);
+  M(G.plane(2.0, 1.15), mat("#ffffff", { map: lengioneMapTex(t) }), [0, 0.002, 0], [-Math.PI / 2, 0, 0], mapG, { noShadow: true });
+  // Stecknadeln auf den drei Vorschlägen
+  MAP_SITES.forEach(([u, v], i) => {
+    const pin = mat(P[i].color);
+    M(G.cyl(0.003, 0.003, 0.05, 6), mat("#9aa3a8"), [(u - 0.5) * 2.0 + 0.045, 0.027, (v - 0.5) * 1.15 - 0.03], undefined, mapG);
+    M(G.sph(0.016, 12, 10), pin, [(u - 0.5) * 2.0 + 0.045, 0.054, (v - 0.5) * 1.15 - 0.03], undefined, mapG);
+  });
   ctx.place(item(mapG, { vocab: "map", block: false, noBlob: true }), 4.6, -2.7, 0.15, { y: 0.82 });
   ctx.spot("karte", mapG, { eye: [3.7, 1.75, -1.05], look: [4.6, 0.82, -2.7] });
   ctx.place(item(globe({ wood: mat("#7a4b2e"), metal: gold, tex: globeTexture() }), { vocab: "globe", movable: true, id: "globus" }), 6.2, -4.2, 0.3);
@@ -155,6 +168,11 @@ export const buildFrieden: RoomBuilder = (ctx) => {
   B(sign, 1.2, 0.36, 0.02, mat("#1C120C"), 0, 0, 0.01);
   M(G.plane(1.16, 0.32), ctx.signSlot(1.16 / 0.32), [0, 0.18, 0.021], undefined, sign);
   mount(ctx.root, item(sign, { vocab: "sign", block: false, noBlob: true }), { w: W, d: D }, "s", -1.6, 1.6, 0.0);
+
+  // Whiteboard (Moderation): angeklickt öffnet sich das digitale Whiteboard des Raums
+  const wb = item(mobileWhiteboard(ctx.boardSlot(BOARD_ASPECT), { frame: mat("#c9a35a"), dark: mat("#3a2c24") }), { vocab: "whiteboard" });
+  ctx.place(wb, -4.4, -2.9, 0.62);
+  ctx.spot("whiteboard", wb, boardView(-4.4, -2.9, 0.62));
 
   ctx.zone({ x0: -W / 2 + 0.35, z0: -D / 2 + 0.35, x1: W / 2 - 0.35, z1: D / 2 - 0.35, level: 0, y: 0 });
   // Lenguini am Verhandlungstisch, dem Eingang zugewandt
@@ -215,165 +233,4 @@ function boiserie(ctx: RoomCtx, W: number, D: number, H: number, openings: Openi
   }
   item(g, { vocab: "wall", block: false, noBlob: true });
   ctx.root.add(g);
-}
-
-function flagTex(kind: 0 | 1) {
-  return canvasTex(
-    480,
-    300,
-    (g, w, h) => {
-      if (kind === 0) {
-        g.fillStyle = ORANGE;
-        g.fillRect(0, 0, w, h);
-        g.strokeStyle = "#ffffff";
-        g.lineWidth = 26;
-        g.beginPath();
-        for (let x = 0; x <= w; x += 10) g.lineTo(x, h / 2 + Math.sin(x * 0.03) * 30);
-        g.stroke();
-      } else {
-        g.fillStyle = "#1C120C";
-        g.fillRect(0, 0, w, h);
-        g.fillStyle = "#D9A445";
-        for (let i = 0; i < 5; i++) {
-          g.beginPath();
-          g.ellipse(w / 2 + (i - 2) * 34, h / 2 + Math.abs(i - 2) * 12, 12, 32, (i - 2) * 0.3, 0, Math.PI * 2);
-          g.fill();
-        }
-      }
-    },
-    { wrap: false },
-  );
-}
-
-function portraitTex(i: 0 | 1, t: (de: string, en: string) => string) {
-  return canvasTex(
-    760,
-    1000,
-    (g, w, h) => {
-      const bg = g.createRadialGradient(w / 2, h * 0.4, 50, w / 2, h * 0.45, h * 0.7);
-      bg.addColorStop(0, i ? "#4a3a2c" : "#5a4430");
-      bg.addColorStop(1, "#1e1712");
-      g.fillStyle = bg;
-      g.fillRect(0, 0, w, h);
-      g.fillStyle = i ? "#2b2522" : "#3a2c24";
-      g.beginPath();
-      g.moveTo(w * 0.12, h);
-      g.quadraticCurveTo(w * 0.18, h * 0.6, w / 2, h * 0.58);
-      g.quadraticCurveTo(w * 0.82, h * 0.6, w * 0.88, h);
-      g.fill();
-      g.fillStyle = "#d9b58a";
-      g.beginPath();
-      g.ellipse(w / 2, h * 0.38, w * 0.15, h * 0.13, 0, 0, Math.PI * 2);
-      g.fill();
-      g.fillStyle = i ? "#3a2c24" : "#8f6a4a";
-      g.beginPath();
-      if (i === 0) {
-        g.ellipse(w / 2, h * 0.31, w * 0.18, h * 0.12, 0, Math.PI, 0);
-        g.fill();
-        g.fillRect(w * 0.32, h * 0.3, w * 0.07, h * 0.22);
-        g.fillRect(w * 0.61, h * 0.3, w * 0.07, h * 0.22);
-      } else {
-        g.ellipse(w / 2, h * 0.28, w * 0.155, h * 0.07, 0, Math.PI, 0);
-        g.fill();
-      }
-      g.fillStyle = i ? "#D9A445" : ORANGE;
-      g.fillRect(w * 0.44, h * 0.62, w * 0.12, h * 0.05);
-      g.fillStyle = "rgba(246,239,228,0.85)";
-      g.font = `600 34px ${SERIF}`;
-      g.textAlign = "center";
-      g.fillText(i ? t("Bürgermeister von Unterau", "Mayor of Lowford") : t("Bürgermeisterin von Oberau", "Mayor of Highford"), w / 2, h * 0.94);
-    },
-    { wrap: false },
-  );
-}
-
-function mapTex(t: (de: string, en: string) => string) {
-  return canvasTex(
-    2048,
-    1178,
-    (g, w, h) => {
-      const r = rng(13);
-      g.fillStyle = "#efe3c9";
-      g.fillRect(0, 0, w, h);
-      // Wälder
-      g.strokeStyle = "rgba(90,110,70,0.55)";
-      g.lineWidth = 3;
-      for (let i = 0; i < 160; i++) {
-        const x = r() * w;
-        const y = r() * h * 0.45;
-        g.beginPath();
-        g.moveTo(x - 10, y + 14);
-        g.lineTo(x, y - 10);
-        g.lineTo(x + 10, y + 14);
-        g.stroke();
-      }
-      // Felder flussabwärts
-      g.strokeStyle = "rgba(160,120,60,0.45)";
-      for (let k = 0; k < 9; k++) {
-        const x0 = 200 + (k % 3) * 520 + r() * 60;
-        const y0 = 720 + Math.floor(k / 3) * 130;
-        for (let j = 0; j < 12; j++) {
-          g.beginPath();
-          g.moveTo(x0 + j * 30, y0);
-          g.lineTo(x0 + j * 30 + 60, y0 + 100);
-          g.stroke();
-        }
-      }
-      // Fluss
-      g.strokeStyle = "#7fa3b5";
-      g.lineWidth = 34;
-      g.lineCap = "round";
-      g.beginPath();
-      g.moveTo(w * 0.42, 0);
-      g.bezierCurveTo(w * 0.62, h * 0.22, w * 0.3, h * 0.5, w * 0.52, h * 0.7);
-      g.bezierCurveTo(w * 0.68, h * 0.85, w * 0.5, h * 0.95, w * 0.56, h);
-      g.stroke();
-      // Staumauer
-      g.strokeStyle = "#1C120C";
-      g.lineWidth = 18;
-      g.beginPath();
-      g.moveTo(w * 0.43, h * 0.3);
-      g.lineTo(w * 0.58, h * 0.27);
-      g.stroke();
-      g.font = `600 36px ${HAND}`;
-      g.fillStyle = "#1C120C";
-      g.fillText(t("geplante Staumauer", "planned dam"), w * 0.6, h * 0.28);
-      // Orte
-      const town = (x: number, y: number, name: string, col: string) => {
-        g.fillStyle = col;
-        g.beginPath();
-        g.arc(x, y, 26, 0, Math.PI * 2);
-        g.fill();
-        g.font = `700 58px ${SERIF}`;
-        g.fillStyle = INK;
-        g.fillText(name, x + 40, y + 18);
-      };
-      town(w * 0.25, h * 0.16, t("Oberau", "Highford"), ORANGE);
-      town(w * 0.62, h * 0.8, t("Unterau", "Lowford"), "#1C120C");
-      g.font = `500 40px ${HAND}`;
-      g.fillStyle = "#6b3b24";
-      g.fillText(t("Wer lebt wovon?", "Who lives off what?"), w * 0.07, h * 0.62);
-      g.fillText(t("Felder brauchen Wasser im Sommer", "Fields need water in summer"), w * 0.07, h * 0.94);
-      // Titel, Windrose
-      g.font = `700 64px ${SERIF}`;
-      g.fillStyle = INK;
-      g.fillText(t("Das Tal der Aue", "The Vale of Aue"), w * 0.68, h * 0.1);
-      g.save();
-      g.translate(w * 0.9, h * 0.25);
-      g.fillStyle = INK;
-      g.beginPath();
-      g.moveTo(0, -80);
-      g.lineTo(16, 0);
-      g.lineTo(0, 80);
-      g.lineTo(-16, 0);
-      g.fill();
-      g.font = `700 36px ${SANS}`;
-      g.fillText("N", -10, -96);
-      g.restore();
-      g.strokeStyle = "rgba(28,18,12,0.5)";
-      g.lineWidth = 6;
-      g.strokeRect(14, 14, w - 28, h - 28);
-    },
-    { wrap: false },
-  );
 }

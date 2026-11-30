@@ -88,6 +88,12 @@ export interface RoomCtx {
   artSlot(aspect: number, style: number): THREE.Material;
   /** Schild mit dem Raumnamen */
   signSlot(aspect: number): THREE.Material;
+  /**
+   * Schreibfläche des Whiteboards (Seitenverhältnis Breite/Höhe). Leer zeigt sie ein sauberes
+   * Board; die Seite legt mit `setBoardImage` die Vorschau des eigenen Boards darauf. `glow`:
+   * Eigenleuchten der Fläche (dunkle Räume), damit das Board lesbar bleibt.
+   */
+  boardSlot(aspect: number, o?: { glow?: number }): THREE.Material;
   plan(r: PlanRect): void;
   /** Lenguini, der Tutor, in diesem Raum */
   tutor(spec: TutorSpec): void;

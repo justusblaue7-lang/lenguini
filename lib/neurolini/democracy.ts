@@ -49,12 +49,12 @@ export interface Lesson {
   fragments: Record<FragmentId, string>;
   quotes: Record<Audience, string>;
   /**
-   * Das Projekt: der Situation Room „Politische Verhandlung“. Zwei Städte teilen sich einen Fluss –
-   * Highford will einen Staudamm, Lowford fürchtet um seine Felder. Die Lernenden eröffnen als
-   * Vermittler die Verhandlung: Welche demokratischen Regeln machen sie für beide Seiten fair, was
-   * muss Artikel 3 des Vertrags schützen, wie entscheiden beide gemeinsam?
+   * Das Projekt: der Situation Room „Politische Verhandlung“. Drei Parteien im Rathaus von
+   * Tigerville wollen je eine andere Sportstätte für Lengione (Tennishalle, Kunstrasenplatz,
+   * Sportpark). Die Lernenden eröffnen als Moderation die Debatte: Welche demokratischen Regeln
+   * machen sie für alle fair, was muss Artikel 3 des Vertrags schützen, wie entscheiden alle gemeinsam?
    */
-  project: { minutes: string; title: string; setting: string; conditions: string[]; task: string; taskShort: string };
+  project: { minutes: string; title: string; setting: string; conditions: string[]; task: string; taskShort: string; signatories: string[] };
   /** Abruf: den Begriff aus dem Gedächtnis erklären (Kindergartenkind, Oberstufe) und zuletzt: Was passiert ohne Demokratie? */
   recall: { question: string; answer: string }[];
   /** Der Schlusssatz der Vorschau: was das Wort wörtlich heißt. */
@@ -83,15 +83,16 @@ const EN: Lesson = {
   project: {
     minutes: "30–40",
     title: "The Political Negotiation",
-    setting: "Two towns share one river. Highford wants to build a dam for power and jobs; Lowford, downstream, fears its fields will dry out. Tonight, in the salon, both mayors sit at the same round table for the first time – and you lead the talks as the mediator. The treaty is ready, except for Article 3.",
+    signatories: ["Tiger Party", "Leopard Party", "Lion Party"],
+    setting: "Three parties sit on Tigerville’s town council, and each wants a different new sports facility for Lengione: the Tiger Party an indoor tennis centre, the Leopard Party an artificial turf pitch, the Lion Party a public sports park. Tonight, in the town hall, their representatives meet at one round table – and you chair the debate. The agreement is ready, except for Article 3.",
     conditions: [
-      "Speak as the mediator, in the first person.",
-      "Name three democratic rules that make the talks fair for both towns.",
-      "Give each town one right it keeps under the treaty.",
-      "End with a sentence both mayors could sign.",
+      "Speak as the chair of the debate, in the first person.",
+      "Name three democratic rules that make the debate fair for all three parties.",
+      "Give each party one thing the agreement guarantees it.",
+      "End with a sentence all three parties could sign.",
     ],
-    task: "Write your opening statement for the political negotiation: which democratic rules make the talks fair for both towns, what must Article 3 of the treaty protect – and how will the two sides decide together?",
-    taskShort: "Open the political negotiation as the mediator: which democratic rules make the talks fair for both towns – and what must the treaty protect?",
+    task: "Write your opening statement for the political negotiation: which democratic rules make the debate fair for all three parties, what must Article 3 of the agreement protect – and how will they decide together?",
+    taskShort: "Open the political negotiation as the chair: which democratic rules make it fair for all three parties – and what must the agreement protect?",
   },
   recall: [
     { question: "Explain “Democracy” to a kindergarten kid.", answer: "Everybody gets a say, and then we decide together." },
@@ -123,15 +124,16 @@ const ES: Lesson = {
   project: {
     minutes: "30–40",
     title: "La negociación política",
-    setting: "Dos pueblos comparten un río. Highford quiere construir una presa para tener electricidad y empleo; Lowford, río abajo, teme que sus campos se sequen. Esta noche, en el salón, los dos alcaldes se sientan por primera vez a la misma mesa redonda, y tú diriges las conversaciones como mediador o mediadora. El tratado está listo, salvo el artículo 3.",
+    signatories: ["Partido Tigre", "Partido Leopardo", "Partido León"],
+    setting: "Tres partidos forman el consejo municipal de Tigerville y cada uno quiere una instalación deportiva distinta para Lengione: el Partido Tigre, un pabellón de tenis; el Partido Leopardo, un campo de césped artificial; el Partido León, un parque deportivo público. Esta noche, en el ayuntamiento, sus representantes se sientan a la misma mesa redonda, y tú moderas el debate. El acuerdo está listo, salvo el artículo 3.",
     conditions: [
-      "Habla como mediador o mediadora, en primera persona.",
-      "Nombra tres reglas democráticas que hacen la negociación justa para los dos pueblos.",
-      "Da a cada pueblo un derecho que conserva con el tratado.",
-      "Termina con una frase que los dos alcaldes podrían firmar.",
+      "Habla como moderador o moderadora del debate, en primera persona.",
+      "Nombra tres reglas democráticas que hacen el debate justo para los tres partidos.",
+      "Da a cada partido algo que el acuerdo le garantiza.",
+      "Termina con una frase que los tres partidos podrían firmar.",
     ],
-    task: "Escribe tu discurso de apertura para la negociación política: ¿qué reglas democráticas hacen la negociación justa para los dos pueblos, qué debe proteger el artículo 3 del tratado y cómo decidirán juntas las dos partes?",
-    taskShort: "Abre la negociación política como mediador o mediadora: ¿qué reglas democráticas la hacen justa para los dos pueblos y qué debe proteger el tratado?",
+    task: "Escribe tu discurso de apertura para la negociación política: ¿qué reglas democráticas hacen el debate justo para los tres partidos, qué debe proteger el artículo 3 del acuerdo y cómo decidirán juntos?",
+    taskShort: "Abre la negociación política como moderador o moderadora: ¿qué reglas democráticas la hacen justa para los tres partidos y qué debe proteger el acuerdo?",
   },
   recall: [
     { question: "Explica «Democracia» a un niño de infantil.", answer: "Todos pueden opinar, y luego decidimos juntos." },
@@ -163,15 +165,16 @@ const FR: Lesson = {
   project: {
     minutes: "30–40",
     title: "La négociation politique",
-    setting: "Deux villes partagent une rivière. Highford veut construire un barrage pour l’électricité et l’emploi ; Lowford, en aval, craint que ses champs ne s’assèchent. Ce soir, dans le salon, les deux maires s’assoient pour la première fois à la même table ronde – et c’est toi qui mènes les discussions en tant que médiateur ou médiatrice. Le traité est prêt, sauf l’article 3.",
+    signatories: ["Parti du Tigre", "Parti du Léopard", "Parti du Lion"],
+    setting: "Trois partis siègent au conseil municipal de Tigerville et chacun veut un nouvel équipement sportif différent pour Lengione : le Parti du Tigre une halle de tennis, le Parti du Léopard un terrain en gazon synthétique, le Parti du Lion un parc sportif ouvert à tous. Ce soir, à l’hôtel de ville, leurs représentants se retrouvent autour de la même table ronde – et c’est toi qui animes le débat. L’accord est prêt, sauf l’article 3.",
     conditions: [
-      "Parle en tant que médiateur ou médiatrice, à la première personne.",
-      "Cite trois règles démocratiques qui rendent la négociation équitable pour les deux villes.",
-      "Donne à chaque ville un droit qu’elle garde grâce au traité.",
-      "Termine par une phrase que les deux maires pourraient signer.",
+      "Parle en tant que modérateur ou modératrice du débat, à la première personne.",
+      "Cite trois règles démocratiques qui rendent le débat équitable pour les trois partis.",
+      "Donne à chaque parti une chose que l’accord lui garantit.",
+      "Termine par une phrase que les trois partis pourraient signer.",
     ],
-    task: "Écris ton discours d’ouverture pour la négociation politique : quelles règles démocratiques rendent la négociation équitable pour les deux villes, que doit protéger l’article 3 du traité – et comment les deux parties décideront-elles ensemble ?",
-    taskShort: "Ouvre la négociation politique en tant que médiateur ou médiatrice : quelles règles démocratiques la rendent équitable pour les deux villes – et que doit protéger le traité ?",
+    task: "Écris ton discours d’ouverture pour la négociation politique : quelles règles démocratiques rendent le débat équitable pour les trois partis, que doit protéger l’article 3 de l’accord – et comment décideront-ils ensemble ?",
+    taskShort: "Ouvre la négociation politique en tant que modérateur ou modératrice : quelles règles démocratiques la rendent équitable pour les trois partis – et que doit protéger l’accord ?",
   },
   recall: [
     { question: "Explique « Démocratie » à un enfant de maternelle.", answer: "Tout le monde peut donner son avis, et ensuite on décide ensemble." },

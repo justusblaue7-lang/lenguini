@@ -9,6 +9,7 @@ import { backdrop, type BackdropSpec } from "../backdrop";
 import { cityMapTexture, CELL } from "../city-pieces";
 import { COLS, ROWS } from "../../city";
 import type { RoomBuilder } from "../ctx";
+import { mobileWhiteboard, boardView, BOARD_ASPECT } from "../props-board";
 
 /**
  * D – Stadt der Zukunft: Labor-Pavillon hoch über der Stadt nach den Vorlagen – gläsernes Gewölbe
@@ -230,6 +231,11 @@ export const buildZukunft: RoomBuilder = (ctx) => {
   B(sign, 1.5, 0.42, 0.02, dark, 0, 0, 0.01);
   M(G.plane(1.46, 0.38), ctx.signSlot(1.46 / 0.38), [0, 0.21, 0.021], undefined, sign);
   mount(ctx.root, item(sign, { vocab: "sign", block: false, noBlob: true }), S, "s", 1.7, 1.75, 0.0);
+
+  // Whiteboard: angeklickt öffnet sich das digitale Whiteboard des Raums
+  const wb = item(mobileWhiteboard(ctx.boardSlot(BOARD_ASPECT), { frame: mat("#e8eaec"), dark: mat("#9aa3a8") }), { vocab: "whiteboard" });
+  ctx.place(wb, 2.2, -3.4, -0.21);
+  ctx.spot("whiteboard", wb, boardView(2.2, -3.4, -0.21));
 
   ctx.zone({ x0: -W / 2 + 0.4, z0: -D / 2 + 0.55, x1: W / 2 - 0.4, z1: D / 2 - 0.35, level: 0, y: 0 });
 

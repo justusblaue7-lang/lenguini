@@ -1,6 +1,7 @@
 "use client";
 
 import Image from "next/image";
+import dynamic from "next/dynamic";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { useLocale, useT } from "@/lib/i18n";
@@ -30,6 +31,10 @@ import {
 import { METRICS, PIECES, evaluate, type CityPiece, type Metric, type PieceKind } from "@/lib/situation-rooms/city";
 import { TARGET_LANGS, VOCAB, type TargetLang, type VocabKey } from "@/lib/situation-rooms/vocab";
 import type { PickInfo, PlanData, RoomViewer as Engine } from "@/lib/situation-rooms/engine";
+import { boardPreview, loadBoard, type BoardDoc } from "./whiteboard/model";
+
+// Das Whiteboard erst laden, wenn es jemand öffnet
+const Whiteboard = dynamic(() => import("./whiteboard/Whiteboard").then((m) => m.Whiteboard), { ssr: false });
 
 /**
  * Der begehbare Situation Room im Vollbild: Raum (Canvas), Aufgaben, Inspektion, Wörter im Raum,
@@ -119,6 +124,7 @@ export default function RoomViewer({ roomId, onClose, onSwitch, initialSpot }: {
   const [citySel, setCitySel] = useState<string | null>(null);
   const [engineTick, setEngineTick] = useState(0);
   const [loadedKey, setLoadedKey] = useState("");
+  const [board, setBoard] = useState(false);
 
   const placeName = locale === "de" ? room.place.de : room.place.en;
   const loadKey = `${engineTick}|${roomId}|${locale}`;
@@ -129,9 +135,9 @@ export default function RoomViewer({ roomId, onClose, onSwitch, initialSpot }: {
   const say = (text: string) => setBubble((b) => ({ text, n: (b?.n ?? 0) + 1 }));
 
   // Neueste Werte für Engine-Rückrufe (außerhalb des Renderns aktualisiert)
-  const latest = useRef({ roomId, look, placeName, mode, works: cityEval.works, t, say, initialSpot });
+  const latest = useRef({ roomId, look, placeName, mode, works: cityEval.works, t, say, initialSpot, reduced });
   useLayoutEffect(() => {
-    latest.current = { roomId, look, placeName, mode, works: cityEval.works, t, say, initialSpot };
+    latest.current = { roomId, look, placeName, mode, works: cityEval.works, t, say, initialSpot, reduced };
   });
 
   // Engine starten (einmal je Überlagerung)
@@ -151,6 +157,8 @@ export default function RoomViewer({ roomId, onClose, onSwitch, initialSpot }: {
             onInspect: (spot) => {
               setInspecting(spot);
               if (spot) setTutorOpen(false);
+              // Die Kamera fliegt vor die Tafel, dann öffnet sich das Whiteboard
+              if (spot === "whiteboard") window.setTimeout(() => setBoard(true), latest.current.reduced ? 0 : 480);
             },
             onSelect: (id) => setSelected(id),
             onLayout: (layout, added) => updateLook(latest.current.roomId, { layout, added }),
@@ -216,6 +224,39 @@ export default function RoomViewer({ roomId, onClose, onSwitch, initialSpot }: {
     };
   }, [loadKey, roomId, locale]);
 
+  // Das eigene Board als Vorschau auf die Tafel im Raum legen
+  useEffect(() => {
+    if (!ready) return;
+    let alive = true;
+    boardPreview(loadBoard(roomId)).then((cv) => {
+      if (alive) engineRef.current?.setBoardImage(cv);
+    });
+    return () => {
+      alive = false;
+    };
+  }, [ready, roomId]);
+
+  // Solange das Whiteboard offen ist, ruht der Raum (spart Akku und GPU)
+  useEffect(() => {
+    if (!board) return;
+    const id = window.setTimeout(() => engineRef.current?.suspend(true), 320);
+    return () => {
+      window.clearTimeout(id);
+      engineRef.current?.suspend(false);
+    };
+  }, [board]);
+
+  const closeBoard = (doc: BoardDoc) => {
+    setBoard(false);
+    engineRef.current?.leaveInspect();
+    boardPreview(doc).then((cv) => engineRef.current?.setBoardImage(cv));
+  };
+  const openBoard = () => {
+    setMode("explore");
+    setTutorOpen(false);
+    engineRef.current?.inspect("whiteboard");
+  };
+
   // Gestaltung und Stadtmodell an die Engine geben
   useEffect(() => {
     if (ready) engineRef.current?.applyLook(latest.current.look);
@@ -263,7 +304,7 @@ export default function RoomViewer({ roomId, onClose, onSwitch, initialSpot }: {
   const leaveInspect = useCallback(() => engineRef.current?.leaveInspect(), []);
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.key !== "Escape") return;
+      if (e.key !== "Escape" || board) return;
       e.preventDefault();
       if (word) setWord(null);
       else if (citySel) engineRef.current?.cityDeselect();
@@ -275,7 +316,7 @@ export default function RoomViewer({ roomId, onClose, onSwitch, initialSpot }: {
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [word, inspecting, selected, mode, onClose, leaveInspect, tutorOpen, citySel]);
+  }, [word, inspecting, selected, mode, onClose, leaveInspect, tutorOpen, citySel, board]);
 
   useEffect(() => {
     if (!word) return;
@@ -383,6 +424,29 @@ export default function RoomViewer({ roomId, onClose, onSwitch, initialSpot }: {
           );
         })}
 
+      {/* Whiteboard im Raum */}
+      {ready && (
+        <button
+          ref={(el) => {
+            markerRefs.current.whiteboard = el;
+          }}
+          type="button"
+          data-sr-hud
+          onClick={openBoard}
+          className="group absolute left-0 top-0 -ml-5 -mt-5 flex h-10 w-10 items-center justify-center rounded-full opacity-0 transition-opacity duration-200 focus-visible:outline-none"
+          aria-label={t("Whiteboard öffnen", "Open the whiteboard")}
+        >
+          <span className="relative flex h-8 w-8 items-center justify-center rounded-full bg-white text-[#1C120C] shadow-[0_6px_16px_rgba(60,30,15,0.35)] ring-2 ring-[#F26A21] group-hover:bg-[#F26A21] group-hover:text-white group-focus-visible:ring-[#1C120C]">
+            <svg viewBox="0 0 24 24" className="h-4 w-4" aria-hidden="true">
+              <path d="m4.5 19.5 1-4L16 5l3 3L8.5 18.5zM14 7l3 3" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+            </svg>
+          </span>
+          <span className="pointer-events-none absolute left-11 top-1/2 -translate-y-1/2 whitespace-nowrap rounded-full bg-[#1C120C] px-3 py-1 text-[0.8rem] font-semibold text-white opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100">
+            Whiteboard
+          </span>
+        </button>
+      )}
+
       {/* Lenguinis Sprechblase über dem Kopf */}
       <div ref={bubbleRef} data-sr-hud data-on="0" className="group/bubble pointer-events-none absolute left-0 top-0 z-[5] transition-opacity duration-300 data-[on='0']:opacity-0">
         {ready && (bubble || waiting > 0) && (
@@ -412,6 +476,7 @@ export default function RoomViewer({ roomId, onClose, onSwitch, initialSpot }: {
               </p>
             )}
             {hoverSpot && <p className="mt-0.5 text-[0.72rem] font-semibold uppercase tracking-[0.14em] text-[#F6A160]">{t("Klicken: Aufgabe ansehen", "Click: view task")}</p>}
+            {hover?.spot === "whiteboard" && <p className="mt-0.5 text-[0.72rem] font-semibold uppercase tracking-[0.14em] text-[#F6A160]">{t("Klicken: Whiteboard öffnen", "Click: open the whiteboard")}</p>}
             {hover?.tutor && <p className="mt-0.5 text-[0.72rem] text-white/65">{t("Klicken: Tipps und Bewertung", "Click: tips and assessment")}</p>}
             {hover?.piece && <p className="mt-0.5 text-[0.72rem] text-white/65">{t("Ziehen: verschieben · Klicken: auswählen", "Drag: move · Click: select")}</p>}
             {hover?.movable && mode === "design" && <p className="mt-0.5 text-[0.72rem] text-white/65">{t("Klicken zum Auswählen", "Click to select")}</p>}
@@ -495,6 +560,18 @@ export default function RoomViewer({ roomId, onClose, onSwitch, initialSpot }: {
           </div>
           <button
             type="button"
+            onClick={openBoard}
+            disabled={!ready}
+            title={t("Whiteboard öffnen", "Open the whiteboard")}
+            className={`${PANEL} flex h-12 items-center gap-2 px-3.5 text-sm font-semibold hover:bg-white disabled:opacity-50`}
+          >
+            <svg viewBox="0 0 24 24" className="h-5 w-5 text-[#F26A21]" aria-hidden="true">
+              <path d="M3.5 4.5h17v11h-17zM8 19.5l4-4 4 4M7 9.5l3 2 3-3 4 2.5" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
+            </svg>
+            <span className="hidden lg:inline">Whiteboard</span>
+          </button>
+          <button
+            type="button"
             onClick={askTutor}
             aria-label={t("Lenguini fragen", "Ask Lenguini")}
             title={t("Lenguini fragen", "Ask Lenguini")}
@@ -547,7 +624,7 @@ export default function RoomViewer({ roomId, onClose, onSwitch, initialSpot }: {
             </div>
             <ol className="mt-5 space-y-3">
               {room.tasks.map((task, i) => (
-                <TaskCard key={task.id} index={i} task={task} status={tasks[task.id] ?? "open"} tutor={false} onGrade={grade} onShow={() => engineRef.current?.inspect(task.spot)} />
+                <TaskCard key={task.id} index={i} task={task} status={tasks[task.id] ?? "open"} tutor={false} onGrade={grade} onShow={() => engineRef.current?.inspect(task.spot)} onBoard={openBoard} />
               ))}
             </ol>
             {unlocked ? (
@@ -642,7 +719,7 @@ export default function RoomViewer({ roomId, onClose, onSwitch, initialSpot }: {
             )}
             {inspectTask && (
               <div className="mt-5">
-                <TaskCard index={room.tasks.indexOf(inspectTask)} task={inspectTask} status={tasks[inspectTask.id] ?? "open"} tutor={false} onGrade={grade} expanded />
+                <TaskCard index={room.tasks.indexOf(inspectTask)} task={inspectTask} status={tasks[inspectTask.id] ?? "open"} tutor={false} onGrade={grade} onBoard={openBoard} expanded />
               </div>
             )}
           </div>
@@ -713,6 +790,9 @@ export default function RoomViewer({ roomId, onClose, onSwitch, initialSpot }: {
           </div>
         </div>
       )}
+
+      {/* Whiteboard des Raums */}
+      {board && <Whiteboard key={roomId} roomId={roomId} letter={room.letter} title={t(room.title.de, room.title.en)} t={t} onClose={closeBoard} />}
     </div>,
     document.body,
   );
@@ -980,7 +1060,7 @@ function InventionFields({ piece, onUpdate }: { piece: CityPiece; onUpdate: (pat
   );
 }
 
-function TaskCard({ index, task, status, tutor, onGrade, onShow, expanded }: { index: number; task: RoomTask; status: TaskStatus; tutor: boolean; onGrade: (taskId: string, status: TaskStatus) => void; onShow?: () => void; expanded?: boolean }) {
+function TaskCard({ index, task, status, tutor, onGrade, onShow, onBoard, expanded }: { index: number; task: RoomTask; status: TaskStatus; tutor: boolean; onGrade: (taskId: string, status: TaskStatus) => void; onShow?: () => void; onBoard?: () => void; expanded?: boolean }) {
   const t = useT();
   const skill = SKILLS[task.skill];
   const label: Record<TaskStatus, [string, string, string]> = {
@@ -1015,6 +1095,11 @@ function TaskCard({ index, task, status, tutor, onGrade, onShow, expanded }: { i
         {onShow && (
           <button type="button" onClick={onShow} className={`${CHIP} bg-[#1C120C]/6 hover:bg-[#1C120C]/12`}>
             {t("Im Raum zeigen", "Show in room")}
+          </button>
+        )}
+        {onBoard && (
+          <button type="button" onClick={onBoard} className={`${CHIP} bg-[#1C120C]/6 hover:bg-[#1C120C]/12`}>
+            {t("Am Whiteboard arbeiten", "Work on the whiteboard")}
           </button>
         )}
         {!tutor && (status === "open" || status === "revise") && (

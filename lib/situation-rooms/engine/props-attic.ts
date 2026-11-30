@@ -179,8 +179,8 @@ export function letterTexture(t: (de: string, en: string) => string) {
       g.font = `500 46px ${HAND}`;
       g.fillStyle = "#2a1a10";
       g.textAlign = "center";
-      g.fillText(t("An die Person,", "To whoever"), w / 2, h * 0.72);
-      g.fillText(t("die als Nächstes hier schreibt", "writes here next"), w / 2, h * 0.86);
+      g.fillText(t("An einen neugierigen", "To a curious"), w / 2, h * 0.72);
+      g.fillText(t("Geschichtenerzähler", "storyteller"), w / 2, h * 0.86);
     },
     { wrap: false },
   );

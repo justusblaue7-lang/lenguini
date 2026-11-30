@@ -140,11 +140,14 @@ export function ProductScene({
               ))}
             </div>
             <div className="nl-later mt-6 flex items-end justify-between gap-4 text-[0.72rem] font-semibold uppercase tracking-[0.16em] text-[#8F3A1F]/70" style={{ animationDelay: `${after}s` }}>
-              <span className="flex-1 border-t border-[#8F3A1F]/35 pt-1.5">Highford</span>
+              {dish.project.signatories.map((name) => (
+                <span key={name} className="flex-1 border-t border-[#8F3A1F]/35 pt-1.5">
+                  {name}
+                </span>
+              ))}
               <span aria-hidden="true" className="flex h-14 w-14 shrink-0 items-center justify-center rounded-full bg-[radial-gradient(circle_at_35%_30%,#ff8a45,#F26A21_55%,#C65220)] font-serif text-xl font-bold normal-case tracking-normal text-white shadow-[0_6px_14px_rgba(198,82,32,0.45)]">
                 C
               </span>
-              <span className="flex-1 border-t border-[#8F3A1F]/35 pt-1.5 text-right">Lowford</span>
             </div>
           </div>
         </div>

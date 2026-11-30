@@ -39,6 +39,8 @@ export interface Dish {
     conditions: string[];
     task: string;
     words: [number, number];
+    /** die drei Parteien unter dem Vertrag */
+    signatories: string[];
   };
 }
 
@@ -59,7 +61,7 @@ const TEXTS: Record<Lang, Cooked> = {
     prompt: "What is democracy? Think of people, rules, rights and power – any English word.",
     who: "Situation Room B · Political negotiation",
     easy: {
-      conditions: ["Speak as the mediator: “I …”", "Write one rule that makes the talks fair.", "Write what each town gets."],
+      conditions: ["Speak as the chair: “I …”", "Write one rule that makes the debate fair.", "Write what each party gets."],
       task: "Open the political negotiation.",
     },
   },
@@ -68,7 +70,7 @@ const TEXTS: Record<Lang, Cooked> = {
     prompt: "¿Qué es la democracia? Piensa en personas, reglas, derechos y poder – cualquier palabra en español.",
     who: "Situation Room B · Negociación política",
     easy: {
-      conditions: ["Habla como mediador: «Yo …»", "Escribe una regla que haga la negociación justa.", "Escribe qué recibe cada pueblo."],
+      conditions: ["Habla como moderador: «Yo …»", "Escribe una regla que haga el debate justo.", "Escribe qué recibe cada partido."],
       task: "Abre la negociación política.",
     },
   },
@@ -77,7 +79,7 @@ const TEXTS: Record<Lang, Cooked> = {
     prompt: "Qu’est-ce que la démocratie ? Pense aux gens, aux règles, aux droits et au pouvoir – n’importe quel mot en français.",
     who: "Situation Room B · Négociation politique",
     easy: {
-      conditions: ["Parle en tant que médiateur : « Je … »", "Écris une règle qui rend la négociation équitable.", "Écris ce que chaque ville obtient."],
+      conditions: ["Parle en tant que modérateur : « Je … »", "Écris une règle qui rend le débat équitable.", "Écris ce que chaque parti obtient."],
       task: "Ouvre la négociation politique.",
     },
   },
@@ -100,7 +102,7 @@ function build(l: Lesson, c: Cooked, lang: Lang, mode: Mode): Dish {
     opener: ty(c.opener),
     prompt: ty(c.prompt),
     pantry: FRAGMENT_IDS.map((id) => l.fragments[id]),
-    project: { title: ty(l.project.title), product: "statement", minutes: l.project.minutes, setting: ty(setting), conditions: conditions.map(ty), task: ty(task), words: WORDS[mode] },
+    project: { title: ty(l.project.title), product: "statement", minutes: l.project.minutes, setting: ty(setting), conditions: conditions.map(ty), task: ty(task), words: WORDS[mode], signatories: l.project.signatories },
   };
 }
 

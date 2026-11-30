@@ -6,10 +6,9 @@ import { workbench, pegboard, printer3d, protoBottle, laptop, sheet, cup, nameTe
 import {
   neonSign,
   chalkTex,
-  annoyanceWallTex,
+  ideaWallTex,
   cuttingMatTex,
   knolledKettle,
-  ideaDice,
   materialLibrary,
   palletSofa,
   crate,
@@ -19,7 +18,6 @@ import {
   cargoBike,
   parcels,
   cardboardProtos,
-  rollingBoard,
   extinguisher,
   slidingGate,
   corrugatedTex,
@@ -27,19 +25,20 @@ import {
   inventionTex,
 } from "../props-workshop";
 import { wallBoard } from "../props";
-import { brick, canvasTex, documentTex, pencil, rng, wovenRug, HAND, INK, ORANGE } from "../textures";
+import { brick, canvasTex, documentTex, wovenRug, HAND, ORANGE } from "../textures";
 import { tentTex, handTex } from "./common";
 import { skyDome, OUTSIDE_DEF } from "./outside";
 import { yardNear, YARD_VIEW } from "./yard";
 import { backdrop } from "../backdrop";
 import type { RoomBuilder } from "../ctx";
+import { mobileWhiteboard, boardView, BOARD_ASPECT } from "../props-board";
 
 /**
  * F – Mein erstes Business: die Ideenwerkstatt. Eine eingeschossige Shedhalle im Fabrikhof –
  * Sägezahndach mit Oberlichtern nach Norden, Stahlfachwerk, geweißter Backstein, Betonboden,
  * ein großes Schiebetor steht offen zum Hof. Alles hier soll auf Produktideen bringen:
- * die Ärgernis-Wand unter der Neonschrift „Was nervt dich?“, ein zerlegter Wasserkocher mit dem
- * Was-wäre-wenn-Würfel, die Materialbibliothek, die Prototypen-Werkbank mit Lasercutter und
+ * die Wand der Ideen unter der Neonschrift „Was fehlt dir?“, ein zerlegter Wasserkocher, das
+ * Kreativ-Whiteboard, die Materialbibliothek, die Prototypen-Werkbank mit Lasercutter und
  * 3D-Drucker, der Marktstand aus Obstkisten am Tor. Lenguini sitzt auf dem Paletten-Sofa.
  */
 export const buildBusiness: RoomBuilder = (ctx) => {
@@ -157,10 +156,10 @@ export const buildBusiness: RoomBuilder = (ctx) => {
   mount(ctx.root, door(1.0, 2.2, { frame: steel, leaf: mat("#3d4a45"), handle: steelLight }), S, "e", 4.0, 0);
   mount(ctx.root, item(extinguisher({ red: mat("#c8372d"), dark }), { vocab: "extinguisher", block: false, noBlob: true }), S, "e", 4.85, 0.55, 0);
 
-  // ---- Nordwand: „Was nervt dich?“ über der Ärgernis-Wand ---------------------------------
-  const neon = neonSign(t("Was nervt dich?", "What bugs you?"), 3.4, { color: "#ff7a2e", mount: steelLight, hdr: 1.7 });
+  // ---- Nordwand: „Was fehlt dir?“ über der Wand der Ideen -----------------------------------
+  const neon = neonSign(t("Was fehlt dir?", "What’s missing?"), 3.4, { color: "#ff7a2e", mount: steelLight, hdr: 1.7 });
   mount(ctx.root, item(neon, { vocab: "neonSign", block: false, noBlob: true }), S, "n", -0.6, 3.15, 0.0);
-  const wall = item(wallBoard(4.4, 2.2, annoyanceWallTex(t), { frame: oak, depth: 0.04 }), { vocab: "stickyNote", block: false, noBlob: true });
+  const wall = item(wallBoard(4.4, 2.2, ideaWallTex(t), { frame: oak, depth: 0.04 }), { vocab: "stickyNote", block: false, noBlob: true });
   mount(ctx.root, wall, S, "n", -0.6, 0.85, 0.0);
   ctx.spot("interviews", wall, { eye: [-0.6, 1.66, -1.8], look: [-0.6, 1.92, -D / 2] });
 
@@ -175,8 +174,6 @@ export const buildBusiness: RoomBuilder = (ctx) => {
   tear.add(parts);
   ctx.place(item(tear, { vocab: "parts", block: false, noBlob: true }), tdX - 0.15, tdZ, 0, { y: 0.92 });
   ctx.spot("zerlegt", tear, { eye: [tdX + 0.2, 1.95, tdZ + 1.55], look: [tdX - 0.15, 0.95, tdZ - 0.05] });
-  const dice = ideaDice(t, 0.2);
-  ctx.place(item(dice, { vocab: "dice", block: false, noBlob: true }), tdX + 0.88, tdZ + 0.22, 0.4, { y: 0.92 });
   ctx.place(item(nameTent(tentTex(t("Was wäre, wenn …?", "What if …?")), { card: mat("#fbf8f2") }), { vocab: "indexCard", block: false, noBlob: true }), tdX + 0.86, tdZ - 0.3, -0.3, { y: 0.92 });
   const tools = group();
   for (let k = 0; k < 3; k++) rod(tools, [k * 0.04, 0.008, 0], [k * 0.04 + 0.02, 0.008, 0.18], 0.006, [dark, ctx.accent, steelLight][k], 6);
@@ -189,8 +186,10 @@ export const buildBusiness: RoomBuilder = (ctx) => {
   ] as [number, number, number][])
     ctx.place(item(barStool({ shell: pine, frame: steel, h: 0.66 }), { vocab: "stool", movable: true, id: `hocker-${x.toFixed(1)}-${z.toFixed(1)}` }), x, z, r);
 
-  // Geschäftsmodell auf dem Rollboard
-  ctx.place(item(rollingBoard(modelTex(t), { frame: steelLight, wheel: dark }), { vocab: "whiteboard", movable: true, id: "rollboard" }), 2.4, -2.1, -Math.PI / 2 + 0.35);
+  // Kreativ-Whiteboard: angeklickt öffnet sich das digitale Whiteboard des Raums
+  const wb = item(mobileWhiteboard(ctx.boardSlot(BOARD_ASPECT), { frame: steelLight, dark }), { vocab: "whiteboard" });
+  ctx.place(wb, 4.0, -1.4, -0.75);
+  ctx.spot("whiteboard", wb, boardView(4.0, -1.4, -0.75));
 
   // ---- Materialbibliothek (Nordwand Ost) ---------------------------------------------------
   ctx.place(item(materialLibrary(2.8, 2.3, { frame: steel, shelf: pine, label: cream }), { vocab: "materialSample" }), 4.3, -D / 2 + 0.26, 0);
@@ -318,8 +317,8 @@ export const buildBusiness: RoomBuilder = (ctx) => {
   ctx.place(item(plantFig(2.1, { pot: cream, leaf: mat("#5f7a4f", { side: THREE.DoubleSide }), stem: mat("#6b4e3d"), seed: 6 }), { vocab: "plant", movable: true, id: "feige" }), -4.1, 4.8, 0);
   ctx.place(item(coffeeTable(0.3, 0.45, { top: oak, base: steel, drum: true }), { vocab: "sideTable", movable: true, id: "beistell" }), -5.4, 4.85, 0);
 
-  // ---- Ideen-Galerie: Ärger → Erfindung (Südwand) --------------------------------------------
-  const A = t("Ärger|", "Annoyance|");
+  // ---- Ideen-Galerie: vom Problem zur Erfindung (Südwand) ------------------------------------
+  const A = t("Problem|", "Problem|");
   const I = t("Idee|", "Idea|");
   const cards = [
     { year: "1955", title: t("Klettverschluss", "Hook-and-loop fastener"), annoy: A + t("Kletten im Hundefell, nach jedem Spaziergang.", "Burrs stuck in the dog’s fur after every walk."), idea: I + t("Unters Mikroskop damit – winzige Haken. Das kann man nachbauen.", "Under the microscope – tiny hooks. That can be copied."), who: "George de Mestral", icon: 0 },
@@ -335,7 +334,7 @@ export const buildBusiness: RoomBuilder = (ctx) => {
     M(G.plane(0.72, 0.96), mat("#ffffff", { map: inventionTex({ ...c, seed: 40 + i }) }), [0, 0.53, 0.017], undefined, fr, { noShadow: true });
   });
   const galTitle = group(gal, [1.96, 1.2, 0]);
-  M(G.plane(2.4, 0.3), mat("#ffffff", { map: tentTex(t("Ärger → Erfindung", "Annoyance → invention")) }), [0, 0.15, 0.01], undefined, galTitle, { noShadow: true });
+  M(G.plane(2.4, 0.3), mat("#ffffff", { map: tentTex(t("Problem → Erfindung", "Problem → invention")) }), [0, 0.15, 0.01], undefined, galTitle, { noShadow: true });
   mount(ctx.root, item(bake(gal), { vocab: "painting", block: false, noBlob: true }), S, "s", 0.9, 1.1, 0.0);
 
   // ---- Versand: Lastenrad, Pakete, Palette (Südwand Ost) ------------------------------------
@@ -415,52 +414,4 @@ function bakeRoof(g: THREE.Object3D) {
     const m = o as THREE.Mesh;
     if (m.isMesh) m.receiveShadow = true;
   });
-}
-
-/** Geschäftsmodell auf dem Rollboard: vier Felder, darunter das Startkapital. */
-function modelTex(t: (de: string, en: string) => string) {
-  return canvasTex(
-    1400,
-    810,
-    (g, w, h) => {
-      const r = rng(12);
-      g.fillStyle = "#FDFCF9";
-      g.fillRect(0, 0, w, h);
-      g.font = `700 64px ${HAND}`;
-      g.fillStyle = ORANGE;
-      g.fillText(t("Geschäftsmodell", "Business model"), 70, 96);
-      g.strokeStyle = "rgba(28,18,12,0.75)";
-      g.lineWidth = 5;
-      const x0 = 70;
-      const x1 = w - 70;
-      const y0 = 140;
-      const y1 = h - 130;
-      const xm = (x0 + x1) / 2;
-      const ym = (y0 + y1) / 2;
-      pencil(g, x0, y0, x1, y0, r, 3);
-      pencil(g, x0, y1, x1, y1, r, 3);
-      pencil(g, x0, y0, x0, y1, r, 3);
-      pencil(g, x1, y0, x1, y1, r, 3);
-      pencil(g, xm, y0, xm, y1, r, 3);
-      pencil(g, x0, ym, x1, ym, r, 3);
-      const boxes = [t("Wer kauft?", "Who buys?"), t("Was ist es wert?", "What is it worth?"), t("Was kostet es?", "What does it cost?"), t("Wie erfährt man davon?", "How do people hear of it?")];
-      boxes.forEach((b, i) => {
-        const bx = (i % 2 ? xm : x0) + 26;
-        const by = (i < 2 ? y0 : ym) + 62;
-        g.font = `600 44px ${HAND}`;
-        g.fillStyle = INK;
-        g.fillText(b, bx, by);
-      });
-      g.font = `700 50px ${HAND}`;
-      g.fillStyle = INK;
-      const cap = t("Startkapital: 500 €", "Start-up capital: €500");
-      g.fillText(cap, 70, h - 50);
-      const cw = g.measureText(cap).width;
-      g.strokeStyle = ORANGE;
-      g.lineWidth = 6;
-      pencil(g, 70, h - 34, 70 + cw, h - 36, r, 2);
-      pencil(g, 74, h - 22, 70 + cw - 6, h - 22, r, 2);
-    },
-    { wrap: false },
-  );
 }

@@ -6,6 +6,7 @@ import { picture, bookOpen, globe, globeTexture } from "../props";
 import { antiqueDesk, wingChair, shadeLamp, quillAndInk, sealedLetter, letterTexture, chest, stove, bust, cardBox, cardBackTexture, typewriter, candle, raven, roundWindow, bestsellerTexture } from "../props-attic";
 import { canvasTex, rng, HAND, INK } from "../textures";
 import type { RoomBuilder } from "../ctx";
+import { easelWhiteboard, boardView, BOARD_ASPECT } from "../props-board";
 
 /**
  * E – Der Bestseller: Dachstube nach der Vorlage – Satteldach mit Sparren und Kehlbalken,
@@ -248,6 +249,11 @@ export const buildBestseller: RoomBuilder = (ctx) => {
   const pile = group();
   books(pile, -0.15, 0.15, 0, 0.22, 0.32, 63);
   ctx.place(item(pile, { vocab: "book", block: false, noBlob: true }), -3.9, 3.3, 0.3);
+
+  // Whiteboard: große weiße Tafel auf der Staffelei – angeklickt öffnet sich das digitale Whiteboard
+  const wb = item(easelWhiteboard(ctx.boardSlot(BOARD_ASPECT, { glow: 0.55 }), { wood: mat("#7a4e30"), dark: mat("#3f2819") }), { vocab: "whiteboard" });
+  ctx.place(wb, -3.2, 0.9, 0.99);
+  ctx.spot("whiteboard", wb, boardView(-3.2, 0.9, 0.99, 2.2, 1.37));
 
   ctx.zone({ x0: -4.25, z0: -D / 2 + 0.35, x1: 4.25, z1: D / 2 - 0.35, level: 0, y: 0 });
 

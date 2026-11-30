@@ -4,7 +4,7 @@ import { canvasTex, rng, textBlock, wrapLines, HAND, INK, ORANGE, SANS, SERIF } 
 
 /**
  * Filmstudio: Scheinwerfer, Lichtgitter, Stative, Kamerawagen mit Schienen, Kamerakran, Tonangel,
- * Flaggen, Sandsäcke, Monitorwagen, Maske, Kostüme, Dolmetscherkabine, Greenscreen-Hohlkehle,
+ * Flaggen, Sandsäcke, Monitorwagen, Maske, Kostüme, Greenscreen-Hohlkehle,
  * Kulissenwände mit Stützen – und die Texturen dazu (Nachtkulisse, Tapete, Storyboard, Klappe).
  * Ursprung unten mittig; Vorderseite nach +z.
  */
@@ -1085,7 +1085,7 @@ export function storyboardTexture(t: (de: string, en: string) => string) {
       c.fillStyle = "#ffe28a";
       c.fillRect(0, 0, 270, 270);
       c.fillStyle = INK;
-      textBlock(c, t("Drehort Hotel? Noch nicht bestätigt!", "Hotel location? Not confirmed yet!"), 22, 70, 230, 50, `600 38px ${HAND}`, INK);
+      textBlock(c, t("Drehort? Noch nicht bestätigt!", "Location? Not confirmed yet!"), 22, 70, 230, 50, `600 38px ${HAND}`, INK);
       c.restore();
       c.save();
       c.translate(w - 320, 560);
@@ -1105,7 +1105,7 @@ export function storyboardTexture(t: (de: string, en: string) => string) {
   );
 }
 
-/** Deckblatt des Drehbuchs mit umkreister Logline-Zeile. */
+/** Deckblatt des Drehbuchs mit umkreister erster Idee. */
 export function scriptCoverTexture(t: (de: string, en: string) => string) {
   return canvasTex(
     1024,
@@ -1116,7 +1116,7 @@ export function scriptCoverTexture(t: (de: string, en: string) => string) {
       c.fillStyle = INK;
       c.textAlign = "center";
       c.font = `700 64px ${SERIF}`;
-      c.fillText(t("DIE DOLMETSCHERIN", "THE INTERPRETER"), w / 2, 360);
+      c.fillText(t("MEINE SERIE", "MY SERIES"), w / 2, 360);
       c.font = `500 40px ${SERIF}`;
       c.fillText(t("Pilotfolge", "Pilot episode"), w / 2, 440);
       c.font = `400 34px ${SERIF}`;
@@ -1125,7 +1125,7 @@ export function scriptCoverTexture(t: (de: string, en: string) => string) {
       c.textAlign = "left";
       c.font = `500 44px ${HAND}`;
       c.fillStyle = "#4a3b33";
-      const lines = wrapLines(c, t("Logline: Wer will was – und was steht auf dem Spiel?", "Logline: who wants what – and what is at stake?"), 700);
+      const lines = wrapLines(c, t("Take 1: die erste Idee für die Anfangsszene …", "Take 1: the first idea for the opening scene …"), 700);
       lines.forEach((l, i) => c.fillText(l, 160, 760 + i * 60));
       c.strokeStyle = ORANGE;
       c.lineWidth = 6;
@@ -1165,7 +1165,7 @@ export function slateTexture(t: (de: string, en: string) => string) {
       c.stroke();
       c.fillStyle = "#efe7da";
       c.font = `700 74px ${SANS}`;
-      c.fillText(t("DIE DOLMETSCHERIN", "THE INTERPRETER"), 56, 140);
+      c.fillText(t("MEINE SERIE", "MY SERIES"), 56, 140);
       c.font = `600 34px ${SANS}`;
       const cols = [t("ROLLE", "ROLL"), t("SZENE", "SCENE"), "TAKE"];
       const vals = ["A001", "1", "1"];
@@ -1225,149 +1225,6 @@ export function scriptStack(o: { paper: Mat; cover: Mat; brass: Mat }) {
   return g;
 }
 
-// ---------------------------------------------------------------------------
-// Dolmetscherkabine (Kulisse)
-// ---------------------------------------------------------------------------
-
-/**
- * Dolmetscherkabine: Kabine mit Glasfront (nach +z), zwei Plätzen mit Pulten, Mikrofonen,
- * Kopfhörern, Leselampe und Wasser; über der Scheibe das Sprachschild.
- */
-export function interpreterBooth(o: { wall: Mat; frame: Mat; desk: Mat; console: Mat; glass: Mat; panel: Mat; lamp: Mat; sign: Mat; extra: Mat }, w = 2.8, d = 2.1, h = 2.4) {
-  const g = group();
-  const t = 0.08;
-  // Rückwand und Seiten
-  B(g, w, h, t, o.wall, 0, 0, -d / 2);
-  for (const s of [-1, 1]) B(g, t, h, d, o.wall, s * (w / 2 - t / 2), 0, 0);
-  B(g, w, t, d, o.wall, 0, h - t, 0);
-  // Akustikpaneele innen
-  for (let i = 0; i < 3; i++) B(g, w / 3 - 0.08, 1.2, 0.04, o.panel, -w / 3 + (i * w) / 3, 1.0, -d / 2 + t / 2 + 0.02);
-  // Front: Brüstung, Glas, Rahmen
-  B(g, w, 0.95, t, o.wall, 0, 0, d / 2 - t / 2);
-  B(g, w, 0.42, t, o.wall, 0, h - 0.42, d / 2 - t / 2);
-  M(G.plane(w - 0.1, h - 1.37), o.glass, [0, 0.95 + (h - 1.37) / 2, d / 2 - t / 2], undefined, g, { soft: true, noShadow: true, noPick: true });
-  for (const x of [-w / 2 + 0.04, 0, w / 2 - 0.04]) B(g, 0.05, h - 1.37, 0.06, o.frame, x, 0.95, d / 2 - t / 2);
-  B(g, w, 0.05, 0.1, o.frame, 0, 0.93, d / 2 - t / 2);
-  B(g, w, 0.05, 0.06, o.frame, 0, h - 0.44, d / 2 - t / 2);
-  // Schild über der Scheibe
-  M(G.plane(1.0, 0.24), o.sign, [0, h - 0.21, d / 2 + 0.002], undefined, g);
-  // Pult
-  B(g, w - 0.2, 0.04, 0.62, o.desk, 0, 0.74, d / 2 - 0.45);
-  for (const s of [-1, 1]) B(g, 0.04, 0.74, 0.55, o.desk, s * (w / 2 - 0.16), 0, d / 2 - 0.45);
-  for (const s of [-1, 1]) {
-    const x = s * 0.62;
-    // Dolmetscherpult (Konsole)
-    const cg = group(g, [x, 0.78, d / 2 - 0.38]);
-    cg.rotation.x = -0.18;
-    RB(cg, 0.4, 0.06, 0.2, 0.01, o.console, 0, 0, 0);
-    for (let k = 0; k < 5; k++) B(cg, 0.04, 0.012, 0.03, k === 2 ? o.lamp : o.panel, -0.14 + k * 0.07, 0.06, 0.04);
-    M(G.cyl(0.02, 0.02, 0.01, 14), o.lamp, [0.15, 0.06, -0.05], undefined, cg);
-    // Schwanenhalsmikrofon
-    tubeMic(g, [x - 0.12, 0.84, d / 2 - 0.44], s, o.console, o.lamp);
-    // Kopfhörer auf dem Pult
-    const hp = group(g, [x + 0.1, 0.78, d / 2 - 0.62]);
-    hp.rotation.set(-Math.PI / 2 + 0.25, 0, s * 0.4);
-    M(G.torus(0.085, 0.01, 8, 28, Math.PI), o.console, [0, 0.0, 0], undefined, hp);
-    for (const k of [-1, 1]) M(G.cyl(0.042, 0.042, 0.03, 18), o.console, [k * 0.085, 0, 0], [0, 0, Math.PI / 2], hp);
-    // Wasserglas
-    C(g, 0.03, 0.026, 0.1, o.glass, x + 0.28, 0.78, d / 2 - 0.28, 16);
-  }
-  // Stühle
-  for (const s of [-1, 1]) {
-    const ch = group(g, [s * 0.62, 0, d / 2 - 1.1]);
-    C(ch, 0.025, 0.025, 0.42, o.frame, 0, 0.04, 0, 10);
-    RB(ch, 0.46, 0.08, 0.44, 0.03, o.console, 0, 0.44, 0);
-    RB(ch, 0.44, 0.48, 0.07, 0.03, o.console, 0, 0.56, -0.22);
-    for (let k = 0; k < 5; k++) {
-      const a = (k / 5) * Math.PI * 2;
-      rod(ch, [0, 0.06, 0], [Math.cos(a) * 0.28, 0.03, Math.sin(a) * 0.28], 0.012, o.frame, 6);
-    }
-  }
-  // Papiere
-  B(g, 0.21, 0.004, 0.297, o.extra, -0.15, 0.78, d / 2 - 0.5, 0.2);
-  B(g, 0.21, 0.004, 0.297, o.extra, 0.3, 0.78, d / 2 - 0.55, -0.15);
-  return g;
-}
-
-function tubeMic(g: THREE.Object3D, base: V3, s: number, body: Mat, tip: Mat) {
-  C(g, 0.035, 0.04, 0.03, body, base[0], base[1] - 0.06, base[2], 16);
-  const pts: V3[] = [
-    [base[0], base[1] - 0.03, base[2]],
-    [base[0], base[1] + 0.12, base[2] + 0.02],
-    [base[0] + s * 0.03, base[1] + 0.24, base[2] + 0.12],
-    [base[0] + s * 0.05, base[1] + 0.26, base[2] + 0.22],
-  ];
-  M(tube(`gooseneck-${s}-${base.join(",")}`, pts, 0.006, 20), body, [0, 0, 0], undefined, g);
-  M(G.cyl(0.012, 0.014, 0.05, 12), tip, [pts[3][0], pts[3][1] - 0.005, pts[3][2] + 0.02], [1.3, 0, 0], g);
-}
-
-/** Sprachschild der Kabine (leuchtend). */
-export function boothSignTexture() {
-  return canvasTex(
-    1024,
-    256,
-    (c, w, h) => {
-      c.fillStyle = "#1f1b19";
-      c.fillRect(0, 0, w, h);
-      c.fillStyle = "#f4ede2";
-      c.textAlign = "center";
-      c.textBaseline = "middle";
-      c.font = `800 110px ${SANS}`;
-      c.fillText("DE ⇄ EN", w / 2 - 60, h / 2 + 4);
-      c.fillStyle = "#ff4a36";
-      c.beginPath();
-      c.arc(w - 150, h / 2, 26, 0, Math.PI * 2);
-      c.fill();
-    },
-    { wrap: false },
-  );
-}
-
-/** Kulisse hinter der Kabine: Konferenzsaal mit Fahnenreihe und Rednerpult (gemalt). */
-export function conferenceBackdropTexture() {
-  return canvasTex(
-    2048,
-    1024,
-    (c, w, h) => {
-      const r = rng(44);
-      const bg = c.createLinearGradient(0, 0, 0, h);
-      bg.addColorStop(0, "#d9d2c6");
-      bg.addColorStop(1, "#b9ae9e");
-      c.fillStyle = bg;
-      c.fillRect(0, 0, w, h);
-      // Holzvertäfelung
-      for (let x = 0; x < w; x += 160) {
-        c.fillStyle = x % 320 ? "#a07a55" : "#9a7450";
-        c.fillRect(x, h * 0.35, 156, h * 0.65);
-      }
-      // Fahnenreihe
-      const cols = ["#c8352b", "#1f4f9a", "#f0c419", "#2f8a4c", "#ffffff", "#111111", "#d96d1e"];
-      for (let i = 0; i < 12; i++) {
-        const x = 120 + i * 150;
-        c.fillStyle = "#6b5a48";
-        c.fillRect(x, h * 0.12, 6, h * 0.6);
-        c.fillStyle = cols[i % cols.length];
-        c.beginPath();
-        c.moveTo(x + 6, h * 0.14);
-        c.quadraticCurveTo(x + 70, h * 0.18 + r() * 20, x + 30, h * 0.5);
-        c.lineTo(x + 6, h * 0.5);
-        c.fill();
-        c.fillStyle = cols[(i + 3) % cols.length];
-        c.fillRect(x + 8, h * 0.24, 22, 30);
-      }
-      // Rednerpult und Tischreihe
-      c.fillStyle = "#5a3f2b";
-      c.fillRect(w * 0.46, h * 0.55, w * 0.08, h * 0.3);
-      c.fillStyle = "#e8dfcf";
-      c.fillRect(w * 0.47, h * 0.58, w * 0.06, h * 0.05);
-      c.fillStyle = "#3b2a1e";
-      c.fillRect(0, h * 0.82, w, h * 0.18);
-      c.fillStyle = "rgba(255,255,255,0.08)";
-      c.fillRect(0, h * 0.82, w, 8);
-    },
-    { wrap: false },
-  );
-}
 
 /** Verpflegungstisch: Kaffeespender, Becher, Donuts, Obst, Wasser. */
 export function craftTable(o: { top: Mat; legs: Mat; urn: Mat; cup: Mat; donut: Mat; icing: Mat; fruit: Mat[]; bottle: Mat }) {

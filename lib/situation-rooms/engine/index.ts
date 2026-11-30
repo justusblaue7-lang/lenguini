@@ -93,6 +93,8 @@ interface Loaded {
   added: Map<string, { obj: THREE.Object3D; item: AddedItem }>;
   arts: { m: THREE.MeshLambertMaterial; aspect: number; style: number }[];
   signs: { m: THREE.MeshLambertMaterial; aspect: number }[];
+  /** Whiteboard-Flächen (Vorschau des eigenen Boards) */
+  boards: { m: THREE.MeshLambertMaterial; aspect: number; blank: THREE.Texture; img: THREE.Texture | null }[];
   rects: PlanRect[];
   levels: number[];
   wall: THREE.MeshLambertMaterial;
@@ -174,6 +176,8 @@ export class RoomViewer {
   private baseFov = 62;
   private vel = new THREE.Vector2();
   private keys = new Set<string>();
+  private suspended = false;
+  private boardImage: HTMLCanvasElement | null = null;
   private tween: Tween | null = null;
   private fade = 0;
   private fadeAnim: { t0: number; mid: () => void; fired: boolean } | null = null;
@@ -292,6 +296,7 @@ export class RoomViewer {
     const movables: Loaded["movables"] = new Map();
     const arts: Loaded["arts"] = [];
     const signs: Loaded["signs"] = [];
+    const boards: Loaded["boards"] = [];
     const rects: PlanRect[] = [];
     const lampPositions: V3[] = [];
     this.walker = new Walker();
@@ -345,6 +350,14 @@ export class RoomViewer {
       signSlot: (aspect) => {
         const m = this.bank.lambert("#ffffff", { unique: true });
         signs.push({ m, aspect });
+        return m;
+      },
+      boardSlot: (aspect, o = {}) => {
+        const blank = blankBoardTexture(aspect);
+        const m = this.bank.lambert("#ffffff", { unique: true, map: blank, emissive: "#ffffff", ei: o.glow ?? 0.12 });
+        m.emissiveMap = blank;
+        boards.push({ m, aspect, blank, img: null });
+        if (this.boardImage) this.applyBoardImage(boards[boards.length - 1], this.boardImage);
         return m;
       },
       plan: (r) => rects.push(r),
@@ -407,7 +420,7 @@ export class RoomViewer {
     });
 
     this.scene.add(root);
-    const loaded: Loaded = { id, def, root, spots, movables, added: new Map(), arts, signs, rects, levels, wall, floor, accent, glass, bulb, lamps, look: null, place: { name: placeName }, tiger: null, tutor: tutorSpec, city: null, moodHooks, feeds };
+    const loaded: Loaded = { id, def, root, spots, movables, added: new Map(), arts, signs, boards, rects, levels, wall, floor, accent, glass, bulb, lamps, look: null, place: { name: placeName }, tiger: null, tutor: tutorSpec, city: null, moodHooks, feeds };
     this.room = loaded;
     loadedRef = loaded;
     this.aimSun(def);
@@ -719,6 +732,10 @@ export class RoomViewer {
     this.scene.remove(r.root);
     r.tiger?.dispose();
     r.feeds.forEach((f) => f.rt.dispose());
+    r.boards.forEach((b) => {
+      b.blank.dispose();
+      b.img?.dispose();
+    });
     r.root.traverse((o) => {
       const m = o as THREE.Mesh;
       if (m.isMesh && !m.userData.shared) m.geometry.dispose();
@@ -890,6 +907,54 @@ export class RoomViewer {
     obj.updateMatrixWorld(true);
     if (p.removed) this.walker.blockers.delete(obj);
     else this.updateBlocker(obj);
+  }
+
+  /**
+   * Vorschau des eigenen Whiteboards auf die Whiteboard-Flächen legen (null = leeres Board).
+   * Gilt auch für Räume, die danach geladen werden, bis wieder null kommt.
+   */
+  setBoardImage(src: HTMLCanvasElement | null) {
+    this.boardImage = src;
+    this.room?.boards.forEach((b) => this.applyBoardImage(b, src));
+    this.dirty = true;
+    this.feedsDirty = true;
+  }
+
+  private applyBoardImage(b: Loaded["boards"][number], src: HTMLCanvasElement | null) {
+    b.img?.dispose();
+    b.img = null;
+    if (src) {
+      // auf das Seitenverhältnis der Fläche zuschneiden (Inhalt mittig, Rest weiß)
+      const H = 1366;
+      const W = Math.round(H * b.aspect);
+      const cv = document.createElement("canvas");
+      cv.width = W;
+      cv.height = H;
+      const g = cv.getContext("2d");
+      if (g) {
+        g.fillStyle = "#ffffff";
+        g.fillRect(0, 0, W, H);
+        const k = Math.min(W / src.width, H / src.height);
+        g.drawImage(src, (W - src.width * k) / 2, (H - src.height * k) / 2, src.width * k, src.height * k);
+        boardGhost(g, W, H);
+      }
+      const tex = new THREE.CanvasTexture(cv);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      tex.anisotropy = this.pipe.renderer.capabilities.getMaxAnisotropy();
+      b.img = tex;
+    }
+    b.m.map = b.img ?? b.blank;
+    b.m.emissiveMap = b.m.map;
+    b.m.needsUpdate = true;
+  }
+
+  /** Raum anhalten (z. B. solange das Whiteboard offen ist): kein Zeichnen, keine Tasten. */
+  suspend(on: boolean) {
+    this.suspended = on;
+    if (!on) {
+      this.keys.clear();
+      this.dirty = true;
+    }
   }
 
   private drawSigns(name: string) {
@@ -1423,7 +1488,7 @@ export class RoomViewer {
     const dt = Math.min(0.05, this.lastT ? (now - this.lastT) / 1000 : 0.016);
     const interval = now - this.lastT;
     this.lastT = now;
-    if (!this.room) return;
+    if (!this.room || this.suspended) return;
     if (this.feedsDirty) this.renderFeeds();
     const active = this.update(dt, now);
     this.syncCamera();
@@ -1870,7 +1935,7 @@ export class RoomViewer {
 
   private onKey = (e: KeyboardEvent) => {
     const tag = (e.target as HTMLElement | null)?.tagName;
-    if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") return;
+    if (this.suspended || tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT" || (e.target as HTMLElement | null)?.isContentEditable) return;
     const move = ["KeyW", "KeyA", "KeyS", "KeyD", "ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "ShiftLeft", "ShiftRight"];
     if (move.includes(e.code)) {
       if (e.code.startsWith("Arrow")) e.preventDefault();
@@ -1892,6 +1957,50 @@ export class RoomViewer {
   private onBlur = () => {
     this.keys.clear();
   };
+}
+
+/** Leeres Whiteboard: weiß mit feinen Wischspuren alter Marker. */
+function blankBoardTexture(aspect: number) {
+  const H = 512;
+  const W = Math.round(H * aspect);
+  return canvasTex(
+    W,
+    H,
+    (g, w, h) => {
+      g.fillStyle = "#ffffff";
+      g.fillRect(0, 0, w, h);
+      boardGhost(g, w, h);
+    },
+    { wrap: false },
+  );
+}
+
+function boardGhost(g: CanvasRenderingContext2D, w: number, h: number) {
+  // ganz schwache Reste weggewischter Striche und ein leichter Glanz
+  const r = (() => {
+    let s = 7;
+    return () => ((s = (s * 16807) % 2147483647) / 2147483647);
+  })();
+  g.save();
+  g.lineCap = "round";
+  for (let i = 0; i < 14; i++) {
+    g.strokeStyle = `rgba(${r() < 0.5 ? "60,80,120" : "120,90,70"},${0.025 + r() * 0.03})`;
+    g.lineWidth = h * (0.004 + r() * 0.01);
+    g.beginPath();
+    const x = r() * w;
+    const y = r() * h;
+    g.moveTo(x, y);
+    g.bezierCurveTo(x + r() * w * 0.2, y - r() * h * 0.1, x + r() * w * 0.3, y + r() * h * 0.1, x + r() * w * 0.35, y + (r() - 0.5) * h * 0.1);
+    g.stroke();
+  }
+  const gl = g.createLinearGradient(0, 0, w, h);
+  gl.addColorStop(0, "rgba(255,255,255,0)");
+  gl.addColorStop(0.45, "rgba(255,255,255,0)");
+  gl.addColorStop(0.5, "rgba(235,240,245,0.35)");
+  gl.addColorStop(0.58, "rgba(255,255,255,0)");
+  g.fillStyle = gl;
+  g.fillRect(0, 0, w, h);
+  g.restore();
 }
 
 export { ART_STYLES };
