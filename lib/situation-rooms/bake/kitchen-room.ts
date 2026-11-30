@@ -155,11 +155,17 @@ export const buildKitchen: RoomBuilder = (ctx) => {
     M(G.plane(0.18, 0.09), labelM, [x, y + 0.15, z + 0.101], undefined, shelf, { noShadow: true });
     KITCHEN_ANCHORS[`jar${i}`] = [x, y + 0.15, z + 0.11];
   }
-  // oben: Gewürze, Schalen, Bücher; unten: Flaschen, Mörser
-  for (let i = 0; i < 9; i++) {
-    const x = sx0 + 0.25 + i * 0.25;
-    C(shelf, 0.04, 0.04, 0.11, mat(["#c9614a", "#e7c85a", "#8fb070", "#7a5a43", "#d9b58a"][i % 5]), x, shelfY[2] + 0.04, BZ + 0.15, 14);
-    C(shelf, 0.042, 0.042, 0.02, dark, x, shelfY[2] + 0.15, BZ + 0.15, 14);
+  // oben eine zweite Reihe Gläser (Platz für weitere Begriffe), unten Flaschen und Vasen
+  const fillsTop = ["#d9b58a", "#8fb070", "#e7c85a", "#c9614a", "#b9a27c"].map((c) => mat(c));
+  for (let i = 0; i < 5; i++) {
+    const x = sx0 + 0.4 + i * 0.54;
+    const y = shelfY[2] + 0.04;
+    const z = BZ + 0.16;
+    C(shelf, 0.082, 0.082, 0.09, fillsTop[i], x, y, z, 24);
+    C(shelf, 0.088, 0.088, 0.23, glassM, x, y, z, 28);
+    C(shelf, 0.075, 0.075, 0.04, oakDark, x, y + 0.23, z, 24);
+    M(G.plane(0.16, 0.08), labelM, [x, y + 0.13, z + 0.089], undefined, shelf, { noShadow: true });
+    KITCHEN_ANCHORS[`jarT${i}`] = [x, y + 0.13, z + 0.1];
   }
   for (let k = 0; k < 3; k++) vase(shelf, sx1 - 0.55 + k * 0.17, shelfY[0] + 0.04, BZ + 0.15, [cream, orange, cabinetLight][k], 1.0);
   bottles(shelf, sx0 + 0.15, sx0 + 0.95, shelfY[0] + 0.04, BZ + 0.15, 9);

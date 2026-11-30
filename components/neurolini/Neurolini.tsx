@@ -9,7 +9,7 @@ import { useT } from "@/lib/i18n";
 import { ConceptNet, NetLegend, type NetLink, type NetNode } from "./ConceptNet";
 import { MethodLogo, type Tech } from "@/components/TechniqueTrio";
 import type { IconId } from "./icons";
-import { KitchenStage, type Jar } from "./KitchenStage";
+import { KitchenScene, type SceneJar, type SceneSpeech } from "./KitchenScene";
 import { ProductScene } from "./ProductScene";
 import { SituationRoomCard } from "@/components/situation-rooms/SituationRoomCard";
 
@@ -728,16 +728,17 @@ export function Neurolini({
   );
 
   // --- Küche: Gläser und was Lenguini sagt ---------------------------------------
-  const jars: Jar[] = nodes.map((node, i) => ({
+  const jars: SceneJar[] = nodes.map((node, i) => ({
     label: node.label,
-    used: node.used,
+    shown: true,
+    used: step === "collect" || node.used,
     project: node.project,
     active: step === "collect" ? i === ing.length - 1 : node.active,
     pruned: node.pruned,
   }));
   // Lenguini spricht kurz – lange Sätze kürzt die Küche sauber an einem Satzzeichen
   const lastOf = (text: string) => sentences(text).at(-1) ?? "";
-  const speech =
+  const speechText =
     step === "collect"
       ? voice.collectAsk(dish.word)
       : step === "explain"
@@ -755,6 +756,24 @@ export function Neurolini({
               : recall
                 ? voice.recallDone(recall.ratings.filter((r) => r === "easy").length, recallPrompts.length)
                 : voice.recallReady;
+  const FOR_GUEST: Record<Guest, Text> = {
+    toddler: ["Erklärt einem Kleinkind", "Explained to a toddler"],
+    teen: ["Erklärt einem Jugendlichen", "Explained to a teenager"],
+    professor: ["Erklärt einem Professor", "Explained to a professor"],
+  };
+  const speechTag =
+    step === "collect"
+      ? t("Sammeln", "Collecting")
+      : step === "explain"
+        ? tt(FOR_GUEST[guest])
+        : step === "project" || step === "served"
+          ? "Situation Room B"
+          : recall && recall.i < recallPrompts.length
+            ? `${t("Frage", "Question")} ${recall.i + 1} / ${recallPrompts.length}`
+            : "Active Recall";
+  const speech: SceneSpeech = { tag: speechTag, text: speechText, lang };
+  const currentStep = step === "served" ? "project" : step;
+  const chalkSteps = STEPS.map((x, i) => ({ n: String(i + 1), done: x.done, on: x.id === currentStep }));
 
 
   return (
@@ -853,25 +872,27 @@ export function Neurolini({
           />
         </div>
       ) : (
-        <div className="mt-6 grid gap-4 lg:grid-cols-[minmax(0,1.08fr)_minmax(0,1fr)]">
-          <div className="flex min-w-0 flex-col gap-3">
-            <KitchenStage dish={dish} jars={jars} speech={speech} steps={STEPS.map((x) => ({ label: x.name, tech: x.tech, done: x.done }))} heat={heat} served={Boolean(work.served)} focus={netFocus} onFocus={setFocus} />
-            <Card className="p-3 sm:p-4">
-              {net}
-              {focus && <div className="mt-1 px-1 text-xs leading-5 text-[#3A1D12]/80">{caption}</div>}
-              <div className="mt-2 flex flex-wrap items-center justify-between gap-2 px-1">
-                <NetLegend />
-                {step !== "collect" && <div className="w-full max-w-[16rem]">{ingredientInput(true)}</div>}
-              </div>
-              {step !== "collect" && helpRow}
-            </Card>
-          </div>
-          <div className="relative min-h-[26rem]">
-            <Card className="overflow-y-auto lg:absolute lg:inset-0">{panel}</Card>
+        <div className="mt-6">
+          {/* Lenguinis Küche über die ganze Breite (wie in der Vorschau oben) */}
+          <KitchenScene word={dish.word} jars={jars} speech={speech} steps={chalkSteps} served={Boolean(work.served)} focus={netFocus} onFocus={setFocus} />
+          <div className="mt-4 grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
+            <div className="flex min-w-0 flex-col gap-3">
+              <Card className="p-3 sm:p-4">
+                {net}
+                {focus && <div className="mt-1 px-1 text-xs leading-5 text-[#3A1D12]/80">{caption}</div>}
+                <div className="mt-2 flex flex-wrap items-center justify-between gap-2 px-1">
+                  <NetLegend />
+                  {step !== "collect" && <div className="w-full max-w-[16rem]">{ingredientInput(true)}</div>}
+                </div>
+                {step !== "collect" && helpRow}
+              </Card>
+            </div>
+            <div className="relative min-h-[26rem]">
+              <Card className="overflow-y-auto lg:absolute lg:inset-0">{panel}</Card>
+            </div>
           </div>
         </div>
       )}
-
     </div>
   );
 }
