@@ -8,7 +8,7 @@ import { usePrefersReducedMotion } from "@/lib/motion";
 import { useT } from "@/lib/i18n";
 import { ConceptNet, type NetLink, type NetNode } from "./ConceptNet";
 import { KitchenScene, type SceneJar } from "./KitchenScene";
-import { MethodLogo, type Tech } from "@/components/TechniqueTrio";
+import { TechniquePath } from "@/components/TechniqueTrio";
 import { SituationRoomCard } from "@/components/situation-rooms/SituationRoomCard";
 
 /*
@@ -22,17 +22,17 @@ import { SituationRoomCard } from "@/components/situation-rooms/SituationRoomCar
  */
 
 type BeatId = "collect" | "toddler" | "teen" | "professor" | "project" | "recall" | "end";
-// zügig, aber lesbar: ein Durchlauf dauert gut 40 Sekunden
-const IDEA_MS = 800;
-const ROUND_MS = 4300;
+// zügig, aber lesbar: ein Durchlauf dauert gut eine halbe Minute
+const IDEA_MS = 600;
+const ROUND_MS = 5600;
 const BEATS: { id: BeatId; ms: number }[] = [
-  { id: "collect", ms: IDEA_MS * 5 + 1200 },
-  { id: "toddler", ms: 4600 },
-  { id: "teen", ms: 5200 },
-  { id: "professor", ms: 5800 },
-  { id: "project", ms: 6800 },
-  { id: "recall", ms: ROUND_MS * 3 },
-  { id: "end", ms: 4800 },
+  { id: "collect", ms: IDEA_MS * 5 + 900 },
+  { id: "toddler", ms: 3600 },
+  { id: "teen", ms: 4000 },
+  { id: "professor", ms: 4400 },
+  { id: "project", ms: 5000 },
+  { id: "recall", ms: ROUND_MS * 2 },
+  { id: "end", ms: 3600 },
 ];
 const TICK = 200;
 
@@ -56,7 +56,7 @@ const DEMO_LINKS: Record<Audience, Array<[FragmentId, FragmentId]>> = {
 };
 /** Was das Projekt aufgreift und worauf die drei Abruffragen zielen. */
 const PROJECT_IDS: FragmentId[] = ["people", "vote", "speech", "courts"];
-const RECALL_IDS: FragmentId[] = ["people", "vote", "courts"];
+const RECALL_IDS: FragmentId[] = ["speech", "courts"];
 const AUDIENCE: Record<Audience, Text> = {
   toddler: ["Erklärt einem Kleinkind", "Explained to a toddler"],
   teen: ["Erklärt einem Jugendlichen", "Explained to a teenager"],
@@ -104,12 +104,13 @@ export function NeuroliniDemo({ lang, onTry }: { lang: Lang; onTry: () => void }
   // --- Netz aus dem Zeitpunkt ableiten ------------------------------------------------
   const shown = beat === "collect" ? Math.min(DEMO_IDS.length, Math.floor(time / IDEA_MS) + 1) : DEMO_IDS.length;
   const ids = DEMO_IDS.slice(0, shown);
-  const explained = AUDIENCES.filter((id) => past(id) || (beat === id && time > 700));
+  const explained = AUDIENCES.filter((id) => past(id) || (beat === id && time > 500));
   const weights = new Map<string, number>();
   for (const aud of explained) for (const [a, b] of DEMO_LINKS[aud]) weights.set(pairKey(word(a), word(b)), (weights.get(pairKey(word(a), word(b))) ?? 0) + 1);
   // Angehalten: die Frage, bei der man steht (nach einem Klick auf den Schritt die erste), mit Antwort
   const round = beat === "recall" ? Math.min(lesson.recall.length - 1, Math.floor((playing ? time : pos.t) / ROUND_MS)) : -1;
-  const answerShown = beat === "recall" && (time % ROUND_MS >= ROUND_MS * 0.5 || !playing);
+  // die Frage kurz stehen lassen, dann die Antwort (sie ist länger und braucht die Zeit)
+  const answerShown = beat === "recall" && (time % ROUND_MS >= ROUND_MS * 0.34 || !playing);
   const recalled = beat === "end" ? RECALL_IDS.length : beat === "recall" ? round + (answerShown ? 1 : 0) : 0;
   RECALL_IDS.slice(0, recalled).forEach((id) => {
     for (const k of [...weights.keys()]) if (k.split("|").includes(word(id))) weights.set(k, weights.get(k)! + 1);
@@ -196,59 +197,22 @@ export function NeuroliniDemo({ lang, onTry }: { lang: Lang; onTry: () => void }
     };
   })();
 
-  const steps: { tech: Tech; n: string; name: string; sub: string; beat: BeatId; span: BeatId[] }[] = [
-    { tech: "A", n: "A", name: t("Feynman-Technik", "Feynman technique"), sub: t("Echtes Verständnis", "Real understanding"), beat: "collect", span: ["collect", "toddler", "teen", "professor"] },
-    { tech: "B", n: "B", name: "Situation Rooms", sub: t("Projekte", "Projects"), beat: "project", span: ["project"] },
-    { tech: "C", n: "C", name: "Active Recall", sub: t("Gezielte Abfrage", "Targeted retrieval"), beat: "recall", span: ["recall"] },
-  ];
-  // Fortschritt je Schritt (0 … 1)
-  const progress = (span: BeatId[]) => {
-    const total = span.reduce((s, id) => s + BEATS[at(id)].ms, 0);
-    let done = 0;
-    for (const id of span) {
-      if (past(id)) done += BEATS[at(id)].ms;
-      else if (beat === id) done += time;
-    }
-    return Math.min(1, done / total);
-  };
+  /** Wohin ein Klick auf A, B oder C springt */
+  const STEP_BEAT: BeatId[] = ["collect", "project", "recall"];
 
   return (
     <div ref={ref}>
-      {/* Die drei Schritte als verbundener Pfad: Kreise auf einer Linie, die sich mit dem Ablauf füllt */}
-      <ol className="relative grid grid-cols-3" aria-label={t("Die drei Schritte", "The three steps")}>
-        <span aria-hidden="true" className="absolute left-[16.67%] right-[16.67%] top-[2.25rem] h-[2px] rounded-full bg-[#8F3A1F]/12 sm:top-[2.75rem]" />
-        <span
-          aria-hidden="true"
-          className="absolute left-[16.67%] top-[2.25rem] h-[2px] rounded-full bg-gradient-to-r from-[#F6A160] to-[#F26A21] transition-[width] duration-300 ease-linear sm:top-[2.75rem]"
-          style={{ width: `${(phase === 3 ? 1 : Math.min(1, (phase + progress(steps[phase].span)) / 2)) * 66.66}%` }}
-        />
-        {steps.map((s, i) => {
-          const on = phase === i;
-          const done = phase > i;
-          return (
-            <li key={s.n} className="relative flex justify-center">
-              <button
-                type="button"
-                aria-current={on ? "step" : undefined}
-                onClick={() => {
-                  setPos({ beat: at(s.beat), t: 0 });
-                  setPaused(true);
-                }}
-                className="group flex flex-col items-center text-center focus-visible:outline-none"
-              >
-                <span className={`relative rounded-full bg-[#FFFBF4] p-1 transition duration-500 ${on ? "ring-2 ring-[#F26A21] shadow-[0_14px_32px_rgba(242,106,33,0.25)]" : done ? "ring-2 ring-[#F6A160]/70" : "ring-1 ring-[#8F3A1F]/15 group-hover:ring-[#F26A21]/60"} group-focus-visible:ring-2 group-focus-visible:ring-[#1C120C]`}>
-                  <MethodLogo tech={s.tech} className={`h-[3.75rem] w-[3.75rem] transition-transform duration-500 sm:h-[4.75rem] sm:w-[4.75rem] ${on ? "scale-105" : ""}`} />
-                </span>
-                <span className="mt-3 text-[0.62rem] font-semibold uppercase tracking-[0.2em] text-[#C65220]/80">{s.sub}</span>
-                <span className={`mt-1 font-serif text-lg font-semibold leading-tight tracking-[-0.02em] transition-colors sm:text-xl ${on || phase === 3 ? "text-[#1C120C]" : "text-[#1C120C]/50"}`}>{s.name}</span>
-              </button>
-            </li>
-          );
-        })}
-      </ol>
+      {/* Die drei Techniken als Ablauf (B groß in der Mitte); ein Klick springt zum Schritt */}
+      <TechniquePath
+        phase={phase}
+        onSelect={(i) => {
+          setPos({ beat: at(STEP_BEAT[i]), t: 0 });
+          setPaused(true);
+        }}
+      />
 
       {/* Die Küche im Kinoformat über die ganze Breite */}
-      <div className="mt-10">
+      <div className="-mx-2 mt-6 sm:mx-0">
         <KitchenScene word={lesson.word} jars={sceneJars} speech={speech} steps={chalk} served={phase >= 1} />
       </div>
 

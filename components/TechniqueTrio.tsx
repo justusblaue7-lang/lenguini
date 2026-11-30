@@ -5,9 +5,8 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useT } from "@/lib/i18n";
 
 /**
- * Die drei Lerntechniken als ein ruhiges Bild: B Situation Rooms ist der Kern und steht groß in der
- * Mitte, A Feynman-Technik und C Active Recall ergänzen ihn links und rechts – durch Pfeile zu einem
- * Ablauf verbunden.
+ * Die drei Lerntechniken: Motive, Logo (MethodLogo) und der verbundene Ablauf (TechniquePath)
+ * über Lenguinis Küche.
  *
  * A zeigt Feynman beim Erklären, C ein Buch, aus dem ein Netz von Neuronen wächst – beide als
  * Illustration im selben Stil (Gouache-Korn, Koralle, Creme, Pflaume).
@@ -46,7 +45,14 @@ export function MethodLogo({ tech, className = "h-10 w-10" }: { tech: Tech; clas
   );
 }
 
-export function TechniqueTrio() {
+/**
+ * Die drei Lerntechniken als verbundener Ablauf: B Situation Rooms ist der Kern und steht groß in
+ * der Mitte, A Feynman-Technik und C Active Recall ergänzen ihn links und rechts, Pfeile verbinden
+ * sie. Jeder Kreis ist ein Knopf (springt zum Schritt der Vorschau darunter); der laufende
+ * Schritt trägt einen orangen Ring, erledigte Pfeile sind kräftig, kommende blass.
+ * `phase` 3 = alle drei durchlaufen.
+ */
+export function TechniquePath({ phase, onSelect }: { phase: 0 | 1 | 2 | 3; onSelect: (i: 0 | 1 | 2) => void }) {
   const t = useT();
   const ref = useRef<HTMLDivElement>(null);
   const [on, setOn] = useState(false);
@@ -61,64 +67,81 @@ export function TechniqueTrio() {
           io.disconnect();
         }
       },
-      { threshold: 0.35 },
+      { threshold: 0.25 },
     );
     io.observe(el);
     return () => io.disconnect();
   }, []);
 
-  const side = (key: "A" | "C", name: string, sub: string, motif: ReactNode, delay: number) => (
-    <div role="listitem" className="tt-col relative flex w-[clamp(4.6rem,19vw,10.5rem)] shrink-0 flex-col items-center" style={{ transitionDelay: `${delay}s` }}>
-      <div className="relative aspect-square w-full">
-        <div className="absolute inset-0 overflow-hidden rounded-full border border-[#8F3A1F]/16 bg-[#FFFBF4]">{motif}</div>
+  // Ring um den laufenden Schritt: freistehend (ohne Füllung), damit er auf jedem Farbton des
+  // Verlaufs sauber sitzt
+  const ring = (i: number, big = false) => (
+    <span
+      aria-hidden="true"
+      className={`pointer-events-none absolute rounded-full border-[2.5px] border-[#F26A21] transition-[opacity,transform] duration-500 ease-out ${big ? "-inset-[9px]" : "-inset-[7px]"} ${phase === i ? "scale-100 opacity-100" : "scale-[0.97] opacity-0"}`}
+    />
+  );
+  const nameTone = (i: number) => (phase === i || phase === 3 ? "text-[#1C120C]" : "text-[#1C120C]/60");
+  const focus = "focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-[10px] focus-visible:outline-[#1C120C]";
+
+  const side = (i: 0 | 2, key: "A" | "C", name: string, sub: string, motif: ReactNode, delay: number) => (
+    <li className="tt-col relative flex w-[clamp(4.6rem,19vw,10.5rem)] shrink-0 flex-col items-center" style={{ transitionDelay: `${delay}s` }}>
+      <button type="button" onClick={() => onSelect(i)} aria-current={phase === i ? "step" : undefined} aria-label={`${key}: ${name} – ${sub}`} className={`group relative block aspect-square w-full rounded-full ${focus}`}>
+        {ring(i)}
+        <span
+          className={`absolute inset-0 overflow-hidden rounded-full border border-[#8F3A1F]/16 bg-[#FFFBF4] transition-[box-shadow,transform] duration-500 ease-out group-hover:scale-[1.03] ${phase === i ? "shadow-[0_18px_44px_rgba(242,106,33,0.26)]" : "shadow-[0_10px_26px_rgba(143,58,31,0.08)]"}`}
+        >
+          {motif}
+        </span>
         <span
           aria-hidden="true"
           className="absolute -left-0.5 top-[6%] z-10 flex h-[clamp(1.4rem,2.8vw,1.95rem)] w-[clamp(1.4rem,2.8vw,1.95rem)] items-center justify-center rounded-full border-2 border-[#FFFBF4] bg-[#F26A21] font-mono text-[clamp(0.62rem,1.2vw,0.85rem)] font-bold text-white sm:-left-1"
         >
           {key}
         </span>
-      </div>
-      <div className="absolute left-1/2 top-full mt-[clamp(0.55rem,1.4vw,1rem)] w-[calc(100%+2.4rem)] -translate-x-1/2 text-center">
-        <p className="text-balance font-serif text-[clamp(0.68rem,1.9vw,1.08rem)] font-medium leading-[1.15] tracking-[-0.02em] text-[#1C120C]">{name}</p>
+      </button>
+      <div className="pointer-events-none absolute left-1/2 top-full mt-[clamp(0.7rem,1.6vw,1.15rem)] w-[calc(100%+2.4rem)] -translate-x-1/2 text-center">
+        <p className={`text-balance font-serif text-[clamp(0.68rem,1.9vw,1.08rem)] font-medium leading-[1.15] tracking-[-0.02em] transition-colors duration-500 ${nameTone(i)}`}>{name}</p>
         <p className="mt-1 text-[clamp(0.52rem,1.1vw,0.7rem)] font-semibold uppercase tracking-[0.18em] text-[#8F3A1F]/60">{sub}</p>
       </div>
-    </div>
+    </li>
   );
-  const arrow = (delay: number) => (
-    <svg aria-hidden="true" viewBox="0 0 48 24" className="tt-col h-[clamp(0.8rem,2.4vw,1.4rem)] w-[clamp(0.9rem,4vw,2.6rem)] shrink-0 overflow-visible" style={{ transitionDelay: `${delay}s` }}>
-      <path d="M2 12 H42 M34 5 L44 12 L34 19" fill="none" stroke={ORANGE} strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" />
-    </svg>
+  const arrow = (i: number, delay: number) => (
+    <li aria-hidden="true" className="tt-col flex shrink-0 items-center" style={{ transitionDelay: `${delay}s` }}>
+      <svg viewBox="0 0 48 24" className={`h-[clamp(0.8rem,2.4vw,1.4rem)] w-[clamp(0.9rem,4vw,2.6rem)] overflow-visible transition-opacity duration-500 ${phase > i ? "opacity-100" : "opacity-30"}`}>
+        <path d="M2 12 H42 M34 5 L44 12 L34 19" fill="none" stroke={ORANGE} strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" />
+      </svg>
+    </li>
   );
 
   return (
-    <div
-      ref={ref}
-      data-on={on ? "true" : "false"}
-      role="list"
-      aria-label={t("Die drei Lerntechniken", "The three learning techniques")}
-      className="tt -mx-2 flex max-w-[60rem] items-center justify-center gap-[clamp(0.2rem,1.8vw,1.25rem)] pb-[clamp(3.2rem,8vw,5.2rem)] sm:mx-auto"
-    >
-      {side("A", t("Feynman-Technik", "Feynman technique"), t("Echtes Verständnis", "Real understanding"), <FeynmanMotif sizes="(min-width: 1024px) 168px, 19vw" />, 0.2)}
-      {arrow(0.3)}
-      <div role="listitem" className="tt-col relative flex w-[clamp(9.5rem,40vw,23rem)] shrink-0 flex-col items-center" style={{ transitionDelay: "0s" }}>
-        <div className="relative aspect-square w-full">
-          <div className="absolute inset-0 overflow-hidden rounded-full border-2 border-[#F26A21]/35 bg-[#FFFBF4] shadow-[0_28px_60px_rgba(143,58,31,0.18)]">
-            <RoomMotif sizes="(min-width: 1024px) 368px, 40vw" />
+    <div ref={ref} data-on={on ? "true" : "false"} className="tt">
+      <ol aria-label={t("Die drei Lerntechniken", "The three learning techniques")} className="-mx-2 flex items-center justify-center gap-[clamp(0.2rem,1.8vw,1.25rem)] pb-[clamp(3.4rem,8vw,5.4rem)] sm:mx-auto">
+        {side(0, "A", t("Feynman-Technik", "Feynman technique"), t("Echtes Verständnis", "Real understanding"), <FeynmanMotif sizes="(min-width: 1024px) 336px, 38vw" />, 0.2)}
+        {arrow(0, 0.3)}
+        <li className="tt-col relative flex w-[clamp(9.5rem,40vw,23rem)] shrink-0 flex-col items-center" style={{ transitionDelay: "0s" }}>
+          <button type="button" onClick={() => onSelect(1)} aria-current={phase === 1 ? "step" : undefined} aria-label={`B: Situation Rooms – ${t("Projekte", "Projects")}`} className={`group relative block aspect-square w-full rounded-full ${focus}`}>
+            {ring(1, true)}
+            <span
+              className={`absolute inset-0 overflow-hidden rounded-full border-2 border-[#F26A21]/35 bg-[#FFFBF4] transition-[box-shadow,transform] duration-500 ease-out group-hover:scale-[1.015] ${phase === 1 ? "shadow-[0_32px_70px_rgba(242,106,33,0.28)]" : "shadow-[0_28px_60px_rgba(143,58,31,0.18)]"}`}
+            >
+              <RoomMotif sizes="(min-width: 1024px) 736px, 80vw" />
+            </span>
+            <span
+              aria-hidden="true"
+              className="absolute left-[7%] top-[7%] z-10 flex h-[clamp(2rem,4.4vw,3rem)] w-[clamp(2rem,4.4vw,3rem)] items-center justify-center rounded-full border-[3px] border-[#FFFBF4] bg-[#F26A21] font-mono text-[clamp(0.85rem,1.9vw,1.25rem)] font-bold text-white"
+            >
+              B
+            </span>
+          </button>
+          <div className="pointer-events-none absolute left-1/2 top-full mt-[clamp(0.8rem,1.8vw,1.3rem)] w-full -translate-x-1/2 text-center">
+            <p className={`font-serif text-[clamp(1.05rem,3.2vw,1.9rem)] font-semibold leading-[1.05] tracking-[-0.03em] transition-colors duration-500 ${nameTone(1)}`}>Situation Rooms</p>
+            <p className="mt-1 text-[clamp(0.55rem,1.15vw,0.74rem)] font-semibold uppercase tracking-[0.2em] text-[#C65220]">{t("Projekte", "Projects")}</p>
           </div>
-          <span
-            aria-hidden="true"
-            className="absolute left-[7%] top-[7%] z-10 flex h-[clamp(2rem,4.4vw,3rem)] w-[clamp(2rem,4.4vw,3rem)] items-center justify-center rounded-full border-[3px] border-[#FFFBF4] bg-[#F26A21] font-mono text-[clamp(0.85rem,1.9vw,1.25rem)] font-bold text-white"
-          >
-            B
-          </span>
-        </div>
-        <div className="absolute left-1/2 top-full mt-[clamp(0.7rem,1.8vw,1.25rem)] w-full -translate-x-1/2 text-center">
-          <p className="font-serif text-[clamp(1.05rem,3.2vw,1.9rem)] font-semibold leading-[1.05] tracking-[-0.03em] text-[#1C120C]">Situation Rooms</p>
-          <p className="mt-1 text-[clamp(0.55rem,1.15vw,0.74rem)] font-semibold uppercase tracking-[0.2em] text-[#C65220]">{t("Projekte", "Projects")}</p>
-        </div>
-      </div>
-      {arrow(0.5)}
-      {side("C", "Active Recall", t("Gezielte Abfrage", "Targeted retrieval"), <RecallMotif sizes="(min-width: 1024px) 168px, 19vw" />, 0.6)}
+        </li>
+        {arrow(1, 0.5)}
+        {side(2, "C", "Active Recall", t("Gezielte Abfrage", "Targeted retrieval"), <RecallMotif sizes="(min-width: 1024px) 336px, 38vw" />, 0.6)}
+      </ol>
     </div>
   );
 }

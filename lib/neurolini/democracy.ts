@@ -55,7 +55,7 @@ export interface Lesson {
    * machen sie für alle fair, was muss Artikel 3 des Vertrags schützen, wie entscheiden alle gemeinsam?
    */
   project: { minutes: string; title: string; setting: string; conditions: string[]; task: string; taskShort: string; signatories: string[] };
-  /** Abruf: den Begriff aus dem Gedächtnis erklären (Kindergartenkind, Oberstufe) und zuletzt: Was passiert ohne Demokratie? */
+  /** Abruf: Fragen, die über das Erklärte hinausdenken lassen (was passiert ohne Demokratie, warum reicht die Mehrheit nicht). */
   recall: { question: string; answer: string }[];
   /** Der Schlusssatz der Vorschau: was das Wort wörtlich heißt. */
   essence: string;
@@ -95,9 +95,8 @@ const EN: Lesson = {
     taskShort: "Open the political negotiation as the chair: which democratic rules make it fair for all three parties – and what must the agreement protect?",
   },
   recall: [
-    { question: "Explain “Democracy” to a kindergarten kid.", answer: "Everybody gets a say, and then we decide together." },
-    { question: "Explain democracy to a high school student.", answer: "The people choose who governs in free elections, and everyone may say what they think – even against the government." },
-    { question: "What can happen if democracy is no longer in place?", answer: "Without democracy, a few leaders gain total control and citizens lose their basic rights, freedoms, and political voice." },
+    { question: "What happens when democracy is no longer in place?", answer: "Power becomes concentrated among only a few rulers, and democratic principles like free speech and the free press disappear – leading to less personal freedom." },
+    { question: "Why isn’t a majority vote alone enough to make a country democratic?", answer: "Because a majority could vote away the rights of others. Independent courts and the separation of powers protect everyone – minorities included." },
   ],
   essence: "Democracy: rule (kratos) by the people (demos).",
 };
@@ -136,9 +135,8 @@ const ES: Lesson = {
     taskShort: "Abre la negociación política como moderador o moderadora: ¿qué reglas democráticas la hacen justa para los tres partidos y qué debe proteger el acuerdo?",
   },
   recall: [
-    { question: "Explica «Democracia» a un niño de infantil.", answer: "Todos pueden opinar, y luego decidimos juntos." },
-    { question: "Explica la democracia a un estudiante de bachillerato.", answer: "El pueblo elige en elecciones libres quién gobierna, y todos pueden decir lo que piensan, incluso contra el gobierno." },
-    { question: "¿Qué puede pasar si la democracia deja de existir?", answer: "Sin democracia, unos pocos líderes se hacen con el control total y los ciudadanos pierden sus derechos básicos, sus libertades y su voz política." },
+    { question: "¿Qué pasa cuando la democracia deja de existir?", answer: "El poder se concentra en manos de unos pocos gobernantes, y principios democráticos como la libertad de expresión y la libertad de prensa desaparecen, lo que reduce la libertad personal." },
+    { question: "¿Por qué una votación por mayoría no basta para que un país sea democrático?", answer: "Porque una mayoría podría quitarles sus derechos a los demás. Los tribunales independientes y la separación de poderes protegen a todos, también a las minorías." },
   ],
   essence: "Democracia: el gobierno (kratos) del pueblo (demos).",
 };
@@ -177,9 +175,8 @@ const FR: Lesson = {
     taskShort: "Ouvre la négociation politique en tant que modérateur ou modératrice : quelles règles démocratiques la rendent équitable pour les trois partis – et que doit protéger l’accord ?",
   },
   recall: [
-    { question: "Explique « Démocratie » à un enfant de maternelle.", answer: "Tout le monde peut donner son avis, et ensuite on décide ensemble." },
-    { question: "Explique la démocratie à un lycéen.", answer: "Le peuple choisit ses dirigeants lors d’élections libres, et chacun peut dire ce qu’il pense, même contre le gouvernement." },
-    { question: "Que peut-il se passer si la démocratie disparaît ?", answer: "Sans démocratie, quelques dirigeants prennent le contrôle total et les citoyens perdent leurs droits fondamentaux, leurs libertés et leur voix politique." },
+    { question: "Que se passe-t-il quand la démocratie n’existe plus ?", answer: "Le pouvoir se concentre entre les mains de quelques dirigeants, et des principes démocratiques comme la liberté d’expression et la liberté de la presse disparaissent – la liberté individuelle recule." },
+    { question: "Pourquoi un vote à la majorité ne suffit-il pas à rendre un pays démocratique ?", answer: "Parce qu’une majorité pourrait retirer leurs droits aux autres. Des tribunaux indépendants et la séparation des pouvoirs protègent tout le monde – y compris les minorités." },
   ],
   essence: "Démocratie : le pouvoir (kratos) du peuple (demos).",
 };

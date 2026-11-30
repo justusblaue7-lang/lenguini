@@ -33,10 +33,8 @@ export function NeuroliniSection() {
 
   return (
     <div id="neurolini" className="mx-auto max-w-6xl">
-      <div className="flex flex-wrap items-end justify-between gap-x-8 gap-y-4">
-        <h3 className="max-w-2xl text-3xl font-semibold leading-[1.08] tracking-[-0.04em] text-[#1C120C] sm:text-4xl">
-          {t("Ganzheitliches Lernen – am Beispiel relevanter Themen", "Holistic learning – shown with topics that matter")}
-        </h3>
+      {/* Sprache des Beispiels (die Überschrift steht über dem Abschnitt) */}
+      <div className="flex justify-end">
         <div role="radiogroup" aria-label={t("Sprache des Beispiels", "Language of the example")} className="flex gap-1 rounded-full bg-white/70 p-1 ring-1 ring-[#8F3A1F]/10">
           {LANG_IDS.map((id) => {
             const on = id === lang;
@@ -58,7 +56,7 @@ export function NeuroliniSection() {
         </div>
       </div>
 
-      <div className="mt-10">
+      <div className="mt-6">
         <NeuroliniDemo lang={lang} onTry={openTool} />
       </div>
 

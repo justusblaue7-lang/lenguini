@@ -60,6 +60,22 @@ export interface SceneSpeech {
 
 const CHALK = "'Bradley Hand', 'Segoe Print', 'Chalkboard SE', 'Marker Felt', cursive";
 
+/*
+ * Nahtloser Übergang: Das Bild hat keinen Rahmen, seine Ränder laufen in die Seite aus. Die Maske
+ * folgt derselben weichen Kurve wie das Farbfeld der Seite (Smootherstep in neun Stufen); weil sie
+ * nur Deckkraft wegnimmt, scheint darunter exakt der Ton der Seite an dieser Stelle durch – egal,
+ * wo im Verlauf die Küche gerade liegt. Zwei Verläufe (waagerecht, senkrecht) werden multipliziert,
+ * so bleiben auch die Ecken weich.
+ */
+const RAMP = [0, 0.016, 0.104, 0.275, 0.5, 0.725, 0.896, 0.984, 1];
+function fade(deg: number, start: number, end: number) {
+  const a = RAMP.map((v, i) => `rgba(0,0,0,${v}) ${((start * i) / 8).toFixed(3)}%`);
+  const b = RAMP.map((v, i) => `rgba(0,0,0,${v}) ${(100 - (end * i) / 8).toFixed(3)}%`).reverse();
+  return `linear-gradient(${deg}deg, ${a.join(", ")}, ${b.join(", ")})`;
+}
+const MASK = `${fade(90, 7.5, 7.5)}, ${fade(180, 10, 14)}`;
+const MASK_STYLE = { WebkitMaskImage: MASK, maskImage: MASK, WebkitMaskComposite: "source-in", maskComposite: "intersect" } as const;
+
 export function KitchenScene({
   word,
   jars,
@@ -90,7 +106,7 @@ export function KitchenScene({
   const last = ROW_TOP[ROW_TOP.length - 1];
 
   return (
-    <div className="relative w-full overflow-hidden rounded-[1.75rem] bg-[#EFE6D8] shadow-[0_28px_70px_rgba(80,45,24,0.16)] ring-1 ring-[#8F3A1F]/10 [container-type:inline-size]">
+    <div className="relative w-full [container-type:inline-size]" style={MASK_STYLE}>
       <div className="relative aspect-[3840/1646] w-full">
         <Image src="/neurolini/kitchen-shelves.webp" alt={t("Lenguini in seiner Küche, hinter ihm das Regal mit den Gläsern", "Lenguini in his kitchen, the shelf with the jars behind him")} fill sizes={sizes} quality={90} className="object-cover" />
 
@@ -183,10 +199,10 @@ export function KitchenScene({
           <span aria-hidden="true" className="absolute -left-[0.85cqw] top-[1.6cqw] h-0 w-0 border-y-[0.75cqw] border-r-[1cqw] border-y-transparent border-r-white" />
         </div>
 
-        {/* Serviert: kleines Schild am Teller */}
+        {/* Serviert: kleines Schild vor dem Teller (unter der Sprechblase, auch bei langen Antworten) */}
         <span
-          className={`absolute -translate-x-1/2 -translate-y-full rounded-full bg-[#1C120C] px-[1.1cqw] py-[0.45cqw] text-[1.1cqw] font-semibold text-white transition-all duration-500 ${served ? "opacity-100" : "translate-y-[-80%] opacity-0"}`}
-          style={{ left: `${PLATE[0]}%`, top: `${PLATE[1] - 7}%` }}
+          className={`absolute -translate-x-1/2 rounded-full bg-[#1C120C] px-[1.1cqw] py-[0.45cqw] text-[1.1cqw] font-semibold text-white transition-all duration-500 ${served ? "opacity-100" : "translate-y-[20%] opacity-0"}`}
+          style={{ left: `${PLATE[0] - 3.5}%`, top: `${PLATE[1] + 5}%` }}
         >
           {t("Serviert", "Served")} ✓
         </span>

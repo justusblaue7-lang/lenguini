@@ -21,9 +21,9 @@ import { SituationRoomCard } from "@/components/situation-rooms/SituationRoomCar
  *                      Verbindungen entstehen und vertiefen sich im Netz.
  *   B Situation Room   Anwendung im begehbaren Raum (politische Verhandlung) mit fertigem Produkt:
  *                      der Eröffnungsrede als Vermittler.
- *   C Active Recall    Den Begriff aus dem Gedächtnis erklären: erst einem Kindergartenkind, dann
- *                      jemandem aus der Oberstufe, dann der Politik. Nach jeder Antwort sagt man,
- *                      wie schwer es war – und die nächste Stufe kommt sofort.
+ *   C Active Recall    Drei Fragen, die über das Erklärte hinausdenken lassen (was passiert ohne
+ *                      den Begriff, was er braucht, wo er einem begegnet) – aus dem Gedächtnis.
+ *                      Nach jeder Antwort sagt man, wie schwer es war – die nächste kommt sofort.
  * Die Schritte bauen aufeinander auf, sind aber frei begehbar: Zutaten lassen sich jederzeit
  * nachlegen, Erklärungen jederzeit verfeinern. Gekocht wird in der Kochsprache (lang), die
  * NeuroliniSection auswählt; jede Sprache hat ihre eigene Arbeit pro Gericht.
@@ -375,8 +375,8 @@ export function Neurolini({
             <h4 className="mt-2 font-serif text-2xl text-[#1C120C]">{t("Nachkochen", "Re-cook")}</h4>
             <p className="mt-2 text-sm leading-6 text-[#3A1D12]/80">
               {t(
-                `„${dish.word}“ dreimal aus dem Gedächtnis erklären, ohne nachzusehen – für ein Kindergartenkind, für die Oberstufe, für die Politik. Nach jeder Antwort: Wie schwer war es? Dann kommt direkt die nächste Stufe.`,
-                `Explain “${dish.word}” three times from memory, without looking – to a kindergarten kid, a high school student, a politician. After each answer: how hard was it? Then the next level follows straight away.`,
+                `Drei Fragen zu „${dish.word}“, die über das Erklärte hinausgehen – aus dem Gedächtnis beantworten, ohne nachzusehen. Nach jeder Antwort: Wie schwer war es? Dann kommt direkt die nächste Frage.`,
+                `Three questions about “${dish.word}” that go beyond what you explained – answer from memory, without looking. After each answer: how hard was it? Then the next question follows straight away.`,
               )}
             </p>
             <ol className="mt-3 space-y-1.5">

@@ -14,7 +14,6 @@ import { GrainOverlay } from "@/components/GrainOverlay";
 import { Footer } from "@/components/Footer";
 import { LanguageSwitcher } from "@/components/LanguageSwitcher";
 import { MotionSwitch } from "@/components/MotionSwitch";
-import { TechniqueTrio } from "@/components/TechniqueTrio";
 import { NeuroliniSection } from "@/components/neurolini/NeuroliniSection";
 import { SituationRooms } from "@/components/situation-rooms/SituationRooms";
 import { useT, useLocale, LERNWELT_META_EN, type Locale } from "@/lib/i18n";
@@ -2664,28 +2663,19 @@ export default function Home() {
         </div>
       </section>
 
-      {/* Lerntechniken: Überschrift und die drei Techniken als Bild, darunter Neurolini –
-          dieselben drei Techniken an einem Wort, zum Zuschauen oder Selbstkochen. Der untere
-          Rand der Sektion ist flaches #EFE0CC; in diesem Ton beginnt Lenguini's Brain. */}
+      {/* Lerntechniken: eine Aussage, darunter die drei Techniken als Ablauf und Lenguinis Küche
+          (Neurolini) – dieselben drei Techniken an einem Wort, zum Zuschauen oder Selbstkochen. */}
       <section id="konzept" className="relative overflow-x-clip px-6 py-24 text-[#1C120C] lg:py-28">
-        <div className="relative mx-auto max-w-5xl">
+        <div className="relative mx-auto max-w-6xl">
           <p className="text-sm font-semibold uppercase tracking-[0.2em] text-[#C65220]/80">{t("Lerntechniken", "Learning techniques")}</p>
 
-          <h2 className="mt-6 max-w-4xl text-[2rem] font-semibold leading-[1.03] tracking-[-0.04em] text-[#1C120C] sm:text-5xl lg:text-6xl">
-            {t("Individuelle Lernstrategie statt zufälliger Nachhilfe.", "An individual learning strategy instead of random tutoring.")}
-          </h2>
-
-          <p className="mt-7 max-w-xl font-serif text-xl leading-[1.45] tracking-[-0.02em] text-[#4A2A18] sm:text-2xl sm:leading-[1.4]">
+          <h2 className="mt-6 max-w-4xl text-[2rem] font-semibold leading-[1.05] tracking-[-0.04em] text-[#1C120C] sm:text-5xl lg:text-[3.6rem]">
             {t("Innovative Bildungspraxis, gestützt von ", "Innovative educational practice, backed by ")}
-            <span className="text-[#C65220]">{t("neurodidaktischen Erkenntnissen.", "neurodidactic insights.")}</span>
-          </p>
-
-          <div className="mt-14 sm:mt-20">
-            <TechniqueTrio />
-          </div>
+            <span className={RED_GRADIENT}>{t("neurodidaktischen Erkenntnissen.", "neurodidactic insights.")}</span>
+          </h2>
         </div>
 
-        <div className="relative mt-14 sm:mt-20">
+        <div className="relative mt-10 sm:mt-14">
           <NeuroliniSection />
         </div>
       </section>
