@@ -277,7 +277,7 @@ function LegendGlyph({ glyph }: { glyph: GlyphKind }) {
     project: pill(ORANGE, ORANGE),
   };
   return (
-    <svg viewBox="0 0 28 18" className="h-[18px] w-7 shrink-0" aria-hidden="true">
+    <svg viewBox="0 0 28 18" className="h-[1.125rem] w-7 shrink-0" aria-hidden="true">
       {shapes[glyph]}
     </svg>
   );

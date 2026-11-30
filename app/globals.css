@@ -20,13 +20,26 @@
    weiche Scrollen macht `scrollToStep` weiterhin selbst – dort mit
    reduced-motion-Guard. */
 html {
-  scroll-padding-top: 108px;
+  scroll-padding-top: 8rem;
 }
 
-@media (min-width: 1024px) {
-  html {
-    scroll-padding-top: 128px;
-  }
+/* Eine Seite für alle Bildschirme (lib/fluid.ts): Entworfen ist sie für 1440 px Breite. Auf jeder
+   anderen Breite wird genau diese Komposition stufenlos skaliert – über die Schriftgröße des
+   <html>, an der alle rem hängen (Abstände, Schrift, Breiten); 1440 px ergeben 16 px. Handys und
+   Tablets setzen die Seite ohnehin in 1440 px (app/layout.tsx). Auf sehr breiten, flachen
+   Fenstern begrenzt die Höhe das Vergrößern. Medienabfragen rechnen mit der Ausgangsgröße. */
+html {
+  font-size: min(calc(100vw / 90), max(1rem, calc(100vh / 40)));
+}
+
+/* Immer die Stufen der Referenzbreite 1440 px: sm bis xl greifen bei jeder Fenstergröße (in dieser
+   Reihenfolge), 2xl nie. Alle in px, sonst sortiert Tailwind die Stufen nicht richtig. */
+@theme {
+  --breakpoint-sm: 1px;
+  --breakpoint-md: 2px;
+  --breakpoint-lg: 3px;
+  --breakpoint-xl: 4px;
+  --breakpoint-2xl: 99999px;
 }
 
 /* Tailwind setzt seit v3.3 bewusst KEIN cursor: pointer mehr auf <button>

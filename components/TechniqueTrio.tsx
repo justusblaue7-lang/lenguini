@@ -3,6 +3,7 @@
 import Image from "next/image";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useT } from "@/lib/i18n";
+import { fluid } from "@/lib/fluid";
 
 /**
  * Die drei Lerntechniken: Motive, Logo (MethodLogo) und der verbundene Ablauf (TechniquePath)
@@ -38,7 +39,7 @@ export function MethodLogo({ tech, className = "h-10 w-10" }: { tech: Tech; clas
   return (
     <span className={`relative inline-block shrink-0 ${className}`} aria-hidden="true">
       <span className="absolute inset-0 overflow-hidden rounded-full border border-[#8F3A1F]/20 bg-[#FFFBF4]">
-        {tech === "A" ? <FeynmanMotif sizes="160px" /> : tech === "B" ? <RoomMotif sizes="160px" /> : <RecallMotif sizes="160px" />}
+        {tech === "A" ? <FeynmanMotif sizes={fluid(160)} /> : tech === "B" ? <RoomMotif sizes={fluid(160)} /> : <RecallMotif sizes={fluid(160)} />}
       </span>
       <span className="absolute -left-1 -top-1 flex h-[42%] w-[42%] items-center justify-center rounded-full border-2 border-[#FFFBF4] bg-[#F26A21] font-mono text-[0.6rem] font-bold leading-none text-white">{tech}</span>
     </span>
@@ -78,11 +79,11 @@ export function TechniquePath({ phase, onSelect }: { phase: 0 | 1 | 2 | 3; onSel
   const ring = (i: number, big = false) => (
     <span
       aria-hidden="true"
-      className={`pointer-events-none absolute rounded-full border-[2.5px] border-[#F26A21] transition-[opacity,transform] duration-500 ease-out ${big ? "-inset-[9px]" : "-inset-[7px]"} ${phase === i ? "scale-100 opacity-100" : "scale-[0.97] opacity-0"}`}
+      className={`pointer-events-none absolute rounded-full border-[2.5px] border-[#F26A21] transition-[opacity,transform] duration-500 ease-out ${big ? "-inset-[0.5625rem]" : "-inset-[0.4375rem]"} ${phase === i ? "scale-100 opacity-100" : "scale-[0.97] opacity-0"}`}
     />
   );
   const nameTone = (i: number) => (phase === i || phase === 3 ? "text-[#1C120C]" : "text-[#1C120C]/60");
-  const focus = "focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-[10px] focus-visible:outline-[#1C120C]";
+  const focus = "focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-[0.625rem] focus-visible:outline-[#1C120C]";
 
   const side = (i: 0 | 2, key: "A" | "C", name: string, sub: string, motif: ReactNode, delay: number) => (
     <li className="tt-col relative flex w-[clamp(4.6rem,19vw,10.5rem)] shrink-0 flex-col items-center" style={{ transitionDelay: `${delay}s` }}>
@@ -117,7 +118,7 @@ export function TechniquePath({ phase, onSelect }: { phase: 0 | 1 | 2 | 3; onSel
   return (
     <div ref={ref} data-on={on ? "true" : "false"} className="tt">
       <ol aria-label={t("Die drei Lerntechniken", "The three learning techniques")} className="-mx-2 flex items-center justify-center gap-[clamp(0.2rem,1.8vw,1.25rem)] pb-[clamp(3.4rem,8vw,5.4rem)] sm:mx-auto">
-        {side(0, "A", t("Feynman-Technik", "Feynman technique"), t("Echtes Verständnis", "Real understanding"), <FeynmanMotif sizes="(min-width: 1024px) 336px, 38vw" />, 0.2)}
+        {side(0, "A", t("Feynman-Technik", "Feynman technique"), t("Echtes Verständnis", "Real understanding"), <FeynmanMotif sizes={fluid(336)} />, 0.2)}
         {arrow(0, 0.3)}
         <li className="tt-col relative flex w-[clamp(9.5rem,40vw,23rem)] shrink-0 flex-col items-center" style={{ transitionDelay: "0s" }}>
           <button type="button" onClick={() => onSelect(1)} aria-current={phase === 1 ? "step" : undefined} aria-label={`B: Situation Rooms – ${t("Projekte", "Projects")}`} className={`group relative block aspect-square w-full rounded-full ${focus}`}>
@@ -125,7 +126,7 @@ export function TechniquePath({ phase, onSelect }: { phase: 0 | 1 | 2 | 3; onSel
             <span
               className={`absolute inset-0 overflow-hidden rounded-full border-2 border-[#F26A21]/35 bg-[#FFFBF4] transition-[box-shadow,transform] duration-500 ease-out group-hover:scale-[1.015] ${phase === 1 ? "shadow-[0_32px_70px_rgba(242,106,33,0.28)]" : "shadow-[0_28px_60px_rgba(143,58,31,0.18)]"}`}
             >
-              <RoomMotif sizes="(min-width: 1024px) 736px, 80vw" />
+              <RoomMotif sizes={fluid(736)} />
             </span>
             <span
               aria-hidden="true"
@@ -140,7 +141,7 @@ export function TechniquePath({ phase, onSelect }: { phase: 0 | 1 | 2 | 3; onSel
           </div>
         </li>
         {arrow(1, 0.5)}
-        {side(2, "C", "Active Recall", t("Gezielte Abfrage", "Targeted retrieval"), <RecallMotif sizes="(min-width: 1024px) 336px, 38vw" />, 0.6)}
+        {side(2, "C", "Active Recall", t("Gezielte Abfrage", "Targeted retrieval"), <RecallMotif sizes={fluid(336)} />, 0.6)}
       </ol>
     </div>
   );

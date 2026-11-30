@@ -19,6 +19,7 @@ import { SituationRooms } from "@/components/situation-rooms/SituationRooms";
 import { useT, useLocale, LERNWELT_META_EN, type Locale } from "@/lib/i18n";
 import { reducedMotionNow, usePrefersReducedMotion } from "@/lib/motion";
 import type { LangKey } from "@/lib/lernwelten-data";
+import { fluid } from "@/lib/fluid";
 
 // ---------------------------------------------------------------------------
 // Hand-drawn landmark icons — untouched by design, only their container
@@ -339,7 +340,7 @@ function LernweltCard({ language }: { language: (typeof languages)[number] }) {
         hoveringRef.current = true;
       }}
       onPointerLeave={handlePointerLeave}
-      className="group relative flex min-h-[430px] w-full flex-col overflow-hidden rounded-[1.75rem] border border-[#8F3A1F]/12 bg-[#FFFBF4] shadow-[0_22px_50px_rgba(80,45,24,0.10)] transition duration-500 will-change-transform hover:-translate-y-2 hover:shadow-[0_34px_78px_rgba(80,45,24,0.20)] sm:min-h-[450px] md:w-auto"
+      className="group relative flex min-h-[26.875rem] w-full flex-col overflow-hidden rounded-[1.75rem] border border-[#8F3A1F]/12 bg-[#FFFBF4] shadow-[0_22px_50px_rgba(80,45,24,0.10)] transition duration-500 will-change-transform hover:-translate-y-2 hover:shadow-[0_34px_78px_rgba(80,45,24,0.20)] sm:min-h-[28.125rem] md:w-auto"
     >
       {/* Panorama-Fenster */}
       <div className="relative h-48 overflow-hidden sm:h-52">
@@ -368,7 +369,7 @@ function LernweltCard({ language }: { language: (typeof languages)[number] }) {
                 src={entry.panorama}
                 alt=""
                 fill
-                sizes="(min-width: 768px) 340px, 100vw"
+                sizes={fluid(340)}
                 loading="lazy"
                 className="object-cover"
               />
@@ -417,7 +418,7 @@ function LernweltCard({ language }: { language: (typeof languages)[number] }) {
       </div>
 
       {/* Medaillon – überlappt Panorama und Kartenkörper */}
-      <div className="relative z-10 -mt-9 ml-6 flex h-[70px] w-[70px] shrink-0 items-center justify-center rounded-full border-4 border-[#FFFBF4] shadow-[0_16px_34px_rgba(80,45,24,0.24)] transition duration-500 group-hover:-translate-y-1">
+      <div className="relative z-10 -mt-9 ml-6 flex h-[4.375rem] w-[4.375rem] shrink-0 items-center justify-center rounded-full border-4 border-[#FFFBF4] shadow-[0_16px_34px_rgba(80,45,24,0.24)] transition duration-500 group-hover:-translate-y-1">
         <div className={`absolute inset-0 rounded-full bg-gradient-to-br ${language.gradient}`} />
         <div className="absolute inset-0 rounded-full bg-[radial-gradient(circle_at_30%_25%,rgba(255,255,255,0.5),transparent_55%)]" />
         <language.icon className="relative h-9 w-9 text-white drop-shadow-[0_2px_6px_rgba(0,0,0,0.3)]" />
@@ -584,7 +585,7 @@ function NeuroHeroVisual() {
               "Illustration: from dull, assembly-line rote memorization, Lenguini builds a glowing, connected web of knowledge from four learning principles – describe, apply, question, connect ideas.",
             )}
             fill
-            sizes="(min-width: 1024px) 1100px, 100vw"
+            sizes={fluid(1100)}
             priority
             className={`object-contain transition-opacity duration-[1200ms] ease-out motion-reduce:transition-none ${
               visible ? "opacity-100" : "opacity-0"
@@ -618,7 +619,7 @@ function NeuroHeroVisual() {
               alt=""
               aria-hidden="true"
               fill
-              sizes="(min-width: 1024px) 1100px, 100vw"
+              sizes={fluid(1100)}
               className="object-contain"
               style={{
                 transform: `scale(1.04) translate3d(${tilt.x * -14}px, ${tilt.y * -8}px, 0)`,
@@ -1002,7 +1003,7 @@ function LearningSequenceBar() {
     (activeIndex / (learningSequence.length - 1)) * 100;
 
   return (
-    <div ref={barRef} className="group sticky top-4 z-30 mx-auto -mt-12 w-full max-w-[1040px] px-4 pb-6 transition-[opacity,transform] duration-500 ease-out data-[over=true]:pointer-events-none data-[over=true]:-translate-y-3 data-[over=true]:opacity-0 sm:-mt-14 sm:px-6 lg:-mt-16">
+    <div ref={barRef} className="group sticky top-4 z-30 mx-auto -mt-12 w-full max-w-[65rem] px-4 pb-6 transition-[opacity,transform] duration-500 ease-out data-[over=true]:pointer-events-none data-[over=true]:-translate-y-3 data-[over=true]:opacity-0 sm:-mt-14 sm:px-6 lg:-mt-16">
       <div
         aria-hidden="true"
         className="pointer-events-none absolute left-1/2 top-[-1rem] -z-10 h-[calc(100%-0.25rem)] w-screen -translate-x-1/2 bg-[#FFF8F1]/60 opacity-0 backdrop-blur-xl transition-opacity duration-300 [-webkit-mask-image:linear-gradient(180deg,#000_0%,#000_40%,transparent_100%)] [mask-image:linear-gradient(180deg,#000_0%,#000_40%,transparent_100%)] group-data-[stuck=true]:opacity-100"
@@ -1058,17 +1059,17 @@ function LearningSequenceBar() {
                 tabIndex={isActive ? 0 : -1}
                 onClick={() => activateStep(index)}
                 onKeyDown={(event) => handleKeyDown(event, index)}
-                className="group flex min-h-[52px] flex-none items-center justify-center gap-2 whitespace-nowrap rounded-[1.4rem] px-3 pb-[7px] pt-[5px] outline-none focus-visible:ring-2 focus-visible:ring-[#F26A21]/55 sm:min-h-[54px] sm:gap-2.5 sm:px-4 lg:px-[1.15rem]"
+                className="group flex min-h-[3.25rem] flex-none items-center justify-center gap-2 whitespace-nowrap rounded-[1.4rem] px-3 pb-[0.4375rem] pt-[0.3125rem] outline-none focus-visible:ring-2 focus-visible:ring-[#F26A21]/55 sm:min-h-[3.375rem] sm:gap-2.5 sm:px-4 lg:px-[1.15rem]"
               >
                 <span
                   aria-hidden="true"
-                  className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full border transition-all duration-300 sm:h-[34px] sm:w-[34px] ${
+                  className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full border transition-all duration-300 sm:h-[2.125rem] sm:w-[2.125rem] ${
                     isActive
                       ? "border-transparent bg-gradient-to-br from-[#F26A21] to-[#D92F16] text-white shadow-[0_8px_18px_rgba(217,47,22,0.34)]"
                       : "border-[#8F3A1F]/14 bg-[#FFFBF4] text-[#B0602E] group-hover:border-[#F26A21]/35 group-hover:text-[#D85A21]"
                   }`}
                 >
-                  <NavCategoryIcon id={step.icon} className="h-[17px] w-[17px] sm:h-[18px] sm:w-[18px]" />
+                  <NavCategoryIcon id={step.icon} className="h-[1.0625rem] w-[1.0625rem] sm:h-[1.125rem] sm:w-[1.125rem]" />
                 </span>
 
                 <span
@@ -1260,7 +1261,7 @@ function PricingCalculator() {
             <span className="w-20 shrink-0 text-xs font-semibold uppercase tracking-[0.16em] text-white/50">
               {t("Dauer", "Duration")}
             </span>
-            <div className="max-w-[220px]">
+            <div className="max-w-[13.75rem]">
               <SegmentedToggle options={localizedDurationOptions} value={duration} onChange={setDuration} />
             </div>
           </div>
@@ -1269,7 +1270,7 @@ function PricingCalculator() {
             <span className="w-20 shrink-0 text-xs font-semibold uppercase tracking-[0.16em] text-white/50">
               {t("Frequenz", "Frequency")}
             </span>
-            <div className="max-w-[280px]">
+            <div className="max-w-[17.5rem]">
               <SegmentedToggle options={localizedFrequencyOptions} value={frequency} onChange={setFrequency} />
             </div>
           </div>
@@ -2052,7 +2053,7 @@ function TutorTimeline({
             {!isLast && (
               <span
                 aria-hidden="true"
-                className="absolute left-[21px] top-11 bottom-0 w-px bg-gradient-to-b from-[#8F3A1F]/22 to-[#8F3A1F]/12"
+                className="absolute left-[1.3125rem] top-11 bottom-0 w-px bg-gradient-to-b from-[#8F3A1F]/22 to-[#8F3A1F]/12"
               />
             )}
 
@@ -2127,13 +2128,13 @@ function TeamMemberCard({
   return (
     <article className="flex h-full flex-col rounded-[1.5rem] border border-[#8F3A1F]/12 bg-white/70 p-5 shadow-[0_18px_44px_rgba(80,45,24,0.08)] sm:p-6">
       <div className="flex flex-col items-center gap-5 text-center sm:flex-row sm:items-center sm:text-left">
-        <div className={`relative w-[132px] shrink-0 overflow-hidden sm:w-[150px] ${frameClass}`}>
+        <div className={`relative w-[8.25rem] shrink-0 overflow-hidden sm:w-[9.375rem] ${frameClass}`}>
           <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(62%_58%_at_50%_84%,rgba(242,106,33,0.20),transparent_72%)]" />
           <Image
             src={photo}
             alt={name}
             fill
-            sizes="150px"
+            sizes={fluid(150)}
             className={`relative z-10 [filter:saturate(0.9)_sepia(0.1)_contrast(1.03)] ${imageClass}`}
           />
         </div>
@@ -2329,30 +2330,30 @@ function fieldGlow(x: string, y: string, rx: string, ry: string, rgb: string, al
 /** Farbstopps eines orangen Bands: volle Deckkraft an `edge`, weich ausklingend über FIELD_BAND px. */
 function bandStops(edge: string, dir: 1 | -1) {
   const step = FIELD_BAND / (FIELD_FALLOFF.length - 1);
-  const stops = FIELD_FALLOFF.map((f, i) => `rgba(${FIELD_ORANGE},${f.toFixed(3)}) calc(${edge} + ${(dir * i * step).toFixed(0)}px)`);
+  const stops = FIELD_FALLOFF.map((f, i) => `rgba(${FIELD_ORANGE},${f.toFixed(3)}) calc(${edge} + ${((dir * i * step) / 16).toFixed(3)}rem)`);
   return dir === 1 ? stops : [...stops].reverse();
 }
 
 /** Position unterhalb des Ankers (Oberkante der Lerntechniken). */
-const below = (px: number) => `calc(var(--sb) + ${px}px)`;
+const below = (px: number) => `calc(var(--sb) + ${px / 16}rem)`;
 
 const CONTENT_FIELD = [
   // Oranges Band an der Hero-Naht (ganz oben im Stapel)
-  `linear-gradient(180deg, ${bandStops("0px", 1).join(", ")})`,
+  `linear-gradient(180deg, ${bandStops("0rem", 1).join(", ")})`,
   // Weiße Mittelspalte: dort liegen Text und Karten, dort bleibt es hell
-  fieldGlow("50%", "calc(var(--st) * 0.5)", "40%", "560px", FIELD_WHITE, 0.5),
-  fieldGlow("50%", below(800), "40%", "640px", FIELD_WHITE, 0.5),
-  fieldGlow("50%", below(1900), "40%", "640px", FIELD_WHITE, 0.5),
-  fieldGlow("50%", below(3000), "40%", "640px", FIELD_WHITE, 0.5),
-  fieldGlow("50%", below(4100), "40%", "640px", FIELD_WHITE, 0.5),
-  fieldGlow("50%", "calc(100% - 1300px)", "40%", "640px", FIELD_WHITE, 0.45),
+  fieldGlow("50%", "calc(var(--st) * 0.5)", "40%", "35rem", FIELD_WHITE, 0.5),
+  fieldGlow("50%", below(800), "40%", "40rem", FIELD_WHITE, 0.5),
+  fieldGlow("50%", below(1900), "40%", "40rem", FIELD_WHITE, 0.5),
+  fieldGlow("50%", below(3000), "40%", "40rem", FIELD_WHITE, 0.5),
+  fieldGlow("50%", below(4100), "40%", "40rem", FIELD_WHITE, 0.5),
+  fieldGlow("50%", "calc(100% - 81.25rem)", "40%", "40rem", FIELD_WHITE, 0.45),
   // Orange Licht, abwechselnd vom rechten und linken Rand, groß und einander überlappend
-  fieldGlow("100%", "calc(var(--st) * 0.45)", "75%", "620px", FIELD_ORANGE, 0.28),
-  fieldGlow("0%", below(1100), "72%", "760px", FIELD_ORANGE, 0.24),
-  fieldGlow("100%", below(2300), "72%", "760px", FIELD_PEACH, 0.36),
-  fieldGlow("0%", below(3500), "75%", "760px", FIELD_ORANGE, 0.26),
-  fieldGlow("100%", below(4700), "72%", "720px", FIELD_ORANGE, 0.22),
-  fieldGlow("0%", "calc(100% - 1150px)", "75%", "700px", FIELD_PEACH, 0.3),
+  fieldGlow("100%", "calc(var(--st) * 0.45)", "75%", "38.75rem", FIELD_ORANGE, 0.28),
+  fieldGlow("0%", below(1100), "72%", "47.5rem", FIELD_ORANGE, 0.24),
+  fieldGlow("100%", below(2300), "72%", "47.5rem", FIELD_PEACH, 0.36),
+  fieldGlow("0%", below(3500), "75%", "47.5rem", FIELD_ORANGE, 0.26),
+  fieldGlow("100%", below(4700), "72%", "45rem", FIELD_ORANGE, 0.22),
+  fieldGlow("0%", "calc(100% - 71.875rem)", "75%", "43.75rem", FIELD_PEACH, 0.3),
   // Grund: helles Pfirsich-Weiß, am Ende im Ton des Footers
   // Die ersten Pixel der Grundfläche im Orange des Bands: Chrome rastert die Ebenen dieses sehr
   // hohen Elements je nach Höhe um Bruchteile versetzt; so scheint an der Hero-Naht nie Pfirsich durch.
@@ -2575,16 +2576,16 @@ export default function Home() {
         </div>
 
         <div className="relative z-10 mx-auto max-w-7xl px-6 pb-16 pt-8 lg:pb-20 lg:pt-10">
-          <div className="relative z-20 max-w-[610px]">
+          <div className="relative z-20 max-w-[38.125rem]">
             <TypewriterHeadline
               key={t("Wissenschaftlich fundierte Sprachbildung", "Language education, grounded in science")}
               text={t("Wissenschaftlich fundierte Sprachbildung", "Language education, grounded in science")}
               onDone={() => setHeroTypingDone(true)}
-              className="mt-2 max-w-[610px] font-serif text-[2.15rem] font-medium leading-[1.02] tracking-[-0.045em] text-[#24150F] sm:text-6xl sm:leading-[0.96] lg:text-7xl"
+              className="mt-2 max-w-[38.125rem] font-serif text-[2.15rem] font-medium leading-[1.02] tracking-[-0.045em] text-[#24150F] sm:text-6xl sm:leading-[0.96] lg:text-7xl"
             />
 
             <RevealIn show={heroMounted} delayMs={250}>
-              <div className="mt-7 flex max-w-[590px] items-stretch gap-4 sm:gap-5">
+              <div className="mt-7 flex max-w-[36.875rem] items-stretch gap-4 sm:gap-5">
                 <span
                   aria-hidden="true"
                   className="w-px shrink-0 bg-gradient-to-b from-[#8F3A1F]/45 to-[#8F3A1F]/10"
@@ -2702,7 +2703,7 @@ export default function Home() {
             alt="Lenguini Maskottchen"
             width={560}
             height={560}
-            className="pointer-events-none absolute left-1/2 bottom-[32%] z-0 h-auto w-[135px] -translate-x-[51%] drop-shadow-[0_22px_34px_rgba(42,26,18,0.16)] transition duration-500 md:w-[175px] lg:w-[220px]"
+            className="pointer-events-none absolute left-1/2 bottom-[32%] z-0 h-auto w-[8.4375rem] -translate-x-[51%] drop-shadow-[0_22px_34px_rgba(42,26,18,0.16)] transition duration-500 md:w-[10.9375rem] lg:w-[13.75rem]"
           />
 
           {/* TEXT-LAYER: Buchstaben liegen vor dem Körper */}
@@ -2715,7 +2716,7 @@ export default function Home() {
             width={520}
             height={260}
             aria-hidden="true"
-            className="pointer-events-none absolute left-1/2 bottom-[61%] z-20 h-auto w-[62px] -translate-x-[54%] drop-shadow-[0_8px_12px_rgba(42,26,18,0.12)] transition duration-500 md:w-[95px] lg:w-[120px]"
+            className="pointer-events-none absolute left-1/2 bottom-[61%] z-20 h-auto w-[3.875rem] -translate-x-[54%] drop-shadow-[0_8px_12px_rgba(42,26,18,0.12)] transition duration-500 md:w-[5.9375rem] lg:w-[7.5rem]"
           />
         </span>
         {t("en.", " worlds.")}

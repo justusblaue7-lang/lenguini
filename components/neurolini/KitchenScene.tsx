@@ -2,6 +2,7 @@
 
 import Image from "next/image";
 import { useT } from "@/lib/i18n";
+import { fluid } from "@/lib/fluid";
 
 /**
  * Lenguinis Küche: ein Standbild aus der Raum-Engine im Kinoformat (gleicher Stil wie die
@@ -84,7 +85,7 @@ export function KitchenScene({
   served,
   focus = null,
   onFocus,
-  sizes = "(min-width: 1152px) 1152px, 100vw",
+  sizes = fluid(1152),
 }: {
   word: string;
   jars: SceneJar[];

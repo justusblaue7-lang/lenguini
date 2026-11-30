@@ -12,6 +12,7 @@ import {
   type TypingPrompt,
 } from "../../lib/tennis-game-data";
 import { useT } from "../../lib/i18n";
+import { fluid } from "@/lib/fluid";
 
 interface TennisTypingGameProps {
   lang: LangKey;
@@ -850,7 +851,7 @@ export function TennisTypingGame({ lang, accentColor }: TennisTypingGameProps) {
     <div className="rounded-[2rem] border border-white/70 bg-white/60 p-6 shadow-[inset_0_1px_0_rgba(255,255,255,0.85)] backdrop-blur-xl sm:p-10">
       <div className="flex items-start gap-4 sm:items-center">
         <div className="relative h-14 w-14 shrink-0 overflow-hidden rounded-full border-2 border-white shadow-md">
-          <Image src={playerKitSrc} alt="Lenguini" fill sizes="56px" className="object-cover object-top" />
+          <Image src={playerKitSrc} alt="Lenguini" fill sizes={fluid(56)} className="object-cover object-top" />
         </div>
         <div>
           <div className="flex flex-wrap items-center gap-2.5">
@@ -1033,7 +1034,7 @@ export function TennisTypingGame({ lang, accentColor }: TennisTypingGameProps) {
             </span>
           </div>
 
-          <div ref={containerRef} className="relative mx-auto mt-3 w-full max-w-[380px] select-none">
+          <div ref={containerRef} className="relative mx-auto mt-3 w-full max-w-[23.75rem] select-none">
             <canvas
               ref={canvasRef}
               className="block w-full touch-none rounded-2xl border border-black/10 shadow-inner"

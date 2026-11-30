@@ -6,6 +6,7 @@ import type { LangKey, Region } from "../../lib/lernwelten-data";
 import { useT } from "../../lib/i18n";
 import Map, { Marker, AttributionControl, type MapRef } from "react-map-gl/mapbox";
 import "mapbox-gl/dist/mapbox-gl.css";
+import { fluid } from "@/lib/fluid";
 
 interface CultureSectionProps {
   regions: Region[];
@@ -136,7 +137,7 @@ function CityPanorama({
         src={src}
         alt={t(`Panorama von ${cityName}`, `Panorama of ${cityName}`)}
         fill
-        sizes="(min-width: 1024px) 900px, 100vw"
+        sizes={fluid(900)}
         onLoad={() => setLoadedSrc(src)}
         className={`object-cover transition-all duration-700 ${
           loaded ? "scale-100 opacity-100" : "scale-105 opacity-0"
@@ -229,7 +230,7 @@ export function CultureSection({ regions, accentColor, languageKey }: CultureSec
           )}
         </p>
 
-        <div className="mt-6 h-[220px] w-full overflow-hidden rounded-[1.75rem] border border-white/70 bg-[#FBF3E7] shadow-[inset_0_1px_0_rgba(255,255,255,0.8)] sm:h-[280px]">
+        <div className="mt-6 h-[13.75rem] w-full overflow-hidden rounded-[1.75rem] border border-white/70 bg-[#FBF3E7] shadow-[inset_0_1px_0_rgba(255,255,255,0.8)] sm:h-[17.5rem]">
           <Map
             ref={mapRef}
             mapboxAccessToken={process.env.NEXT_PUBLIC_MAPBOX_TOKEN}

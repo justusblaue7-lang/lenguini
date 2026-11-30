@@ -502,7 +502,7 @@ export default function RoomViewer({ roomId, onClose, onSwitch, initialSpot }: {
       )}
 
       {/* Kopfzeile */}
-      {/* Bricht auf schmalen Bildschirmen (Handy hochkant: 1100 px Layoutbreite) um – der
+      {/* Skaliert mit der Seite (rem); falls es doch einmal eng wird, bricht sie um – der
           Schließen-Knopf bleibt immer sichtbar, rechts in der zweiten Zeile. */}
       <div data-sr-hud className="pointer-events-none absolute inset-x-0 top-0 flex flex-wrap items-start justify-between gap-x-4 gap-y-2 p-4">
         <div className={`${PANEL} pointer-events-auto flex items-center gap-3 py-2 pl-2 pr-4`}>
@@ -1300,7 +1300,7 @@ function MiniMap({ plan, playerRef, spots, approved, onTeleport, onSpot, hidden 
         {t("Grundriss", "Floor plan")}
         <span className="normal-case tracking-normal text-[#1C120C]/35">{t("Klick: hingehen", "Click: go there")}</span>
       </p>
-      <svg ref={svgRef} viewBox={vb} width={width} height={height} onClick={click} className="block cursor-crosshair" role="img" aria-label={t("Grundriss des Raums", "Floor plan of the room")}>
+      <svg ref={svgRef} viewBox={vb} style={{ width: `${width / 16}rem`, height: `${height / 16}rem` }} onClick={click} className="block cursor-crosshair" role="img" aria-label={t("Grundriss des Raums", "Floor plan of the room")}>
         <defs>
           <pattern id="sr-hatch" width="0.35" height="0.35" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
             <line x1="0" y1="0" x2="0" y2="0.35" stroke={INK} strokeOpacity="0.18" strokeWidth="0.06" />

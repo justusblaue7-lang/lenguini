@@ -10,6 +10,7 @@ import { CultureSection } from "./CultureSection";
 import { PlacementTest } from "./PlacementTest";
 import { TennisTypingGame } from "./TennisTypingGame";
 import { WorldNav } from "./WorldNav";
+import { fluid } from "@/lib/fluid";
 
 interface LernweltPageProps {
   lang: LangKey;
@@ -76,7 +77,7 @@ export function LernweltPage({ lang }: LernweltPageProps) {
               src={meta.heroImage}
               alt={t(`Lenguini in der Lernwelt ${meta.name}`, `Lenguini in the ${metaEn.name} learning world`)}
               fill
-              sizes="(min-width: 768px) 256px, (min-width: 640px) 224px, 160px"
+              sizes={fluid(256)}
               className="object-contain"
             />
           </div>
@@ -124,7 +125,7 @@ export function LernweltPage({ lang }: LernweltPageProps) {
                   "Lenguini playing tennis against himself – with vocab cards in all four languages",
                 )}
                 fill
-                sizes="(min-width: 640px) 640px, 92vw"
+                sizes={fluid(640)}
                 className="object-contain"
               />
             </div>
@@ -143,7 +144,7 @@ export function LernweltPage({ lang }: LernweltPageProps) {
               src={meta.heroImage}
               alt=""
               fill
-              sizes="96px"
+              sizes={fluid(96)}
               className="object-contain drop-shadow-[0_18px_30px_rgba(80,45,24,0.16)]"
             />
           </div>

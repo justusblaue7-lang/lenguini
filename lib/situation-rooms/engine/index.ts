@@ -1613,9 +1613,10 @@ export class RoomViewer {
     if (w === this.cssW && h === this.cssH) return;
     this.cssW = w;
     this.cssH = h;
-    // Auf Handys ist die Seite herausgezoomt (Layoutbreite 1100): echte Pixeldichte = DPR × Zoom
+    // Auf Handys und Tablets ist die Seite herausgezoomt (Layoutbreite 1440): echte Pixeldichte =
+    // DPR × Zoom – nie mehr Pixel rechnen, als der Bildschirm hat (auch unter 1 CSS-Pixel je Pixel)
     const zoom = window.visualViewport?.scale ?? 1;
-    const dpr = Math.min(2, Math.max(1, (window.devicePixelRatio || 1) * Math.min(1, zoom)));
+    const dpr = Math.min(2, Math.max(0.5, (window.devicePixelRatio || 1) * Math.min(1, zoom)));
     this.pipe.setSize(w, h, dpr);
     this.camera.aspect = w / h;
     const base = w >= h ? 62 : Math.min(84, 62 / Math.sqrt(w / h));

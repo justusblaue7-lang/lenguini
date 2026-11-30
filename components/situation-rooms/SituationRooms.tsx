@@ -7,6 +7,7 @@ import { useLocale, useT } from "@/lib/i18n";
 import { ROOMS, SKILLS, type RoomId } from "@/lib/situation-rooms/rooms";
 import { isUnlocked, tasksOf, useSituationState } from "@/lib/situation-rooms/store";
 import { posterSrc } from "./posters";
+import { fluid } from "@/lib/fluid";
 
 /**
  * Situation Rooms auf der Startseite: Raumwahl (A–F) mit gestochen scharfem Vorschaubild, darunter
@@ -84,7 +85,7 @@ export function SituationRooms() {
               src={posterSrc(r.id, locale)}
               alt={t(`Situation Room ${r.letter}: ${r.place.de}`, `Situation Room ${r.letter}: ${r.place.en}`)}
               fill
-              sizes="(min-width: 1280px) 1216px, 100vw"
+              sizes={fluid(1232)}
               quality={90}
               className={`object-cover transition-[opacity,transform] duration-700 ease-out motion-safe:group-hover:scale-[1.015] ${r.id === active ? "opacity-100" : "opacity-0"}`}
             />
@@ -139,7 +140,7 @@ export function SituationRooms() {
               className={`group relative overflow-hidden rounded-2xl text-left ring-1 transition ${r.id === active ? "ring-2 ring-[#F26A21]" : "ring-[#1C120C]/10 hover:ring-[#1C120C]/25"}`}
             >
               <span className="relative block aspect-[16/10] w-full bg-[#EFE6D8]">
-                <Image src={posterSrc(r.id, locale)} alt="" fill sizes="(min-width: 1280px) 200px, 33vw" quality={90} className={`object-cover transition duration-500 ${r.id === active ? "" : "opacity-80 saturate-[0.7] group-hover:opacity-100 group-hover:saturate-100"}`} />
+                <Image src={posterSrc(r.id, locale)} alt="" fill sizes={fluid(200)} quality={90} className={`object-cover transition duration-500 ${r.id === active ? "" : "opacity-80 saturate-[0.7] group-hover:opacity-100 group-hover:saturate-100"}`} />
               </span>
               <span className="flex items-center gap-2 bg-[#FFFBF6] px-3 py-2">
                 <span className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-md text-[0.75rem] font-bold ${r.id === active ? "bg-[#F26A21] text-white" : "bg-[#1C120C]/8 text-[#1C120C]/70"}`}>{r.letter}</span>
