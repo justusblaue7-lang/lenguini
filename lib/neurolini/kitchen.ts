@@ -29,10 +29,14 @@ export type { Text } from "./lang";
 export type Guest = "toddler" | "teen" | "professor";
 export const GUEST_IDS: Guest[] = ["toddler", "teen", "professor"];
 
-export const GUESTS: Record<Guest, { name: Text; minIngredients: number; maxAvg: number | null; minLinkers: number; minSentences: number }> = {
-  toddler: { name: ["Kleinkind", "Toddler"], minIngredients: 2, maxAvg: 10, minLinkers: 0, minSentences: 1 },
-  teen: { name: ["Jugendlicher", "Teenager"], minIngredients: 3, maxAvg: null, minLinkers: 1, minSentences: 2 },
-  professor: { name: ["Professor", "Professor"], minIngredients: 5, maxAvg: null, minLinkers: 2, minSentences: 2 },
+/**
+ * Was eine Erklärung je Gast braucht. Bewusst keine Pflicht, die gesammelten Wörter zu benutzen:
+ * In eigenen Worten erklären heißt gerade, schwierige Begriffe zu umschreiben.
+ */
+export const GUESTS: Record<Guest, { name: Text; maxAvg: number | null; minLinkers: number; minSentences: number }> = {
+  toddler: { name: ["Kleinkind", "Toddler"], maxAvg: 10, minLinkers: 0, minSentences: 1 },
+  teen: { name: ["Jugendlicher", "Teenager"], maxAvg: null, minLinkers: 1, minSentences: 2 },
+  professor: { name: ["Professor", "Professor"], maxAvg: null, minLinkers: 2, minSentences: 2 },
 };
 
 /** Für wen erklärt wird: einfach nur für das Kleinkind, sonst für alle drei. */
@@ -44,8 +48,8 @@ export function guestTip(guest: Guest, lang: Lang): Text {
   if (guest === "toddler") return ["Kurze Sätze und Alltagswörter – so, dass ein Kind mit vier Jahren es versteht.", "Short sentences and everyday words – so that a four-year-old understands."];
   if (guest === "teen") return [`Mit einem Beispiel aus dem Leben und einem Grund: ${reason} …`, `With an example from life and a reason: ${reason} …`];
   return [
-    `Genau und vernetzt: Wie hängen die Zutaten zusammen? Mit Gegensatz und Bedingung – ${contrast} …`,
-    `Precise and connected: how do the ingredients relate? With contrast and condition – ${contrast} …`,
+    `Genau und vernetzt: Wie hängt alles zusammen? Mit Gegensatz und Bedingung – ${contrast} …`,
+    `Precise and connected: how does it all fit together? With contrast and condition – ${contrast} …`,
   ];
 }
 
@@ -271,9 +275,7 @@ export function analyse(text: string, ingredients: string[], lang: Lang = "en"):
 
 export function guestChecks(guest: Guest, a: Analysis, lang: Lang = "en"): { label: Text; ok: boolean }[] {
   const g = GUESTS[guest];
-  const checks: { label: Text; ok: boolean }[] = [
-    { label: [`mindestens ${g.minIngredients} deiner Zutaten`, `at least ${g.minIngredients} of your ingredients`], ok: a.used.length >= g.minIngredients },
-  ];
+  const checks: { label: Text; ok: boolean }[] = [];
   if (g.minSentences > 1) checks.push({ label: [`mindestens ${g.minSentences} Sätze`, `at least ${g.minSentences} sentences`], ok: a.sentences.length >= g.minSentences });
   if (g.maxAvg) checks.push({ label: [`kurze Sätze (Ø höchstens ${g.maxAvg} Wörter)`, `short sentences (at most ${g.maxAvg} words on average)`], ok: a.sentences.length > 0 && a.avg <= g.maxAvg });
   if (g.minLinkers) {

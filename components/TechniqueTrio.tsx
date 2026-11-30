@@ -39,7 +39,7 @@ export function MethodLogo({ tech, className = "h-10 w-10" }: { tech: Tech; clas
   return (
     <span className={`relative inline-block shrink-0 ${className}`} aria-hidden="true">
       <span className="absolute inset-0 overflow-hidden rounded-full border border-[#8F3A1F]/20 bg-[#FFFBF4]">
-        {tech === "A" ? <FeynmanMotif sizes="64px" /> : tech === "B" ? <RoomMotif sizes="64px" /> : <RecallMotif sizes="64px" />}
+        {tech === "A" ? <FeynmanMotif sizes="160px" /> : tech === "B" ? <RoomMotif sizes="160px" /> : <RecallMotif sizes="160px" />}
       </span>
       <span className="absolute -left-1 -top-1 flex h-[42%] w-[42%] items-center justify-center rounded-full border-2 border-[#FFFBF4] bg-[#F26A21] font-mono text-[0.6rem] font-bold leading-none text-white">{tech}</span>
     </span>

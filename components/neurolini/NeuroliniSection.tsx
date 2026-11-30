@@ -34,16 +34,9 @@ export function NeuroliniSection() {
   return (
     <div id="neurolini" className="mx-auto max-w-6xl">
       <div className="flex flex-wrap items-end justify-between gap-x-8 gap-y-4">
-        <div className="max-w-2xl">
-          <p className="text-sm font-semibold uppercase tracking-[0.2em] text-[#C65220]/80">{t("Am Beispiel erklärt", "Explained by example")}</p>
-          <h3 className="mt-3 text-3xl font-semibold leading-[1.05] tracking-[-0.04em] text-[#1C120C] sm:text-4xl">{t("Ein Begriff, drei Schritte", "One concept, three steps")}</h3>
-          <p className="mt-3 text-[1.02rem] leading-7 text-[#4A2A18]/85">
-            {t(
-              "So arbeitet Lenguini mit jedem neuen Begriff: erst verstehen, dann anwenden, dann festigen – hier am Wort „Democracy“.",
-              "This is how Lenguini works with every new concept: understand it, apply it, consolidate it – shown here with the word “Democracy”.",
-            )}
-          </p>
-        </div>
+        <h3 className="max-w-2xl text-3xl font-semibold leading-[1.08] tracking-[-0.04em] text-[#1C120C] sm:text-4xl">
+          {t("Ganzheitliches Lernen – am Beispiel relevanter Themen", "Holistic learning – shown with topics that matter")}
+        </h3>
         <div role="radiogroup" aria-label={t("Sprache des Beispiels", "Language of the example")} className="flex gap-1 rounded-full bg-white/70 p-1 ring-1 ring-[#8F3A1F]/10">
           {LANG_IDS.map((id) => {
             const on = id === lang;

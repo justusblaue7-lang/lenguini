@@ -2676,8 +2676,8 @@ export default function Home() {
           </h2>
 
           <p className="mt-7 max-w-xl font-serif text-xl leading-[1.45] tracking-[-0.02em] text-[#4A2A18] sm:text-2xl sm:leading-[1.4]">
-            {t("Innovative Bildungspraxis, informiert von ", "Innovative educational practice, informed by ")}
-            <span className="text-[#C65220]">{t("neurowissenschaftlichen Erkenntnissen.", "neuroscience.")}</span>
+            {t("Innovative Bildungspraxis, gestützt von ", "Innovative educational practice, backed by ")}
+            <span className="text-[#C65220]">{t("neurodidaktischen Erkenntnissen.", "neurodidactic insights.")}</span>
           </p>
 
           <div className="mt-14 sm:mt-20">

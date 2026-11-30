@@ -580,8 +580,8 @@ export function Neurolini({
           <h4 className="mt-2 font-serif text-2xl leading-tight text-[#1C120C]">{mode === "easy" ? t("Für ein Kleinkind erklären", "Explain it to a toddler") : t("Für drei Gäste erklären", "Explain to three guests")}</h4>
           <p className="mt-1.5 text-sm leading-6 text-[#3A1D12]/80">
             {mode === "easy"
-              ? t(`Erklär „${dish.word}“ ${info.inLang[0]}, ganz einfach. Benutz deine Zutaten.`, `Explain “${dish.word}” ${info.inLang[1]}, very simply. Use your ingredients.`)
-              : t(`Erklär „${dish.word}“ ${info.inLang[0]} – dreimal, jedes Mal anders. Benutz deine Zutaten.`, `Explain “${dish.word}” ${info.inLang[1]} – three times, each time differently. Use your ingredients.`)}
+              ? t(`Erklär „${dish.word}“ ${info.inLang[0]}, ganz einfach – in deinen eigenen Worten.`, `Explain “${dish.word}” ${info.inLang[1]}, very simply – in your own words.`)
+              : t(`Erklär „${dish.word}“ ${info.inLang[0]} – dreimal, jedes Mal anders, in deinen eigenen Worten.`, `Explain “${dish.word}” ${info.inLang[1]} – three times, each time differently, in your own words.`)}
           </p>
           {guests.length > 1 && (
           <div className="mt-4 grid grid-cols-3 gap-1.5" role="tablist" aria-label={t("Gäste", "Guests")}>
@@ -759,66 +759,86 @@ export function Neurolini({
 
   return (
     <div className="text-left">
-      {/* Leiste: die Schritte mit dem Logo ihrer Lerntechnik, dazu die Schwierigkeit */}
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <ol className="flex flex-wrap gap-2" aria-label={t("Schritte", "Steps")}>
+      {/* Leiste: die vier Schritte als verbundener Pfad (wie oben A → B → C), rechts die Schwierigkeit */}
+      <div className="flex flex-wrap items-center justify-between gap-x-10 gap-y-5">
+        <ol className="relative grid w-full max-w-[34rem] grid-cols-4" aria-label={t("Schritte", "Steps")}>
+          <span aria-hidden="true" className="absolute left-[12.5%] right-[12.5%] top-[1.45rem] h-[2px] rounded-full bg-[#8F3A1F]/12" />
+          <span
+            aria-hidden="true"
+            className="absolute left-[12.5%] top-[1.45rem] h-[2px] rounded-full bg-gradient-to-r from-[#F6A160] to-[#F26A21] transition-[width] duration-500 ease-out"
+            style={{ width: `${(Math.max(0, STEPS.findIndex((x) => x.id === (step === "served" ? "project" : step))) / (STEPS.length - 1)) * 75}%` }}
+          />
           {STEPS.map((s) => {
             const current = step === s.id || (s.id === "project" && step === "served");
             return (
-              <li key={s.id}>
+              <li key={s.id} className="relative flex justify-center">
                 <button
                   type="button"
                   disabled={!s.open}
                   aria-current={current ? "step" : undefined}
                   onClick={() => (s.id === "project" && work.served ? setStep("served") : setStep(s.id))}
-                  className={`flex items-center gap-2 rounded-full border py-1 pl-1 pr-3.5 text-xs font-bold transition ${focusRing} disabled:cursor-not-allowed disabled:opacity-40 ${
-                    current ? "border-[#1C120C] bg-[#1C120C] text-white" : "border-[#8F3A1F]/15 bg-white text-[#3A1D12] hover:border-[#F26A21]"
-                  }`}
+                  className="group flex flex-col items-center text-center focus-visible:outline-none disabled:cursor-not-allowed"
                 >
-                  <MethodLogo tech={s.tech as Tech} className="h-7 w-7" />
-                  {tt(s.name)}
-                  {s.done && <span className="text-[#F26A21]">✓</span>}
+                  <span
+                    className={`relative rounded-full bg-[#FFFBF4] p-[3px] transition duration-300 ${
+                      current ? "ring-2 ring-[#F26A21] shadow-[0_10px_24px_rgba(242,106,33,0.22)]" : s.done ? "ring-2 ring-[#F6A160]/70" : "ring-1 ring-[#8F3A1F]/15 group-enabled:group-hover:ring-[#F26A21]/60"
+                    } ${s.open ? "" : "opacity-40 grayscale"} group-focus-visible:ring-2 group-focus-visible:ring-[#1C120C]`}
+                  >
+                    <MethodLogo tech={s.tech as Tech} className="h-10 w-10" />
+                    {s.done && (
+                      <span className="absolute -bottom-0.5 -right-0.5 flex h-4 w-4 items-center justify-center rounded-full bg-[#1C120C] text-[0.55rem] font-bold text-[#F6A160] ring-2 ring-[#FFFBF4]" aria-hidden="true">
+                        ✓
+                      </span>
+                    )}
+                  </span>
+                  <span className={`mt-2 text-[0.8rem] font-semibold leading-tight tracking-[-0.01em] transition-colors ${current ? "text-[#1C120C]" : s.open ? "text-[#1C120C]/55 group-hover:text-[#1C120C]" : "text-[#1C120C]/30"}`}>
+                    {tt(s.name)}
+                    {s.done && <span className="sr-only"> ({t("erledigt", "done")})</span>}
+                  </span>
                 </button>
               </li>
             );
           })}
         </ol>
-        <div className="flex items-center gap-3">
-        <button
-          type="button"
-          title={t("Dein Lernstand bleibt nur in diesem Browser gespeichert.", "Your progress is stored only in this browser.")}
-          className="text-xs text-[#3A1D12]/45 underline underline-offset-2 hover:text-[#8F3A1F]"
-          onClick={() => {
-            if (window.confirm(t("Lernstand wirklich zurücksetzen? Er ist nur in diesem Browser gespeichert.", "Really reset your progress? It is stored only in this browser."))) {
-              resetNeurolini();
-              chooseDish(dishes[0].id);
-              setStep("collect");
-            }
-          }}
-        >
-          {t("Zurücksetzen", "Reset")}
-        </button>
-        <div role="radiogroup" aria-label={t("Schwierigkeit", "Difficulty")} className="inline-flex rounded-full border border-[#8F3A1F]/15 bg-white p-1">
-          {MODE_IDS.map((m) => (
-            <button
-              key={m}
-              type="button"
-              role="radio"
-              aria-checked={mode === m}
-              title={tt(MODES[m].hint)}
-              onClick={() => setNeuroliniMode(m)}
-              className={`rounded-full px-3.5 py-1 text-xs font-bold transition ${focusRing} ${mode === m ? "bg-[#F26A21] text-white" : "text-[#6B3B24] hover:text-[#1C120C]"}`}
-            >
-              {tt(MODES[m].name)}
-            </button>
-          ))}
-        </div>
+        <div className="flex items-center gap-4">
+          <button
+            type="button"
+            title={t("Dein Lernstand bleibt nur in diesem Browser gespeichert.", "Your progress is stored only in this browser.")}
+            className={`inline-flex items-center gap-1.5 rounded-full px-2 py-1.5 text-xs font-semibold text-[#6B3B24]/70 transition hover:text-[#1C120C] ${focusRing}`}
+            onClick={() => {
+              if (window.confirm(t("Lernstand wirklich zurücksetzen? Er ist nur in diesem Browser gespeichert.", "Really reset your progress? It is stored only in this browser."))) {
+                resetNeurolini();
+                chooseDish(dishes[0].id);
+                setStep("collect");
+              }
+            }}
+          >
+            <svg viewBox="0 0 20 20" className="h-3.5 w-3.5" aria-hidden="true">
+              <path d="M4.5 10a5.5 5.5 0 1 0 1.6-3.9M4.5 4v3.5H8" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" />
+            </svg>
+            {t("Zurücksetzen", "Reset")}
+          </button>
+          <div role="radiogroup" aria-label={t("Schwierigkeit", "Difficulty")} className="flex gap-1 rounded-full bg-white/70 p-1 ring-1 ring-[#8F3A1F]/10">
+            {MODE_IDS.map((m) => (
+              <button
+                key={m}
+                type="button"
+                role="radio"
+                aria-checked={mode === m}
+                title={tt(MODES[m].hint)}
+                onClick={() => setNeuroliniMode(m)}
+                className={`rounded-full px-3.5 py-1.5 text-sm font-semibold transition ${focusRing} ${mode === m ? "bg-[#1C120C] text-white" : "text-[#6B3B24] hover:text-[#1C120C]"}`}
+              >
+                {tt(MODES[m].name)}
+              </button>
+            ))}
+          </div>
         </div>
       </div>
 
       {/* Küche und Netz links, die Aufgabe rechts – oder die fertige Eröffnungsrede */}
       {step === "served" && work.served ? (
-        <div className="mt-3">
+        <div className="mt-6">
           <ProductScene
             key={`${dish.id}-${work.served}`}
             dish={dish}
@@ -833,7 +853,7 @@ export function Neurolini({
           />
         </div>
       ) : (
-        <div className="mt-3 grid gap-4 lg:grid-cols-[minmax(0,1.08fr)_minmax(0,1fr)]">
+        <div className="mt-6 grid gap-4 lg:grid-cols-[minmax(0,1.08fr)_minmax(0,1fr)]">
           <div className="flex min-w-0 flex-col gap-3">
             <KitchenStage dish={dish} jars={jars} speech={speech} steps={STEPS.map((x) => ({ label: x.name, tech: x.tech, done: x.done }))} heat={heat} served={Boolean(work.served)} focus={netFocus} onFocus={setFocus} />
             <Card className="p-3 sm:p-4">

@@ -22,16 +22,17 @@ import { SituationRoomCard } from "@/components/situation-rooms/SituationRoomCar
  */
 
 type BeatId = "collect" | "toddler" | "teen" | "professor" | "project" | "recall" | "end";
-const IDEA_MS = 1500;
-const ROUND_MS = 5600;
+// zügig, aber lesbar: ein Durchlauf dauert gut 40 Sekunden
+const IDEA_MS = 800;
+const ROUND_MS = 4300;
 const BEATS: { id: BeatId; ms: number }[] = [
-  { id: "collect", ms: IDEA_MS * 5 + 2600 },
-  { id: "toddler", ms: 7500 },
-  { id: "teen", ms: 8000 },
-  { id: "professor", ms: 8500 },
-  { id: "project", ms: 12000 },
+  { id: "collect", ms: IDEA_MS * 5 + 1200 },
+  { id: "toddler", ms: 4600 },
+  { id: "teen", ms: 5200 },
+  { id: "professor", ms: 5800 },
+  { id: "project", ms: 6800 },
   { id: "recall", ms: ROUND_MS * 3 },
-  { id: "end", ms: 8000 },
+  { id: "end", ms: 4800 },
 ];
 const TICK = 200;
 
@@ -103,7 +104,7 @@ export function NeuroliniDemo({ lang, onTry }: { lang: Lang; onTry: () => void }
   // --- Netz aus dem Zeitpunkt ableiten ------------------------------------------------
   const shown = beat === "collect" ? Math.min(DEMO_IDS.length, Math.floor(time / IDEA_MS) + 1) : DEMO_IDS.length;
   const ids = DEMO_IDS.slice(0, shown);
-  const explained = AUDIENCES.filter((id) => past(id) || (beat === id && time > 1200));
+  const explained = AUDIENCES.filter((id) => past(id) || (beat === id && time > 700));
   const weights = new Map<string, number>();
   for (const aud of explained) for (const [a, b] of DEMO_LINKS[aud]) weights.set(pairKey(word(a), word(b)), (weights.get(pairKey(word(a), word(b))) ?? 0) + 1);
   // Angehalten: die Frage, bei der man steht (nach einem Klick auf den Schritt die erste), mit Antwort
