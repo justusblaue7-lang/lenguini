@@ -7,13 +7,15 @@ import { VOICE, type Lang, type Text } from "@/lib/neurolini/lang";
 import { usePrefersReducedMotion } from "@/lib/motion";
 import { useT } from "@/lib/i18n";
 import { ConceptNet, type NetLink, type NetNode } from "./ConceptNet";
+import { KitchenScene, type SceneJar } from "./KitchenScene";
 import { MethodLogo, type Tech } from "@/components/TechniqueTrio";
 import { SituationRoomCard } from "@/components/situation-rooms/SituationRoomCard";
 
 /*
- * Der Ablauf an einem Wort (für Eltern): oben die drei Schritte als klare Leiste
- * (1 Feynman-Technik → 2 Situation Rooms → 3 Active Recall), darunter links das Bild zum
- * Schritt – das Begriffsnetz bzw. der Situation Room –, rechts in ruhigen Worten, was passiert.
+ * Der Ablauf an einem Wort (für Eltern): oben die drei Schritte als verbundener Pfad
+ * (A Feynman-Technik → B Situation Rooms → C Active Recall), darunter Lenguinis Küche im
+ * Kinoformat und darunter links in ruhigen Worten, was passiert, rechts das Begriffsnetz
+ * (bzw. der Situation Room).
  * Beispiel: „Democracy“ in der gewählten Sprache, fünf Grundpfeiler.
  * Läuft in ruhigem Tempo von selbst, solange es im Bild ist; ein Klick auf einen Schritt hält an.
  * Bei reduzierter Bewegung: kein Selbstlauf, jeder Schritt vollständig.
@@ -126,6 +128,24 @@ export function NeuroliniDemo({ lang, onTry }: { lang: Lang; onTry: () => void }
     degree: links.filter((l) => l.a === word(id) || l.b === word(id)).length,
   }));
   const heat = [0.3, 0.65, 0.9, 1][phase];
+  const sceneJars: SceneJar[] = DEMO_IDS.map((id, i) => ({
+    label: word(id),
+    shown: i < ids.length,
+    active: current.has(id),
+    project: phase >= 1 && PROJECT_IDS.includes(id),
+  }));
+  // Lenguinis Sprechblase (in der Sprache des Beispiels, darüber eine kurze Einordnung)
+  const speech =
+    beat === "collect"
+      ? { tag: t("Sammeln", "Collecting"), text: voice.collectAsk(lesson.word), lang }
+      : isAudience(beat)
+        ? { tag: tt(AUDIENCE[beat]), text: voice.quote(lesson.quotes[beat]), lang }
+        : beat === "project"
+          ? { tag: "Situation Room B", text: voice.projectNow(lesson.project.title), lang }
+          : beat === "recall"
+            ? { tag: answerShown ? t("Antwort aus dem Gedächtnis", "Answer from memory") : `${t("Frage", "Question")} ${round + 1} / ${lesson.recall.length}`, text: answerShown ? lesson.recall[round].answer : lesson.recall[round].question, lang }
+            : { text: lesson.essence, lang };
+  const chalk = ["A", "B", "C"].map((n, i) => ({ n, done: phase > i, on: phase === i }));
 
   // --- Text zum Schritt -----------------------------------------------------------------
   const copy = (() => {
@@ -146,15 +166,14 @@ export function NeuroliniDemo({ lang, onTry }: { lang: Lang; onTry: () => void }
           "Der Begriff wird einem Kleinkind, einem Jugendlichen und einem Professor erklärt. Wer erklärt, muss Zusammenhänge herstellen – das führt zum tatsächlichen Verstehen.",
           "The concept is explained to a toddler, a teenager and a professor. Explaining means making connections – that is what leads to real understanding.",
         ),
-        sample: { tag: tt(AUDIENCE[beat]), text: voice.quote(lesson.quotes[beat]) },
       };
     if (beat === "project")
       return {
         sub: t("Situation Room B: Politische Verhandlung", "Situation Room B: Political negotiation"),
         title: t("Anwenden im eigenen Projekt", "Applying it in a project"),
         body: t(
-          "Das Wissen wird in Form eines Projekts in einem begehbaren Raum angewendet: Als Vermittler leitest du die Verhandlung zwischen zwei Parteien – die Kerngedanken von Demokratie sollen hierbei herausgestellt werden.",
-          "The knowledge is applied as a project in a room you can walk through: as the mediator you lead the negotiation between two parties – bringing out the core ideas of democracy along the way.",
+          "Das Wissen wird in Form eines Projekts in einem begehbaren Raum angewendet: Als Vermittler leitest du die Verhandlung zwischen drei Parteien – die Kerngedanken von Demokratie sollen hierbei herausgestellt werden.",
+          "The knowledge is applied as a project in a room you can walk through: as the mediator you lead the negotiation between three parties – bringing out the core ideas of democracy along the way.",
         ),
       };
     if (beat === "recall")
@@ -165,7 +184,6 @@ export function NeuroliniDemo({ lang, onTry }: { lang: Lang; onTry: () => void }
           "Gezielte Fragen holen das Wissen ohne Nachsehen aus dem Gedächtnis. Jede Antwort stärkt die Verbindungen – so wird es langfristig gespeichert.",
           "Targeted questions bring the knowledge back from memory without looking it up. Every answer strengthens the connections – that is how it is stored long term.",
         ),
-        sample: { tag: lesson.recall[round].question, text: answerShown ? lesson.recall[round].answer : "…", recall: true },
       };
     return {
       sub: t("Ergebnis", "Result"),
@@ -178,9 +196,9 @@ export function NeuroliniDemo({ lang, onTry }: { lang: Lang; onTry: () => void }
   })();
 
   const steps: { tech: Tech; n: string; name: string; sub: string; beat: BeatId; span: BeatId[] }[] = [
-    { tech: "A", n: "01", name: t("Feynman-Technik", "Feynman technique"), sub: t("Echtes Verständnis", "Real understanding"), beat: "collect", span: ["collect", "toddler", "teen", "professor"] },
-    { tech: "B", n: "02", name: "Situation Rooms", sub: t("Projekte", "Projects"), beat: "project", span: ["project"] },
-    { tech: "C", n: "03", name: "Active Recall", sub: t("Gezielte Abfrage", "Targeted retrieval"), beat: "recall", span: ["recall"] },
+    { tech: "A", n: "A", name: t("Feynman-Technik", "Feynman technique"), sub: t("Echtes Verständnis", "Real understanding"), beat: "collect", span: ["collect", "toddler", "teen", "professor"] },
+    { tech: "B", n: "B", name: "Situation Rooms", sub: t("Projekte", "Projects"), beat: "project", span: ["project"] },
+    { tech: "C", n: "C", name: "Active Recall", sub: t("Gezielte Abfrage", "Targeted retrieval"), beat: "recall", span: ["recall"] },
   ];
   // Fortschritt je Schritt (0 … 1)
   const progress = (span: BeatId[]) => {
@@ -195,13 +213,19 @@ export function NeuroliniDemo({ lang, onTry }: { lang: Lang; onTry: () => void }
 
   return (
     <div ref={ref}>
-      {/* Die drei Schritte */}
-      <ol className="grid grid-cols-3 gap-3 sm:gap-5" aria-label={t("Die drei Schritte", "The three steps")}>
+      {/* Die drei Schritte als verbundener Pfad: Kreise auf einer Linie, die sich mit dem Ablauf füllt */}
+      <ol className="relative grid grid-cols-3" aria-label={t("Die drei Schritte", "The three steps")}>
+        <span aria-hidden="true" className="absolute left-[16.67%] right-[16.67%] top-[2.25rem] h-[2px] rounded-full bg-[#8F3A1F]/12 sm:top-[2.75rem]" />
+        <span
+          aria-hidden="true"
+          className="absolute left-[16.67%] top-[2.25rem] h-[2px] rounded-full bg-gradient-to-r from-[#F6A160] to-[#F26A21] transition-[width] duration-300 ease-linear sm:top-[2.75rem]"
+          style={{ width: `${(phase === 3 ? 1 : Math.min(1, (phase + progress(steps[phase].span)) / 2)) * 66.66}%` }}
+        />
         {steps.map((s, i) => {
           const on = phase === i;
-          const p = progress(s.span);
+          const done = phase > i;
           return (
-            <li key={s.n}>
+            <li key={s.n} className="relative flex justify-center">
               <button
                 type="button"
                 aria-current={on ? "step" : undefined}
@@ -209,61 +233,31 @@ export function NeuroliniDemo({ lang, onTry }: { lang: Lang; onTry: () => void }
                   setPos({ beat: at(s.beat), t: 0 });
                   setPaused(true);
                 }}
-                className={`group flex w-full items-center gap-3 rounded-2xl px-3 py-3 text-left transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#F26A21] sm:gap-4 sm:px-4 ${
-                  on ? "bg-white shadow-[0_14px_34px_rgba(143,58,31,0.12)]" : "hover:bg-white/55"
-                }`}
+                className="group flex flex-col items-center text-center focus-visible:outline-none"
               >
-                <MethodLogo tech={s.tech} className="h-11 w-11 sm:h-14 sm:w-14" />
-                <span className="min-w-0">
-                  <span className="block text-[0.62rem] font-semibold uppercase tracking-[0.2em] text-[#C65220]/80">{s.n} · {s.sub}</span>
-                  <span className={`mt-0.5 block font-serif text-lg font-semibold leading-tight tracking-[-0.02em] sm:text-xl ${on || phase === 3 ? "text-[#1C120C]" : "text-[#1C120C]/55"}`}>{s.name}</span>
+                <span className={`relative rounded-full bg-[#FFFBF4] p-1 transition duration-500 ${on ? "ring-2 ring-[#F26A21] shadow-[0_14px_32px_rgba(242,106,33,0.25)]" : done ? "ring-2 ring-[#F6A160]/70" : "ring-1 ring-[#8F3A1F]/15 group-hover:ring-[#F26A21]/60"} group-focus-visible:ring-2 group-focus-visible:ring-[#1C120C]`}>
+                  <MethodLogo tech={s.tech} className={`h-[3.75rem] w-[3.75rem] transition-transform duration-500 sm:h-[4.75rem] sm:w-[4.75rem] ${on ? "scale-105" : ""}`} />
                 </span>
+                <span className="mt-3 text-[0.62rem] font-semibold uppercase tracking-[0.2em] text-[#C65220]/80">{s.sub}</span>
+                <span className={`mt-1 font-serif text-lg font-semibold leading-tight tracking-[-0.02em] transition-colors sm:text-xl ${on || phase === 3 ? "text-[#1C120C]" : "text-[#1C120C]/50"}`}>{s.name}</span>
               </button>
-              <span className="mx-3 mt-2 block h-[3px] overflow-hidden rounded-full bg-[#8F3A1F]/10 sm:mx-4" aria-hidden="true">
-                <span className="block h-full rounded-full bg-[#F26A21] transition-[width] duration-200 ease-linear" style={{ width: `${(phase === 3 ? 1 : p) * 100}%` }} />
-              </span>
             </li>
           );
         })}
       </ol>
 
-      {/* Bild links, Text rechts */}
-      <div className="mt-8 grid gap-8 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)] lg:items-center">
-        <div className="min-w-0">
-          {phase === 1 ? (
-            <SituationRoomCard roomId="frieden" spot="vertrag" task={lesson.project.taskShort} taskLang={lang} compact />
-          ) : (
-            <div className="rounded-[1.75rem] bg-white/70 p-4 ring-1 ring-[#8F3A1F]/10 sm:p-5">
-              <ConceptNet
-                core={lesson.word}
-                summary={[t(`${ids.length} Begriffe`, `${ids.length} concepts`), t(`${links.length} Verbindungen`, `${links.length} links`)]}
-                nodes={nodes}
-                links={links}
-                emphasis={new Set(isAudience(beat) ? DEMO_LINKS[beat].map(([a, b]) => pairKey(word(a), word(b))) : [])}
-                heat={heat}
-                focus={focus}
-                onFocus={setFocus}
-                plain
-              />
-            </div>
-          )}
-        </div>
+      {/* Die Küche im Kinoformat über die ganze Breite */}
+      <div className="mt-10">
+        <KitchenScene word={lesson.word} jars={sceneJars} speech={speech} steps={chalk} served={phase >= 1} />
+      </div>
 
+      {/* Darunter: links in ruhigen Worten, was passiert – rechts das Begriffsnetz bzw. der Situation Room */}
+      <div className="mt-8 grid gap-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.05fr)] lg:items-center lg:gap-12">
         <div className="min-w-0" aria-live="polite">
           <p className="text-[0.68rem] font-semibold uppercase tracking-[0.2em] text-[#C65220]/80">{copy.sub}</p>
           <h4 className="mt-2 font-serif text-[1.7rem] font-semibold leading-[1.12] tracking-[-0.025em] text-[#1C120C]">{copy.title}</h4>
           <p className="mt-3 max-w-xl text-[1.02rem] leading-7 text-[#4A2A18]/85">{copy.body}</p>
-          {"sample" in copy && copy.sample && (
-            <figure key={`${beat}-${round}`} className="mt-5 max-w-xl border-l-2 border-[#F26A21] pl-4">
-              <figcaption lang={"recall" in copy.sample ? lang : undefined} className="text-[0.78rem] font-semibold text-[#C65220]">
-                {copy.sample.tag}
-              </figcaption>
-              <blockquote lang={lang} className="mt-1 font-serif text-[1.08rem] leading-relaxed text-[#1C120C]">
-                {"recall" in copy.sample ? (copy.sample.text === "…" ? "…" : `→ ${copy.sample.text}`) : copy.sample.text}
-              </blockquote>
-            </figure>
-          )}
-          <div className="mt-7 flex flex-wrap items-center gap-3">
+          <div className="mt-6 flex flex-wrap items-center gap-3">
             {!reduced && (
               <button
                 type="button"
@@ -285,6 +279,26 @@ export function NeuroliniDemo({ lang, onTry }: { lang: Lang; onTry: () => void }
               <span aria-hidden="true">→</span>
             </button>
           </div>
+        </div>
+
+        <div className="flex min-h-[18.5rem] min-w-0 flex-col justify-center">
+          {phase === 1 ? (
+            <SituationRoomCard roomId="frieden" spot="vertrag" task={lesson.project.taskShort} taskLang={lang} compact />
+          ) : (
+            <div className="rounded-[1.75rem] bg-white/75 p-4 ring-1 ring-[#8F3A1F]/10 sm:p-5">
+              <ConceptNet
+                core={lesson.word}
+                summary={[t(`${ids.length} Begriffe`, `${ids.length} concepts`), t(`${links.length} Verbindungen`, `${links.length} links`)]}
+                nodes={nodes}
+                links={links}
+                emphasis={new Set(isAudience(beat) ? DEMO_LINKS[beat].map(([a, b]) => pairKey(word(a), word(b))) : [])}
+                heat={heat}
+                focus={focus}
+                onFocus={setFocus}
+                plain
+              />
+            </div>
+          )}
         </div>
       </div>
     </div>

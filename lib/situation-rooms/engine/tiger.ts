@@ -17,6 +17,7 @@ import { HAND, INK, ORANGE, SANS } from "./textures";
  */
 
 export type { TigerPose };
+export type TutorProp = "clipboard" | "book" | "spoon" | null;
 
 const COLORS = {
   fur: "#F28A22",
@@ -475,14 +476,15 @@ export class Tiger {
     this.pose = pose;
   }
 
-  static async create(pose: TigerPose, t: (de: string, en: string) => string, seat?: number): Promise<Tiger> {
+  /** `prop` ersetzt die Requisite der Haltung (z. B. Kochlöffel statt Klemmbrett in der Küche). */
+  static async create(pose: TigerPose, t: (de: string, en: string) => string, seat?: number, prop?: TutorProp): Promise<Tiger> {
     const geo = await tigerGeometry(pose, seat);
     const tg = new Tiger(pose);
-    tg.build(geo, t);
+    tg.build(geo, t, prop);
     return tg;
   }
 
-  private build(geo: TigerGeo, t: (de: string, en: string) => string) {
+  private build(geo: TigerGeo, t: (de: string, en: string) => string, propOverride?: TutorProp) {
     const fur = furMaterial();
     const printTex = printTexture();
     const furPrint = furMaterial({ tex: printTex, rect: geo.meta.print });
@@ -559,7 +561,27 @@ export class Tiger {
     mesh(geo.tail, fur, this.tail);
 
     // Requisiten
-    if (sk.prop === "clipboard") {
+    const prop = propOverride ?? sk.prop;
+    if (prop === "spoon") {
+      // Holzkochlöffel in der linken Hand, schräg vor der Brust
+      const wood = new THREE.MeshLambertMaterial({ color: "#c08a55" });
+      this.mats.push(wood);
+      const spoon = new THREE.Group();
+      const handle = new THREE.Mesh(new THREE.CylinderGeometry(0.011, 0.013, 0.36, 10), wood);
+      handle.position.y = 0.18;
+      spoon.add(handle);
+      const bowl = new THREE.Mesh(new THREE.SphereGeometry(0.042, 16, 10), wood);
+      bowl.scale.set(1, 1.45, 0.42);
+      bowl.position.y = 0.39;
+      spoon.add(bowl);
+      spoon.position.set(0.07, 0.6, 0.29);
+      spoon.rotation.set(0.2, 0, 0.5);
+      spoon.traverse((o) => {
+        o.castShadow = true;
+        o.receiveShadow = true;
+      });
+      this.root.add(spoon);
+    } else if (prop === "clipboard") {
       const board = new THREE.Group();
       const wood = new THREE.MeshLambertMaterial({ color: "#b98a5e" });
       const metal = new THREE.MeshLambertMaterial({ color: "#8f8a85" });
@@ -582,7 +604,7 @@ export class Tiger {
         o.receiveShadow = true;
       });
       this.root.add(board);
-    } else if (sk.prop === "book") {
+    } else if (prop === "book") {
       const book = new THREE.Group();
       const cover = new THREE.MeshLambertMaterial({ color: "#7a2e1c" });
       const pages = new THREE.MeshLambertMaterial({ color: "#f6efe2" });

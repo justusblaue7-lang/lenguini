@@ -36,6 +36,8 @@ export interface TutorSpec {
   seat?: number;
   level?: number;
   y?: number;
+  /** andere Requisite als die der Haltung (Küche: Kochlöffel) */
+  prop?: "clipboard" | "book" | "spoon" | null;
 }
 
 /** Stadtmodell: Mitte der Rasterfläche, Höhe der Tischplatte, Drehung um y. */

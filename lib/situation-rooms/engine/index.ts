@@ -458,7 +458,7 @@ export class RoomViewer {
       if (this.room !== loaded || this.disposed) return;
       const attach = async () => {
         try {
-          const tiger = await Tiger.create(spec.pose, t, spec.seat);
+          const tiger = await Tiger.create(spec.pose, t, spec.seat, spec.prop);
           if (this.room !== loaded || this.disposed) {
             tiger.dispose();
             return;

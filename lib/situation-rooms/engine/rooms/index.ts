@@ -7,7 +7,7 @@ import { buildZukunft } from "./zukunft";
 import { buildBestseller } from "./bestseller";
 import { buildStudio } from "./studio";
 
-export const BUILDERS: Record<RoomId, RoomBuilder> = {
+export const BUILDERS: Record<RoomId, RoomBuilder> & Record<string, RoomBuilder> = {
   job: buildJob,
   frieden: buildFrieden,
   zukunft: buildZukunft,
@@ -15,3 +15,11 @@ export const BUILDERS: Record<RoomId, RoomBuilder> = {
   studio: buildStudio,
   business: buildBusiness,
 };
+
+/**
+ * Zusatzräume nur zum Aufnehmen (z. B. Lenguinis Küche für Neurolini): werden vom Werkzeug
+ * registriert und sind nie Teil der Raumwahl oder des Bundles der Seite.
+ */
+export function registerRoom(id: string, builder: RoomBuilder) {
+  BUILDERS[id] = builder;
+}
