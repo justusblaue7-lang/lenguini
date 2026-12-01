@@ -1,6 +1,6 @@
 import { useSyncExternalStore } from "react";
 import { ROOMS, type RoomId } from "./rooms";
-import type { TargetLang } from "./vocab";
+import type { TargetLang, VocabKey } from "./vocab";
 import { START_CITY, type CityPiece, type Scenario } from "./city";
 
 /**
@@ -43,6 +43,46 @@ export interface RoomLook {
   added: AddedItem[];
 }
 
+/** Ein Wort, das die lernende Person im Raum angeklickt hat – es kommt in den Fragenkatalog. */
+export interface LearnedWord {
+  key: VocabKey;
+  lang: TargetLang;
+  room: RoomId;
+  at: number;
+}
+
+/** Ein selbst notiertes Wort (in der Zielsprache, mit Bedeutung). */
+export interface NotedWord {
+  id: string;
+  text: string;
+  meaning: string;
+  lang: TargetLang;
+  room: RoomId;
+  at: number;
+}
+
+/** Eine selbst notierte Frage. */
+export interface NotedQuestion {
+  id: string;
+  text: string;
+  lang: TargetLang;
+  room: RoomId;
+  at: number;
+}
+
+export type RecallMark = "schwer" | "mittel" | "einfach";
+
+/** Der Fragenkatalog: gesammelte und notierte Wörter, eigene Fragen, Selbsteinschätzung, Antworten. */
+export interface RecallState {
+  words: LearnedWord[];
+  noted: NotedWord[];
+  questions: NotedQuestion[];
+  /** Karten-ID → letzte Einschätzung */
+  marks: Record<string, RecallMark>;
+  /** Karten-ID → zuletzt notierte Antwort */
+  answers: Record<string, string>;
+}
+
 export interface RoomProgress {
   tasks: Record<string, TaskStatus>;
 }
@@ -53,6 +93,9 @@ interface State {
   looks: Partial<Record<RoomId, RoomLook>>;
   lang: TargetLang | null;
   city?: { pieces: CityPiece[]; scenario: Scenario };
+  recall?: RecallState;
+  /** Räume, die schon einmal betreten wurden (für die Active-Recall-Fragen) */
+  visited?: RoomId[];
 }
 
 const KEY = "lenguini-situation-rooms";
@@ -201,4 +244,61 @@ export function resetCity() {
   const next = { ...state };
   delete next.city;
   commit(next);
+}
+
+// ── Fragenkatalog (Active Recall) ─────────────────────────────────────────
+
+const NO_RECALL: RecallState = { words: [], noted: [], questions: [], marks: {}, answers: {} };
+
+export function recallOf(s: State): RecallState {
+  return { ...NO_RECALL, ...(s.recall ?? {}) };
+}
+
+function patchRecall(patch: (r: RecallState) => Partial<RecallState>) {
+  load();
+  const r = recallOf(state);
+  commit({ ...state, recall: { ...r, ...patch(r) } });
+}
+
+const uid = () => `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
+
+/** Angeklicktes Wort in den Katalog aufnehmen (je Sprache nur einmal). */
+export function learnWord(key: VocabKey, lang: TargetLang, room: RoomId) {
+  load();
+  if (recallOf(state).words.some((w) => w.key === key && w.lang === lang)) return;
+  patchRecall((r) => ({ words: [...r.words, { key, lang, room, at: Date.now() }] }));
+}
+
+export function forgetWord(key: VocabKey, lang: TargetLang) {
+  patchRecall((r) => ({ words: r.words.filter((w) => !(w.key === key && w.lang === lang)) }));
+}
+
+export function noteWord(text: string, meaning: string, lang: TargetLang, room: RoomId) {
+  patchRecall((r) => ({ noted: [...r.noted, { id: uid(), text, meaning, lang, room, at: Date.now() }] }));
+}
+
+export function removeNotedWord(id: string) {
+  patchRecall((r) => ({ noted: r.noted.filter((w) => w.id !== id) }));
+}
+
+export function noteQuestion(text: string, lang: TargetLang, room: RoomId) {
+  patchRecall((r) => ({ questions: [...r.questions, { id: uid(), text, lang, room, at: Date.now() }] }));
+}
+
+export function removeQuestion(id: string) {
+  patchRecall((r) => ({ questions: r.questions.filter((q) => q.id !== id) }));
+}
+
+export function setRecallMark(cardId: string, mark: RecallMark) {
+  patchRecall((r) => ({ marks: { ...r.marks, [cardId]: mark } }));
+}
+
+export function setRecallAnswer(cardId: string, answer: string) {
+  patchRecall((r) => ({ answers: { ...r.answers, [cardId]: answer } }));
+}
+
+export function markVisited(room: RoomId) {
+  load();
+  if (state.visited?.includes(room)) return;
+  commit({ ...state, visited: [...(state.visited ?? []), room] });
 }

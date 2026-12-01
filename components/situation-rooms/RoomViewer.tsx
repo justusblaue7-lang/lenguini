@@ -12,7 +12,10 @@ import {
   cityOf,
   getSituationState,
   isUnlocked,
+  learnWord,
   lookOf,
+  markVisited,
+  recallOf,
   resetCity,
   resetLook,
   resetProgress,
@@ -32,6 +35,7 @@ import { METRICS, PIECES, evaluate, type CityPiece, type Metric, type PieceKind 
 import { TARGET_LANGS, VOCAB, type TargetLang, type VocabKey } from "@/lib/situation-rooms/vocab";
 import type { PickInfo, PlanData, RoomViewer as Engine } from "@/lib/situation-rooms/engine";
 import { boardPreview, loadBoard, type BoardDoc } from "./whiteboard/model";
+import { RecallPanel, useRecallDue } from "./RecallPanel";
 
 // Das Whiteboard erst laden, wenn es jemand öffnet
 const Whiteboard = dynamic(() => import("./whiteboard/Whiteboard").then((m) => m.Whiteboard), { ssr: false });
@@ -74,6 +78,18 @@ const CATALOG: { kind: CatalogKind; de: string; en: string }[] = [
   { kind: "skulptur", de: "Skulptur", en: "Sculpture" },
 ];
 const PALETTE: PieceKind[] = ["windrad", "solar", "tram", "park", "farm", "klinik", "schule", "wasser", "wohnhaus", "hochhaus", "idee"];
+
+/** Karte mit Pfeil im Kreis – Active Recall */
+function RecallIcon() {
+  return (
+    <svg viewBox="0 0 24 24" className="h-5 w-5 text-[#F26A21]" aria-hidden="true">
+      <rect x="4" y="4.5" width="12" height="15" rx="2" fill="none" stroke="currentColor" strokeWidth="1.8" />
+      <path d="M7.5 9h5M7.5 12h3" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
+      <path d="M19.5 10.5a4.5 4.5 0 1 1-3.4 7.4" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
+      <path d="m19.9 7.6-.3 3.1-3-.6" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  );
+}
 
 function speak(text: string, lang: TargetLang) {
   try {
@@ -125,6 +141,8 @@ export default function RoomViewer({ roomId, onClose, onSwitch, initialSpot }: {
   const [engineTick, setEngineTick] = useState(0);
   const [loadedKey, setLoadedKey] = useState("");
   const [board, setBoard] = useState(false);
+  const [recallOpen, setRecallOpen] = useState(false);
+  const recallDue = useRecallDue(roomId, lang);
 
   const placeName = locale === "de" ? room.place.de : room.place.en;
   const loadKey = `${engineTick}|${roomId}|${locale}`;
@@ -135,9 +153,9 @@ export default function RoomViewer({ roomId, onClose, onSwitch, initialSpot }: {
   const say = (text: string) => setBubble((b) => ({ text, n: (b?.n ?? 0) + 1 }));
 
   // Neueste Werte für Engine-Rückrufe (außerhalb des Renderns aktualisiert)
-  const latest = useRef({ roomId, look, placeName, mode, works: cityEval.works, t, say, initialSpot, reduced });
+  const latest = useRef({ roomId, lang, look, placeName, mode, works: cityEval.works, t, say, initialSpot, reduced });
   useLayoutEffect(() => {
-    latest.current = { roomId, look, placeName, mode, works: cityEval.works, t, say, initialSpot, reduced };
+    latest.current = { roomId, lang, look, placeName, mode, works: cityEval.works, t, say, initialSpot, reduced };
   });
 
   // Engine starten (einmal je Überlagerung)
@@ -152,11 +170,19 @@ export default function RoomViewer({ roomId, onClose, onSwitch, initialSpot }: {
           {
             onHover: (info) => setHover(info),
             onWord: (info, x, y) => {
-              if (info.vocab) setWord({ key: info.vocab, x, y });
+              if (!info.vocab) return;
+              setWord({ key: info.vocab, x, y });
+              // angeklickte Wörter wandern in den Fragenkatalog
+              learnWord(info.vocab, latest.current.lang, latest.current.roomId);
             },
             onInspect: (spot) => {
               setInspecting(spot);
-              if (spot) setTutorOpen(false);
+              if (spot) {
+                setTutorOpen(false);
+                setRecallOpen(false);
+                const sp = roomById(latest.current.roomId).spots.find((x) => x.id === spot);
+                if (sp) learnWord(sp.vocab, latest.current.lang, latest.current.roomId);
+              }
               // Die Kamera fliegt vor die Tafel, dann öffnet sich das Whiteboard
               if (spot === "whiteboard") window.setTimeout(() => setBoard(true), latest.current.reduced ? 0 : 480);
             },
@@ -306,17 +332,26 @@ export default function RoomViewer({ roomId, onClose, onSwitch, initialSpot }: {
     const onKey = (e: KeyboardEvent) => {
       if (e.key !== "Escape" || board) return;
       e.preventDefault();
+      // Escape in einem Eingabefeld verlässt nur das Feld
+      const el = e.target as HTMLElement | null;
+      if (el && (el.tagName === "INPUT" || el.tagName === "TEXTAREA")) {
+        el.blur();
+        return;
+      }
       if (word) setWord(null);
       else if (citySel) engineRef.current?.cityDeselect();
       else if (inspecting) leaveInspect();
       else if (tutorOpen) setTutorOpen(false);
+      else if (recallOpen) setRecallOpen(false);
       else if (selected) engineRef.current?.deselect();
       else if (mode !== "explore") setMode("explore");
       else onClose();
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [word, inspecting, selected, mode, onClose, leaveInspect, tutorOpen, citySel, board]);
+  }, [word, inspecting, selected, mode, onClose, leaveInspect, tutorOpen, recallOpen, citySel, board]);
+
+  useEffect(() => markVisited(roomId), [roomId]);
 
   useEffect(() => {
     if (!word) return;
@@ -371,6 +406,7 @@ export default function RoomViewer({ roomId, onClose, onSwitch, initialSpot }: {
     engineRef.current?.inspect(next.id);
   };
   const askTutor = () => {
+    setRecallOpen(false);
     setTutorOpen(true);
     engineRef.current?.talkToTutor();
   };
@@ -490,6 +526,12 @@ export default function RoomViewer({ roomId, onClose, onSwitch, initialSpot }: {
           <p className="text-[0.7rem] font-semibold uppercase tracking-[0.18em] text-[#C65220]/80">{t("Wort im Raum", "Word in the room")}</p>
           <p className="mt-1 text-2xl font-semibold tracking-[-0.02em]">{VOCAB[word.key][lang]}</p>
           <p className="text-sm text-[#6B3B24]">{other(word.key)}</p>
+          {recallOf(state).words.some((w) => w.key === word.key && w.lang === lang) && (
+            <p className="mt-2 flex items-center gap-1.5 text-[0.75rem] font-semibold text-[#C65220]">
+              <span className="h-1.5 w-1.5 rounded-full bg-[#F26A21]" />
+              {t("Im Fragenkatalog", "In your question catalogue")}
+            </p>
+          )}
           <div className="mt-3 flex gap-2">
             <button type="button" onClick={() => speak(VOCAB[word.key][lang], lang)} className={`${CHIP} bg-[#F26A21] text-white hover:bg-[#C65220]`}>
               {t("Anhören", "Listen")}
@@ -569,6 +611,21 @@ export default function RoomViewer({ roomId, onClose, onSwitch, initialSpot }: {
               <path d="M3.5 4.5h17v11h-17zM8 19.5l4-4 4 4M7 9.5l3 2 3-3 4 2.5" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
             </svg>
             <span className="hidden lg:inline">Whiteboard</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              if (inspecting) leaveInspect();
+              setTutorOpen(false);
+              setRecallOpen((o) => !o);
+            }}
+            aria-pressed={recallOpen}
+            title={t("Fragenkatalog: Wörter und Fragen abrufen", "Question catalogue: recall words and questions")}
+            className={`${PANEL} relative flex h-12 items-center gap-2 px-3.5 text-sm font-semibold hover:bg-white ${recallOpen ? "ring-2 ring-[#F26A21]" : ""}`}
+          >
+            <RecallIcon />
+            <span className="hidden lg:inline">Recall</span>
+            {recallDue > 0 && <span className="absolute -right-1 -top-1 flex h-5 min-w-5 items-center justify-center rounded-full bg-[#1C120C] px-1 text-[0.7rem] font-bold text-white ring-2 ring-white">{recallDue}</span>}
           </button>
           <button
             type="button"
@@ -681,9 +738,12 @@ export default function RoomViewer({ roomId, onClose, onSwitch, initialSpot }: {
         />
       )}
 
+      {/* Fragenkatalog */}
+      {recallOpen && !inspectSpot && !tutorOpen && <RecallPanel key={`${roomId}-${lang}`} roomId={roomId} lang={lang} onClose={() => setRecallOpen(false)} />}
+
       {/* Inspektion */}
       {inspectSpot && (
-        <aside data-sr-hud className={`${PANEL} absolute bottom-4 right-4 top-24 flex ${isModel ? "w-[26rem]" : "w-[24rem]"} flex-col overflow-hidden`}>
+        <aside data-sr-hud className={`${PANEL} absolute bottom-4 right-4 top-[8.5rem] flex ${isModel ? "w-[26rem]" : "w-[24rem]"} flex-col overflow-hidden`}>
           <div className="overflow-y-auto p-5">
             <div className="flex items-start justify-between gap-3">
               <p className="text-[0.7rem] font-semibold uppercase tracking-[0.2em] text-[#C65220]/80">
@@ -735,7 +795,7 @@ export default function RoomViewer({ roomId, onClose, onSwitch, initialSpot }: {
       )}
 
       {/* Gestalten */}
-      {mode === "design" && unlocked && !inspectSpot && !tutorOpen && (
+      {mode === "design" && unlocked && !inspectSpot && !tutorOpen && !recallOpen && (
         <DesignPanel
           roomId={roomId}
           look={look}
@@ -776,7 +836,7 @@ export default function RoomViewer({ roomId, onClose, onSwitch, initialSpot }: {
       )}
 
       {/* Bedienhinweis und Rundgang */}
-      {ready && !inspectSpot && !tutorOpen && mode === "explore" && (
+      {ready && !inspectSpot && !tutorOpen && !recallOpen && mode === "explore" && (
         <div data-sr-hud className="pointer-events-none absolute inset-x-0 bottom-4 flex justify-center">
           <div className={`${PANEL} pointer-events-auto flex items-center gap-4 py-2 pl-4 pr-2 transition-opacity duration-500 ${hint ? "opacity-100" : "opacity-90"}`}>
             <p className="text-[0.82rem] text-[#1C120C]/70">
@@ -823,7 +883,7 @@ function TutorPanel({
   const [demo, setDemo] = useState(false);
   const [openHint, setOpenHint] = useState<string | null>(() => room.tasks.find((x) => (tasks[x.id] ?? "open") !== "approved")?.id ?? null);
   return (
-    <aside data-sr-hud className={`${PANEL} absolute bottom-4 right-4 top-24 flex w-[24rem] flex-col overflow-hidden`} aria-label={t("Lenguini, dein Tutor", "Lenguini, your tutor")}>
+    <aside data-sr-hud className={`${PANEL} absolute bottom-4 right-4 top-[8.5rem] flex w-[24rem] flex-col overflow-hidden`} aria-label={t("Lenguini, dein Tutor", "Lenguini, your tutor")}>
       <div className="flex items-center gap-3 border-b border-[#1C120C]/8 p-4">
         <span className="relative h-12 w-12 shrink-0 overflow-hidden rounded-full bg-[#F26A21] ring-2 ring-white">
           <Image src="/lenguini-face.png" width={48} height={48} alt="" className="h-full w-full object-cover" />
@@ -1150,7 +1210,7 @@ function DesignPanel({ roomId, look, selected, onRotate, onRemove, onAdd }: { ro
   };
 
   return (
-    <aside data-sr-hud className={`${PANEL} absolute bottom-4 right-4 top-24 flex w-[22rem] flex-col overflow-hidden`}>
+    <aside data-sr-hud className={`${PANEL} absolute bottom-4 right-4 top-[8.5rem] flex w-[22rem] flex-col overflow-hidden`}>
       <div className="space-y-6 overflow-y-auto p-5">
         <div>
           <p className="text-[0.7rem] font-semibold uppercase tracking-[0.2em] text-[#C65220]/80">{t("Dein Raum", "Your room")}</p>
