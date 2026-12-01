@@ -44,6 +44,7 @@ import {
 } from "../props-studio";
 import type { RoomBuilder } from "../ctx";
 import { mobileWhiteboard, boardView, BOARD_ASPECT } from "../props-board";
+import { besideBoard, cardCatalog, catalogView } from "../props-recall";
 
 /**
  * E – Der nächste Netflix-Hit: Studiohalle mit gebautem Set. Im Licht steht eine Wohnung bei
@@ -522,6 +523,12 @@ export const buildStudio: RoomBuilder = (ctx) => {
   const wb = item(mobileWhiteboard(ctx.boardSlot(BOARD_ASPECT, { glow: 0.3 }), { frame: mat("#c9ccce"), dark: mat("#1f1b19") }), { vocab: "whiteboard" });
   ctx.place(wb, -3.6, 4.4, 1.0);
   ctx.spot("whiteboard", wb, boardView(-3.6, 4.4, 1.0));
+
+  // Fragenkatalog (Active Recall) neben dem Whiteboard: angeklickt öffnet sich der digitale Katalog
+  const [catX, catZ] = besideBoard(-3.6, 4.4, 1.0, 1.55);
+  const cat = item(cardCatalog({ wood: mat("#8d5f40"), dark: mat("#1f1b19") }), { vocab: "cardCatalog" });
+  ctx.place(cat, catX, catZ, 1.0);
+  ctx.spot("recall", cat, catalogView(catX, catZ, 1.0));
 
   ctx.zone({ x0: -W / 2 + 0.35, z0: pz1, x1: W / 2 - 0.35, z1: D / 2 - 0.35, level: 0, y: 0 });
   ctx.zone({ x0: -W / 2 + 0.35, z0: -D / 2 + 0.35, x1: px0, z1: pz1, level: 0, y: 0 });

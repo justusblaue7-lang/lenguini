@@ -8,6 +8,7 @@ import { parties, partyFlagTex, partyPosterTex, lengioneMapTex, MAP_SITES } from
 import { lakeGarden, OUTSIDE_DEF } from "./outside";
 import type { RoomBuilder, RoomCtx } from "../ctx";
 import { mobileWhiteboard, boardView, BOARD_ASPECT } from "../props-board";
+import { besideBoard, cardCatalog, catalogView } from "../props-recall";
 
 /**
  * B – Politische Verhandlung: Salon nach der Lithografie-Vorlage (Boiserie mit Goldprofilen,
@@ -173,6 +174,12 @@ export const buildFrieden: RoomBuilder = (ctx) => {
   const wb = item(mobileWhiteboard(ctx.boardSlot(BOARD_ASPECT), { frame: mat("#c9a35a"), dark: mat("#3a2c24") }), { vocab: "whiteboard" });
   ctx.place(wb, -4.4, -2.9, 0.62);
   ctx.spot("whiteboard", wb, boardView(-4.4, -2.9, 0.62));
+
+  // Fragenkatalog (Active Recall) neben dem Whiteboard: angeklickt öffnet sich der digitale Katalog
+  const [catX, catZ] = besideBoard(-4.4, -2.9, 0.62, 1.55);
+  const cat = item(cardCatalog({ wood: mat("#8a5634"), dark: mat("#3a2c24"), brass: mat("#c9a35a") }), { vocab: "cardCatalog" });
+  ctx.place(cat, catX, catZ, 0.62);
+  ctx.spot("recall", cat, catalogView(catX, catZ, 0.62));
 
   ctx.zone({ x0: -W / 2 + 0.35, z0: -D / 2 + 0.35, x1: W / 2 - 0.35, z1: D / 2 - 0.35, level: 0, y: 0 });
   // Lenguini am Verhandlungstisch, dem Eingang zugewandt

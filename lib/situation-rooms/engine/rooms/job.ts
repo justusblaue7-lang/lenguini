@@ -10,6 +10,7 @@ import { backdrop } from "../backdrop";
 import { streetNear, JOB_VIEW } from "./street";
 import type { RoomBuilder } from "../ctx";
 import { mobileWhiteboard, boardView, BOARD_ASPECT } from "../props-board";
+import { besideBoard, cardCatalog, catalogView } from "../props-recall";
 
 /**
  * B – Der ideale Job: lichtes Atrium nach der Vorlage (Glasfassade über zwei Geschosse,
@@ -158,6 +159,12 @@ export const buildJob: RoomBuilder = (ctx) => {
   const wb = item(mobileWhiteboard(ctx.boardSlot(BOARD_ASPECT), { frame: mat("#c9ccce"), dark: mat("#2b2522") }), { vocab: "whiteboard" });
   ctx.place(wb, -2.4, -1.9, 0.45);
   ctx.spot("whiteboard", wb, boardView(-2.4, -1.9, 0.45));
+
+  // Fragenkatalog (Active Recall) neben dem Whiteboard: angeklickt öffnet sich der digitale Katalog
+  const [catX, catZ] = besideBoard(-2.4, -1.9, 0.45, 1.55);
+  const cat = item(cardCatalog({ wood: mat("#b98a5e"), dark: mat("#4a3022") }), { vocab: "cardCatalog" });
+  ctx.place(cat, catX, catZ, 0.45);
+  ctx.spot("recall", cat, catalogView(catX, catZ, 0.45));
 
   ctx.zone({ x0: -W / 2 + 0.35, z0: -D / 2 + 0.35, x1: W / 2 - 0.35, z1: D / 2 - 0.35, level: 0, y: 0 });
 
