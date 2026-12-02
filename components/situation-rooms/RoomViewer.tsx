@@ -2,7 +2,7 @@
 
 import Image from "next/image";
 import dynamic from "next/dynamic";
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { useLocale, useT } from "@/lib/i18n";
 import { usePrefersReducedMotion } from "@/lib/motion";
@@ -34,6 +34,7 @@ import { TARGET_LANGS, VOCAB, type TargetLang, type VocabKey } from "@/lib/situa
 import type { PickInfo, PlanData, RoomViewer as Engine } from "@/lib/situation-rooms/engine";
 import { boardPreview, loadBoard, type BoardDoc } from "./whiteboard/model";
 import { RecallPanel } from "./RecallPanel";
+import { briefIn, taskIn } from "@/lib/situation-rooms/task-lang";
 
 // Das Whiteboard erst laden, wenn es jemand öffnet
 const Whiteboard = dynamic(() => import("./whiteboard/Whiteboard").then((m) => m.Whiteboard), { ssr: false });
@@ -89,6 +90,29 @@ function RecallIcon() {
   );
 }
 
+/**
+ * Aufgabenstellungen stehen in der Zielsprache; „Auf Deutsch“ blendet sie auf Deutsch ein
+ * (gilt für Projekt, Objekt und Tutor gleichzeitig).
+ */
+const TaskLang = createContext<{ room: RoomId; lang: TargetLang; german: boolean; setGerman: (v: boolean) => void }>({ room: "job", lang: "en", german: false, setGerman: () => {} });
+
+const ENDONYM: Record<TargetLang, string> = { en: "In English", es: "En español", fr: "En français", de: "Auf Deutsch" };
+
+function GermanToggle({ className = "" }: { className?: string }) {
+  const { lang, german, setGerman } = useContext(TaskLang);
+  if (lang === "de") return null;
+  return (
+    <button
+      type="button"
+      onClick={() => setGerman(!german)}
+      aria-pressed={german}
+      className={`shrink-0 rounded-full px-2.5 py-1 text-[0.72rem] font-semibold transition-colors ${german ? "bg-[#1C120C] text-white hover:bg-[#3A2216]" : "bg-[#1C120C]/6 text-[#1C120C]/70 hover:bg-[#1C120C]/12"} ${className}`}
+    >
+      {german ? ENDONYM[lang] : "Auf Deutsch"}
+    </button>
+  );
+}
+
 function speak(text: string, lang: TargetLang) {
   try {
     const synth = window.speechSynthesis;
@@ -140,6 +164,7 @@ export default function RoomViewer({ roomId, onClose, onSwitch, initialSpot }: {
   const [loadedKey, setLoadedKey] = useState("");
   const [board, setBoard] = useState(false);
   const [recallOpen, setRecallOpen] = useState(false);
+  const [taskGerman, setTaskGerman] = useState(false);
 
   const placeName = locale === "de" ? room.place.de : room.place.en;
   const loadKey = `${engineTick}|${roomId}|${locale}`;
@@ -429,6 +454,7 @@ export default function RoomViewer({ roomId, onClose, onSwitch, initialSpot }: {
   // Über ein Portal direkt in <body>: Vorfahren mit backdrop-filter oder transform (z. B. Neurolini)
   // würden „fixed“ sonst auf ihren eigenen Kasten begrenzen.
   return createPortal(
+    <TaskLang.Provider value={{ room: roomId, lang, german: taskGerman, setGerman: setTaskGerman }}>
     <div role="dialog" aria-modal="true" aria-label={`Situation Room ${room.letter} – ${t(room.title.de, room.title.en)}`} className="fixed inset-0 z-[100] overflow-hidden bg-[#F6F1EA] text-[#1C120C]">
       <canvas ref={canvasRef} className="absolute inset-0 block h-full w-full touch-none select-none outline-none" />
 
@@ -670,8 +696,13 @@ export default function RoomViewer({ roomId, onClose, onSwitch, initialSpot }: {
       {mode === "project" && (
         <aside data-sr-hud className={`${PANEL} absolute bottom-4 left-4 top-24 flex w-[25rem] flex-col overflow-hidden`}>
           <div className="overflow-y-auto p-5">
-            <p className="text-[0.7rem] font-semibold uppercase tracking-[0.2em] text-[#C65220]/80">{t("Projektauftrag", "Project brief")}</p>
-            <p className="mt-2 font-serif text-[1.08rem] leading-[1.45] text-[#3A2216]">{t(room.brief.de, room.brief.en)}</p>
+            <div className="flex items-center justify-between gap-3">
+              <p className="text-[0.7rem] font-semibold uppercase tracking-[0.2em] text-[#C65220]/80">{t("Projektauftrag", "Project brief")}</p>
+              <GermanToggle />
+            </div>
+            <p lang={taskGerman ? "de" : lang} className="mt-2 font-serif text-[1.08rem] leading-[1.45] text-[#3A2216]">
+              {briefIn(room, lang, taskGerman)}
+            </p>
             <div className="mt-4 flex items-center gap-3">
               <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-[#1C120C]/8">
                 <div className="h-full rounded-full bg-[#F26A21] transition-[width] duration-500" style={{ width: `${(approvedCount / room.tasks.length) * 100}%` }} />
@@ -854,7 +885,8 @@ export default function RoomViewer({ roomId, onClose, onSwitch, initialSpot }: {
 
       {/* Whiteboard des Raums */}
       {board && <Whiteboard key={roomId} roomId={roomId} letter={room.letter} title={t(room.title.de, room.title.en)} t={t} onClose={closeBoard} />}
-    </div>,
+    </div>
+    </TaskLang.Provider>,
     document.body,
   );
 }
@@ -882,6 +914,7 @@ function TutorPanel({
 }) {
   const t = useT();
   const [demo, setDemo] = useState(false);
+  const tl = useContext(TaskLang);
   const [openHint, setOpenHint] = useState<string | null>(() => room.tasks.find((x) => (tasks[x.id] ?? "open") !== "approved")?.id ?? null);
   return (
     <aside data-sr-hud className={`${PANEL} absolute bottom-4 right-4 top-[8.5rem] flex w-[24rem] flex-col overflow-hidden`} aria-label={t("Lenguini, dein Tutor", "Lenguini, your tutor")}>
@@ -899,7 +932,10 @@ function TutorPanel({
       </div>
       <div className="overflow-y-auto p-5">
         <p className="rounded-2xl rounded-tl-sm bg-white p-3.5 text-[0.92rem] leading-6 text-[#3A2216] ring-1 ring-[#1C120C]/8">{t(room.greeting.de, room.greeting.en)}</p>
-        <p className="mt-5 text-[0.7rem] font-semibold uppercase tracking-[0.2em] text-[#1C120C]/45">{t("Tipps und Abgaben", "Tips and submissions")}</p>
+        <div className="mt-5 flex items-center justify-between gap-3">
+          <p className="text-[0.7rem] font-semibold uppercase tracking-[0.2em] text-[#1C120C]/45">{t("Tipps und Abgaben", "Tips and submissions")}</p>
+          <GermanToggle />
+        </div>
         <ol className="mt-2 space-y-2">
           {room.tasks.map((task, i) => {
             const st = tasks[task.id] ?? "open";
@@ -909,7 +945,9 @@ function TutorPanel({
                 <button type="button" onClick={() => setOpenHint(open ? null : task.id)} className="flex w-full items-center gap-3 p-3 text-left" aria-expanded={open}>
                   <span className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-xs font-bold ${st === "approved" ? "bg-[#1C120C] text-[#F6A160]" : st === "submitted" ? "bg-[#F6A160] text-[#1C120C]" : "bg-[#F26A21]/12 text-[#C65220]"}`}>{st === "approved" ? "✓" : i + 1}</span>
                   <span className="min-w-0 flex-1">
-                    <span className="block truncate text-[0.92rem] font-semibold">{t(task.title.de, task.title.en)}</span>
+                    <span lang={tl.german ? "de" : tl.lang} className="block truncate text-[0.92rem] font-semibold">
+                      {taskIn(tl.room, task, "title", tl.lang, tl.german)}
+                    </span>
                     <span className="block text-[0.74rem] text-[#1C120C]/50">{statusLabel(st, t)}</span>
                   </span>
                   <span aria-hidden="true" className={`text-[#1C120C]/40 transition-transform ${open ? "rotate-90" : ""}`}>›</span>
@@ -918,7 +956,7 @@ function TutorPanel({
                   <div className="border-t border-[#1C120C]/6 px-3 pb-3 pt-2.5">
                     <p className="text-[0.86rem] leading-[1.5] text-[#4A2A18]">
                       <span className="font-semibold text-[#C65220]">{t("Tipp: ", "Tip: ")}</span>
-                      {t(task.hint.de, task.hint.en)}
+                      <span lang={tl.german ? "de" : tl.lang}>{taskIn(tl.room, task, "hint", tl.lang, tl.german)}</span>
                     </p>
                     <div className="mt-2.5 flex flex-wrap gap-2">
                       <button type="button" onClick={() => onShow(task.spot)} className={`${CHIP} bg-[#1C120C]/6 hover:bg-[#1C120C]/12`}>
@@ -1123,6 +1161,9 @@ function InventionFields({ piece, onUpdate }: { piece: CityPiece; onUpdate: (pat
 
 function TaskCard({ index, task, status, tutor, onGrade, onShow, onBoard, expanded }: { index: number; task: RoomTask; status: TaskStatus; tutor: boolean; onGrade: (taskId: string, status: TaskStatus) => void; onShow?: () => void; onBoard?: () => void; expanded?: boolean }) {
   const t = useT();
+  const tl = useContext(TaskLang);
+  const tx = (f: "title" | "body" | "hint") => taskIn(tl.room, task, f, tl.lang, tl.german);
+  const txLang = tl.german ? "de" : tl.lang;
   const skill = SKILLS[task.skill];
   const label: Record<TaskStatus, [string, string, string]> = {
     open: ["Offen", "Open", "bg-[#1C120C]/6 text-[#1C120C]/60"],
@@ -1139,8 +1180,15 @@ function TaskCard({ index, task, status, tutor, onGrade, onShow, onBoard, expand
         </p>
         <span className={`shrink-0 rounded-full px-2 py-0.5 text-[0.68rem] font-semibold ${cls}`}>{t(de, en)}</span>
       </div>
-      <p className="mt-1.5 font-semibold leading-snug">{t(task.title.de, task.title.en)}</p>
-      <p className="mt-1 text-[0.88rem] leading-[1.45] text-[#4A2A18]">{t(task.body.de, task.body.en)}</p>
+      <div className="mt-1.5 flex items-start justify-between gap-3">
+        <p lang={txLang} className="font-semibold leading-snug">
+          {tx("title")}
+        </p>
+        {expanded && <GermanToggle className="-mt-0.5" />}
+      </div>
+      <p lang={txLang} className="mt-1 text-[0.88rem] leading-[1.45] text-[#4A2A18]">
+        {tx("body")}
+      </p>
       {expanded && (
         <>
           <p className="mt-2 text-[0.8rem] leading-5 text-[#1C120C]/55">{t(skill.why.de, skill.why.en)}</p>
@@ -1148,7 +1196,7 @@ function TaskCard({ index, task, status, tutor, onGrade, onShow, onBoard, expand
             <span className="relative mt-0.5 h-5 w-5 shrink-0 overflow-hidden rounded-full bg-[#F26A21]">
               <Image src="/lenguini-face.png" width={20} height={20} alt="" className="h-full w-full object-cover" />
             </span>
-            <span>{t(task.hint.de, task.hint.en)}</span>
+            <span lang={txLang}>{tx("hint")}</span>
           </p>
         </>
       )}
