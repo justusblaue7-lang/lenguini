@@ -34,11 +34,14 @@ import { TARGET_LANGS, VOCAB, type TargetLang, type VocabKey } from "@/lib/situa
 import type { PickInfo, PlanData, RoomViewer as Engine } from "@/lib/situation-rooms/engine";
 import { boardPreview, loadBoard, type BoardDoc } from "./whiteboard/model";
 import { RecallPanel } from "./RecallPanel";
+import { ShelfPanel, type ShelfDoc } from "./ShelfPanel";
 import { briefIn, taskIn } from "@/lib/situation-rooms/task-lang";
 import { GermanToggle, TaskLang } from "./task-lang-ui";
 
 // Das Whiteboard erst laden, wenn es jemand öffnet
 const Whiteboard = dynamic(() => import("./whiteboard/Whiteboard").then((m) => m.Whiteboard), { ssr: false });
+// … und den PDF-Leser erst, wenn jemand einen Text aus dem Regal liest
+const PdfReader = dynamic(() => import("./PdfReader").then((m) => m.PdfReader), { ssr: false });
 
 /**
  * Der begehbare Situation Room im Vollbild: Raum (Canvas), Aufgaben, Inspektion, Wörter im Raum,
@@ -47,7 +50,7 @@ const Whiteboard = dynamic(() => import("./whiteboard/Whiteboard").then((m) => m
  */
 
 type Mode = "explore" | "project" | "design";
-type PhoneTool = Mode | "board" | "recall" | "tutor";
+type PhoneTool = Mode | "board" | "shelf" | "recall" | "tutor";
 
 const INK = "#1C120C";
 const PANEL = "rounded-2xl bg-[#FFFBF6]/94 shadow-[0_18px_48px_rgba(60,30,15,0.18)] ring-1 ring-[#1C120C]/8 backdrop-blur-xl";
@@ -79,6 +82,16 @@ const CATALOG: { kind: CatalogKind; de: string; en: string }[] = [
   { kind: "skulptur", de: "Skulptur", en: "Sculpture" },
 ];
 const PALETTE: PieceKind[] = ["windrad", "solar", "tram", "park", "farm", "klinik", "schule", "wasser", "wohnhaus", "hochhaus", "idee"];
+
+/** Regal mit Büchern */
+const SHELF_PATH = "M4 3.5v17M20 3.5v17M4 20.5h16M4 12h16M6.5 12V5.5h2V12M9.5 12V6.5h2V12M13 12l1.6-5.8 1.9.5-1.6 5.3M6.5 20.5v-6h2v6M10 20.5v-5h2.5v5";
+function ShelfIcon() {
+  return (
+    <svg viewBox="0 0 24 24" className="h-5 w-5 text-[#F26A21]" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">
+      <path d={SHELF_PATH} />
+    </svg>
+  );
+}
 
 /** Karte mit Pfeil im Kreis – Active Recall */
 function RecallIcon() {
@@ -144,6 +157,8 @@ export default function RoomViewer({ roomId, onClose, onSwitch, initialSpot }: {
   const [board, setBoard] = useState(false);
   const [boardTask, setBoardTask] = useState<string | null>(null);
   const [recallOpen, setRecallOpen] = useState(false);
+  const [shelfOpen, setShelfOpen] = useState(false);
+  const [reading, setReading] = useState<ShelfDoc | null>(null);
   const [taskGerman, setTaskGerman] = useState(false);
   // Touch-Geräte bekommen Hinweise fürs Wischen und Tippen (der Raum öffnet sich nur im Browser)
   const [touch] = useState(() => typeof window !== "undefined" && window.matchMedia("(pointer: coarse)").matches);
@@ -184,6 +199,7 @@ export default function RoomViewer({ roomId, onClose, onSwitch, initialSpot }: {
               if (spot) {
                 setTutorOpen(false);
                 if (spot !== "recall") setRecallOpen(false);
+                if (spot !== "shelf") setShelfOpen(false);
                 const sp = roomById(latest.current.roomId).spots.find((x) => x.id === spot);
                 if (sp) learnWord(sp.vocab, latest.current.lang, latest.current.roomId);
               }
@@ -191,6 +207,8 @@ export default function RoomViewer({ roomId, onClose, onSwitch, initialSpot }: {
               if (spot === "whiteboard") window.setTimeout(() => setBoard(true), latest.current.reduced ? 0 : 480);
               // … vor den Karteischrank, dann öffnet sich der Fragenkatalog
               if (spot === "recall") window.setTimeout(() => setRecallOpen(true), latest.current.reduced ? 0 : 420);
+              // … vor das Bücherregal, dann öffnet sich das Regal mit den Texten
+              if (spot === "shelf") window.setTimeout(() => setShelfOpen(true), latest.current.reduced ? 0 : 420);
             },
             onSelect: (id) => setSelected(id),
             onLayout: (layout, added) => updateLook(latest.current.roomId, { layout, added }),
@@ -268,15 +286,15 @@ export default function RoomViewer({ roomId, onClose, onSwitch, initialSpot }: {
     };
   }, [ready, roomId]);
 
-  // Solange das Whiteboard offen ist, ruht der Raum (spart Akku und GPU)
+  // Solange das Whiteboard oder ein Text offen ist, ruht der Raum (spart Akku und GPU)
   useEffect(() => {
-    if (!board) return;
+    if (!board && !reading) return;
     const id = window.setTimeout(() => engineRef.current?.suspend(true), 320);
     return () => {
       window.clearTimeout(id);
       engineRef.current?.suspend(false);
     };
-  }, [board]);
+  }, [board, reading]);
 
   const closeBoard = (doc: BoardDoc) => {
     setBoard(false);
@@ -335,7 +353,7 @@ export default function RoomViewer({ roomId, onClose, onSwitch, initialSpot }: {
     update();
     window.addEventListener("resize", update);
     return () => window.removeEventListener("resize", update);
-  }, [ready, mode, inspecting, tutorOpen, recallOpen, board]);
+  }, [ready, mode, inspecting, tutorOpen, recallOpen, shelfOpen, board]);
 
   // Sprechblase blendet sich nach einer Weile aus
   useEffect(() => {
@@ -361,12 +379,24 @@ export default function RoomViewer({ roomId, onClose, onSwitch, initialSpot }: {
   // Recall: der Knopf öffnet nur das Panel; wer den Karteischrank im Raum anklickt, fliegt hin (onInspect)
   const openRecall = () => {
     setTutorOpen(false);
+    setShelfOpen(false);
     if (inspecting) leaveInspect();
     setRecallOpen(true);
   };
   const closeRecall = () => {
     setRecallOpen(false);
     if (inspecting === "recall") leaveInspect();
+  };
+  // Bücherregal: wie Recall – der Knopf öffnet das Panel, das Regal im Raum fliegt hin
+  const openShelf = () => {
+    setTutorOpen(false);
+    setRecallOpen(false);
+    if (inspecting) leaveInspect();
+    setShelfOpen(true);
+  };
+  const closeShelf = () => {
+    setShelfOpen(false);
+    if (inspecting === "shelf") leaveInspect();
   };
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -383,6 +413,9 @@ export default function RoomViewer({ roomId, onClose, onSwitch, initialSpot }: {
       else if (inspecting === "recall" || recallOpen) {
         setRecallOpen(false);
         if (inspecting === "recall") leaveInspect();
+      } else if (inspecting === "shelf" || shelfOpen) {
+        setShelfOpen(false);
+        if (inspecting === "shelf") leaveInspect();
       }
       else if (inspecting) leaveInspect();
       else if (tutorOpen) setTutorOpen(false);
@@ -392,7 +425,7 @@ export default function RoomViewer({ roomId, onClose, onSwitch, initialSpot }: {
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [word, inspecting, selected, mode, onClose, leaveInspect, tutorOpen, recallOpen, citySel, board]);
+  }, [word, inspecting, selected, mode, onClose, leaveInspect, tutorOpen, recallOpen, shelfOpen, citySel, board]);
 
 
   useEffect(() => {
@@ -451,19 +484,23 @@ export default function RoomViewer({ roomId, onClose, onSwitch, initialSpot }: {
   const phoneTool = (id: PhoneTool) => {
     if (id === "board") return openBoard();
     if (id === "recall") return recallOpen ? closeRecall() : openRecall();
+    if (id === "shelf") return shelfOpen ? closeShelf() : openShelf();
     if (id === "tutor") {
       if (tutorOpen) return setTutorOpen(false);
       setRecallOpen(false);
+      setShelfOpen(false);
       setMode("explore");
       return askTutor();
     }
     setRecallOpen(false);
+    setShelfOpen(false);
     setTutorOpen(false);
     if (inspecting) leaveInspect();
     setMode(id === "project" && mode === "project" ? "explore" : id);
   };
   const askTutor = () => {
     setRecallOpen(false);
+    setShelfOpen(false);
     setTutorOpen(true);
     engineRef.current?.talkToTutor();
   };
@@ -668,6 +705,16 @@ export default function RoomViewer({ roomId, onClose, onSwitch, initialSpot }: {
           </button>
           <button
             type="button"
+            onClick={() => (shelfOpen ? closeShelf() : openShelf())}
+            aria-pressed={shelfOpen}
+            title={t("Bücherregal: Texte zum Raum", "Bookshelf: texts for this room")}
+            className={`${PANEL} relative flex h-12 items-center gap-2 px-3.5 text-sm font-semibold hover:bg-white ${shelfOpen ? "ring-2 ring-[#F26A21]" : ""}`}
+          >
+            <ShelfIcon />
+            <span className="hidden lg:inline">{t("Bücherregal", "Bookshelf")}</span>
+          </button>
+          <button
+            type="button"
             onClick={() => (recallOpen ? closeRecall() : openRecall())}
             aria-pressed={recallOpen}
             title="Recall"
@@ -729,13 +776,14 @@ export default function RoomViewer({ roomId, onClose, onSwitch, initialSpot }: {
       </div>
 
       {/* Handy: Modus und Werkzeuge als Leiste unten */}
-      <nav data-sr-hud aria-label={t("Werkzeuge", "Tools")} className={`${PANEL} absolute inset-x-2 bottom-2 z-[6] grid gap-1 p-1.5 md:hidden ${unlocked ? "grid-cols-6" : "grid-cols-5"}`}>
+      <nav data-sr-hud aria-label={t("Werkzeuge", "Tools")} className={`${PANEL} absolute inset-x-2 bottom-2 z-[6] grid gap-0.5 p-1.5 md:hidden ${unlocked ? "grid-cols-7" : "grid-cols-6"}`}>
         {(
           [
-            ["explore", t("Erkunden", "Explore"), mode === "explore" && !recallOpen && !tutorOpen, "M12 3.5a8.5 8.5 0 1 0 0 17 8.5 8.5 0 0 0 0-17Zm3.5 5-2 5-5 2 2-5z"],
+            ["explore", t("Erkunden", "Explore"), mode === "explore" && !recallOpen && !shelfOpen && !tutorOpen, "M12 3.5a8.5 8.5 0 1 0 0 17 8.5 8.5 0 0 0 0-17Zm3.5 5-2 5-5 2 2-5z"],
             ["project", t("Projekt", "Project"), mode === "project", "M8 5.5h11M8 12h11M8 18.5h11M4.5 5.5h.01M4.5 12h.01M4.5 18.5h.01"],
             ...(unlocked ? ([["design", t("Gestalten", "Design"), mode === "design", "M4.5 19.5l1-4L16 5l3 3L8.5 18.5zM14 7l3 3"]] as const) : []),
             ["board", "Whiteboard", false, "M3.5 4.5h17v11h-17zM8 19.5l4-4 4 4M7 9.5l3 2 3-3 4 2.5"],
+            ["shelf", t("Regal", "Shelf"), shelfOpen, SHELF_PATH],
             ["recall", "Recall", recallOpen, "M5 4.5h10.5a1.5 1.5 0 0 1 1.5 1.5v12.5a1.5 1.5 0 0 1-1.5 1.5H5a1.5 1.5 0 0 1-1.5-1.5V6A1.5 1.5 0 0 1 5 4.5ZM7.5 9h5.5M7.5 12.5h3.5M20.5 8v9"],
             ["tutor", "Tutor", tutorOpen, ""],
           ] as [PhoneTool, string, boolean, string][]
@@ -843,6 +891,10 @@ export default function RoomViewer({ roomId, onClose, onSwitch, initialSpot }: {
       )}
 
       {/* Fragenkatalog */}
+      {/* Bücherregal und Lesen */}
+      {shelfOpen && !inspectSpot && !tutorOpen && !recallOpen && <ShelfPanel roomId={roomId} onRead={(d) => setReading(d)} onClose={closeShelf} />}
+      {reading && <PdfReader key={reading.id} doc={reading} t={t} onClose={() => setReading(null)} />}
+
       {recallOpen && !inspectSpot && !tutorOpen && <RecallPanel key={`${roomId}-${lang}`} roomId={roomId} lang={lang} onClose={closeRecall} />}
 
       {/* Inspektion */}
@@ -899,7 +951,7 @@ export default function RoomViewer({ roomId, onClose, onSwitch, initialSpot }: {
       )}
 
       {/* Gestalten */}
-      {mode === "design" && unlocked && !inspectSpot && !tutorOpen && !recallOpen && (
+      {mode === "design" && unlocked && !inspectSpot && !tutorOpen && !recallOpen && !shelfOpen && (
         <DesignPanel
           roomId={roomId}
           look={look}
@@ -940,7 +992,7 @@ export default function RoomViewer({ roomId, onClose, onSwitch, initialSpot }: {
       )}
 
       {/* Bedienhinweis und Rundgang */}
-      {ready && !inspectSpot && !tutorOpen && !recallOpen && mode === "explore" && (
+      {ready && !inspectSpot && !tutorOpen && !recallOpen && !shelfOpen && mode === "explore" && (
         <div data-sr-hud className="pointer-events-none absolute inset-x-0 bottom-4 flex justify-center max-md:bottom-[5.25rem] max-md:px-2">
           <div className={`${PANEL} pointer-events-auto flex items-center gap-4 py-2 pl-4 pr-2 transition-opacity duration-500 ${hint ? "opacity-100" : "opacity-90"}`}>
             <p className="text-[0.82rem] text-[#1C120C]/70">

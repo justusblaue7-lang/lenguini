@@ -11,6 +11,7 @@ import { streetNear, JOB_VIEW } from "./street";
 import type { RoomBuilder } from "../ctx";
 import { mobileWhiteboard, boardView, BOARD_ASPECT } from "../props-board";
 import { besideBoard, cardCatalog, catalogView } from "../props-recall";
+import { roomShelf, shelfView } from "../props-shelf";
 
 /**
  * B – Der ideale Job: lichtes Atrium nach der Vorlage (Glasfassade über zwei Geschosse,
@@ -165,6 +166,12 @@ export const buildJob: RoomBuilder = (ctx) => {
   const cat = item(cardCatalog({ wood: mat("#b98a5e"), dark: mat("#4a3022") }), { vocab: "cardCatalog" });
   ctx.place(cat, catX, catZ, 0.45);
   ctx.spot("recall", cat, catalogView(catX, catZ, 0.45));
+
+  // Bücherregal: angeklickt öffnet sich das Regal mit den Texten des Raums (Google Drive)
+  const [shX, shZ] = besideBoard(-2.4, -1.9, 0.45, -1.75);
+  const shelf = item(roomShelf("job"), { vocab: "shelf" });
+  ctx.place(shelf, shX, shZ, 0.45);
+  ctx.spot("shelf", shelf, shelfView(shX, shZ, 0.45));
 
   ctx.zone({ x0: -W / 2 + 0.35, z0: -D / 2 + 0.35, x1: W / 2 - 0.35, z1: D / 2 - 0.35, level: 0, y: 0 });
 

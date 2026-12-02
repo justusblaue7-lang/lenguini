@@ -11,6 +11,7 @@ import { COLS, ROWS } from "../../city";
 import type { RoomBuilder } from "../ctx";
 import { mobileWhiteboard, boardView, BOARD_ASPECT } from "../props-board";
 import { besideBoard, cardCatalog, catalogView } from "../props-recall";
+import { roomShelf, shelfView } from "../props-shelf";
 
 /**
  * D – Stadt der Zukunft: Labor-Pavillon hoch über der Stadt nach den Vorlagen – gläsernes Gewölbe
@@ -243,6 +244,12 @@ export const buildZukunft: RoomBuilder = (ctx) => {
   const cat = item(cardCatalog({ wood: mat("#c9a477"), dark: mat("#6b4e3d") }), { vocab: "cardCatalog" });
   ctx.place(cat, catX, catZ, -0.21);
   ctx.spot("recall", cat, catalogView(catX, catZ, -0.21));
+
+  // Bücherregal: angeklickt öffnet sich das Regal mit den Texten des Raums (Google Drive)
+  const [shX, shZ] = besideBoard(2.2, -3.4, -0.21, -1.7);
+  const shelf = item(roomShelf("zukunft"), { vocab: "shelf" });
+  ctx.place(shelf, shX, shZ, -0.21);
+  ctx.spot("shelf", shelf, shelfView(shX, shZ, -0.21));
 
   ctx.zone({ x0: -W / 2 + 0.4, z0: -D / 2 + 0.55, x1: W / 2 - 0.4, z1: D / 2 - 0.35, level: 0, y: 0 });
 

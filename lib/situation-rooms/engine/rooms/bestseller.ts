@@ -8,6 +8,7 @@ import { canvasTex, rng, HAND, INK } from "../textures";
 import type { RoomBuilder } from "../ctx";
 import { easelWhiteboard, boardView, BOARD_ASPECT } from "../props-board";
 import { cardCatalog, catalogView } from "../props-recall";
+import { shelfView } from "../props-shelf";
 
 /**
  * E – Der Bestseller: Dachstube nach der Vorlage – Satteldach mit Sparren und Kehlbalken,
@@ -222,7 +223,9 @@ export const buildBestseller: RoomBuilder = (ctx) => {
 
   // Büste und Bücherwände
   ctx.place(item(bust({ stone: mat("#e9e4dc") }), { vocab: "bust", movable: true, id: "bueste" }), -1.7, -D / 2 + 0.55, 0.35);
-  ctx.place(item(shelving(1.9, 2.3, 0.36, { frame: wood, rows: 6, seed: 91, decor: cream }), { vocab: "bookshelf" }), -3.55, -D / 2 + 0.22, 0);
+  // Das große Bücherregal ist das Regal mit den Texten des Raums (Google Drive)
+  const shelf = ctx.place(item(shelving(1.9, 2.3, 0.36, { frame: wood, rows: 6, seed: 91, decor: cream }), { vocab: "bookshelf" }), -3.55, -D / 2 + 0.22, 0);
+  ctx.spot("shelf", shelf, shelfView(-3.55, -D / 2 + 0.22, 0, 2.3, 3.1));
   ctx.place(item(raven({ body: mat("#1C120C"), beak: mat("#3a2a1c") }), { vocab: "raven", block: false, noBlob: true }), -3.2, -D / 2 + 0.24, 0.5, { y: 2.33 });
   for (const z of [-2.0, 0.6]) ctx.place(item(shelving(2.2, 1.05, 0.34, { frame: wood, rows: 3, seed: 40 + z * 10, decor: cream }), { vocab: "bookshelf" }), -W / 2 + 0.2, z, Math.PI / 2);
   ctx.place(item(shelving(2.2, 1.05, 0.34, { frame: wood, rows: 3, seed: 77, decor: cream }), { vocab: "bookshelf" }), W / 2 - 0.2, 2.0, -Math.PI / 2);

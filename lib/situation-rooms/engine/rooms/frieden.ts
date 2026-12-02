@@ -9,6 +9,7 @@ import { lakeGarden, OUTSIDE_DEF } from "./outside";
 import type { RoomBuilder, RoomCtx } from "../ctx";
 import { mobileWhiteboard, boardView, BOARD_ASPECT } from "../props-board";
 import { besideBoard, cardCatalog, catalogView } from "../props-recall";
+import { roomShelf, shelfView } from "../props-shelf";
 
 /**
  * B – Politische Verhandlung: Salon nach der Lithografie-Vorlage (Boiserie mit Goldprofilen,
@@ -180,6 +181,12 @@ export const buildFrieden: RoomBuilder = (ctx) => {
   const cat = item(cardCatalog({ wood: mat("#8a5634"), dark: mat("#3a2c24"), brass: mat("#c9a35a") }), { vocab: "cardCatalog" });
   ctx.place(cat, catX, catZ, 0.62);
   ctx.spot("recall", cat, catalogView(catX, catZ, 0.62));
+
+  // Bücherregal: angeklickt öffnet sich das Regal mit den Texten des Raums (Google Drive)
+  const [shX, shZ] = [2.8, -D / 2 + 0.25];
+  const shelf = item(roomShelf("frieden"), { vocab: "displayCabinet" });
+  ctx.place(shelf, shX, shZ, 0);
+  ctx.spot("shelf", shelf, shelfView(shX, shZ, 0, 1.62, 2.4));
 
   ctx.zone({ x0: -W / 2 + 0.35, z0: -D / 2 + 0.35, x1: W / 2 - 0.35, z1: D / 2 - 0.35, level: 0, y: 0 });
   // Lenguini am Verhandlungstisch, dem Eingang zugewandt

@@ -62,6 +62,7 @@ export const VOCAB = {
   pinboard: { de: "die Pinnwand", en: "pinboard", es: "el tablón de corcho", fr: "le tableau d’affichage" },
   stickyNote: { de: "der Klebezettel", en: "sticky note", es: "la nota adhesiva", fr: "le post-it" },
   indexCard: { de: "die Karteikarte", en: "index card", es: "la ficha", fr: "la fiche" },
+  displayCabinet: { de: "die Vitrine", en: "display cabinet", es: "la vitrina", fr: "la vitrine" },
   cardCatalog: { de: "der Karteischrank", en: "card catalogue", es: "el fichero", fr: "le meuble à fiches" },
   folder: { de: "die Mappe", en: "folder", es: "la carpeta", fr: "la chemise" },
   document: { de: "das Dokument", en: "document", es: "el documento", fr: "le document" },

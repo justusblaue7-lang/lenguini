@@ -33,6 +33,7 @@ import { backdrop } from "../backdrop";
 import type { RoomBuilder } from "../ctx";
 import { mobileWhiteboard, boardView, BOARD_ASPECT } from "../props-board";
 import { besideBoard, cardCatalog, catalogView } from "../props-recall";
+import { roomShelf, shelfView } from "../props-shelf";
 
 /**
  * F – Mein erstes Business: die Ideenwerkstatt. Eine eingeschossige Shedhalle im Fabrikhof –
@@ -197,6 +198,12 @@ export const buildBusiness: RoomBuilder = (ctx) => {
   const cat = item(cardCatalog({ wood: mat("#b88a5a"), dark: mat("#3a2c24") }), { vocab: "cardCatalog" });
   ctx.place(cat, catX, catZ, -0.75);
   ctx.spot("recall", cat, catalogView(catX, catZ, -0.75));
+
+  // Bücherregal: angeklickt öffnet sich das Regal mit den Texten des Raums (Google Drive)
+  const [shX, shZ] = [2.38, -D / 2 + 0.22];
+  const shelf = item(roomShelf("business"), { vocab: "shelf" });
+  ctx.place(shelf, shX, shZ, 0);
+  ctx.spot("shelf", shelf, shelfView(shX, shZ, 0));
 
   // ---- Materialbibliothek (Nordwand Ost) ---------------------------------------------------
   ctx.place(item(materialLibrary(2.8, 2.3, { frame: steel, shelf: pine, label: cream }), { vocab: "materialSample" }), 4.3, -D / 2 + 0.26, 0);
