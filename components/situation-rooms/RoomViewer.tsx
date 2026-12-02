@@ -14,8 +14,6 @@ import {
   isUnlocked,
   learnWord,
   lookOf,
-  markVisited,
-  recallOf,
   resetCity,
   resetLook,
   resetProgress,
@@ -35,7 +33,7 @@ import { METRICS, PIECES, evaluate, type CityPiece, type Metric, type PieceKind 
 import { TARGET_LANGS, VOCAB, type TargetLang, type VocabKey } from "@/lib/situation-rooms/vocab";
 import type { PickInfo, PlanData, RoomViewer as Engine } from "@/lib/situation-rooms/engine";
 import { boardPreview, loadBoard, type BoardDoc } from "./whiteboard/model";
-import { RecallPanel, useRecallDue } from "./RecallPanel";
+import { RecallPanel } from "./RecallPanel";
 
 // Das Whiteboard erst laden, wenn es jemand öffnet
 const Whiteboard = dynamic(() => import("./whiteboard/Whiteboard").then((m) => m.Whiteboard), { ssr: false });
@@ -142,7 +140,6 @@ export default function RoomViewer({ roomId, onClose, onSwitch, initialSpot }: {
   const [loadedKey, setLoadedKey] = useState("");
   const [board, setBoard] = useState(false);
   const [recallOpen, setRecallOpen] = useState(false);
-  const recallDue = useRecallDue(roomId, lang);
 
   const placeName = locale === "de" ? room.place.de : room.place.en;
   const loadKey = `${engineTick}|${roomId}|${locale}`;
@@ -330,15 +327,15 @@ export default function RoomViewer({ roomId, onClose, onSwitch, initialSpot }: {
   }, []);
 
   const leaveInspect = useCallback(() => engineRef.current?.leaveInspect(), []);
-  // Fragenkatalog: Kamera fliegt zum Karteischrank im Raum, das Panel öffnet sich danach (onInspect)
+  // Recall: der Knopf öffnet nur das Panel; wer den Karteischrank im Raum anklickt, fliegt hin (onInspect)
   const openRecall = () => {
-    setMode("explore");
     setTutorOpen(false);
-    engineRef.current?.inspect("recall");
+    if (inspecting) leaveInspect();
+    setRecallOpen(true);
   };
   const closeRecall = () => {
     setRecallOpen(false);
-    leaveInspect();
+    if (inspecting === "recall") leaveInspect();
   };
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -354,7 +351,7 @@ export default function RoomViewer({ roomId, onClose, onSwitch, initialSpot }: {
       else if (citySel) engineRef.current?.cityDeselect();
       else if (inspecting === "recall" || recallOpen) {
         setRecallOpen(false);
-        leaveInspect();
+        if (inspecting === "recall") leaveInspect();
       }
       else if (inspecting) leaveInspect();
       else if (tutorOpen) setTutorOpen(false);
@@ -366,7 +363,6 @@ export default function RoomViewer({ roomId, onClose, onSwitch, initialSpot }: {
     return () => window.removeEventListener("keydown", onKey);
   }, [word, inspecting, selected, mode, onClose, leaveInspect, tutorOpen, recallOpen, citySel, board]);
 
-  useEffect(() => markVisited(roomId), [roomId]);
 
   useEffect(() => {
     if (!word) return;
@@ -498,27 +494,6 @@ export default function RoomViewer({ roomId, onClose, onSwitch, initialSpot }: {
         </button>
       )}
 
-      {/* Fragenkatalog im Raum */}
-      {ready && (
-        <button
-          ref={(el) => {
-            markerRefs.current.recall = el;
-          }}
-          type="button"
-          data-sr-hud
-          onClick={openRecall}
-          className="group absolute left-0 top-0 -ml-5 -mt-5 flex h-10 w-10 items-center justify-center rounded-full opacity-0 transition-opacity duration-200 focus-visible:outline-none"
-          aria-label={t("Fragenkatalog öffnen", "Open the question catalogue")}
-        >
-          <span className="relative flex h-8 w-8 items-center justify-center rounded-full bg-white text-[#1C120C] shadow-[0_6px_16px_rgba(60,30,15,0.35)] ring-2 ring-[#F26A21] group-hover:bg-[#F26A21] group-hover:text-white group-focus-visible:ring-[#1C120C]">
-            <span className="text-[0.95rem] font-bold leading-none">?</span>
-          </span>
-          <span className="pointer-events-none absolute left-11 top-1/2 -translate-y-1/2 whitespace-nowrap rounded-full bg-[#1C120C] px-3 py-1 text-[0.8rem] font-semibold text-white opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100">
-            {t("Fragenkatalog", "Question catalogue")}
-          </span>
-        </button>
-      )}
-
       {/* Lenguinis Sprechblase über dem Kopf */}
       <div ref={bubbleRef} data-sr-hud data-on="0" className="group/bubble pointer-events-none absolute left-0 top-0 z-[5] transition-opacity duration-300 data-[on='0']:opacity-0">
         {ready && (bubble || waiting > 0) && (
@@ -549,7 +524,7 @@ export default function RoomViewer({ roomId, onClose, onSwitch, initialSpot }: {
             )}
             {hoverSpot && <p className="mt-0.5 text-[0.72rem] font-semibold uppercase tracking-[0.14em] text-[#F6A160]">{t("Klicken: Aufgabe ansehen", "Click: view task")}</p>}
             {hover?.spot === "whiteboard" && <p className="mt-0.5 text-[0.72rem] font-semibold uppercase tracking-[0.14em] text-[#F6A160]">{t("Klicken: Whiteboard öffnen", "Click: open the whiteboard")}</p>}
-            {hover?.spot === "recall" && <p className="mt-0.5 text-[0.72rem] font-semibold uppercase tracking-[0.14em] text-[#F6A160]">{t("Klicken: Fragenkatalog öffnen", "Click: open the question catalogue")}</p>}
+            {hover?.spot === "recall" && <p className="mt-0.5 text-[0.72rem] font-semibold uppercase tracking-[0.14em] text-[#F6A160]">{t("Klicken: Recall öffnen", "Click: open Recall")}</p>}
             {hover?.tutor && <p className="mt-0.5 text-[0.72rem] text-white/65">{t("Klicken: Tipps und Bewertung", "Click: tips and assessment")}</p>}
             {hover?.piece && <p className="mt-0.5 text-[0.72rem] text-white/65">{t("Ziehen: verschieben · Klicken: auswählen", "Drag: move · Click: select")}</p>}
             {hover?.movable && mode === "design" && <p className="mt-0.5 text-[0.72rem] text-white/65">{t("Klicken zum Auswählen", "Click to select")}</p>}
@@ -563,12 +538,6 @@ export default function RoomViewer({ roomId, onClose, onSwitch, initialSpot }: {
           <p className="text-[0.7rem] font-semibold uppercase tracking-[0.18em] text-[#C65220]/80">{t("Wort im Raum", "Word in the room")}</p>
           <p className="mt-1 text-2xl font-semibold tracking-[-0.02em]">{VOCAB[word.key][lang]}</p>
           <p className="text-sm text-[#6B3B24]">{other(word.key)}</p>
-          {recallOf(state).words.some((w) => w.key === word.key && w.lang === lang) && (
-            <p className="mt-2 flex items-center gap-1.5 text-[0.75rem] font-semibold text-[#C65220]">
-              <span className="h-1.5 w-1.5 rounded-full bg-[#F26A21]" />
-              {t("Im Fragenkatalog", "In your question catalogue")}
-            </p>
-          )}
           <div className="mt-3 flex gap-2">
             <button type="button" onClick={() => speak(VOCAB[word.key][lang], lang)} className={`${CHIP} bg-[#F26A21] text-white hover:bg-[#C65220]`}>
               {t("Anhören", "Listen")}
@@ -652,14 +621,12 @@ export default function RoomViewer({ roomId, onClose, onSwitch, initialSpot }: {
           <button
             type="button"
             onClick={() => (recallOpen ? closeRecall() : openRecall())}
-            disabled={!ready}
             aria-pressed={recallOpen}
-            title={t("Fragenkatalog: Wörter und Fragen abrufen", "Question catalogue: recall words and questions")}
+            title="Recall"
             className={`${PANEL} relative flex h-12 items-center gap-2 px-3.5 text-sm font-semibold hover:bg-white ${recallOpen ? "ring-2 ring-[#F26A21]" : ""}`}
           >
             <RecallIcon />
             <span className="hidden lg:inline">Recall</span>
-            {recallDue > 0 && <span className="absolute -right-1 -top-1 flex h-5 min-w-5 items-center justify-center rounded-full bg-[#1C120C] px-1 text-[0.7rem] font-bold text-white ring-2 ring-white">{recallDue}</span>}
           </button>
           <button
             type="button"

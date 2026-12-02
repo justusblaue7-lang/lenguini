@@ -51,36 +51,20 @@ export interface LearnedWord {
   at: number;
 }
 
-/** Ein selbst notiertes Wort (in der Zielsprache, mit Bedeutung). */
-export interface NotedWord {
+/** Eine selbst notierte Frage mit Antwort. */
+export interface RecallCard {
   id: string;
-  text: string;
-  meaning: string;
+  q: string;
+  a: string;
   lang: TargetLang;
   room: RoomId;
   at: number;
 }
 
-/** Eine selbst notierte Frage. */
-export interface NotedQuestion {
-  id: string;
-  text: string;
-  lang: TargetLang;
-  room: RoomId;
-  at: number;
-}
-
-export type RecallMark = "schwer" | "mittel" | "einfach";
-
-/** Der Fragenkatalog: gesammelte und notierte Wörter, eigene Fragen, Selbsteinschätzung, Antworten. */
+/** Recall: angeklickte Wörter (Deutsch → Zielsprache) und eigene Fragen mit Antwort. */
 export interface RecallState {
   words: LearnedWord[];
-  noted: NotedWord[];
-  questions: NotedQuestion[];
-  /** Karten-ID → letzte Einschätzung */
-  marks: Record<string, RecallMark>;
-  /** Karten-ID → zuletzt notierte Antwort */
-  answers: Record<string, string>;
+  cards: RecallCard[];
 }
 
 export interface RoomProgress {
@@ -94,8 +78,6 @@ interface State {
   lang: TargetLang | null;
   city?: { pieces: CityPiece[]; scenario: Scenario };
   recall?: RecallState;
-  /** Räume, die schon einmal betreten wurden (für die Active-Recall-Fragen) */
-  visited?: RoomId[];
 }
 
 const KEY = "lenguini-situation-rooms";
@@ -248,21 +230,20 @@ export function resetCity() {
 
 // ── Fragenkatalog (Active Recall) ─────────────────────────────────────────
 
-const NO_RECALL: RecallState = { words: [], noted: [], questions: [], marks: {}, answers: {} };
+const NO_RECALL: RecallState = { words: [], cards: [] };
 
 export function recallOf(s: State): RecallState {
-  return { ...NO_RECALL, ...(s.recall ?? {}) };
+  const r = s.recall;
+  return { words: r?.words ?? [], cards: r?.cards ?? [] };
 }
 
 function patchRecall(patch: (r: RecallState) => Partial<RecallState>) {
   load();
   const r = recallOf(state);
-  commit({ ...state, recall: { ...r, ...patch(r) } });
+  commit({ ...state, recall: { ...NO_RECALL, ...r, ...patch(r) } });
 }
 
-const uid = () => `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
-
-/** Angeklicktes Wort in den Katalog aufnehmen (je Sprache nur einmal). */
+/** Angeklicktes Wort aufnehmen (je Sprache nur einmal). */
 export function learnWord(key: VocabKey, lang: TargetLang, room: RoomId) {
   load();
   if (recallOf(state).words.some((w) => w.key === key && w.lang === lang)) return;
@@ -273,32 +254,11 @@ export function forgetWord(key: VocabKey, lang: TargetLang) {
   patchRecall((r) => ({ words: r.words.filter((w) => !(w.key === key && w.lang === lang)) }));
 }
 
-export function noteWord(text: string, meaning: string, lang: TargetLang, room: RoomId) {
-  patchRecall((r) => ({ noted: [...r.noted, { id: uid(), text, meaning, lang, room, at: Date.now() }] }));
+export function addRecallCard(q: string, a: string, lang: TargetLang, room: RoomId) {
+  const id = `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
+  patchRecall((r) => ({ cards: [...r.cards, { id, q, a, lang, room, at: Date.now() }] }));
 }
 
-export function removeNotedWord(id: string) {
-  patchRecall((r) => ({ noted: r.noted.filter((w) => w.id !== id) }));
-}
-
-export function noteQuestion(text: string, lang: TargetLang, room: RoomId) {
-  patchRecall((r) => ({ questions: [...r.questions, { id: uid(), text, lang, room, at: Date.now() }] }));
-}
-
-export function removeQuestion(id: string) {
-  patchRecall((r) => ({ questions: r.questions.filter((q) => q.id !== id) }));
-}
-
-export function setRecallMark(cardId: string, mark: RecallMark) {
-  patchRecall((r) => ({ marks: { ...r.marks, [cardId]: mark } }));
-}
-
-export function setRecallAnswer(cardId: string, answer: string) {
-  patchRecall((r) => ({ answers: { ...r.answers, [cardId]: answer } }));
-}
-
-export function markVisited(room: RoomId) {
-  load();
-  if (state.visited?.includes(room)) return;
-  commit({ ...state, visited: [...(state.visited ?? []), room] });
+export function removeRecallCard(id: string) {
+  patchRecall((r) => ({ cards: r.cards.filter((c) => c.id !== id) }));
 }
