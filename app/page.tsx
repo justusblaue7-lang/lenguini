@@ -13,7 +13,7 @@ import { GrainOverlay } from "@/components/GrainOverlay";
 import { Footer } from "@/components/Footer";
 import { LanguageSwitcher } from "@/components/LanguageSwitcher";
 import { MotionSwitch } from "@/components/MotionSwitch";
-import { NeuroliniSection } from "@/components/neurolini/NeuroliniSection";
+import { FutureLesson } from "@/components/lerntechniken/FutureLesson";
 import { SituationRooms } from "@/components/situation-rooms/SituationRooms";
 import { useT, useLocale, LERNWELT_META_EN, type Locale } from "@/lib/i18n";
 import { usePrefersReducedMotion } from "@/lib/motion";
@@ -1603,13 +1603,13 @@ export default function Home() {
     <main id="top" className="relative min-h-screen overflow-x-clip bg-[#EFE0CC] text-[#1C120C]">
       <BookingModal isOpen={bookingOpen} onClose={() => setBookingOpen(false)} />
 
-      <section className="relative overflow-hidden bg-[#FDF1E5]">
+      <section className="relative z-10 bg-[#FDF1E5]">
         <div className="absolute inset-0 bg-[linear-gradient(180deg,#FFF9F1_0%,#FEF3E8_55%,#FDF1E5_100%)]" />
         {/* Weiche Lichtflecken oben, nach unten ausgeblendet – die Unterkante bleibt im hellen Ton, in dem das Farbfeld darunter ansetzt. */}
         <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_20%_8%,rgba(255,255,255,0.92)_0%,transparent_42%),radial-gradient(circle_at_76%_66%,rgba(255,255,255,0.14)_0%,transparent_48%)] [-webkit-mask-image:linear-gradient(to_bottom,#000_70%,transparent_100%)] [mask-image:linear-gradient(to_bottom,#000_70%,transparent_100%)]" />
         <GrainOverlay />
 
-        <nav className="relative z-20 mx-auto mt-5 flex max-w-7xl items-center justify-between rounded-[2rem] border border-white/70 bg-white/48 px-4 py-3 shadow-[0_24px_80px_rgba(80,45,24,0.10)] backdrop-blur-2xl">
+        <nav className="relative z-20 mx-3 mt-4 flex max-w-7xl sm:mx-5 sm:mt-5 lg:mx-auto items-center justify-between rounded-[2rem] border border-white/60 bg-[linear-gradient(100deg,#FFF1E3_0%,#FFD3AE_30%,#FBA56A_68%,#F26A21_100%)] px-4 py-3 shadow-[0_24px_70px_rgba(242,106,33,0.22),inset_0_1px_0_rgba(255,255,255,0.7)] backdrop-blur-2xl">
           <a
             href="#top"
             aria-label={t("Lenguini Startseite", "Lenguini home")}
@@ -1647,18 +1647,15 @@ export default function Home() {
           </div>
 
           <div className="flex items-center gap-2 sm:gap-3">
-            <span className="hidden md:inline-flex">
-              <MotionSwitch variant="icon" />
-            </span>
             <LanguageSwitcher />
             <button
               type="button"
               onClick={() => setBookingOpen(true)}
-              className="rounded-xl bg-[#8F3A1F] px-4 py-3 text-sm font-semibold text-white shadow-[0_18px_44px_rgba(143,58,31,0.22)] transition duration-300 hover:-translate-y-0.5 hover:bg-[#723018] sm:px-6"
+              className="rounded-xl bg-[#1C120C] px-4 py-3 text-sm font-semibold text-white shadow-[0_18px_44px_rgba(28,18,12,0.28)] transition duration-300 hover:-translate-y-0.5 hover:bg-[#3A1D12] sm:px-6"
             >
-              <span className="sm:hidden">{t("Buchen", "Book")}</span>
+              <span className="sm:hidden">{t("Probestunde", "Trial lesson")}</span>
               <span className="hidden sm:inline">
-                {t("Erstgespräch buchen", "Book intro call")}
+                {t("Kostenlose Probestunde", "Free trial lesson")}
               </span>
             </button>
 
@@ -1691,7 +1688,7 @@ export default function Home() {
         {mobileNavOpen && (
           <div
             id="mobile-nav-panel"
-            className="relative z-20 mx-auto mt-2 max-w-7xl px-0 lg:hidden"
+            className="relative z-20 mx-3 mt-2 max-w-7xl px-0 sm:mx-5 lg:hidden"
           >
             <nav
               aria-label={t("Hauptnavigation", "Main navigation")}
@@ -1730,8 +1727,9 @@ export default function Home() {
 
         <div className="relative mx-auto max-w-7xl">
           <h2 className="max-w-5xl font-semibold tracking-[-0.04em] text-[#1C120C]">
-            <span className={`block text-[2.4rem] leading-[1.02] sm:text-6xl lg:text-7xl ${RED_GRADIENT}`}>Lenguini Situation Rooms</span>
-            <span className="mt-2 block text-[1.5rem] leading-[1.1] sm:text-3xl lg:text-[2.6rem]">{t("Individualisiertes Projektlernen", "Individualised project learning")}</span>
+            {/* pb: bei bg-clip-text malt der Verlauf nur bis zur Zeilenbox – ohne Polster verschwinden die Unterlängen (g) */}
+            <span className={`block pb-[0.14em] text-[2.4rem] leading-[1.02] sm:text-6xl lg:text-7xl ${RED_GRADIENT}`}>Lenguini Situation Rooms</span>
+            <span className="-mt-[0.1em] block text-[1.5rem] leading-[1.1] sm:text-3xl lg:text-[2.6rem]">{t("Individualisiertes Projektlernen", "Individualised project learning")}</span>
           </h2>
 
           <SituationRooms />
@@ -1751,7 +1749,7 @@ export default function Home() {
         </div>
 
         <div className="relative mt-10 sm:mt-14">
-          <NeuroliniSection />
+          <FutureLesson />
         </div>
       </section>
 

@@ -7,7 +7,7 @@ import { fluid } from "@/lib/fluid";
 
 /**
  * Die drei Lerntechniken: Motive, Logo (MethodLogo) und der verbundene Ablauf (TechniquePath)
- * über Lenguinis Küche.
+ * über der Unterrichtsstunde im Situation Room „Stadt der Zukunft“ (components/lerntechniken).
  *
  * A zeigt Feynman beim Erklären (Illustration), C ein Bild aus dem gebauten Abfragetool (Recall).
  * B zeigt einen Situation Room als Schnittmodell – den Salon der politischen Verhandlung mit Lenguini,
