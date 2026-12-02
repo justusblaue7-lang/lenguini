@@ -1485,134 +1485,6 @@ function TeamMemberCard({
   );
 }
 
-// ---------------------------------------------------------------------------
-// Hero-Intro: Eintipp-Effekt für die H1 + gestaffeltes Einblenden des Rests.
-// Reine Inszenierung – am fertigen Zustand (Text, Farben, Layout, Umbrüche)
-// ändert sich nichts, es kommt nur eine zeitliche Choreografie beim Laden
-// dazu. Barrierefreiheit: `aria-label` trägt den vollen Text ab dem ersten
-// Server-Render, unabhängig vom Animationsstand; die animierten Zeichen sind
-// rein dekorativ (`aria-hidden`).
-// ---------------------------------------------------------------------------
-
-function TypewriterHeadline({
-  text,
-  className,
-  onDone,
-}: {
-  text: string;
-  className: string;
-  onDone?: () => void;
-}) {
-  const [revealed, setRevealed] = useState(0);
-  const [cursorPhase, setCursorPhase] = useState<"typing" | "linger" | "hidden">("typing");
-  const onDoneRef = useRef(onDone);
-
-  // Immer die aktuellste onDone-Referenz halten, ohne dass sie den Typing-
-  // Effekt unten neu auslöst (der darf nur auf `text` reagieren – sonst würde
-  // jeder Re-Render von Home() z.B. beim Öffnen des Booking-Modals die H1
-  // erneut von vorne tippen lassen).
-  useEffect(() => {
-    onDoneRef.current = onDone;
-  });
-
-  useEffect(() => {
-    // Reset passiert strukturell über `key={text}` am Aufrufort (Home()) –
-    // ein Sprachwechsel mountet die Komponente frisch, statt hier synchron
-    // setState aufzurufen. Dieser Effekt reagiert also nur auf das, was nach
-    // dem Mount passiert.
-    //
-    // Bewusst KEIN `prefers-reduced-motion`-Check hier: iOS setzt dieses
-    // Media-Feature bereits im Stromsparmodus automatisch auf "reduce" –
-    // unabhängig von der echten Bedienungshilfen-Einstellung. Genau das
-    // sorgte dafür, dass der Tipp-Effekt auf dem iPhone unsichtbar blieb
-    // (sofort voller Text), während er auf Mac/iPad normal lief. Für diese
-    // kurze, kleinräumige Zeichen-Enthüllung ist das Risiko für Bewegungs-
-    // unverträglichkeit vernachlässigbar – anders als bei Parallax/Zoom.
-    let cancelled = false;
-    let timeoutId: ReturnType<typeof setTimeout>;
-    let lingerTimeoutId: ReturnType<typeof setTimeout>;
-
-    let index = 0;
-
-    function scheduleNext(delay: number) {
-      timeoutId = setTimeout(tick, delay);
-    }
-
-    function tick() {
-      if (cancelled) return;
-      index += 1;
-      setRevealed(index);
-
-      if (index >= text.length) {
-        onDoneRef.current?.();
-        lingerTimeoutId = setTimeout(() => {
-          if (!cancelled) setCursorPhase("hidden");
-        }, 1100);
-        return;
-      }
-
-      const justTyped = text[index - 1];
-      // Leichtes Jitter pro Zeichen plus Mikropausen an Wort-/Satzgrenzen –
-      // eine konstante Taktung wirkt maschinell statt getippt.
-      const base = 22 + Math.random() * 22;
-      const pause = /\s/.test(justTyped) ? 45 : /[.,–—!?]/.test(justTyped) ? 110 : 0;
-      scheduleNext(base + pause);
-    }
-
-    scheduleNext(250);
-
-    return () => {
-      cancelled = true;
-      clearTimeout(timeoutId);
-      clearTimeout(lingerTimeoutId);
-    };
-  }, [text]);
-
-  return (
-    <h1 className={className} aria-label={text}>
-      <span aria-hidden="true">
-        {Array.from(text).map((char, index) => (
-          <span key={index} style={{ visibility: index < revealed ? "visible" : "hidden" }}>
-            {char}
-          </span>
-        ))}
-      </span>
-      <span
-        aria-hidden="true"
-        className={`ml-1 inline-block h-[0.82em] w-[3px] translate-y-[0.09em] rounded-full bg-current align-middle transition-opacity duration-300 ${
-          cursorPhase === "hidden" ? "opacity-0" : "animate-caret-blink"
-        }`}
-      />
-    </h1>
-  );
-}
-
-function RevealIn({
-  show,
-  delayMs = 0,
-  className,
-  children,
-}: {
-  show: boolean;
-  delayMs?: number;
-  className?: string;
-  children: ReactNode;
-}) {
-  // Bewusst ohne `motion-reduce:`-Handling – siehe Kommentar in
-  // TypewriterHeadline: iOS aktiviert "reduce" schon im Stromsparmodus,
-  // unabhängig von einer echten Bedienungshilfen-Präferenz. Für dieses
-  // kurze Fade/Slide-up ist das kein nennenswertes Risiko.
-  return (
-    <div
-      className={`transition-all duration-700 ease-out ${
-        show ? "opacity-100 translate-y-0" : "translate-y-3 opacity-0"
-      } ${className ?? ""}`}
-      style={{ transitionDelay: show ? `${delayMs}ms` : "0ms" }}
-    >
-      {children}
-    </div>
-  );
-}
 
 /*
  * Farbfeld hinter allen Inhaltssektionen (von „Warum Lenguini“ bis „Kontakt“): EINE durchgehende
@@ -1665,8 +1537,6 @@ const FIELD_GRAIN =
 
 export default function Home() {
   const [bookingOpen, setBookingOpen] = useState(false);
-  const [heroMounted, setHeroMounted] = useState(false);
-  const [heroTypingDone, setHeroTypingDone] = useState(false);
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
   const t = useT();
 
@@ -1689,18 +1559,6 @@ export default function Home() {
     return () => ro.disconnect();
   }, []);
 
-  // Badge, Absatz, Buttons und Bild blenden direkt nach dem Mount gestaffelt ein, während
-  // sich die H1 parallel tippt – nichts wartet auf das Ende des Tippens (sonst steht der
-  // Hero sekundenlang leer da). heroTypingDone färbt nur noch die Hervorhebung im Absatz.
-  useEffect(() => {
-    const rafId = requestAnimationFrame(() => setHeroMounted(true));
-    // Sicherheitsnetz: falls der Tipp-Effekt aus irgendeinem Grund nie `onDone` feuert.
-    const failsafe = setTimeout(() => setHeroTypingDone(true), 4000);
-    return () => {
-      cancelAnimationFrame(rafId);
-      clearTimeout(failsafe);
-    };
-  }, []);
 
   // Mobiles Menü: Escape schließt, Body-Scroll ist gesperrt solange es offen
   // ist (sonst scrollt die Seite unsichtbar hinter dem Panel weiter), und ein
@@ -1854,80 +1712,6 @@ export default function Home() {
           </div>
         )}
 
-        {/* Legitimations-Badge: bewusst zentriert und als eigenes Element
-            zwischen Nav und Hero-Textspalte (nicht in die linksbündige
-            Hero-Copy verwoben) – die erste Frage, die sich ein Elternteil
-            beim Begriff "wissenschaftlich fundierte Nachhilfe" stellt, ist
-            "von wem?". Lehramtsstudierende bringen die didaktische
-            Ausbildung, Muttersprachler:innen die authentische
-            Sprachkompetenz – zusammen die eigentliche Begründung für den
-            Wirksamkeits-Anspruch der Seite, nicht nur eine Randnotiz. */}
-        <div className="relative z-20 mx-auto mt-6 max-w-7xl px-6 text-center lg:mt-8">
-          <RevealIn show={heroMounted}>
-            <p className="inline-flex flex-wrap items-center justify-center gap-x-2 gap-y-1 rounded-full border border-white/64 bg-white/34 px-5 py-2.5 text-xs font-semibold uppercase tracking-[0.14em] text-[#3A1D12]/85 shadow-[inset_0_1px_0_rgba(255,255,255,0.76),0_14px_34px_rgba(80,45,24,0.05)] backdrop-blur-xl sm:text-sm">
-              {t(
-                "Unterrichtet von Lehramtsstudierenden & Muttersprachler:innen",
-                "Taught by trainee teachers & native speakers",
-              )}
-            </p>
-          </RevealIn>
-        </div>
-
-        <div className="relative z-10 mx-auto max-w-7xl px-6 pb-4 pt-8 lg:pb-6 lg:pt-10">
-          <div className="relative z-20 max-w-[38.125rem]">
-            <TypewriterHeadline
-              key={t("Wissenschaftlich fundierte Sprachbildung", "Language education, grounded in science")}
-              text={t("Wissenschaftlich fundierte Sprachbildung", "Language education, grounded in science")}
-              onDone={() => setHeroTypingDone(true)}
-              className="mt-2 max-w-[38.125rem] font-serif text-[2.15rem] font-medium leading-[1.02] tracking-[-0.045em] text-[#24150F] sm:text-6xl sm:leading-[0.96] lg:text-7xl"
-            />
-
-            <RevealIn show={heroMounted} delayMs={250}>
-              <div className="mt-7 flex max-w-[36.875rem] items-stretch gap-4 sm:gap-5">
-                <span
-                  aria-hidden="true"
-                  className="w-px shrink-0 bg-gradient-to-b from-[#8F3A1F]/45 to-[#8F3A1F]/10"
-                />
-
-                <p className="font-serif text-lg leading-8 tracking-[-0.025em] text-[#4A2A18] sm:text-xl sm:leading-9">
-                  {t("Lenguini bietet individualisierte Sprachbildung basierend auf ", "Lenguini offers individualised language education grounded in ")}
-                  <span
-                    className={`transition-colors duration-[900ms] ease-out ${
-                      heroTypingDone ? "text-[#D7352A]" : "text-[#4A2A18]"
-                    }`}
-                    style={{ transitionDelay: heroTypingDone ? "450ms" : "0ms" }}
-                  >
-                    {t("neurodidaktischen Erkenntnissen", "neurodidactic insights")}
-                  </span>
-                  {t(
-                    " – für nachhaltigen Spracherfolg in Deutsch, Englisch, Spanisch und Französisch.",
-                    " – for lasting success in German, English, Spanish and French.",
-                  )}
-                </p>
-              </div>
-            </RevealIn>
-
-            <RevealIn show={heroMounted} delayMs={400}>
-              <div className="mt-9 flex flex-wrap gap-4">
-                <button
-                  type="button"
-                  onClick={() => setBookingOpen(true)}
-                  className="rounded-xl bg-[#D85A21] px-7 py-3.5 text-sm font-semibold text-white shadow-[0_18px_42px_rgba(216,90,33,0.22)] transition duration-300 hover:-translate-y-0.5 hover:bg-[#B94B1E]"
-                >
-                  {t("Kostenloses Erstgespräch", "Free intro call")}
-                </button>
-
-                <a
-                  href="#warum"
-                  className="rounded-xl border border-white/64 bg-white/34 px-7 py-3.5 text-sm font-semibold text-[#3A1D12]/78 shadow-[inset_0_1px_0_rgba(255,255,255,0.76),0_14px_34px_rgba(80,45,24,0.05)] backdrop-blur-xl transition duration-300 hover:-translate-y-0.5 hover:bg-white/48"
-                >
-                  {t("Mehr über unser Konzept", "More about our concept")}
-                </a>
-              </div>
-            </RevealIn>
-          </div>
-
-        </div>
       </section>
 
       {/* Ab hier bis „Kontakt“ liegt alles auf EINEM Farbfeld (CONTENT_FIELD). Die Leiste ist
