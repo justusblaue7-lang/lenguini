@@ -2,7 +2,7 @@
 
 import Image from "next/image";
 import dynamic from "next/dynamic";
-import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { useLocale, useT } from "@/lib/i18n";
 import { usePrefersReducedMotion } from "@/lib/motion";
@@ -35,6 +35,7 @@ import type { PickInfo, PlanData, RoomViewer as Engine } from "@/lib/situation-r
 import { boardPreview, loadBoard, type BoardDoc } from "./whiteboard/model";
 import { RecallPanel } from "./RecallPanel";
 import { briefIn, taskIn } from "@/lib/situation-rooms/task-lang";
+import { GermanToggle, TaskLang } from "./task-lang-ui";
 
 // Das Whiteboard erst laden, wenn es jemand öffnet
 const Whiteboard = dynamic(() => import("./whiteboard/Whiteboard").then((m) => m.Whiteboard), { ssr: false });
@@ -90,29 +91,6 @@ function RecallIcon() {
   );
 }
 
-/**
- * Aufgabenstellungen stehen in der Zielsprache; „Auf Deutsch“ blendet sie auf Deutsch ein
- * (gilt für Projekt, Objekt und Tutor gleichzeitig).
- */
-const TaskLang = createContext<{ room: RoomId; lang: TargetLang; german: boolean; setGerman: (v: boolean) => void }>({ room: "job", lang: "en", german: false, setGerman: () => {} });
-
-const ENDONYM: Record<TargetLang, string> = { en: "In English", es: "En español", fr: "En français", de: "Auf Deutsch" };
-
-function GermanToggle({ className = "" }: { className?: string }) {
-  const { lang, german, setGerman } = useContext(TaskLang);
-  if (lang === "de") return null;
-  return (
-    <button
-      type="button"
-      onClick={() => setGerman(!german)}
-      aria-pressed={german}
-      className={`shrink-0 rounded-full px-2.5 py-1 text-[0.72rem] font-semibold transition-colors ${german ? "bg-[#1C120C] text-white hover:bg-[#3A2216]" : "bg-[#1C120C]/6 text-[#1C120C]/70 hover:bg-[#1C120C]/12"} ${className}`}
-    >
-      {german ? ENDONYM[lang] : "Auf Deutsch"}
-    </button>
-  );
-}
-
 function speak(text: string, lang: TargetLang) {
   try {
     const synth = window.speechSynthesis;
@@ -163,6 +141,7 @@ export default function RoomViewer({ roomId, onClose, onSwitch, initialSpot }: {
   const [engineTick, setEngineTick] = useState(0);
   const [loadedKey, setLoadedKey] = useState("");
   const [board, setBoard] = useState(false);
+  const [boardTask, setBoardTask] = useState<string | null>(null);
   const [recallOpen, setRecallOpen] = useState(false);
   const [taskGerman, setTaskGerman] = useState(false);
 
@@ -301,7 +280,9 @@ export default function RoomViewer({ roomId, onClose, onSwitch, initialSpot }: {
     engineRef.current?.leaveInspect();
     boardPreview(doc).then((cv) => engineRef.current?.setBoardImage(cv));
   };
-  const openBoard = () => {
+  // Whiteboard: aus einer Aufgabe heraus geöffnet, zeigt es genau diese Aufgabe an
+  const openBoard = (taskId?: string) => {
+    setBoardTask(taskId ?? null);
     setMode("explore");
     setTutorOpen(false);
     engineRef.current?.inspect("whiteboard");
@@ -330,6 +311,28 @@ export default function RoomViewer({ roomId, onClose, onSwitch, initialSpot }: {
     eng.bindPlayer(playerRef.current);
     eng.bindTutorBubble(bubbleRef.current);
   }, [ready, plan, mode]);
+
+  // Lenguinis Sprechblase weicht offenen Panels aus (Projekt links, Objekt/Tutor/Recall rechts)
+  useEffect(() => {
+    const eng = engineRef.current;
+    if (!eng || !ready) return;
+    const update = () => {
+      const panels = [...document.querySelectorAll<HTMLElement>("[data-sr-panel]")];
+      let l = 0;
+      let r = 0;
+      const w = window.innerWidth;
+      for (const el of panels) {
+        const b = el.getBoundingClientRect();
+        if (b.width === 0) continue;
+        if (b.left + b.width / 2 < w / 2) l = Math.max(l, b.right);
+        else r = Math.max(r, w - b.left);
+      }
+      eng.setBubbleInsets(l, r);
+    };
+    update();
+    window.addEventListener("resize", update);
+    return () => window.removeEventListener("resize", update);
+  }, [ready, mode, inspecting, tutorOpen, recallOpen, board]);
 
   // Sprechblase blendet sich nach einer Weile aus
   useEffect(() => {
@@ -505,7 +508,7 @@ export default function RoomViewer({ roomId, onClose, onSwitch, initialSpot }: {
           }}
           type="button"
           data-sr-hud
-          onClick={openBoard}
+          onClick={() => openBoard()}
           className="group absolute left-0 top-0 -ml-5 -mt-5 flex h-10 w-10 items-center justify-center rounded-full opacity-0 transition-opacity duration-200 focus-visible:outline-none"
           aria-label={t("Whiteboard öffnen", "Open the whiteboard")}
         >
@@ -634,7 +637,7 @@ export default function RoomViewer({ roomId, onClose, onSwitch, initialSpot }: {
           </div>
           <button
             type="button"
-            onClick={openBoard}
+            onClick={() => openBoard()}
             disabled={!ready}
             title={t("Whiteboard öffnen", "Open the whiteboard")}
             className={`${PANEL} flex h-12 items-center gap-2 px-3.5 text-sm font-semibold hover:bg-white disabled:opacity-50`}
@@ -694,7 +697,7 @@ export default function RoomViewer({ roomId, onClose, onSwitch, initialSpot }: {
 
       {/* Projekt */}
       {mode === "project" && (
-        <aside data-sr-hud className={`${PANEL} absolute bottom-4 left-4 top-24 flex w-[25rem] flex-col overflow-hidden`}>
+        <aside data-sr-hud data-sr-panel className={`${PANEL} absolute bottom-4 left-4 top-24 flex w-[25rem] flex-col overflow-hidden`}>
           <div className="overflow-y-auto p-5">
             <div className="flex items-center justify-between gap-3">
               <p className="text-[0.7rem] font-semibold uppercase tracking-[0.2em] text-[#C65220]/80">{t("Projektauftrag", "Project brief")}</p>
@@ -713,7 +716,7 @@ export default function RoomViewer({ roomId, onClose, onSwitch, initialSpot }: {
             </div>
             <ol className="mt-5 space-y-3">
               {room.tasks.map((task, i) => (
-                <TaskCard key={task.id} index={i} task={task} status={tasks[task.id] ?? "open"} tutor={false} onGrade={grade} onShow={() => engineRef.current?.inspect(task.spot)} onBoard={openBoard} />
+                <TaskCard key={task.id} index={i} task={task} status={tasks[task.id] ?? "open"} tutor={false} onGrade={grade} onShow={() => engineRef.current?.inspect(task.spot)} onBoard={() => openBoard(task.id)} />
               ))}
             </ol>
             {unlocked ? (
@@ -775,7 +778,7 @@ export default function RoomViewer({ roomId, onClose, onSwitch, initialSpot }: {
 
       {/* Inspektion */}
       {inspectSpot && (
-        <aside data-sr-hud className={`${PANEL} absolute bottom-4 right-4 top-[8.5rem] flex ${isModel ? "w-[26rem]" : "w-[24rem]"} flex-col overflow-hidden`}>
+        <aside data-sr-hud data-sr-panel className={`${PANEL} absolute bottom-4 right-4 top-[8.5rem] flex ${isModel ? "w-[26rem]" : "w-[24rem]"} flex-col overflow-hidden`}>
           <div className="overflow-y-auto p-5">
             <div className="flex items-start justify-between gap-3">
               <p className="text-[0.7rem] font-semibold uppercase tracking-[0.2em] text-[#C65220]/80">
@@ -811,7 +814,7 @@ export default function RoomViewer({ roomId, onClose, onSwitch, initialSpot }: {
             )}
             {inspectTask && (
               <div className="mt-5">
-                <TaskCard index={room.tasks.indexOf(inspectTask)} task={inspectTask} status={tasks[inspectTask.id] ?? "open"} tutor={false} onGrade={grade} onBoard={openBoard} expanded />
+                <TaskCard index={room.tasks.indexOf(inspectTask)} task={inspectTask} status={tasks[inspectTask.id] ?? "open"} tutor={false} onGrade={grade} onBoard={() => openBoard(inspectTask.id)} expanded />
               </div>
             )}
           </div>
@@ -884,7 +887,7 @@ export default function RoomViewer({ roomId, onClose, onSwitch, initialSpot }: {
       )}
 
       {/* Whiteboard des Raums */}
-      {board && <Whiteboard key={roomId} roomId={roomId} letter={room.letter} title={t(room.title.de, room.title.en)} t={t} onClose={closeBoard} />}
+      {board && <Whiteboard key={roomId} roomId={roomId} letter={room.letter} title={t(room.title.de, room.title.en)} t={t} focusTask={boardTask} onClose={closeBoard} />}
     </div>
     </TaskLang.Provider>,
     document.body,
@@ -917,7 +920,7 @@ function TutorPanel({
   const tl = useContext(TaskLang);
   const [openHint, setOpenHint] = useState<string | null>(() => room.tasks.find((x) => (tasks[x.id] ?? "open") !== "approved")?.id ?? null);
   return (
-    <aside data-sr-hud className={`${PANEL} absolute bottom-4 right-4 top-[8.5rem] flex w-[24rem] flex-col overflow-hidden`} aria-label={t("Lenguini, dein Tutor", "Lenguini, your tutor")}>
+    <aside data-sr-hud data-sr-panel className={`${PANEL} absolute bottom-4 right-4 top-[8.5rem] flex w-[24rem] flex-col overflow-hidden`} aria-label={t("Lenguini, dein Tutor", "Lenguini, your tutor")}>
       <div className="flex items-center gap-3 border-b border-[#1C120C]/8 p-4">
         <span className="relative h-12 w-12 shrink-0 overflow-hidden rounded-full bg-[#F26A21] ring-2 ring-white">
           <Image src="/lenguini-face.png" width={48} height={48} alt="" className="h-full w-full object-cover" />
@@ -1259,7 +1262,7 @@ function DesignPanel({ roomId, look, selected, onRotate, onRemove, onAdd }: { ro
   };
 
   return (
-    <aside data-sr-hud className={`${PANEL} absolute bottom-4 right-4 top-[8.5rem] flex w-[22rem] flex-col overflow-hidden`}>
+    <aside data-sr-hud data-sr-panel className={`${PANEL} absolute bottom-4 right-4 top-[8.5rem] flex w-[22rem] flex-col overflow-hidden`}>
       <div className="space-y-6 overflow-y-auto p-5">
         <div>
           <p className="text-[0.7rem] font-semibold uppercase tracking-[0.2em] text-[#C65220]/80">{t("Dein Raum", "Your room")}</p>

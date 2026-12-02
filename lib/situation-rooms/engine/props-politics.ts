@@ -1,7 +1,7 @@
 import { canvasTex, rng, textBlock, HAND, INK, SANS, SERIF } from "./textures";
 
 /**
- * Raum B – Politische Verhandlung: drei Parteien streiten im Rathaus von Tigerville über neue
+ * Raum B – Politische Verhandlung: drei Parteien streiten im Rathaus von Lengione über neue
  * Sportstätten in Lengione. Tiger-Partei (A, Tennishalle), Leopard-Partei (B, Kunstrasenplatz),
  * Löwen-Partei (C, Sportpark). Wahlplakate, Tischfahnen und die Karte von Lengione.
  */
@@ -365,7 +365,7 @@ export function partyPosterTex(p: Party, t: T) {
       g.fillStyle = "rgba(255,255,255,0.7)";
       g.fillRect(70, 1300, w - 140, 4);
       g.font = `600 34px ${SANS}`;
-      g.fillText(t("Debatte heute Abend im Rathaus Tigerville", "Debate tonight at Tigerville town hall"), 70, 1356);
+      g.fillText(t("Debatte heute Abend im Rathaus Lengione", "Debate tonight at Lengione town hall"), 70, 1356);
     },
     { wrap: false },
   );

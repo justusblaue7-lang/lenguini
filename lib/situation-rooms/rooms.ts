@@ -190,7 +190,7 @@ export const ROOMS: RoomInfo[] = [
     id: "frieden",
     letter: "B",
     title: { de: "Politische Verhandlung", en: "Political negotiation" },
-    place: { de: "Das Rathaus von Tigerville", en: "Tigerville town hall" },
+    place: { de: "Das Rathaus von Lengione", en: "Lengione town hall" },
     teaser: {
       de: "Drei politische Parteien, die sich über den Bau von Sportstätten in Lengione uneinig sind.",
       en: "Three political parties that disagree about building sports facilities in Lengione.",
@@ -200,8 +200,8 @@ export const ROOMS: RoomInfo[] = [
       en: "Party A wants to build an indoor tennis centre, party B a new artificial turf pitch, and party C wants to create public sports facilities in a park.",
     },
     greeting: {
-      de: "Willkommen im Rathaus in Tigerville. Heute Abend sitzen sich die Vertreter von drei gewählten Parteien gegenüber. Versetze dich in ihre Lage hinein und modelliere eine politische Debatte.",
-      en: "Welcome to Tigerville town hall. Tonight the representatives of three elected parties face each other. Put yourself in their shoes and model a political debate.",
+      de: "Willkommen im Rathaus von Lengione. Heute Abend sitzen sich die Vertreter von drei gewählten Parteien gegenüber. Versetze dich in ihre Lage hinein und modelliere eine politische Debatte.",
+      en: "Welcome to Lengione town hall. Tonight the representatives of three elected parties face each other. Put yourself in their shoes and model a political debate.",
     },
     spots: [
       {

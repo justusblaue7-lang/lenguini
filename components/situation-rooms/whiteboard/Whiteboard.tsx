@@ -19,7 +19,7 @@ import {
   loadBoard,
   makeEdge,
   makeNode,
-  mindmapItems,
+  feynmanItems,
   nearStroke,
   renderBoard,
   saveBoard,
@@ -42,10 +42,11 @@ import {
   type SizeId,
   type View,
 } from "./model";
+import { WhiteboardTask } from "../task-lang-ui";
 
 /**
  * Das digitale Whiteboard eines Situation Rooms – sauber und direkt wie Mural: unendliche Fläche
- * mit Punktraster, Notizzettel, Formen, Text, Verbinder, Mindmap-Äste (+ an jeder Seite, Tab),
+ * mit Punktraster, Notizzettel, Formen, Text, Verbinder, Äste (+ an jeder Seite, Tab), Feynman (freie Assoziationen),
  * Stift und Textmarker, Radierer, Bilder (einfügen, ziehen, auswählen), Mehrfachauswahl,
  * Größe ändern, Rückgängig/Wiederholen, Kopieren, Zoom und Export als PNG. Gespeichert wird je
  * Raum im Browser. Bedienung mit Maus, Trackpad (Pinch), Stift und Touch (zwei Finger).
@@ -71,6 +72,8 @@ interface Props {
   letter: string;
   title: string;
   t: (de: string, en: string) => string;
+  /** Aufgabe, aus der das Whiteboard geöffnet wurde (sonst die erste offene) */
+  focusTask?: string | null;
   onClose(doc: BoardDoc): void;
 }
 
@@ -79,7 +82,7 @@ const MAX_K = 4;
 const ORANGE = "#F26A21";
 const isMac = () => typeof navigator !== "undefined" && /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent);
 
-export function Whiteboard({ roomId, letter, title, t, onClose }: Props) {
+export function Whiteboard({ roomId, letter, title, t, focusTask = null, onClose }: Props) {
   const initial = useMemo(() => loadBoard(roomId), [roomId]);
   const [items, setItemsState] = useState<BoardItem[]>(initial.items);
   const [view, setViewState] = useState<View>(initial.view ?? { x: 0, y: 0, k: 1 });
@@ -102,6 +105,10 @@ export function Whiteboard({ roomId, letter, title, t, onClose }: Props) {
   const [shown, setShown] = useState(false);
 
   const stageRef = useRef<HTMLDivElement>(null);
+  // Rechtsklick → Einfügen: ein unsichtbares Eingabefeld unter dem Mauszeiger, damit das
+  // Kontextmenü des Browsers „Einfügen“ anbietet; eingefügt wird an dieser Stelle
+  const pasteRef = useRef<HTMLTextAreaElement>(null);
+  const pasteAt = useRef<[number, number] | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
   const itemsRef = useRef(items);
   const viewRef = useRef(view);
@@ -422,9 +429,10 @@ export function Whiteboard({ roomId, letter, title, t, onClose }: Props) {
     [commit],
   );
 
-  const startMindmap = useCallback(() => {
+  // Feynman: das Thema in der Mitte, ringsum leere Blasen für freie Assoziationen
+  const startFeynman = useCallback(() => {
     const [cx, cy] = centerWorld();
-    const list = mindmapItems(roomId, cx, cy, t);
+    const list = feynmanItems(roomId, cx, cy, t);
     commit([...itemsRef.current, ...list]);
     setSel([list[0].id]);
     setTool("select");
@@ -501,6 +509,19 @@ export function Whiteboard({ roomId, letter, title, t, onClose }: Props) {
   };
 
   const onPointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
+    const catcher = pasteRef.current;
+    if (e.button === 2 && catcher && stageRef.current) {
+      // kein mousedown: sonst nimmt der Browser dem Feld den Fokus gleich wieder
+      e.preventDefault();
+      const s = stageRef.current.getBoundingClientRect();
+      catcher.style.left = `${e.clientX - s.left - 12}px`;
+      catcher.style.top = `${e.clientY - s.top - 12}px`;
+      catcher.style.pointerEvents = "auto";
+      catcher.focus({ preventScroll: true });
+      pasteAt.current = toWorld(e.clientX, e.clientY);
+      return;
+    }
+    if (catcher && document.activeElement === catcher) catcher.blur();
     begin(e);
     setDragKind(drag.current?.kind ?? null);
   };
@@ -847,16 +868,19 @@ export function Whiteboard({ roomId, letter, title, t, onClose }: Props) {
   useEffect(() => {
     const onPaste = (e: ClipboardEvent) => {
       if ((document.activeElement as HTMLElement | null)?.isContentEditable) return;
+      const viaMenu = e.target === pasteRef.current;
+      const at = viaMenu ? (pasteAt.current ?? undefined) : undefined;
+      if (viaMenu) pasteRef.current?.blur();
       const file = [...(e.clipboardData?.files ?? [])].find((f) => f.type.startsWith("image/"));
       if (file) {
         e.preventDefault();
-        void addImage(file);
+        void addImage(file, at);
         return;
       }
       const text = e.clipboardData?.getData("text/plain")?.trim();
       if (text && !clipboard.current.length) {
         e.preventDefault();
-        const [cx, cy] = centerWorld();
+        const [cx, cy] = at ?? centerWorld();
         const n = makeNode("note", cx, cy, { fill: noteFill, text: text.slice(0, 600) });
         insertItems([n], [n.id]);
         return;
@@ -1038,8 +1062,26 @@ export function Whiteboard({ roomId, letter, title, t, onClose }: Props) {
         onPointerMove={onPointerMove}
         onPointerUp={onPointerUp}
         onPointerCancel={onPointerUp}
-        onContextMenu={(e) => e.preventDefault()}
+        onContextMenu={(e) => {
+          // nur über dem Einfüge-Feld das Menü des Browsers zeigen (mit „Einfügen“)
+          if (e.target !== pasteRef.current) e.preventDefault();
+        }}
       >
+        <textarea
+          ref={pasteRef}
+          aria-hidden="true"
+          tabIndex={-1}
+          className="pointer-events-none absolute z-10 h-6 w-6 resize-none opacity-0"
+          style={{ left: -100, top: -100 }}
+          onInput={(e) => (e.currentTarget.value = "")}
+          onKeyDown={(e) => {
+            if (!((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "v")) e.currentTarget.blur();
+          }}
+          onBlur={(e) => {
+            e.currentTarget.style.pointerEvents = "none";
+            e.currentTarget.style.left = "-100px";
+          }}
+        />
         <div className="absolute left-0 top-0 origin-top-left" style={{ transform: `translate(${view.x}px, ${view.y}px) scale(${view.k})` }}>
           {/* Verbinder */}
           <svg className="absolute left-0 top-0 overflow-visible" width="1" height="1" aria-hidden="true">
@@ -1215,9 +1257,9 @@ export function Whiteboard({ roomId, letter, title, t, onClose }: Props) {
         </div>
         <div className="pointer-events-auto flex items-center gap-2">
           <div className="flex items-center gap-1 rounded-2xl bg-white/95 p-1.5 shadow-[0_10px_30px_rgba(60,30,15,0.12)] ring-1 ring-[#1C120C]/8 backdrop-blur">
-            <TextButton onClick={startMindmap}>
+            <TextButton onClick={startFeynman}>
               <Icon d="M12 9.5a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5ZM9.8 11 5.5 7.5M14.2 11l4.3-3.5M9.8 13l-4.3 3.5M14.2 13l4.3 3.5M3.5 6.5h3M17.5 6.5h3M3.5 17.5h3M17.5 17.5h3" />
-              {t("Mindmap", "Mind map")}
+              Feynman
             </TextButton>
             <TextButton onClick={exportPng} disabled={empty}>
               <Icon d="M12 4v11M7 10l5 5 5-5M5 20h14" />
@@ -1231,6 +1273,11 @@ export function Whiteboard({ roomId, letter, title, t, onClose }: Props) {
             {t("Fertig", "Done")}
           </button>
         </div>
+      </div>
+
+      {/* Aufgabenstellung */}
+      <div className="pointer-events-none absolute right-4 top-[5.25rem] z-[3] flex justify-end">
+        <WhiteboardTask focus={focusTask} />
       </div>
 
       {/* Werkzeuge */}
@@ -1345,7 +1392,7 @@ export function Whiteboard({ roomId, letter, title, t, onClose }: Props) {
               {[
                 [t("Doppelklick auf die Fläche", "Double-click the canvas"), t("Notiz anlegen", "New sticky note")],
                 [t("Doppelklick auf ein Element", "Double-click an item"), t("Text bearbeiten", "Edit text")],
-                [t("+ an einer Seite · Tab", "+ on a side · Tab"), t("Mindmap-Ast", "Mind-map branch")],
+                [t("+ an einer Seite · Tab", "+ on a side · Tab"), t("Neue Blase (Ast)", "New bubble (branch)")],
                 [t("+ ziehen", "Drag +"), t("Verbinden oder neuer Ast", "Connect or new branch")],
                 [t("Leertaste + ziehen · zwei Finger", "Space + drag · two fingers"), t("Verschieben", "Pan")],
                 [`${mod} + ${t("Rad", "wheel")} · Pinch`, "Zoom"],
@@ -1359,7 +1406,7 @@ export function Whiteboard({ roomId, letter, title, t, onClose }: Props) {
                 </li>
               ))}
             </ul>
-            <p className="mt-3 text-[0.78rem] text-[#4A2A18]/70">{t("Bilder lassen sich auch hineinziehen oder einfügen. Alles wird automatisch in diesem Browser gespeichert.", "You can also drag or paste images in. Everything is saved automatically in this browser.")}</p>
+            <p className="mt-3 text-[0.78rem] text-[#4A2A18]/70">{t("Bilder hineinziehen oder einfügen – mit Strg/⌘+V oder Rechtsklick → Einfügen. Alles wird automatisch in diesem Browser gespeichert.", "Drag or paste images in – with Ctrl/⌘+V or right-click → Paste. Everything is saved automatically in this browser.")}</p>
           </div>
         )}
       </div>
@@ -1370,10 +1417,10 @@ export function Whiteboard({ roomId, letter, title, t, onClose }: Props) {
           <div className="pointer-events-auto w-full max-w-md rounded-[1.75rem] bg-white/96 p-7 text-center shadow-[0_24px_60px_rgba(60,30,15,0.16)] ring-1 ring-[#1C120C]/8">
             <p className="text-[0.7rem] font-semibold uppercase tracking-[0.2em] text-[#C65220]/80">{t("Dein Whiteboard", "Your whiteboard")}</p>
             <h2 className="mt-2 text-2xl font-semibold tracking-[-0.03em]">{t("Ideen sammeln, ordnen, verbinden", "Collect, organise and connect ideas")}</h2>
-            <p className="mt-2 text-[0.95rem] leading-6 text-[#4A2A18]/85">{t("Notizen, Formen, Pfeile, Skizzen und Bilder – oder gleich eine Mindmap zu diesem Raum.", "Sticky notes, shapes, arrows, sketches and images – or start straight away with a mind map for this room.")}</p>
+            <p className="mt-2 text-[0.95rem] leading-6 text-[#4A2A18]/85">{t("Notizen, Formen, Pfeile, Skizzen und Bilder – oder mit Feynman freie Assoziationen zum Thema sammeln.", "Sticky notes, shapes, arrows, sketches and images – or collect free associations on the topic with Feynman.")}</p>
             <div className="mt-5 flex flex-wrap justify-center gap-2">
-              <button type="button" onClick={startMindmap} className="rounded-full bg-[#F26A21] px-5 py-2.5 text-[0.9rem] font-semibold text-white transition hover:bg-[#C65220]">
-                {t("Mindmap starten", "Start a mind map")}
+              <button type="button" onClick={startFeynman} className="rounded-full bg-[#F26A21] px-5 py-2.5 text-[0.9rem] font-semibold text-white transition hover:bg-[#C65220]">
+                {t("Feynman starten", "Start Feynman")}
               </button>
               <button
                 type="button"

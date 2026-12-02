@@ -623,32 +623,28 @@ export async function shrinkImage(file: Blob, max = 1280): Promise<{ src: string
 }
 
 // ---------------------------------------------------------------------------
-// Mindmap-Vorlagen je Raum
+// Feynman: freie Assoziationen – das Thema des Raums in der Mitte, ringsum leere Blasen
 // ---------------------------------------------------------------------------
 
-export const MINDMAP: Record<string, { center: [string, string]; branches: [string, string][] }> = {
-  job: { center: ["Mein idealer Job", "My ideal job"], branches: [["Meine Situationen", "My situations"], ["Meine Stärken", "My strengths"], ["Spannende Jobs", "Exciting jobs"], ["Meine Strategie", "My strategy"]] },
-  frieden: { center: ["Sportstätten in Lengione", "Sports facilities in Lengione"], branches: [["Tiger-Partei: Tennishalle", "Tiger Party: tennis hall"], ["Leopard-Partei: Kunstrasen", "Leopard Party: artificial turf"], ["Löwen-Partei: Sportpark", "Lion Party: sports park"], ["Gemeinsame Lösung", "Joint solution"]] },
-  zukunft: { center: ["Lengione 2050", "Lengione 2050"], branches: [["Was mich stört", "What bothers me"], ["Energie", "Energy"], ["Zusammenleben", "Living together"], ["Meine Erfindung", "My invention"]] },
-  bestseller: { center: ["Meine Geschichte", "My story"], branches: [["Charaktere", "Characters"], ["Orte", "Places"], ["Geheimnisse", "Secrets"], ["Wendungen", "Twists"]] },
-  studio: { center: ["Meine Serie", "My series"], branches: [["Thema", "Theme"], ["Hauptfigur", "Main character"], ["Drehorte", "Locations"], ["Konflikt", "Conflict"]] },
-  business: { center: ["Meine Produktidee", "My product idea"], branches: [["Was fehlt?", "What’s missing?"], ["Für wen?", "For whom?"], ["Wie funktioniert es?", "How does it work?"], ["Preis", "Price"]] },
+export const FEYNMAN_TOPIC: Record<string, [string, string]> = {
+  job: ["Mein idealer Job", "My ideal job"],
+  frieden: ["Sportstätten in Lengione", "Sports facilities in Lengione"],
+  zukunft: ["Lengione 2050", "Lengione 2050"],
+  bestseller: ["Meine Geschichte", "My story"],
+  studio: ["Meine Serie", "My series"],
+  business: ["Meine Produktidee", "My product idea"],
 };
 
-export function mindmapItems(room: string, cx: number, cy: number, t: (de: string, en: string) => string): BoardItem[] {
-  const m = MINDMAP[room] ?? MINDMAP.business;
-  const center = makeNode("ellipse", cx, cy, { w: 300, h: 150, fill: "orange", text: t(...m.center), size: "l", bold: true });
-  const fills: ColorId[] = ["yellow", "blue", "green", "pink"];
-  const pos: [number, number][] = [
-    [-400, -150],
-    [400, -150],
-    [-400, 150],
-    [400, 150],
-  ];
+export function feynmanItems(room: string, cx: number, cy: number, t: (de: string, en: string) => string): BoardItem[] {
+  const topic = FEYNMAN_TOPIC[room] ?? FEYNMAN_TOPIC.business;
+  const center = makeNode("ellipse", cx, cy, { w: 300, h: 150, fill: "orange", text: t(...topic), size: "l", bold: true });
+  const fills: ColorId[] = ["yellow", "blue", "green", "pink", "yellow", "blue"];
   const out: BoardItem[] = [center];
-  m.branches.forEach((b, i) => {
-    const n = makeNode("pill", cx + pos[i][0], cy + pos[i][1], { w: 260, h: 84, fill: fills[i], text: t(...b), bold: true });
+  // sechs leere Blasen auf einer Ellipse um die Mitte
+  for (let i = 0; i < 6; i++) {
+    const a = -Math.PI / 2 + (i * Math.PI * 2) / 6 + Math.PI / 6;
+    const n = makeNode("pill", cx + Math.cos(a) * 470, cy + Math.sin(a) * 250, { w: 230, h: 80, fill: fills[i], text: "" });
     out.push(n, makeEdge(center.id, n.id, { color: "ink" }));
-  });
+  }
   return out;
 }

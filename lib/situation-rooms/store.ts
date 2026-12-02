@@ -61,10 +61,13 @@ export interface RecallCard {
   at: number;
 }
 
-/** Recall: angeklickte Wörter (Deutsch → Zielsprache) und eigene Fragen mit Antwort. */
+export type RecallMark = "schwer" | "mittel" | "leicht";
+
+/** Recall: angeklickte Wörter (Deutsch → Zielsprache), eigene Fragen mit Antwort, letzte Einschätzung je Karte. */
 export interface RecallState {
   words: LearnedWord[];
   cards: RecallCard[];
+  marks: Record<string, RecallMark>;
 }
 
 export interface RoomProgress {
@@ -230,11 +233,11 @@ export function resetCity() {
 
 // ── Fragenkatalog (Active Recall) ─────────────────────────────────────────
 
-const NO_RECALL: RecallState = { words: [], cards: [] };
+const NO_RECALL: RecallState = { words: [], cards: [], marks: {} };
 
 export function recallOf(s: State): RecallState {
   const r = s.recall;
-  return { words: r?.words ?? [], cards: r?.cards ?? [] };
+  return { words: r?.words ?? [], cards: r?.cards ?? [], marks: r?.marks ?? {} };
 }
 
 function patchRecall(patch: (r: RecallState) => Partial<RecallState>) {
@@ -257,6 +260,10 @@ export function forgetWord(key: VocabKey, lang: TargetLang) {
 export function addRecallCard(q: string, a: string, lang: TargetLang, room: RoomId) {
   const id = `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
   patchRecall((r) => ({ cards: [...r.cards, { id, q, a, lang, room, at: Date.now() }] }));
+}
+
+export function setRecallMark(cardId: string, mark: RecallMark) {
+  patchRecall((r) => ({ marks: { ...r.marks, [cardId]: mark } }));
 }
 
 export function removeRecallCard(id: string) {

@@ -559,6 +559,14 @@ export class RoomViewer {
     this.dirty = true;
   }
 
+  /** Bereiche links/rechts (px), die Panels belegen: Lenguinis Sprechblase weicht ihnen aus. */
+  private bubbleInset = { l: 0, r: 0 };
+  setBubbleInsets(l: number, r: number) {
+    if (l === this.bubbleInset.l && r === this.bubbleInset.r) return;
+    this.bubbleInset = { l, r };
+    this.dirty = true;
+  }
+
   // -------------------------------------------------------------------------
   // Stadtmodell
   // -------------------------------------------------------------------------
@@ -1591,9 +1599,14 @@ export class RoomViewer {
         const toT = v.clone().sub(this.eye);
         v.project(this.camera);
         on = toT.dot(camDir) > 0.2 && Math.abs(v.x) < 0.95 && v.y < 0.92 && v.y > -0.9 && toT.length() < 16;
-        // Blase bleibt im Bild (halbe Breite ≈ 140 px), Spitze zeigt weiter auf den Kopf
+        // Blase bleibt im freien Bild (nicht unter Panels), Spitze zeigt weiter auf den Kopf;
+        // steckt der Kopf selbst hinter einem Panel, bleibt sie aus
         const x = (v.x * 0.5 + 0.5) * this.cssW;
-        const cx = Math.min(this.cssW - 148, Math.max(148, x));
+        const half = ((bubble.firstElementChild as HTMLElement | null)?.offsetWidth ?? 280) / 2 + 8;
+        const lo = this.bubbleInset.l + half;
+        const hi = this.cssW - this.bubbleInset.r - half;
+        if (x < this.bubbleInset.l || x > this.cssW - this.bubbleInset.r || hi < lo) on = false;
+        const cx = Math.min(hi, Math.max(lo, x));
         bubble.style.setProperty("--tail", `${(x - cx).toFixed(1)}px`);
         if (on) bubble.style.transform = `translate3d(${cx.toFixed(1)}px, ${((-v.y * 0.5 + 0.5) * this.cssH).toFixed(1)}px, 0)`;
       }

@@ -50,7 +50,7 @@ export interface Lesson {
   quotes: Record<Audience, string>;
   /**
    * Das Projekt: der Situation Room „Politische Verhandlung“. Drei Parteien im Rathaus von
-   * Tigerville wollen je eine andere Sportstätte für Lengione (Tennishalle, Kunstrasenplatz,
+   * Lengione wollen je eine andere neue Sportstätte für die Stadt (Tennishalle, Kunstrasenplatz,
    * Sportpark). Die Lernenden eröffnen als Moderation die Debatte: Welche demokratischen Regeln
    * machen sie für alle fair, was muss Artikel 3 des Vertrags schützen, wie entscheiden alle gemeinsam?
    */
@@ -84,7 +84,7 @@ const EN: Lesson = {
     minutes: "30–40",
     title: "The Political Negotiation",
     signatories: ["Tiger Party", "Leopard Party", "Lion Party"],
-    setting: "Three parties sit on Tigerville’s town council, and each wants a different new sports facility for Lengione: the Tiger Party an indoor tennis centre, the Leopard Party an artificial turf pitch, the Lion Party a public sports park. Tonight, in the town hall, their representatives meet at one round table – and you chair the debate. The agreement is ready, except for Article 3.",
+    setting: "Three parties sit on Lengione’s town council, and each wants a different new sports facility for the city: the Tiger Party an indoor tennis centre, the Leopard Party an artificial turf pitch, the Lion Party a public sports park. Tonight, in the town hall, their representatives meet at one round table – and you chair the debate. The agreement is ready, except for Article 3.",
     conditions: [
       "Speak as the chair of the debate, in the first person.",
       "Name three democratic rules that make the debate fair for all three parties.",
@@ -124,7 +124,7 @@ const ES: Lesson = {
     minutes: "30–40",
     title: "La negociación política",
     signatories: ["Partido Tigre", "Partido Leopardo", "Partido León"],
-    setting: "Tres partidos forman el consejo municipal de Tigerville y cada uno quiere una instalación deportiva distinta para Lengione: el Partido Tigre, un pabellón de tenis; el Partido Leopardo, un campo de césped artificial; el Partido León, un parque deportivo público. Esta noche, en el ayuntamiento, sus representantes se sientan a la misma mesa redonda, y tú moderas el debate. El acuerdo está listo, salvo el artículo 3.",
+    setting: "Tres partidos forman el consejo municipal de Lengione y cada uno quiere una instalación deportiva distinta para la ciudad: el Partido Tigre, un pabellón de tenis; el Partido Leopardo, un campo de césped artificial; el Partido León, un parque deportivo público. Esta noche, en el ayuntamiento, sus representantes se sientan a la misma mesa redonda, y tú moderas el debate. El acuerdo está listo, salvo el artículo 3.",
     conditions: [
       "Habla como moderador o moderadora del debate, en primera persona.",
       "Nombra tres reglas democráticas que hacen el debate justo para los tres partidos.",
@@ -164,7 +164,7 @@ const FR: Lesson = {
     minutes: "30–40",
     title: "La négociation politique",
     signatories: ["Parti du Tigre", "Parti du Léopard", "Parti du Lion"],
-    setting: "Trois partis siègent au conseil municipal de Tigerville et chacun veut un nouvel équipement sportif différent pour Lengione : le Parti du Tigre une halle de tennis, le Parti du Léopard un terrain en gazon synthétique, le Parti du Lion un parc sportif ouvert à tous. Ce soir, à l’hôtel de ville, leurs représentants se retrouvent autour de la même table ronde – et c’est toi qui animes le débat. L’accord est prêt, sauf l’article 3.",
+    setting: "Trois partis siègent au conseil municipal de Lengione et chacun veut un nouvel équipement sportif différent pour la ville : le Parti du Tigre une halle de tennis, le Parti du Léopard un terrain en gazon synthétique, le Parti du Lion un parc sportif ouvert à tous. Ce soir, à l’hôtel de ville, leurs représentants se retrouvent autour de la même table ronde – et c’est toi qui animes le débat. L’accord est prêt, sauf l’article 3.",
     conditions: [
       "Parle en tant que modérateur ou modératrice du débat, à la première personne.",
       "Cite trois règles démocratiques qui rendent le débat équitable pour les trois partis.",

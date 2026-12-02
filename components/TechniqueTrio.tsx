@@ -9,8 +9,7 @@ import { fluid } from "@/lib/fluid";
  * Die drei Lerntechniken: Motive, Logo (MethodLogo) und der verbundene Ablauf (TechniquePath)
  * über Lenguinis Küche.
  *
- * A zeigt Feynman beim Erklären, C ein Buch, aus dem ein Netz von Neuronen wächst – beide als
- * Illustration im selben Stil (Gouache-Korn, Koralle, Creme, Pflaume).
+ * A zeigt Feynman beim Erklären (Illustration), C ein Bild aus dem gebauten Abfragetool (Recall).
  * B zeigt einen Situation Room als Schnittmodell – den Salon der politischen Verhandlung mit Lenguini,
  * aufgenommen aus der Raum-Engine. Bewegung: nur ein sanftes Einblenden (globals.css).
  */
@@ -27,9 +26,9 @@ function RoomMotif({ sizes }: { sizes: string }) {
   return <Image src="/situation-rooms/situation-room.webp" alt="" fill sizes={sizes} quality={90} className="scale-[1.14] object-cover" />;
 }
 
-/** C: aus dem aufgeschlagenen Buch wächst ein Netz von Neuronen – Abrufen macht die Spur hell. */
+/** C: ein Bild aus dem gebauten Abfragetool (Recall in den Situation Rooms): Karte, Antwort, Einschätzung. */
 function RecallMotif({ sizes }: { sizes: string }) {
-  return <Image src="/active-recall-icon.webp" alt="" fill sizes={sizes} quality={90} className="object-cover" />;
+  return <Image src="/active-recall-frame.webp" alt="" fill sizes={sizes} quality={90} className="object-cover" />;
 }
 
 export type Tech = "A" | "B" | "C";

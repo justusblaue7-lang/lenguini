@@ -13,7 +13,7 @@ import { besideBoard, cardCatalog, catalogView } from "../props-recall";
 /**
  * B – Politische Verhandlung: Salon nach der Lithografie-Vorlage (Boiserie mit Goldprofilen,
  * Kassettendecke mit Rosetten, Kristallleuchter, Kamin mit Spiegel, Samtvorhänge, Ornamentteppich).
- * Der Salon im Rathaus von Tigerville: Drei Parteien (Tiger, Leopard, Löwe) streiten über neue
+ * Der Salon im Rathaus von Lengione: Drei Parteien (Tiger, Leopard, Löwe) streiten über neue
  * Sportstätten in Lengione. Runder Tisch mit Vertrag und drei Tischfahnen, Kartentisch mit der
  * Karte von Lengione, die drei Wahlplakate an der Nordwand, Sanduhr am Kamin für die
  * Verhandlungsrunde. Lenguini steht am Verhandlungstisch und empfängt.
