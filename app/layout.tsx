@@ -6,15 +6,12 @@ import { MOTION_INIT_SCRIPT } from "@/lib/motion-init";
 import "./globals.css";
 
 /**
- * Eine Seite für alle Bildschirme: Handys und Tablets setzen die Seite in 1440 px Breite – der
- * Referenzbreite des Entwurfs – und verkleinern sie auf den Bildschirm. Desktop-Browser ignorieren
- * diese Angabe; dort skaliert globals.css die Seite stufenlos mit dem Fenster (lib/fluid.ts). So
- * sehen Schrift, Grafiken und Anordnung überall genau gleich aus.
+ * Echte Gerätebreite: Handys und Tablets zeigen ihre eigenen, gut lesbaren Layouts; ab 1200 px
+ * skaliert globals.css die Desktop-Komposition stufenlos mit dem Fenster (lib/fluid.ts).
  */
 export const viewport: Viewport = {
-  width: 1440,
-  // Ohne Startzoom passt der Browser die Seite selbst auf die Bildschirmbreite ein
-  initialScale: undefined,
+  width: "device-width",
+  initialScale: 1,
 };
 
 export const metadata: Metadata = {

@@ -586,7 +586,7 @@ function NeuroHeroVisual() {
             )}
             fill
             sizes={fluid(1100)}
-            priority
+            preload
             className={`object-contain transition-opacity duration-[1200ms] ease-out motion-reduce:transition-none ${
               visible ? "opacity-100" : "opacity-0"
             }`}
@@ -620,6 +620,7 @@ function NeuroHeroVisual() {
               aria-hidden="true"
               fill
               sizes={fluid(1100)}
+              loading="eager"
               className="object-contain"
               style={{
                 transform: `scale(1.04) translate3d(${tilt.x * -14}px, ${tilt.y * -8}px, 0)`,
@@ -2464,7 +2465,7 @@ export default function Home() {
               alt="Lenguini Logo"
               width={300}
               height={360}
-              priority
+              preload
               className="h-20 w-auto object-contain drop-shadow-[0_18px_34px_rgba(80,45,24,0.16)] transition duration-300 group-hover:-translate-y-0.5 group-hover:scale-[1.025]"
             />
 
@@ -2478,7 +2479,7 @@ export default function Home() {
             </span>
           </a>
 
-          <div className="hidden items-center rounded-2xl border border-[#D9B08A]/50 bg-[#FFF8EF]/54 p-1.5 shadow-[inset_0_1px_0_rgba(255,255,255,0.78),0_14px_34px_rgba(80,45,24,0.06)] backdrop-blur-xl md:flex">
+          <div className="hidden items-center rounded-2xl border border-[#D9B08A]/50 bg-[#FFF8EF]/54 p-1.5 shadow-[inset_0_1px_0_rgba(255,255,255,0.78),0_14px_34px_rgba(80,45,24,0.06)] backdrop-blur-xl lg:flex">
             {navLinks.map(([href, label]) => (
               <a
                 key={href}
@@ -2506,8 +2507,8 @@ export default function Home() {
               </span>
             </button>
 
-            {/* Mobiles Menü – die Desktop-Nav daneben ist ab md ausgeblendet,
-                darunter gibt es sonst gar keinen Weg zu den Sektionen. */}
+            {/* Menü für Handy und Tablet – die Nav-Leiste daneben erscheint erst ab lg (Desktop),
+                darunter gibt es sonst keinen Weg zu den Sektionen. */}
             <button
               type="button"
               onClick={() => setMobileNavOpen((open) => !open)}
@@ -2518,7 +2519,7 @@ export default function Home() {
                   ? t("Menü schließen", "Close menu")
                   : t("Menü öffnen", "Open menu")
               }
-              className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-[#8F3A1F]/16 bg-white/70 text-[#3A1D12] shadow-[inset_0_1px_0_rgba(255,255,255,0.7)] backdrop-blur-xl transition duration-300 hover:bg-white md:hidden"
+              className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-[#8F3A1F]/16 bg-white/70 text-[#3A1D12] shadow-[inset_0_1px_0_rgba(255,255,255,0.7)] backdrop-blur-xl transition duration-300 hover:bg-white lg:hidden"
             >
               <svg aria-hidden="true" viewBox="0 0 20 20" className="h-5 w-5" fill="none">
                 <path
@@ -2535,7 +2536,7 @@ export default function Home() {
         {mobileNavOpen && (
           <div
             id="mobile-nav-panel"
-            className="relative z-20 mx-auto mt-2 max-w-7xl px-0 md:hidden"
+            className="relative z-20 mx-auto mt-2 max-w-7xl px-0 lg:hidden"
           >
             <nav
               aria-label={t("Hauptnavigation", "Main navigation")}
@@ -2652,7 +2653,7 @@ export default function Home() {
 
       <LearningSequenceBar />
 
-      <section id="warum" className="relative overflow-x-clip px-6 py-24 text-[#1C120C] lg:py-28">
+      <section id="warum" className="relative overflow-x-clip px-6 py-16 text-[#1C120C] sm:py-24 lg:py-28">
 
         <div className="relative mx-auto max-w-7xl">
           <h2 className="max-w-5xl text-[2rem] font-semibold leading-[1.03] tracking-[-0.04em] text-[#1C120C] sm:text-5xl lg:text-6xl">
@@ -2666,7 +2667,7 @@ export default function Home() {
 
       {/* Lerntechniken: eine Aussage, darunter die drei Techniken als Ablauf und Lenguinis Küche
           (Neurolini) – dieselben drei Techniken an einem Wort, zum Zuschauen oder Selbstkochen. */}
-      <section id="konzept" className="relative overflow-x-clip px-6 py-24 text-[#1C120C] lg:py-28">
+      <section id="konzept" className="relative overflow-x-clip px-6 py-16 text-[#1C120C] sm:py-24 lg:py-28">
         <div className="relative mx-auto max-w-6xl">
           <p className="text-sm font-semibold uppercase tracking-[0.2em] text-[#C65220]/80">{t("Lerntechniken", "Learning techniques")}</p>
 
@@ -2681,7 +2682,7 @@ export default function Home() {
         </div>
       </section>
 
-      <section id="sprachen" className="relative overflow-x-clip px-6 py-24 text-[#1C120C] lg:py-28">
+      <section id="sprachen" className="relative overflow-x-clip px-6 py-16 text-[#1C120C] sm:py-24 lg:py-28">
         <div className="relative mx-auto max-w-7xl">
           <p className="text-sm font-semibold uppercase tracking-[0.2em] text-[#C65220]/80">
             {t("Sprachen", "Languages")}
@@ -2732,9 +2733,9 @@ export default function Home() {
               Marken-Tönung hält die Farbfamilie (siehe `languages`), das
               Icon-Medaillon überlappt Panorama und Körper per negativem Margin.
               Details siehe LernweltCard. */}
-          {/* Mobil: dieselben vier Karten, nur einspaltig untereinander statt im
-              4er-Grid – alle sofort sichtbar, kein verstecktes Wischen. */}
-          <div className="mt-12 grid grid-cols-1 gap-6 sm:mt-14 md:mt-20 md:grid-cols-4 md:gap-8">
+          {/* Handy: einspaltig, Tablet: zwei Spalten, Desktop: vier – alle sofort sichtbar,
+              kein verstecktes Wischen. */}
+          <div className="mt-12 grid grid-cols-1 gap-6 sm:mt-14 sm:grid-cols-2 md:mt-20 md:gap-8 lg:grid-cols-4">
             {languages.map((language) => (
               <LernweltCard key={language.name} language={language} />
             ))}
@@ -2742,7 +2743,7 @@ export default function Home() {
         </div>
       </section>
 
-      <section id="konditionen" className="relative overflow-x-clip px-6 py-24 text-[#1C120C] lg:py-28">
+      <section id="konditionen" className="relative overflow-x-clip px-6 py-16 text-[#1C120C] sm:py-24 lg:py-28">
 
         <div className="relative mx-auto max-w-7xl">
           <p className="text-sm font-semibold uppercase tracking-[0.2em] text-[#C65220]/80">
@@ -2793,7 +2794,7 @@ export default function Home() {
         </div>
       </section>
 
-      <section id="kontakt" className="relative overflow-x-clip px-6 py-24 text-[#1C120C] lg:py-28">
+      <section id="kontakt" className="relative overflow-x-clip px-6 py-16 text-[#1C120C] sm:py-24 lg:py-28">
 
         <div className="relative mx-auto max-w-7xl">
           <div className="mx-auto max-w-4xl text-center">

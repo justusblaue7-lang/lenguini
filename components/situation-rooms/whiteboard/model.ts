@@ -635,15 +635,16 @@ export const FEYNMAN_TOPIC: Record<string, [string, string]> = {
   business: ["Meine Produktidee", "My product idea"],
 };
 
-export function feynmanItems(room: string, cx: number, cy: number, t: (de: string, en: string) => string): BoardItem[] {
+export function feynmanItems(room: string, cx: number, cy: number, t: (de: string, en: string) => string, portrait = false): BoardItem[] {
   const topic = FEYNMAN_TOPIC[room] ?? FEYNMAN_TOPIC.business;
   const center = makeNode("ellipse", cx, cy, { w: 300, h: 150, fill: "orange", text: t(...topic), size: "l", bold: true });
   const fills: ColorId[] = ["yellow", "blue", "green", "pink", "yellow", "blue"];
   const out: BoardItem[] = [center];
-  // sechs leere Blasen auf einer Ellipse um die Mitte
+  // sechs leere Blasen auf einer Ellipse um die Mitte – im Hochformat (Handy) stehend
+  const [rx, ry, off] = portrait ? [200, 400, 0] : [470, 250, Math.PI / 6];
   for (let i = 0; i < 6; i++) {
-    const a = -Math.PI / 2 + (i * Math.PI * 2) / 6 + Math.PI / 6;
-    const n = makeNode("pill", cx + Math.cos(a) * 470, cy + Math.sin(a) * 250, { w: 230, h: 80, fill: fills[i], text: "" });
+    const a = -Math.PI / 2 + (i * Math.PI * 2) / 6 + off;
+    const n = makeNode("pill", cx + Math.cos(a) * rx, cy + Math.sin(a) * ry, { w: portrait ? 190 : 230, h: 80, fill: fills[i], text: "" });
     out.push(n, makeEdge(center.id, n.id, { color: "ink" }));
   }
   return out;

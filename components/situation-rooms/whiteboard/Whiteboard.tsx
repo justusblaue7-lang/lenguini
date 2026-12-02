@@ -432,7 +432,8 @@ export function Whiteboard({ roomId, letter, title, t, focusTask = null, onClose
   // Feynman: das Thema in der Mitte, ringsum leere Blasen für freie Assoziationen
   const startFeynman = useCallback(() => {
     const [cx, cy] = centerWorld();
-    const list = feynmanItems(roomId, cx, cy, t);
+    const st = stageRef.current?.getBoundingClientRect();
+    const list = feynmanItems(roomId, cx, cy, t, !!st && st.height > st.width * 1.15);
     commit([...itemsRef.current, ...list]);
     setSel([list[0].id]);
     setTool("select");
@@ -1239,14 +1240,14 @@ export function Whiteboard({ roomId, letter, title, t, focusTask = null, onClose
       )}
 
       {/* Kopfzeile */}
-      <div className="pointer-events-none absolute inset-x-0 top-0 flex flex-wrap items-start justify-between gap-3 p-4">
-        <div className="pointer-events-auto flex items-center gap-3 rounded-2xl bg-white/95 py-2 pl-2 pr-4 shadow-[0_10px_30px_rgba(60,30,15,0.12)] ring-1 ring-[#1C120C]/8 backdrop-blur">
+      <div className="pointer-events-none absolute inset-x-0 top-0 flex flex-wrap items-start justify-between gap-3 p-4 max-md:gap-2 max-md:p-2">
+        <div className="pointer-events-auto flex min-w-0 items-center gap-3 rounded-2xl bg-white/95 py-2 pl-2 pr-4 max-md:gap-2 max-md:pr-2 shadow-[0_10px_30px_rgba(60,30,15,0.12)] ring-1 ring-[#1C120C]/8 backdrop-blur">
           <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#F26A21] text-lg font-bold text-white">{letter}</span>
           <div className="min-w-0">
             <p className="text-[0.68rem] font-semibold uppercase tracking-[0.2em] text-[#C65220]/80">Whiteboard</p>
-            <p className="max-w-[16rem] truncate text-[0.98rem] font-semibold leading-tight">{title}</p>
+            <p className="max-w-[16rem] truncate text-[0.98rem] font-semibold leading-tight max-md:max-w-[9rem]">{title}</p>
           </div>
-          <div className="ml-2 flex items-center gap-0.5 border-l border-[#1C120C]/10 pl-2">
+          <div className="ml-2 flex items-center gap-0.5 border-l border-[#1C120C]/10 pl-2 max-md:ml-0 max-md:pl-1">
             <IconButton label={`${t("Rückgängig", "Undo")} (${mod}+Z)`} onClick={undo} disabled={!hist.u}>
               <Icon d="M9 14 4 9l5-5M4 9h10.5a5.5 5.5 0 0 1 0 11H11" />
             </IconButton>
@@ -1263,7 +1264,7 @@ export function Whiteboard({ roomId, letter, title, t, focusTask = null, onClose
             </TextButton>
             <TextButton onClick={exportPng} disabled={empty}>
               <Icon d="M12 4v11M7 10l5 5 5-5M5 20h14" />
-              {t("Als Bild", "As image")}
+              <span className="max-md:hidden">{t("Als Bild", "As image")}</span>
             </TextButton>
             <IconButton label={t("Board leeren", "Clear board")} onClick={() => setConfirmClear(true)} disabled={empty}>
               <Icon d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3" />
@@ -1276,7 +1277,7 @@ export function Whiteboard({ roomId, letter, title, t, focusTask = null, onClose
       </div>
 
       {/* Aufgabenstellung */}
-      <div className="pointer-events-none absolute right-4 top-[5.25rem] z-[3] flex justify-end">
+      <div className="pointer-events-none absolute right-4 top-[5.25rem] z-[3] flex justify-end max-md:left-2 max-md:right-2 max-md:top-[7.25rem]">
         <WhiteboardTask focus={focusTask} />
       </div>
 

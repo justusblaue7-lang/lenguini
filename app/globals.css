@@ -23,22 +23,28 @@ html {
   scroll-padding-top: 8rem;
 }
 
-/* Eine Seite für alle Bildschirme (lib/fluid.ts): Entworfen ist sie für 1440 px Breite. Auf jeder
-   anderen Breite wird genau diese Komposition stufenlos skaliert – über die Schriftgröße des
-   <html>, an der alle rem hängen (Abstände, Schrift, Breiten); 1440 px ergeben 16 px. Handys und
-   Tablets setzen die Seite ohnehin in 1440 px (app/layout.tsx). Auf sehr breiten, flachen
-   Fenstern begrenzt die Höhe das Vergrößern. Medienabfragen rechnen mit der Ausgangsgröße. */
+/* Lesbar auf jedem Gerät (lib/fluid.ts):
+   - Desktop (ab 1200 px): die Komposition ist für 1440 px entworfen und wird
+     stufenlos skaliert – über die Schriftgröße des <html>, an der alle rem hängen; 1440 px ergeben
+     16 px. Auf sehr breiten, flachen Fenstern begrenzt die Höhe das Vergrößern.
+   - Handys und Tablets (unter 1200 px): echte Gerätebreite (app/layout.tsx), 16 px Schrift und
+     die mobilen Layouts (Stufen sm/md).
+   Die Stufen lg und xl greifen beide ab 1200 px (dort ist die Desktop-Komposition), 2xl nie. Alle
+   Stufen in px, sonst sortiert Tailwind sie nicht richtig. */
 html {
-  font-size: min(calc(100vw / 90), max(1rem, calc(100vh / 40)));
+  font-size: 16px;
+}
+@media (min-width: 1200px) {
+  html {
+    font-size: min(calc(100vw / 90), max(1rem, calc(100vh / 40)));
+  }
 }
 
-/* Immer die Stufen der Referenzbreite 1440 px: sm bis xl greifen bei jeder Fenstergröße (in dieser
-   Reihenfolge), 2xl nie. Alle in px, sonst sortiert Tailwind die Stufen nicht richtig. */
 @theme {
-  --breakpoint-sm: 1px;
-  --breakpoint-md: 2px;
-  --breakpoint-lg: 3px;
-  --breakpoint-xl: 4px;
+  --breakpoint-sm: 640px;
+  --breakpoint-md: 768px;
+  --breakpoint-lg: 1200px;
+  --breakpoint-xl: 1200px;
   --breakpoint-2xl: 99999px;
 }
 

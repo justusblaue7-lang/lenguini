@@ -126,7 +126,7 @@ export function RecallPanel({ roomId, lang, onClose }: { roomId: RoomId; lang: T
   const current = queue?.length ? byId.get(queue[0]) : undefined;
 
   return (
-    <aside data-sr-hud data-sr-panel aria-label="Recall" className={`${PANEL} absolute bottom-4 right-4 top-[8.5rem] flex w-[24rem] flex-col overflow-hidden`}>
+    <aside data-sr-hud data-sr-panel aria-label="Recall" className={`${PANEL} absolute bottom-4 right-4 top-[8.5rem] flex w-[24rem] flex-col overflow-hidden max-md:inset-x-2 max-md:bottom-[5.25rem] max-md:top-[4.75rem] max-md:w-auto`}>
       <div className="flex items-center gap-2 px-5 pt-4">
         <p className="flex-1 text-[0.7rem] font-semibold uppercase tracking-[0.2em] text-[#C65220]/80">Recall · {t(info.de, info.en)}</p>
         {!queue && (

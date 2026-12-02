@@ -78,7 +78,7 @@ export function SituationRooms() {
 
       <div className="mt-10 sm:mt-12">
         {/* Bühne */}
-        <div className="group relative aspect-[16/9] w-full overflow-hidden rounded-[1.75rem] bg-[#EFE6D8] shadow-[0_30px_80px_rgba(86,34,18,0.18)] ring-1 ring-[#1C120C]/8">
+        <div className="group relative aspect-[4/5] w-full overflow-hidden rounded-[1.75rem] sm:aspect-[16/10] md:aspect-[16/9] bg-[#EFE6D8] shadow-[0_30px_80px_rgba(86,34,18,0.18)] ring-1 ring-[#1C120C]/8">
           {ROOMS.map((r) => (
             <Image
               key={r.id}
@@ -90,8 +90,8 @@ export function SituationRooms() {
               className={`object-cover transition-[opacity,transform] duration-700 ease-out motion-safe:group-hover:scale-[1.015] ${r.id === active ? "opacity-100" : "opacity-0"}`}
             />
           ))}
-          <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 bottom-0 h-2/3 bg-gradient-to-t from-[#1C120C]/78 via-[#1C120C]/28 to-transparent" />
-          <div className="absolute inset-x-0 bottom-0 flex flex-col gap-5 p-6 text-white sm:flex-row sm:items-end sm:justify-between sm:p-9">
+          <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 bottom-0 h-3/4 bg-gradient-to-t sm:h-2/3 from-[#1C120C]/78 via-[#1C120C]/28 to-transparent" />
+          <div className="absolute inset-x-0 bottom-0 flex flex-col gap-5 p-5 text-white sm:flex-row sm:items-end sm:justify-between sm:p-9">
             <div className="max-w-xl">
               <p className="flex items-center gap-3 text-sm font-semibold uppercase tracking-[0.2em] text-[#F6A160]">
                 <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#F26A21] text-base tracking-normal text-white">{room.letter}</span>
@@ -142,9 +142,9 @@ export function SituationRooms() {
               <span className="relative block aspect-[16/10] w-full bg-[#EFE6D8]">
                 <Image src={posterSrc(r.id, locale)} alt="" fill sizes={fluid(200)} quality={90} className={`object-cover transition duration-500 ${r.id === active ? "" : "opacity-80 saturate-[0.7] group-hover:opacity-100 group-hover:saturate-100"}`} />
               </span>
-              <span className="flex items-center gap-2 bg-[#FFFBF6] px-3 py-2">
+              <span className="flex min-h-[3.25rem] items-center gap-2 bg-[#FFFBF6] px-2.5 py-2 sm:px-3">
                 <span className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-md text-[0.75rem] font-bold ${r.id === active ? "bg-[#F26A21] text-white" : "bg-[#1C120C]/8 text-[#1C120C]/70"}`}>{r.letter}</span>
-                <span className="truncate text-[0.82rem] font-semibold text-[#1C120C]">{t(r.title.de, r.title.en)}</span>
+                <span className="line-clamp-2 hyphens-auto text-[0.82rem] font-semibold leading-tight text-[#1C120C] [overflow-wrap:anywhere]">{t(r.title.de, r.title.en)}</span>
               </span>
             </button>
           ))}

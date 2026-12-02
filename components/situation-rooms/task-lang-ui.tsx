@@ -47,7 +47,8 @@ export function WhiteboardTask({ focus }: { focus: string | null }) {
   const status = tasksOf(useSituationState(), tl.room);
   const firstOpen = room.tasks.find((x) => status[x.id] !== "approved")?.id ?? room.tasks[0].id;
   const [id, setId] = useState(focus ?? firstOpen);
-  const [open, setOpen] = useState(true);
+  // auf dem Handy zunächst als kleiner Reiter, damit die Fläche frei bleibt
+  const [open, setOpen] = useState(() => typeof window === "undefined" || window.innerWidth >= 768);
   const i = Math.max(0, room.tasks.findIndex((x) => x.id === id));
   const task = room.tasks[i];
   const txLang = tl.german ? "de" : tl.lang;
@@ -72,7 +73,7 @@ export function WhiteboardTask({ focus }: { focus: string | null }) {
     );
 
   return (
-    <section aria-label={t("Aufgabenstellung", "Task")} className="pointer-events-auto w-[23rem] rounded-2xl bg-white/96 p-4 shadow-[0_14px_36px_rgba(60,30,15,0.16)] ring-1 ring-[#1C120C]/8 backdrop-blur">
+    <section aria-label={t("Aufgabenstellung", "Task")} className="pointer-events-auto w-[23rem] max-w-full rounded-2xl bg-white/96 p-4 shadow-[0_14px_36px_rgba(60,30,15,0.16)] ring-1 ring-[#1C120C]/8 backdrop-blur">
       <div className="flex items-center gap-1.5">
         <span className="mr-1 text-[0.66rem] font-semibold uppercase tracking-[0.18em] text-[#C65220]/80">{t("Aufgabe", "Task")}</span>
         {room.tasks.map((x, n) => {
