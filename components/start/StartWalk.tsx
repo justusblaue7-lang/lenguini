@@ -1,46 +1,63 @@
 "use client";
 
-import { Caveat } from "next/font/google";
+import { Playwrite_DE_SAS } from "next/font/google";
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from "react";
 import { useT } from "@/lib/i18n";
 import { usePrefersReducedMotion } from "@/lib/motion";
 
 /**
- * Start der Seite: vier Teppiche in den Flaggen der Sprachen werden hintereinander ausgerollt,
- * Lenguini (aus der Raum-Engine, Pose „walkWrite“) läuft darüber und schreibt dabei mit dem Stift
- * in sein Notizbuch. Hinter ihm entsteht in Handschrift „Projektbasierte Sprachbildung für
- * jeden“ – die Schrift wächst genau mit seinem Stift mit. Am Ende steht er hinter dem Satz.
- * Ohne Bewegung zeigt die Seite dieses Endbild.
+ * Start der Seite: vier Teppiche in den Flaggen der Sprachen werden nacheinander ausgerollt und
+ * liegen überlappend als eine Bahn (natürliche, unterschiedliche Formen). Lenguini (aus der
+ * Raum-Engine, Pose „walkWrite“) läuft darüber und schreibt dabei mit dem Stift in sein
+ * Notizbuch. Hinter ihm entsteht in Schreibschrift (Schulausgangsschrift) „Projektbasierte
+ * Sprachbildung für jeden“ – die Schrift wächst genau mit seinem Stift, nach einzelnen Wörtern
+ * hält er kurz inne. Am Ende steht er hinter dem Satz; ohne Bewegung zeigt die Seite dieses Bild.
  *
- * Teppiche: public/lenguini/rug-*.webp (gewebt, mit Fransen) auf einer Ebene in echter
- * Perspektive (CSS 3D). Laufzyklus: walk-write.webp (8 Phasen), Stehen: stand-write.webp.
+ * Ablauf per requestAnimationFrame: Weg, Schrittbild (aus dem zurückgelegten Weg, kein Gleiten),
+ * Pausen und Schrift hängen an derselben Zeit.
  */
 
-const hand = Caveat({ subsets: ["latin"], weight: ["600"], display: "swap" });
+const hand = Playwrite_DE_SAS({ weight: "400", display: "swap" });
 
-const SPRITE = 523 / 640; // Breite : Höhe eines Bildes
-const PEN_X = 0.86; // Stift im Bild (Anteil der Breite, von links)
-const RUGS = ["de", "en", "es", "fr"] as const;
-const RUG_ASPECT = 1192 / 626;
-const UNROLL_MS = 900;
-const UNROLL_GAP = 420;
-const WALK_DELAY = 350;
+const SPRITE = 448 / 640; // Breite : Höhe eines Bildes
+const PEN_X = 0.76; // Stift im Bild (Anteil der Breite, von links)
+const BODY_X = 0.33; // hier beginnt der Körper (davor nur der Schwanz)
+const WALK_DELAY = 450;
+const UNROLL_MS = 950;
+const UNROLL_GAP = 380;
+const PAUSES = [420, 600]; // Innehalten nach dem 1. und 2. Wort (ms)
+
+/** Teppiche: Bild, Breite und Lage auf der Bahn (in % der Bahnbreite), Drehung, Versatz */
+const RUGS = [
+  { id: "de", w: 27, left: 0, ar: 1188 / 656, rot: -2, dy: 4 },
+  { id: "en", w: 31, left: 23, ar: 1388 / 616, rot: 1.2, dy: -6 },
+  { id: "es", w: 26, left: 50, ar: 1208 / 706, rot: -1, dy: 6 },
+  { id: "fr", w: 28, left: 72, ar: 1248 / 666, rot: 2, dy: -2 },
+] as const;
+
+type Lay = { feetY: number; rugW: number; lines: { left: number; w: number }[]; breaks: number[]; fontPx: number };
 
 export function StartWalk() {
   const t = useT();
   const reduced = usePrefersReducedMotion();
   const sentence = t("Projektbasierte Sprachbildung für jeden", "Project-based language learning for everyone");
+  const words = sentence.split(" ");
   const boxRef = useRef<HTMLDivElement>(null);
   const textRef = useRef<HTMLHeadingElement>(null);
-  const lineRef = useRef<HTMLSpanElement>(null);
+  const lineRefs = useRef<(HTMLSpanElement | null)[]>([]);
   const markRef = useRef<HTMLSpanElement>(null);
   const rugRefs = useRef<(HTMLDivElement | null)[]>([]);
   const walkerRef = useRef<HTMLDivElement>(null);
-  const [box, setBox] = useState({ w: 1440, h: 480 });
-  const [lay, setLay] = useState<{ feetY: number; rugW: number; textLeft: number; textW: number } | null>(null);
+  const sheetRef = useRef<HTMLDivElement>(null);
+  const standRef = useRef<HTMLDivElement>(null);
+  const [box, setBox] = useState({ w: 1440, h: 440 });
+  const [lay, setLay] = useState<Lay | null>(null);
   const [phase, setPhase] = useState<"idle" | "walking" | "done">("idle");
 
-  // Maße: Lage der Teppichmitte auf dem Bildschirm, Breite eines Teppichs, Lage des Satzes
+  const narrow = box.w < 760;
+  // Handy: zwei Zeilen über ihm; sonst eine Zeile auf Brusthöhe hinter ihm
+  const lines = narrow ? [words.slice(0, 2).join(" "), words.slice(2).join(" ")] : [sentence];
+
   useLayoutEffect(() => {
     const el = boxRef.current;
     if (!el) return;
@@ -49,32 +66,52 @@ export function StartWalk() {
       setBox({ w: r.width, h: r.height });
       const mark = markRef.current?.getBoundingClientRect();
       const rug = rugRefs.current[1]?.getBoundingClientRect();
-      const line = lineRef.current;
-      if (!mark || !rug || !line) return;
-      setLay({ feetY: mark.top - r.top, rugW: rug.width, textLeft: (textRef.current?.offsetLeft ?? 0) + line.offsetLeft, textW: line.offsetWidth });
+      const h1 = textRef.current;
+      const ls = lineRefs.current.filter(Boolean) as HTMLSpanElement[];
+      if (!mark || !rug || !h1 || !ls.length) return;
+      // Wortenden der ersten Zeile (für das Innehalten)
+      const breaks: number[] = [];
+      const node = ls[0].firstChild;
+      if (node && node.nodeType === Node.TEXT_NODE) {
+        const txt = node.textContent ?? "";
+        let i = txt.indexOf(" ");
+        while (i > 0) {
+          const range = document.createRange();
+          range.setStart(node, 0);
+          range.setEnd(node, i);
+          breaks.push(range.getBoundingClientRect().right - r.left);
+          i = txt.indexOf(" ", i + 1);
+        }
+      }
+      setLay({
+        feetY: mark.top - r.top,
+        rugW: rug.width,
+        lines: ls.map((l) => {
+          const q = l.getBoundingClientRect();
+          return { left: q.left - r.left, w: q.width };
+        }),
+        breaks,
+        fontPx: parseFloat(getComputedStyle(h1).fontSize) || 32,
+      });
     };
     measure();
     const ro = new ResizeObserver(measure);
     ro.observe(el);
-    // erst mit geladener Handschrift stimmt die Breite des Satzes
-    void document.fonts?.load(`600 32px ${hand.style.fontFamily}`).then(measure);
+    void document.fonts?.load(`400 32px ${hand.style.fontFamily}`).then(measure);
     void document.fonts?.ready.then(measure);
     return () => ro.disconnect();
-  }, [sentence]);
+  }, [sentence, narrow]);
 
   const W = box.w;
   const H = box.h;
-  const spriteH = lay ? Math.min(H * 0.52, lay.rugW * 0.74) : H * 0.45;
+  const spriteH = lay ? Math.min(H * 0.55, lay.rugW * (narrow ? 0.78 : 0.7)) : H * 0.45;
   const spriteW = spriteH * SPRITE;
-  const textEnd = lay ? lay.textLeft + lay.textW : W * 0.8;
-  // Passt der Satz samt Lenguini nebeneinander (Desktop), steht der Satz hinter ihm auf
-  // Brusthöhe und er bleibt kurz dahinter stehen; sonst (Handy) steht er über ihm.
-  const above = textEnd + spriteW * 1.1 > W * 0.98;
-  const stopLeft = above ? Math.min(W * 0.56, W - spriteW * 1.02) : Math.min(textEnd + W * 0.022 - spriteW * 0.3, W - spriteW * 1.02);
+  const textEnd = lay ? Math.max(...lay.lines.map((l) => l.left + l.w)) : W * 0.8;
+  const stopLeft = narrow ? Math.min(W * 0.56, W - spriteW * 1.02) : Math.min(textEnd + W * 0.018 - spriteW * BODY_X, W - spriteW * 1.02);
   const startLeft = -spriteW * 1.05;
   const speed = Math.max(170, W * 0.17); // px/s
-  const walkMs = ((stopLeft - startLeft) / speed) * 1000;
-  const cycle = (spriteH * 0.55) / speed;
+  const dist = stopLeft - startLeft;
+  const stepPx = (spriteH * 0.55) / 8; // Weg je Schrittbild
 
   // Ablauf starten, sobald der Start im Bild ist (einmal)
   useEffect(() => {
@@ -97,37 +134,87 @@ export function StartWalk() {
   useEffect(() => {
     if (phase !== "walking" || !lay) return;
     const walker = walkerRef.current;
-    const text = textRef.current;
-    if (!walker || !text) return;
+    const sheet = sheetRef.current;
+    const stand = standRef.current;
+    const ls = lineRefs.current.filter(Boolean) as HTMLSpanElement[];
+    if (!walker || !sheet || !stand || !ls.length) return;
     const anims: Animation[] = [];
-    // Teppiche: hintereinander ausrollen
+    // Teppiche: nacheinander ausrollen
     rugRefs.current.forEach((rug, i) => {
       if (!rug) return;
       const delay = i * UNROLL_GAP;
-      anims.push(rug.animate([{ clipPath: "inset(-20% 100% -20% 0)" }, { clipPath: "inset(-20% 0% -20% 0)" }], { duration: UNROLL_MS, delay, easing: "cubic-bezier(0.3, 0.6, 0.35, 1)", fill: "both" }));
+      const ease = "cubic-bezier(0.3, 0.6, 0.35, 1)";
+      anims.push(rug.animate([{ clipPath: "inset(-30% 100% -30% 0)" }, { clipPath: "inset(-30% 0% -30% 0)" }], { duration: UNROLL_MS, delay, easing: ease, fill: "both" }));
       const roll = rug.querySelector<HTMLElement>("[data-roll]");
       if (roll)
         anims.push(
           roll.animate(
             [
-              { left: "0%", transform: "translateX(-50%) translateZ(1.1rem) scaleX(1)", opacity: 1 },
-              { left: "100%", transform: "translateX(-50%) translateZ(0.35rem) scaleX(0.35)", opacity: 1, offset: 0.96 },
+              { left: "0%", transform: "translateX(-50%) translateZ(1.2rem) scaleX(1)", opacity: 1 },
+              { left: "100%", transform: "translateX(-50%) translateZ(0.4rem) scaleX(0.35)", opacity: 1, offset: 0.95 },
               { left: "100%", transform: "translateX(-50%) translateZ(0.3rem) scaleX(0.3)", opacity: 0 },
             ],
-            { duration: UNROLL_MS, delay, easing: "cubic-bezier(0.3, 0.6, 0.35, 1)", fill: "both" },
+            { duration: UNROLL_MS, delay, easing: ease, fill: "both" },
           ),
         );
     });
-    // Lenguini geht los
-    const move = walker.animate([{ transform: `translateX(${startLeft - stopLeft}px)` }, { transform: "translateX(0px)" }], { duration: walkMs, delay: WALK_DELAY, easing: "linear", fill: "both" });
-    anims.push(move);
-    // Die Schrift wächst mit dem Stift: sichtbar bis zur Stiftspitze
+
+    // Weg mit Pausen: Bewegungsabschnitte und Innehalten
     const pen0 = startLeft + spriteW * PEN_X;
-    const t0 = above ? WALK_DELAY + walkMs * 0.12 : WALK_DELAY + ((lay.textLeft - pen0) / speed) * 1000;
-    const t1 = above ? WALK_DELAY + walkMs : WALK_DELAY + ((textEnd + 8 - pen0) / speed) * 1000;
-    anims.push(text.animate([{ ["--sw-ink" as string]: "0px" }, { ["--sw-ink" as string]: `${lay.textW + 24}px` }], { duration: Math.max(1, t1 - t0), delay: Math.max(0, t0), easing: "linear", fill: "both" }));
-    move.onfinish = () => setPhase("done");
-    return () => anims.forEach((a) => a.cancel());
+    const stopsAt = narrow ? [0.34 * dist, 0.66 * dist] : lay.breaks.slice(0, PAUSES.length).map((b) => b + 2 - pen0);
+    const segs: { d0: number; d1: number; ms: number; pause: boolean }[] = [];
+    let d = 0;
+    stopsAt.forEach((s, k) => {
+      if (s <= d || s >= dist) return;
+      segs.push({ d0: d, d1: s, ms: ((s - d) / speed) * 1000, pause: false });
+      segs.push({ d0: s, d1: s, ms: PAUSES[k] ?? 400, pause: true });
+      d = s;
+    });
+    segs.push({ d0: d, d1: dist, ms: ((dist - d) / speed) * 1000, pause: false });
+
+    const ink = (el: HTMLElement, px: number) => el.style.setProperty("--sw-ink", `${px.toFixed(1)}px`);
+    const draw = (travelled: number, paused: boolean) => {
+      const x = startLeft + travelled;
+      walker.style.transform = `translateX(${(x - stopLeft).toFixed(1)}px)`;
+      const f = Math.floor(travelled / stepPx) % 8;
+      sheet.style.transform = `translateX(${-f * 12.5}%)`;
+      sheet.style.visibility = paused ? "hidden" : "visible";
+      stand.style.visibility = paused ? "visible" : "hidden";
+      if (narrow) {
+        const p = travelled / dist;
+        const map = (a: number, b: number) => Math.max(0, Math.min(1, (p - a) / (b - a)));
+        ink(ls[0], map(0.04, 0.64) * (lay.lines[0].w + 30));
+        if (ls[1]) ink(ls[1], map(0.68, 0.98) * (lay.lines[1].w + 30));
+      } else {
+        const pen = x + spriteW * PEN_X;
+        ink(ls[0], Math.max(0, Math.min(lay.lines[0].w + 30, pen - lay.lines[0].left + 4)));
+      }
+    };
+    draw(0, false);
+    let raf = 0;
+    const t0 = performance.now() + WALK_DELAY;
+    const tick = (now: number) => {
+      let rest = Math.max(0, now - t0);
+      for (const s of segs) {
+        if (rest <= s.ms) {
+          draw(s.pause ? s.d0 : s.d0 + (s.d1 - s.d0) * (rest / s.ms), s.pause);
+          raf = requestAnimationFrame(tick);
+          return;
+        }
+        rest -= s.ms;
+      }
+      setPhase("done");
+    };
+    raf = requestAnimationFrame(tick);
+    return () => {
+      cancelAnimationFrame(raf);
+      anims.forEach((a) => a.cancel());
+      walker.style.transform = "";
+      sheet.style.cssText = "";
+      stand.style.cssText = "";
+      // danach steht der Satz vollständig da (Endbild)
+      ls.forEach((l) => l.style.setProperty("--sw-ink", "200vw"));
+    };
     // Maße sind beim Start festgelegt; ändert sich die Größe mitten im Lauf, gilt das Endbild
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [phase]);
@@ -140,54 +227,64 @@ export function StartWalk() {
 
   const walking = phase === "walking";
   const hidden = phase === "idle" && !reduced;
+  const pad = lay ? lay.fontPx * 0.45 : 0;
 
   return (
-    <div ref={boxRef} className="sw relative h-[clamp(15.5rem,36vw,27rem)] w-full select-none overflow-hidden">
-      {/* Die Teppiche: eine Bahn in Perspektive, darauf läuft er */}
+    <div ref={boxRef} className="sw relative h-[clamp(17rem,36vw,27rem)] w-full select-none overflow-hidden">
+      {/* Die Teppichbahn in Perspektive */}
       <div aria-hidden="true" className="absolute inset-x-0 bottom-0 h-[66%] [perspective:70rem] [perspective-origin:50%_-10%]">
-        <div className="absolute inset-x-[2.5%] bottom-[10%] max-sm:inset-x-[-14%] flex items-center gap-[0.6%] [transform-style:preserve-3d] [transform:rotateX(60deg)] [transform-origin:50%_100%]">
-          {RUGS.map((id, i) => (
+        <div className="absolute inset-x-[3%] bottom-[12%] aspect-[100/17] [transform-style:preserve-3d] [transform:rotateX(60deg)] [transform-origin:50%_100%] max-sm:inset-x-[-14%]">
+          {RUGS.map((r, i) => (
             <div
-              key={id}
+              key={r.id}
               ref={(el) => {
                 rugRefs.current[i] = el;
               }}
-              className={`relative flex-1 [transform-style:preserve-3d] ${hidden ? "[clip-path:inset(0_100%_0_0)]" : ""}`}
-              style={{ aspectRatio: RUG_ASPECT }}
+              className={`absolute top-1/2 [transform-style:preserve-3d] ${hidden ? "[clip-path:inset(0_100%_0_0)]" : ""}`}
+              style={{ left: `${r.left}%`, width: `${r.w}%`, aspectRatio: r.ar, transform: `translateY(calc(-50% + ${r.dy}%)) rotate(${r.rot}deg)` }}
             >
-              <span className="absolute inset-[6%_3%_2%_4%] rounded-[2px] bg-[#5a3420]/22 blur-[6px]" />
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={`/lenguini/rug-${id}.webp`} alt="" width={1192} height={626} decoding="async" className="relative block h-full w-full" />
+              <img src={`/lenguini/rug2-${r.id}.webp`} alt="" decoding="async" className="block h-full w-full [filter:drop-shadow(0_0.35rem_0.45rem_rgba(70,35,15,0.22))]" />
               {/* die noch aufgerollte Rolle (Rückseite aus Jute) */}
               <span
                 data-roll=""
-                className="pointer-events-none absolute -bottom-[1%] -top-[1%] left-0 w-[4.5%] rounded-full bg-[linear-gradient(90deg,#8f7656_0%,#d9c4a0_35%,#efe0c2_55%,#b89c75_80%,#7d6446_100%)] opacity-0 shadow-[0_0_0.4rem_rgba(60,30,15,0.3)]"
+                className="pointer-events-none absolute bottom-[4%] top-[4%] left-0 w-[4.8%] rounded-full bg-[linear-gradient(90deg,#8f7656_0%,#d9c4a0_35%,#efe0c2_55%,#b89c75_80%,#7d6446_100%)] opacity-0 shadow-[0_0_0.4rem_rgba(60,30,15,0.3)]"
               />
-              {i === 1 && <span ref={markRef} className="absolute left-1/2 top-1/2 h-px w-px" />}
             </div>
           ))}
+          <span ref={markRef} className="absolute left-1/2 top-1/2 h-px w-px" />
         </div>
       </div>
 
-      {/* Der Satz in seiner Handschrift – wächst mit dem Stift */}
+      {/* Der Satz in Schreibschrift – wächst mit dem Stift */}
       <h1
         ref={textRef}
-        className={`${hand.className} sw-ink absolute left-[5%] whitespace-nowrap text-[clamp(1.4rem,5vw,4.5rem)] font-semibold leading-none tracking-[0.005em] text-[#2a1a12]`}
-        style={{ bottom: lay ? H - lay.feetY + spriteH * (above ? 1.06 : 0.38) : "40%", ["--sw-ink" as string]: hidden ? "0px" : "200vw" } as CSSProperties}
+        aria-label={sentence}
+        className={`${hand.className} absolute left-[4.5%] right-[3%] text-[clamp(1.05rem,2.85vw,2.65rem)] font-normal leading-[1.2] text-[#2a1a12] [-webkit-text-stroke:0.012em_#2a1a12]`}
+        style={{ bottom: lay ? H - lay.feetY + spriteH * (narrow ? 1.02 : 0.36) - pad : "40%" }}
       >
-        <span ref={lineRef}>{sentence}</span>
+        {lines.map((l, i) => (
+          <span
+            key={`${l}-${i}`}
+            aria-hidden="true"
+            ref={(el) => {
+              lineRefs.current[i] = el;
+            }}
+            className="sw-ink block w-max whitespace-nowrap"
+            style={{ paddingBlock: `${pad}px`, marginBlock: `${-pad * 0.8}px`, ["--sw-ink" as string]: hidden ? "0px" : "200vw" } as CSSProperties}
+          >
+            {l}
+          </span>
+        ))}
       </h1>
 
       {/* Lenguini */}
       {lay && (
         <div ref={walkerRef} aria-hidden="true" className={`absolute top-0 ${hidden ? "invisible" : ""}`} style={{ left: stopLeft, width: spriteW, height: H }}>
-          <span className="absolute rounded-[50%] bg-[#3a2418]/22 blur-[4px]" style={{ left: spriteW * 0.22, width: spriteW * 0.6, top: lay.feetY - spriteH * 0.035, height: spriteH * 0.07 }} />
+          <span className="absolute rounded-[50%] bg-[#3a2418]/22 blur-[4px]" style={{ left: spriteW * 0.24, width: spriteW * 0.58, top: lay.feetY - spriteH * 0.035, height: spriteH * 0.07 }} />
           <div className="absolute overflow-hidden" style={{ left: 0, top: lay.feetY - spriteH, width: spriteW, height: spriteH }}>
-            {walking ? (
-              <div className="sw-sheet h-full w-[800%] bg-[url('/lenguini/walk-write.webp')] bg-[length:100%_100%] bg-no-repeat" style={{ animationDuration: `${cycle.toFixed(3)}s` }} />
-            ) : (
-              <div className="h-full w-full bg-[url('/lenguini/stand-write.webp')] bg-[length:100%_100%] bg-no-repeat" />
-            )}
+            <div ref={sheetRef} className={`h-full w-[800%] bg-[url('/lenguini/walk-write-2.webp')] bg-[length:100%_100%] bg-no-repeat ${walking ? "" : "invisible"}`} />
+            <div ref={standRef} className={`absolute inset-0 bg-[url('/lenguini/stand-write-2.webp')] bg-[length:100%_100%] bg-no-repeat ${walking ? "invisible" : ""}`} />
           </div>
         </div>
       )}
@@ -195,11 +292,9 @@ export function StartWalk() {
       <style>{`
         @property --sw-ink { syntax: "<length>"; inherits: false; initial-value: 0px; }
         .sw-ink {
-          -webkit-mask-image: linear-gradient(90deg, #000 calc(var(--sw-ink) - 0.45em), transparent var(--sw-ink));
-          mask-image: linear-gradient(90deg, #000 calc(var(--sw-ink) - 0.45em), transparent var(--sw-ink));
+          -webkit-mask-image: linear-gradient(90deg, #000 calc(var(--sw-ink) - 0.5em), transparent var(--sw-ink));
+          mask-image: linear-gradient(90deg, #000 calc(var(--sw-ink) - 0.5em), transparent var(--sw-ink));
         }
-        .sw-sheet { animation: swStep 0.6s steps(8) infinite; }
-        @keyframes swStep { to { transform: translateX(-100%); } }
       `}</style>
     </div>
   );
