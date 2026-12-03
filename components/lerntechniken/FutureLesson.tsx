@@ -5,7 +5,7 @@ import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from
 import { useT } from "@/lib/i18n";
 import { fluid } from "@/lib/fluid";
 import { usePrefersReducedMotion } from "@/lib/motion";
-import { TechniquePath } from "@/components/TechniqueTrio";
+import { MethodBubbles } from "./MethodBubbles";
 import {
   ANSWER_SOURCES,
   ASSOC_ORDER,
@@ -30,32 +30,44 @@ import {
 /*
  * Eine Unterrichtsstunde im Situation Room „Stadt der Zukunft“, so wie sie abläuft:
  *
- *  A   Am Whiteboard im Raum entsteht die Feynman-Mindmap zu „the future city“.
+ *  A1  Am Whiteboard im Raum entsteht die Feynman-Mindmap zu „the future city“.
+ *  A2  „sustainability“ wird einem fünfjährigen Kind erklärt – auf einem Sticker, der am
+ *      Whiteboard kleben bleibt.
  *  B1  Am Stadtmodell wird Lengione lebenswerter (sechs aufgenommene Zwischenstände). Was aus A
  *      einfließt, wird am Whiteboard markiert.
  *  B2  Die Lernenden beschreiben ihre Anpassungen – vier einfache Sätze erscheinen.
  *  B3  Dann vergleichen sie das neue Lengione mit ihrer eigenen Stadt (jetzt bist du dran).
  *  C   Eine Karte aus dem Fragenkatalog holt zurück, was in A und B schwer war.
  *
- * Die Aufgabe steht als Karte oben rechts und ragt aus dem Bild in den Rand; unter 1200 px steht
- * sie unter dem Bild, und das Bild schwenkt auf das, woran gerade gearbeitet wird (Whiteboard,
- * Modell, Fragenkatalog). Darunter eine Zeitleiste: anhalten, zurück- und vorziehen.
+ * Kreise und Raum bilden einen Rahmen: oben die drei Techniken (Fortschritt als Ring, Anhalten und
+ * Fortsetzen am Kreis, umdrehen für die Erklärung), darunter der Raum. Die Aufgabe steht als Karte
+ * oben rechts und ragt aus dem Bild in den Rand; unter 1200 px steht sie unter dem Bild, und das
+ * Bild schwenkt auf das, woran gerade gearbeitet wird (Whiteboard, Modell, Fragenkatalog).
  */
 
 const SEGS: { id: TaskId; ms: number }[] = [
-  { id: "a", ms: 10500 },
+  { id: "a1", ms: 10500 },
+  { id: "a2", ms: 9500 },
   { id: "b1", ms: 13800 },
   { id: "b2", ms: 11800 },
   { id: "b3", ms: 7000 },
   { id: "c", ms: 9600 },
 ];
 const START = Object.fromEntries(SEGS.map((s, i) => [s.id, SEGS.slice(0, i).reduce((n, x) => n + x.ms, 0)])) as Record<TaskId, number>;
+const MS = Object.fromEntries(SEGS.map((s) => [s.id, s.ms])) as Record<TaskId, number>;
 const TOTAL = SEGS.reduce((n, s) => n + s.ms, 0);
-const PHASE: Record<TaskId, 0 | 1 | 2> = { a: 0, b1: 1, b2: 1, b3: 1, c: 2 };
-const segAt = (ms: number) => [...SEGS].reverse().find((s) => ms >= START[s.id])?.id ?? "a";
+const PHASE: Record<TaskId, 0 | 1 | 2> = { a1: 0, a2: 0, b1: 1, b2: 1, b3: 1, c: 2 };
+const TASKS_OF: TaskId[][] = [
+  ["a1", "a2"],
+  ["b1", "b2", "b3"],
+  ["c"],
+];
+const segAt = (ms: number) => [...SEGS].reverse().find((s) => ms >= START[s.id])?.id ?? "a1";
 const TICK = 100;
 const A_LEAD = 1200;
 const A_STEP = 1300;
+const S_LEAD = 1300;
+const S_WRITE = 5200;
 const B1_LEAD = 1600;
 const B1_STEP = 1700;
 const B2_LEAD = 1800;
@@ -66,7 +78,8 @@ const C_RATE = C_ASK + C_STEP * 4 + 600;
 
 /** Wohin das Bild unter 1200 px schaut (Mitte in Prozent des Bildes, Zoom) */
 const FOCUS: Record<TaskId, { x: number; y: number; z: number }> = {
-  a: { x: 21.5, y: 38, z: 2.6 },
+  a1: { x: 21.5, y: 38, z: 2.6 },
+  a2: { x: 21.5, y: 38, z: 2.6 },
   b1: { x: 38, y: 55, z: 1.75 },
   b2: { x: 50, y: 66, z: 1.85 },
   b3: { x: 50, y: 66, z: 1.85 },
@@ -119,8 +132,6 @@ export function FutureLesson() {
   const [box, setBox] = useState({ w: 0, h: 0 });
   const [visible, setVisible] = useState(false);
   const [paused, setPaused] = useState(false);
-  const [dragging, setDragging] = useState(false);
-  const [touched, setTouched] = useState(false);
   const [pos, setPos] = useState(0);
 
   useLayoutEffect(() => {
@@ -138,28 +149,32 @@ export function FutureLesson() {
     };
   }, []);
 
-  const playing = visible && !paused && !dragging && !reduced;
+  const playing = visible && !paused && !reduced;
   useEffect(() => {
     if (!playing) return;
     const id = window.setInterval(() => setPos((p) => (p + TICK >= TOTAL ? 0 : p + TICK)), TICK);
     return () => window.clearInterval(id);
   }, [playing]);
 
-  // Ohne Bewegung (und solange niemand eingreift) steht Schritt A fertig da
-  const now = reduced && !touched ? START.b1 - 1 : pos;
-  const seg = segAt(now);
+  // Ohne Bewegung steht die gewählte Aufgabe fertig da
+  const seg = segAt(pos);
+  const now = reduced ? START[seg] + MS[seg] - 1 : pos;
   const local = now - START[seg];
   const phase = PHASE[seg];
+  const after = (id: TaskId) => now >= START[id] + MS[id];
 
   // --- Zustand zum Zeitpunkt ------------------------------------------------------------------
-  const ideas = seg === "a" ? clamp(Math.floor((local - A_LEAD) / A_STEP) + 1, 0, 5) : 5;
-  const changes = seg === "a" ? 0 : seg === "b1" ? clamp(Math.floor((local - B1_LEAD) / B1_STEP) + 1, 0, 6) : 6;
+  const ideas = seg === "a1" ? clamp(Math.floor((local - A_LEAD) / A_STEP) + 1, 0, 5) : 5;
+  const stickerOn = seg === "a2" ? local >= S_LEAD : after("a2");
+  const stickerChars = seg === "a2" ? clamp(Math.round(((local - S_LEAD - 500) / S_WRITE) * lesson.sticker.length), 0, lesson.sticker.length) : lesson.sticker.length;
+  const changes = PHASE[seg] === 0 ? 0 : seg === "b1" ? clamp(Math.floor((local - B1_LEAD) / B1_STEP) + 1, 0, 6) : 6;
   const current: ChangeId | null = seg === "b1" && changes > 0 ? CHANGE_ORDER[changes - 1] : null;
   const fed = new Set<AssocId>(CHANGE_ORDER.slice(0, changes).flatMap((c) => FEEDS[c] ?? []));
   const feeding = new Set<AssocId>(current ? (FEEDS[current] ?? []) : []);
   const typedLines = seg === "b2" ? Math.max(0, (local - B2_LEAD) / B2_LINE) : 0;
   const answers = seg === "c" ? (local < C_ASK ? 0 : Math.min(4, Math.floor((local - C_ASK) / C_STEP) + 1)) : 0;
   const rated = seg === "c" && local >= C_RATE;
+  const progress = TASKS_OF.map((ids) => ids.map((id) => (now >= START[id] + MS[id] ? 1 : now < START[id] ? 0 : (now - START[id]) / MS[id])));
 
   // --- Bildausschnitt ------------------------------------------------------------------------
   const wide = box.w > 0 && box.w / Math.max(1, box.h) > 2.1;
@@ -175,44 +190,51 @@ export function FutureLesson() {
   const sh = sw * STILL_ASPECT;
   const s = sw / 100;
 
-  const jump = (id: TaskId) => {
+  const go = (id: TaskId) => {
     setPos(START[id]);
-    setTouched(true);
     setPaused(false);
   };
 
-  const card = <TaskCard seg={seg} lesson={lesson} lang={lang} t={t} de={de} onDe={() => setDe((v) => !v)} ideas={ideas} changes={changes} typedLines={typedLines} answers={answers} rated={rated} />;
+  const card = <TaskCard seg={seg} lesson={lesson} lang={lang} t={t} de={de} onDe={() => setDe((v) => !v)} ideas={ideas} stickerOn={stickerOn} changes={changes} typedLines={typedLines} answers={answers} rated={rated} />;
+
+  const langs = (
+    <div role="radiogroup" aria-label={t("Sprache der Stunde", "Language of the lesson")} className="flex gap-1 rounded-full bg-white/70 p-1 ring-1 ring-[#8F3A1F]/10">
+      {LESSON_LANGS.map((l) => {
+        const on = l.id === lang;
+        return (
+          <button
+            key={l.id}
+            type="button"
+            role="radio"
+            aria-checked={on}
+            lang={l.id}
+            onClick={() => setLang(l.id)}
+            title={t(...l.name)}
+            className={`rounded-full px-3.5 py-1.5 text-sm font-semibold transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#F26A21] ${on ? "bg-[#1C120C] text-white" : "text-[#6B3B24] hover:text-[#1C120C]"}`}
+          >
+            {l.own}
+          </button>
+        );
+      })}
+    </div>
+  );
 
   return (
     <div className="mx-auto max-w-6xl">
-      {/* Sprache der Stunde */}
-      <div className="flex justify-end">
-        <div role="radiogroup" aria-label={t("Sprache der Stunde", "Language of the lesson")} className="flex gap-1 rounded-full bg-white/70 p-1 ring-1 ring-[#8F3A1F]/10">
-          {LESSON_LANGS.map((l) => {
-            const on = l.id === lang;
-            return (
-              <button
-                key={l.id}
-                type="button"
-                role="radio"
-                aria-checked={on}
-                lang={l.id}
-                onClick={() => setLang(l.id)}
-                title={t(...l.name)}
-                className={`rounded-full px-3.5 py-1.5 text-sm font-semibold transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#F26A21] ${on ? "bg-[#1C120C] text-white" : "text-[#6B3B24] hover:text-[#1C120C]"}`}
-              >
-                {l.own}
-              </button>
-            );
-          })}
-        </div>
+      {/* Ein Rahmen: oben die drei Techniken (und die Sprache), darunter der Raum */}
+      <div className="flex flex-col-reverse gap-3 lg:flex-row lg:items-start lg:justify-between">
+        <MethodBubbles
+          active={phase}
+          progress={progress}
+          paused={paused}
+          canPlay={!reduced}
+          onControl={(i) => (i === phase ? setPaused((p) => !p) : go(TASKS_OF[i][0]))}
+          onSeek={(i, k) => go(TASKS_OF[i][k])}
+        />
+        <div className="flex justify-end lg:pt-2">{langs}</div>
       </div>
 
-      <div className="mt-6">
-        <TechniquePath phase={phase} onSelect={(i) => jump((["a", "b1", "c"] as const)[i])} />
-      </div>
-
-      <div className="relative -mx-6 mt-2 [container-type:inline-size] sm:mx-0 lg:mt-14">
+      <div className="relative -mx-6 mt-1 [container-type:inline-size] sm:mx-0">
         {/* Der Raum */}
         <div ref={boxRef} className="relative aspect-[4/3] overflow-hidden md:aspect-[16/9] lg:aspect-[3840/1646]" style={MASK_STYLE}>
           <div className="absolute" style={stage}>
@@ -246,7 +268,7 @@ export function FutureLesson() {
             <svg viewBox="0 0 100 100" preserveAspectRatio="none" className="pointer-events-none absolute inset-0 h-full w-full" aria-hidden="true">
               {(
                 [
-                  [BOARD_QUAD, seg === "a"],
+                  [BOARD_QUAD, phase === 0],
                   [TABLE_QUAD, seg === "b1"],
                   [CATALOG_QUAD, seg === "c"],
                 ] as const
@@ -258,14 +280,22 @@ export function FutureLesson() {
               ))}
             </svg>
 
-            {/* Die Mindmap – auf die Schreibfläche des Whiteboards gelegt */}
+            {/* Mindmap und Sticker – auf die Schreibfläche des Whiteboards gelegt */}
             {sw > 0 && (
               <div
                 className="pointer-events-none absolute left-0 top-0 origin-top-left"
                 style={{ width: 900, height: 600, transform: quadTransform(900, 600, BOARD_QUAD.map(([x, y]) => [(x / 100) * sw, (y / 100) * sh])) }}
                 aria-hidden="true"
               >
-                <BoardMindmap topic={lesson.topic} labels={ASSOC_ORDER.map((id) => lesson.associations[id])} ids={ASSOC_ORDER} ideas={ideas} fed={fed} feeding={feeding} />
+                <BoardMindmap
+                  topic={lesson.topic}
+                  labels={ASSOC_ORDER.map((id) => lesson.associations[id])}
+                  ids={ASSOC_ORDER}
+                  ideas={ideas}
+                  fed={fed}
+                  feeding={feeding}
+                  sticker={stickerOn ? { concept: lesson.concept, text: lesson.sticker, chars: stickerChars } : null}
+                />
               </div>
             )}
 
@@ -284,10 +314,11 @@ export function FutureLesson() {
                   >
                     {i + 1}
                   </span>
+                  {/* Name neben der Nummer – rechts der Modellmitte links davon, damit er im Bild bleibt */}
                   <span
                     lang={lang}
-                    className={`absolute -translate-y-1/2 whitespace-nowrap rounded-full bg-[#F26A21] font-semibold text-white shadow-[0_6px_16px_rgba(242,106,33,0.35)] transition-all duration-500 ${isNow ? "opacity-100" : "pointer-events-none -translate-x-1 opacity-0"}`}
-                    style={{ left: Math.max(14, s * 1.4), fontSize: Math.max(11, s * 1.0), padding: `${Math.max(3, s * 0.3)}px ${Math.max(8, s * 0.8)}px` }}
+                    className={`absolute -translate-y-1/2 whitespace-nowrap rounded-full bg-[#F26A21] font-semibold text-white shadow-[0_6px_16px_rgba(242,106,33,0.35)] transition-opacity duration-500 ${x > 52 ? "-translate-x-full" : ""} ${isNow ? "opacity-100" : "pointer-events-none opacity-0"}`}
+                    style={{ left: x > 52 ? -Math.max(14, s * 1.4) : Math.max(14, s * 1.4), fontSize: Math.max(11, s * 1.0), padding: `${Math.max(3, s * 0.3)}px ${Math.max(8, s * 0.8)}px` }}
                   >
                     {lesson.changes[id]}
                   </span>
@@ -308,34 +339,20 @@ export function FutureLesson() {
         {card}
       </div>
 
-      <Timeline
-        t={t}
-        now={now}
-        paused={paused || reduced}
-        canPlay={!reduced}
-        onToggle={() => {
-          setTouched(true);
-          setPaused((p) => !p);
-        }}
-        onSeek={(v) => {
-          setTouched(true);
-          setPos(v);
-        }}
-        onDrag={setDragging}
-      />
-
       <style>{`
         .fl-draw { stroke-dasharray: 1; stroke-dashoffset: 1; animation: flDraw .65s ease forwards; }
         .fl-write { opacity: 0; animation: flWrite .5s .35s ease forwards; }
+        .fl-stick { transform-box: fill-box; transform-origin: 50% 0%; animation: flStick .55s cubic-bezier(0.22, 1, 0.36, 1) both; }
         .fl-caret { animation: flCaret 1s steps(1) infinite; }
         .fl-in { animation: flIn .45s ease both; }
         @keyframes flDraw { to { stroke-dashoffset: 0; } }
         @keyframes flWrite { to { opacity: 1; } }
+        @keyframes flStick { from { opacity: 0; transform: translateY(-14px) rotate(-6deg) scale(1.06); } }
         @keyframes flCaret { 50% { opacity: 0; } }
         @keyframes flIn { from { opacity: 0; transform: translateY(4px); } }
         [data-motion="reduce"] .fl-draw { animation: none; stroke-dashoffset: 0; }
         [data-motion="reduce"] .fl-write { animation: none; opacity: 1; }
-        [data-motion="reduce"] .fl-caret, [data-motion="reduce"] .fl-in { animation: none; }
+        [data-motion="reduce"] .fl-caret, [data-motion="reduce"] .fl-in, [data-motion="reduce"] .fl-stick { animation: none; }
       `}</style>
     </div>
   );
@@ -356,19 +373,38 @@ function wrap(text: string, max: number) {
   return out;
 }
 
-/** A: die Feynman-Mindmap, mit Markern auf das Whiteboard geschrieben (900 × 600 Einheiten) */
-function BoardMindmap({ topic, labels, ids, ideas, fed, feeding }: { topic: string; labels: string[]; ids: AssocId[]; ideas: number; fed: Set<AssocId>; feeding: Set<AssocId> }) {
-  const C = { x: 450, y: 300, rx: 165, ry: 68 };
+/** A: Mindmap und Sticker, mit Markern auf das Whiteboard geschrieben (900 × 600 Einheiten) */
+function BoardMindmap({
+  topic,
+  labels,
+  ids,
+  ideas,
+  fed,
+  feeding,
+  sticker,
+}: {
+  topic: string;
+  labels: string[];
+  ids: AssocId[];
+  ideas: number;
+  fed: Set<AssocId>;
+  feeding: Set<AssocId>;
+  sticker: { concept: string; text: string; chars: number } | null;
+}) {
+  const C = { x: 548, y: 335, rx: 158, ry: 66 };
   const at: [number, number][] = [
-    [450, 88],
-    [742, 205],
-    [668, 500],
-    [232, 500],
-    [158, 205],
+    [548, 92],
+    [768, 212],
+    [748, 505],
+    [392, 518],
+    [218, 352],
   ];
-  const BW = 262;
-  const BH = 104;
+  const BW = 236;
+  const BH = 100;
   const topicLines = wrap(topic, 14);
+  // Sticker: Zeilen und wie viel davon schon geschrieben ist
+  const sLines = sticker ? wrap(sticker.text, 20) : [];
+  const sShown = sLines.map((l, k) => l.slice(0, clamp((sticker?.chars ?? 0) - sLines.slice(0, k).reduce((n, x) => n + x.length + 1, 0), 0, l.length)));
   return (
     <svg viewBox="0 0 900 600" width="900" height="600" style={{ fontFamily: HAND }}>
       {at.map(([x, y], i) => {
@@ -398,11 +434,11 @@ function BoardMindmap({ topic, labels, ids, ideas, fed, feeding }: { topic: stri
         const glow = feeding.has(id) ? "rgba(242,106,33,0.5)" : fed.has(id) ? "rgba(246,161,96,0.4)" : "rgba(0,0,0,0)";
         return (
           <g key={`b${i}`}>
-            <rect x={x - BW / 2 + 8} y={y - BH / 2 + 8} width={BW - 16} height={BH - 16} rx={34} fill={glow} style={{ transition: "fill .5s ease" }} />
-            <rect className="fl-draw" pathLength={1} x={x - BW / 2} y={y - BH / 2} width={BW} height={BH} rx={48} fill="none" stroke="#2b2522" strokeWidth="4" />
-            <text className="fl-write" x={x} y={y - ((lines.length - 1) * 34) / 2 + 11} textAnchor="middle" fontSize="32" fill="#1C120C">
+            <rect x={x - BW / 2 + 8} y={y - BH / 2 + 8} width={BW - 16} height={BH - 16} rx={32} fill={glow} style={{ transition: "fill .5s ease" }} />
+            <rect className="fl-draw" pathLength={1} x={x - BW / 2} y={y - BH / 2} width={BW} height={BH} rx={46} fill="none" stroke="#2b2522" strokeWidth="4" />
+            <text className="fl-write" x={x} y={y - ((lines.length - 1) * 32) / 2 + 10} textAnchor="middle" fontSize="30" fill="#1C120C">
               {lines.map((l, k) => (
-                <tspan key={k} x={x} dy={k === 0 ? 0 : 34}>
+                <tspan key={k} x={x} dy={k === 0 ? 0 : 32}>
                   {l}
                 </tspan>
               ))}
@@ -410,6 +446,28 @@ function BoardMindmap({ topic, labels, ids, ideas, fed, feeding }: { topic: stri
           </g>
         );
       })}
+
+      {/* A2: die Erklärung für ein Kind – ein Sticker oben links, der kleben bleibt */}
+      {sticker && (
+        <g className="fl-stick">
+          <g transform="rotate(-3 150 140)">
+            <rect x="26" y="30" width="262" height="236" rx="6" fill="#1C120C" opacity="0.12" transform="translate(4 7)" />
+            <rect x="26" y="30" width="262" height="236" rx="6" fill="#FFDDBD" />
+            <rect x="26" y="30" width="262" height="40" rx="6" fill="#FFCFA3" />
+            <rect x="112" y="16" width="92" height="28" rx="3" fill="#FFFFFF" opacity="0.7" transform="rotate(4 158 30)" />
+            <text x="46" y="60" fontSize="27" fontWeight="700" fill="#C65220">
+              {sticker.concept}
+            </text>
+            <text x="46" y="104" fontSize="24" fill="#1C120C">
+              {sShown.map((l, k) => (
+                <tspan key={k} x={46} dy={k === 0 ? 0 : 31}>
+                  {l}
+                </tspan>
+              ))}
+            </text>
+          </g>
+        </g>
+      )}
     </svg>
   );
 }
@@ -423,6 +481,7 @@ function TaskCard({
   de,
   onDe,
   ideas,
+  stickerOn,
   changes,
   typedLines,
   answers,
@@ -435,14 +494,15 @@ function TaskCard({
   de: boolean;
   onDe: () => void;
   ideas: number;
+  stickerOn: boolean;
   changes: number;
   typedLines: number;
   answers: number;
   rated: boolean;
 }) {
   const head =
-    seg === "a"
-      ? { step: "A", name: t("Feynman-Technik", "Feynman technique"), sub: t("am Whiteboard", "at the whiteboard") }
+    seg === "a1" || seg === "a2"
+      ? { step: "A", name: t("Feynman-Technik", "Feynman technique"), sub: t(`Aufgabe ${seg.slice(1)} von 2`, `Task ${seg.slice(1)} of 2`) }
       : seg === "c"
         ? { step: "C", name: "Active Recall", sub: t("Fragenkatalog", "Question catalogue") }
         : { step: "B", name: "Situation Room", sub: t(`Aufgabe ${seg.slice(1)} von 3`, `Task ${seg.slice(1)} of 3`) };
@@ -485,7 +545,7 @@ function TaskCard({
       </p>
 
       <div className="mt-[0.9em]">
-        {seg === "a" && (
+        {seg === "a1" && (
           <div className="flex items-center gap-[0.6em]">
             <span className="flex gap-[0.25em]" aria-hidden="true">
               {[0, 1, 2, 3, 4].map((i) => (
@@ -494,6 +554,15 @@ function TaskCard({
             </span>
             <span className="text-[#4A2A18]/75" style={{ fontSize: u(0.82) }}>
               {t(`${ideas} von 5 Ideen am Whiteboard`, `${ideas} of 5 ideas on the whiteboard`)}
+            </span>
+          </div>
+        )}
+
+        {seg === "a2" && (
+          <div className="flex items-center gap-[0.6em]">
+            <span aria-hidden="true" className={`shrink-0 rotate-[-4deg] rounded-[0.2em] bg-[#FFDDBD] shadow-[0_2px_4px_rgba(60,30,15,0.18)] transition-opacity duration-500 ${stickerOn ? "opacity-100" : "opacity-40"}`} style={{ width: u(1.2), height: u(1.2) }} />
+            <span className="text-[#4A2A18]/75" style={{ fontSize: u(0.82) }}>
+              {t("Die Erklärung kommt als Sticker ans Whiteboard – und bleibt dort.", "The explanation goes on the whiteboard as a sticker – and stays there.")}
             </span>
           </div>
         )}
@@ -591,70 +660,6 @@ function TaskCard({
             </div>
           </>
         )}
-      </div>
-    </div>
-  );
-}
-
-/** Die Zeitleiste der Stunde: anhalten, an jede Stelle ziehen (auch zurück) */
-function Timeline({ t, now, paused, canPlay, onToggle, onSeek, onDrag }: { t: T; now: number; paused: boolean; canPlay: boolean; onToggle: () => void; onSeek: (v: number) => void; onDrag: (v: boolean) => void }) {
-  const at = (id: TaskId) => (START[id] / TOTAL) * 100;
-  const groups: { k: string; name: string; from: number; to: number }[] = [
-    { k: "A", name: t("Feynman-Technik", "Feynman technique"), from: 0, to: at("b1") },
-    { k: "B", name: "Situation Room", from: at("b1"), to: at("c") },
-    { k: "C", name: "Active Recall", from: at("c"), to: 100 },
-  ];
-  const p = (now / TOTAL) * 100;
-  const seg = segAt(now);
-  const where = seg === "a" ? "A · Feynman" : seg === "c" ? "C · Active Recall" : `B · ${t("Aufgabe", "Task")} ${seg.slice(1)}`;
-  return (
-    <div className="mt-6 flex items-center gap-4 sm:mt-8">
-      {canPlay && (
-        <button
-          type="button"
-          onClick={onToggle}
-          aria-label={paused ? t("Abspielen", "Play") : t("Anhalten", "Pause")}
-          className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-[#1C120C] text-white shadow-[0_8px_20px_rgba(28,18,12,0.2)] transition hover:bg-[#3A1D12] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#F26A21]"
-        >
-          <svg viewBox="0 0 20 20" className="h-4 w-4" aria-hidden="true">
-            {paused ? <path d="M6 4.5v11l9-5.5z" fill="currentColor" /> : <path d="M6 4.5h3v11H6zM11 4.5h3v11h-3z" fill="currentColor" />}
-          </svg>
-        </button>
-      )}
-      <div className="relative min-w-0 flex-1 pb-1 pt-7">
-        {/* Abschnitte */}
-        {groups.map((g) => {
-          const on = now >= (g.from / 100) * TOTAL && now < (g.to / 100) * TOTAL;
-          return (
-            <span key={g.k} className="absolute top-0 flex items-center gap-1.5 truncate pr-2 text-[0.72rem] font-semibold uppercase tracking-[0.14em] text-[#8F3A1F]/70" style={{ left: `${g.from}%`, width: `${g.to - g.from}%` }}>
-              <span className={`flex h-[1.15rem] w-[1.15rem] shrink-0 items-center justify-center rounded-full font-mono text-[0.62rem] font-bold tracking-normal ${on ? "bg-[#F26A21] text-white" : "bg-[#1C120C]/10 text-[#1C120C]/60"}`}>{g.k}</span>
-              <span className="hidden truncate sm:inline">{g.name}</span>
-            </span>
-          );
-        })}
-        {/* Spur mit Fortschritt; Trennstriche zwischen den Schritten und Aufgaben */}
-        <div className="relative h-2 rounded-full bg-[#1C120C]/10">
-          <div className="absolute inset-y-0 left-0 rounded-full bg-gradient-to-r from-[#F6A160] to-[#F26A21]" style={{ width: `${p}%` }} />
-          {SEGS.slice(1).map((sg, i) => (
-            <span key={sg.id} aria-hidden="true" className={`absolute top-1/2 h-4 -translate-x-1/2 -translate-y-1/2 rounded-full bg-[#FFFBF6] ${PHASE[sg.id] !== PHASE[SEGS[i].id] ? "w-[3px]" : "w-[2px] opacity-80"}`} style={{ left: `${at(sg.id)}%` }} />
-          ))}
-          <span aria-hidden="true" className="absolute top-1/2 h-5 w-5 -translate-x-1/2 -translate-y-1/2 rounded-full border-[3px] border-white bg-[#F26A21] shadow-[0_3px_10px_rgba(60,30,15,0.3)]" style={{ left: `${p}%` }} />
-        </div>
-        <input
-          type="range"
-          min={0}
-          max={TOTAL - 1}
-          step={100}
-          value={now}
-          onChange={(e) => onSeek(Number(e.target.value))}
-          onPointerDown={() => onDrag(true)}
-          onPointerUp={() => onDrag(false)}
-          onPointerCancel={() => onDrag(false)}
-          onBlur={() => onDrag(false)}
-          aria-label={t("Ablauf der Stunde", "Progress of the lesson")}
-          aria-valuetext={where}
-          className="absolute inset-x-0 bottom-[-0.6rem] top-5 w-full cursor-pointer opacity-0"
-        />
       </div>
     </div>
   );

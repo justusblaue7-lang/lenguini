@@ -2,7 +2,8 @@
  * Eine Unterrichtsstunde im Situation Room „Stadt der Zukunft“ – so, wie sie bei Lenguini
  * tatsächlich abläuft. Die drei Lerntechniken greifen ineinander:
  *
- *  A  Feynman          Assoziationen zu „the future city“ entstehen als Mindmap auf dem Whiteboard
+ *  A1 Feynman          Assoziationen zu „the future city“ entstehen als Mindmap auf dem Whiteboard
+ *  A2                  „sustainability“ einem fünfjährigen Kind erklären – als Sticker am Whiteboard
  *  B1 Situation Room   am Stadtmodell wird Lengione lebenswerter – Assoziationen aus A fließen ein
  *  B2                  die Lernenden beschreiben ihre Anpassungen in ein paar Sätzen
  *  B3                  und vergleichen das neue Lengione mit ihrer eigenen Stadt
@@ -22,13 +23,16 @@ export const LESSON_LANGS: { id: LessonLang; own: string; name: [string, string]
 
 export type AssocId = "energy" | "infrastructure" | "support" | "cooperation" | "participation";
 export type ChangeId = "education" | "energy" | "parks" | "meeting" | "labs" | "books";
-export type TaskId = "a" | "b1" | "b2" | "b3" | "c";
+export type TaskId = "a1" | "a2" | "b1" | "b2" | "b3" | "c";
 
 export interface Lesson {
   topic: string;
   associations: Record<AssocId, string>;
   tasks: Record<Exclude<TaskId, "c">, string>;
   changes: Record<ChangeId, string>;
+  /** A2: der Begriff und die Erklärung für ein fünfjähriges Kind (Sticker am Whiteboard) */
+  concept: string;
+  sticker: string;
   /** Antwort auf B2: vier einfache Sätze, je eine Zeile */
   answer: [string, string, string, string];
   question: string;
@@ -61,7 +65,8 @@ export const LESSON: Record<LessonLang, Lesson> = {
       participation: "democratic participation",
     },
     tasks: {
-      a: "What comes to mind when you think of the future city? Collect your ideas on the whiteboard.",
+      a1: "What comes to mind when you think of the future city? Collect your ideas on the whiteboard.",
+      a2: "Explain the concept “sustainability” to a five-year-old.",
       b1: "Let’s change the city model so that Lengione becomes a better place to live.",
       b2: "Now that people in Lengione are much happier, describe the adjustments you have made to the city in a few sentences.",
       b3: "Now it’s your turn to compare the new city of Lengione you have developed to the city you live in. What is similar, what is really different?",
@@ -74,6 +79,8 @@ export const LESSON: Record<LessonLang, Lesson> = {
       labs: "innovation labs",
       books: "a small bookshop",
     },
+    concept: "sustainability",
+    sticker: "Taking good care of the city so there is always enough left for animals, plants, and people",
     answer: [
       "We built a new school, so every child can get a good education.",
       "Wind turbines and solar panels now give the city clean energy.",
@@ -94,7 +101,8 @@ export const LESSON: Record<LessonLang, Lesson> = {
       participation: "participación democrática",
     },
     tasks: {
-      a: "¿Qué se te ocurre cuando piensas en la ciudad del futuro? Reúne tus ideas en la pizarra.",
+      a1: "¿Qué se te ocurre cuando piensas en la ciudad del futuro? Reúne tus ideas en la pizarra.",
+      a2: "Explica el concepto de «sostenibilidad» a un niño de cinco años.",
       b1: "Cambiemos la maqueta para que Lengione sea un lugar mejor para vivir.",
       b2: "Ahora que la gente de Lengione es mucho más feliz, describe en unas frases los cambios que has hecho en la ciudad.",
       b3: "Ahora te toca a ti: compara la nueva Lengione que has desarrollado con la ciudad en la que vives. ¿Qué es parecido y qué es realmente diferente?",
@@ -107,6 +115,8 @@ export const LESSON: Record<LessonLang, Lesson> = {
       labs: "laboratorios de innovación",
       books: "una pequeña librería",
     },
+    concept: "sostenibilidad",
+    sticker: "Cuidar bien la ciudad para que siempre quede suficiente para los animales, las plantas y las personas",
     answer: [
       "Construimos una escuela nueva para que todos los niños tengan una buena educación.",
       "Ahora los aerogeneradores y los paneles solares dan energía limpia a la ciudad.",
@@ -127,7 +137,8 @@ export const LESSON: Record<LessonLang, Lesson> = {
       participation: "participation démocratique",
     },
     tasks: {
-      a: "À quoi penses-tu quand tu imagines la ville du futur ? Rassemble tes idées au tableau.",
+      a1: "À quoi penses-tu quand tu imagines la ville du futur ? Rassemble tes idées au tableau.",
+      a2: "Explique la notion de « durabilité » à un enfant de cinq ans.",
       b1: "Modifions la maquette pour que Lengione devienne un endroit où il fait meilleur vivre.",
       b2: "Maintenant que les habitants de Lengione sont beaucoup plus heureux, décris en quelques phrases les changements que tu as apportés à la ville.",
       b3: "À toi maintenant : compare la nouvelle Lengione que tu as développée avec la ville où tu vis. Qu’est-ce qui est pareil, qu’est-ce qui est vraiment différent ?",
@@ -140,6 +151,8 @@ export const LESSON: Record<LessonLang, Lesson> = {
       labs: "laboratoires d’innovation",
       books: "une petite librairie",
     },
+    concept: "durabilité",
+    sticker: "Bien prendre soin de la ville pour qu’il reste toujours assez pour les animaux, les plantes et les gens",
     answer: [
       "Nous avons construit une nouvelle école pour que chaque enfant ait une bonne éducation.",
       "Les éoliennes et les panneaux solaires donnent maintenant une énergie propre à la ville.",
@@ -154,7 +167,8 @@ export const LESSON: Record<LessonLang, Lesson> = {
 
 /** Die Aufgaben auf Deutsch (Knopf „DE“) */
 export const TASKS_DE: Record<TaskId, string> = {
-  a: "Was fällt dir zur Stadt der Zukunft ein? Sammle deine Ideen am Whiteboard.",
+  a1: "Was fällt dir zur Stadt der Zukunft ein? Sammle deine Ideen am Whiteboard.",
+  a2: "Erkläre den Begriff „Nachhaltigkeit“ einem fünfjährigen Kind.",
   b1: "Verändere das Stadtmodell so, dass Lengione ein besserer Ort zum Leben wird.",
   b2: "Die Menschen in Lengione sind jetzt viel glücklicher. Beschreibe in ein paar Sätzen, was du an der Stadt verändert hast.",
   b3: "Jetzt bist du dran: Vergleiche das neue Lengione, das du entwickelt hast, mit der Stadt, in der du lebst. Was ist ähnlich, was ist wirklich anders?",

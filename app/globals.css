@@ -224,21 +224,3 @@ html {
   overflow: hidden;
 }
 
-/* Die drei Lerntechniken als Bild (components/TechniqueTrio.tsx): Spalten und Pfeile blenden nacheinander
-   sanft ein, sobald das Bild im Sichtfeld ist (data-on). Bei reduzierter Bewegung stehen sie sofort da. */
-.tt-col {
-  opacity: 0;
-  transform: translateY(10px);
-  transition:
-    opacity 600ms ease,
-    transform 700ms cubic-bezier(0.22, 1, 0.36, 1);
-}
-.tt[data-on="true"] .tt-col {
-  opacity: 1;
-  transform: none;
-}
-[data-motion="reduce"] .tt-col {
-  opacity: 1;
-  transform: none;
-  transition: none;
-}
