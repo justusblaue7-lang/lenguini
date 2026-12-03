@@ -1598,7 +1598,7 @@ export default function Home() {
   const navLinks: Array<[string, string]> = [
     ["#warum", t("Konzept", "Concept")],
     ["#konzept", t("Lerntechniken", "Learning techniques")],
-    ["#sprachen", t("Lernwelten", "Learning worlds")],
+    ["#sprachen", t("Sprachen", "Languages")],
     ["#konditionen", t("Konditionen", "Pricing")],
     ["#kontakt", t("Kontakt", "Contact")],
   ];
@@ -1655,7 +1655,7 @@ export default function Home() {
             <button
               type="button"
               onClick={() => setBookingOpen(true)}
-              className="rounded-xl bg-[#1C120C] px-4 py-3 text-sm font-semibold text-white shadow-[0_18px_44px_rgba(28,18,12,0.28)] transition duration-300 hover:-translate-y-0.5 hover:bg-[#3A1D12] sm:px-6"
+              className="rounded-xl bg-white px-4 py-3 text-sm font-semibold text-[#1C120C] shadow-[0_14px_34px_rgba(120,40,10,0.25)] transition duration-300 hover:-translate-y-0.5 hover:bg-[#FFF1E6] hover:text-[#C2410C] sm:px-6"
             >
               <span className="sm:hidden">{t("Probestunde", "Trial lesson")}</span>
               <span className="hidden sm:inline">
@@ -1713,8 +1713,7 @@ export default function Home() {
           </div>
         )}
 
-        {/* Start: Lenguini geht lesend über die Seite, seine Skizzen der Räume fallen zu den Situation Rooms */}
-        <h1 className="sr-only">{t("Lenguini – ganzheitliche Sprachbildung in Situation Rooms", "Lenguini – holistic language learning in Situation Rooms")}</h1>
+        {/* Start: Lenguini tippt im Gehen „Projektbasierte Sprachbildung für jeden“ (die h1) */}
         <StartWalk />
       </section>
 
@@ -1732,8 +1731,7 @@ export default function Home() {
 
       <section id="warum" className="relative overflow-x-clip px-6 pb-16 pt-10 text-[#1C120C] sm:pb-24 sm:pt-12 lg:pb-28 lg:pt-14">
 
-        {/* z-20: die Skizzen aus dem Start segeln hinter Überschrift und Räume */}
-        <div className="relative z-20 mx-auto max-w-7xl">
+        <div className="relative mx-auto max-w-7xl">
           <h2 className="max-w-5xl font-semibold tracking-[-0.04em] text-[#1C120C]">
             {/* pb: bei bg-clip-text malt der Verlauf nur bis zur Zeilenbox – ohne Polster verschwinden die Unterlängen (g) */}
             <span className={`block pb-[0.14em] text-[2.4rem] leading-[1.02] sm:text-6xl lg:text-7xl ${RED_GRADIENT}`}>Lenguini Situation Rooms</span>

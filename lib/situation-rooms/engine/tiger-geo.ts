@@ -5,8 +5,11 @@ import { catmull, cone, ellipsoid, field, nearest, primDist, rotateVec, sphere, 
  * Haltung, Felder für Fell, Streifen und Trikot, daraus Dreiecksnetze als Typed Arrays.
  */
 
-/** walkBook: gehend, in ein Buch vertieft – `seat` ist dort die Phase des Schritts (0 … 1) */
-export type TigerPose = "stand" | "sit" | "sitBook" | "walkBook";
+/**
+ * walkBook / walkLaptop: gehend, in ein Buch vertieft bzw. auf dem Laptop tippend – `seat` ist dort
+ * die Phase des Schritts (0 … 1); negativ = stehen geblieben.
+ */
+export type TigerPose = "stand" | "sit" | "sitBook" | "walkBook" | "walkLaptop";
 
 const TAG = {
   HEAD: 1,
@@ -350,7 +353,7 @@ interface Skeleton {
   lowerR: Prim[];
   tailBase: Vec3;
   tail: Prim[];
-  prop: "clipboard" | "book" | null;
+  prop: "clipboard" | "book" | "laptop" | null;
   seat: number;
 }
 
@@ -422,10 +425,12 @@ function walkLeg(side: number, a: number, k: number): Prim[] {
 }
 
 function skeleton(pose: TigerPose, seat = 0.47): Skeleton {
-  if (pose === "walkBook") {
-    // wie „stand“, aber gehend und lesend: beide Arme halten das Buch vor der Brust
-    const p = seat * Math.PI * 2;
-    const swing = Math.sin(p) * 0.4;
+  if (pose === "walkBook" || pose === "walkLaptop") {
+    // wie „stand“, aber gehend: beide Arme halten das Buch bzw. den Laptop vor der Brust
+    const laptop = pose === "walkLaptop";
+    const standing = seat < 0;
+    const p = standing ? 0 : seat * Math.PI * 2;
+    const swing = standing ? 0 : Math.sin(p) * 0.4;
     const torso: Prim[] = [
       ellipsoid([0, 0.6, -0.015], [0.2, 0.135, 0.165], null, 0, TAG.PELVIS),
       ellipsoid([0, 0.76, 0.018], [0.225, 0.2, 0.188], null, 0.08, TAG.TORSO),
@@ -435,11 +440,18 @@ function skeleton(pose: TigerPose, seat = 0.47): Skeleton {
       cone([0, 0.94, -0.01], [0, 1.07, 0.0], 0.095, 0.086, 0.05, TAG.NECK),
       ...ruff(1.012, -0.005),
     ];
-    const legs = [...walkLeg(1, swing, 0.08 + 0.6 * Math.max(0, Math.cos(p))), ...walkLeg(-1, -swing, 0.08 + 0.6 * Math.max(0, -Math.cos(p)))];
-    const L = armPrims(1, [0.18, 0.95, -0.015], [0.25, 0.78, 0.0], [0.13, 0.81, 0.22], [0.11, 0.825, 0.26], [0.3, -0.6, 0]);
+    const legs = standing
+      ? [...legPrims(1, [0.1, 0.56, 0], [0.116, 0.31, 0.03], [0.12, 0.1, 0.0], [0.125, 0.058, 0.07]), ...legPrims(-1, [-0.1, 0.56, 0], [-0.116, 0.31, 0.03], [-0.12, 0.1, 0.0], [-0.125, 0.058, 0.07])]
+      : [...walkLeg(1, swing, 0.08 + 0.6 * Math.max(0, Math.cos(p))), ...walkLeg(-1, -swing, 0.08 + 0.6 * Math.max(0, -Math.cos(p)))];
+    // Laptop: Unterarme tragen ihn, die Pfoten liegen auf der Tastatur
+    const L = laptop
+      ? armPrims(1, [0.18, 0.95, -0.015], [0.24, 0.76, 0.03], [0.1, 0.79, 0.19], [0.075, 0.8, 0.22], [1.25, -0.2, 0])
+      : armPrims(1, [0.18, 0.95, -0.015], [0.25, 0.78, 0.0], [0.13, 0.81, 0.22], [0.11, 0.825, 0.26], [0.3, -0.6, 0]);
     const shoulderR: Vec3 = [-0.18, 0.95, -0.015];
-    const elbowR: Vec3 = [-0.25, 0.78, 0.0];
-    const R = armPrims(-1, shoulderR, elbowR, [-0.13, 0.81, 0.22], [-0.11, 0.825, 0.26], [0.3, 0.6, 0]);
+    const elbowR: Vec3 = laptop ? [-0.24, 0.76, 0.03] : [-0.25, 0.78, 0.0];
+    const R = laptop
+      ? armPrims(-1, shoulderR, elbowR, [-0.1, 0.79, 0.19], [-0.075, 0.8, 0.22], [1.25, 0.2, 0])
+      : armPrims(-1, shoulderR, elbowR, [-0.13, 0.81, 0.22], [-0.11, 0.825, 0.26], [0.3, 0.6, 0]);
     const tail = tailPrims([
       [0, 0.54, -0.15],
       [0, 0.46, -0.3],
@@ -451,7 +463,7 @@ function skeleton(pose: TigerPose, seat = 0.47): Skeleton {
       [0.12 * Math.sin(p + 3), 0.8, -0.68],
     ]);
     // seat (Buchhöhe) wie im Sitzen: das Buch liegt auf Brusthöhe
-    return { headPivot: [0, 1.052, 0.0], hem: 0.565, collar: 1.012, neckZ: -0.005, print: [0, 0.872, 0.112, 0.112], torso, legs, armL: [...L.upper, ...L.lower], shoulderR, elbowR, upperR: R.upper, lowerR: R.lower, tailBase: [0, 0.54, -0.15], tail, prop: "book", seat: 0.475 };
+    return { headPivot: [0, 1.052, 0.0], hem: 0.565, collar: 1.012, neckZ: -0.005, print: [0, 0.872, 0.112, 0.112], torso, legs, armL: [...L.upper, ...L.lower], shoulderR, elbowR, upperR: R.upper, lowerR: R.lower, tailBase: [0, 0.54, -0.15], tail, prop: laptop ? "laptop" : "book", seat: 0.475 };
   }
   if (pose === "stand") {
     // kürzere, kräftige Beine; Pullover reicht über die Hüfte
@@ -651,7 +663,7 @@ export interface PoseMeta {
   shoulderR: Vec3;
   elbowR: Vec3;
   tailBase: Vec3;
-  prop: "clipboard" | "book" | null;
+  prop: "clipboard" | "book" | "laptop" | null;
   seat: number;
 }
 

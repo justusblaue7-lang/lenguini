@@ -17,7 +17,7 @@ import { HAND, INK, ORANGE, SANS } from "./textures";
  */
 
 export type { TigerPose };
-export type TutorProp = "clipboard" | "book" | "spoon" | null;
+export type TutorProp = "clipboard" | "book" | "laptop" | "spoon" | null;
 
 const COLORS = {
   fur: "#F28A22",
@@ -545,7 +545,7 @@ export class Tiger {
         this.head.add(w);
       }
     }
-    this.restHeadPitch = this.pose === "sitBook" ? 0.28 : this.pose === "walkBook" ? 0.55 : 0.04;
+    this.restHeadPitch = this.pose === "sitBook" ? 0.28 : this.pose === "walkBook" ? 0.55 : this.pose === "walkLaptop" ? 0.5 : 0.04;
     this.head.rotation.x = this.restHeadPitch;
 
     // Rechter Arm: Schulter → Ellbogen
@@ -604,6 +604,41 @@ export class Tiger {
         o.receiveShadow = true;
       });
       this.root.add(board);
+    } else if (prop === "laptop") {
+      // aufgeklappter Laptop: Tastatur unter den Pfoten, Deckel mit leuchtendem Bildschirm zu ihm hin
+      const lap = new THREE.Group();
+      const shell = new THREE.MeshLambertMaterial({ color: "#3a3532" });
+      const keys = new THREE.MeshLambertMaterial({ color: "#1f1b19" });
+      const screen = new THREE.MeshLambertMaterial({ color: "#dfe9f2", emissive: new THREE.Color("#cfe1f1"), emissiveIntensity: 0.55 });
+      const logo = new THREE.MeshLambertMaterial({ color: "#F26A21", emissive: new THREE.Color("#F26A21"), emissiveIntensity: 0.25 });
+      this.mats.push(shell, keys, screen, logo);
+      const base = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.014, 0.2), shell);
+      lap.add(base);
+      const kb = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.003, 0.11), keys);
+      kb.position.set(0, 0.008, -0.025);
+      lap.add(kb);
+      const hinge = new THREE.Group();
+      hinge.position.set(0, 0.007, 0.1);
+      hinge.rotation.x = 1.92;
+      lap.add(hinge);
+      const lid = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.008, 0.2), shell);
+      lid.position.set(0, 0, -0.1);
+      hinge.add(lid);
+      const disp = new THREE.Mesh(new THREE.PlaneGeometry(0.27, 0.17), screen);
+      disp.position.set(0, -0.0045, -0.1);
+      disp.rotation.x = Math.PI / 2;
+      hinge.add(disp);
+      const mark = new THREE.Mesh(new THREE.CircleGeometry(0.022, 24), logo);
+      mark.position.set(0, 0.0045, -0.1);
+      mark.rotation.x = -Math.PI / 2;
+      hinge.add(mark);
+      lap.position.set(0, 0.772, 0.215);
+      lap.rotation.x = -0.06;
+      lap.traverse((o) => {
+        o.castShadow = true;
+        o.receiveShadow = true;
+      });
+      this.root.add(lap);
     } else if (prop === "book") {
       const book = new THREE.Group();
       const cover = new THREE.MeshLambertMaterial({ color: "#7a2e1c" });
