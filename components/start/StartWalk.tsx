@@ -7,18 +7,20 @@ import { usePrefersReducedMotion } from "@/lib/motion";
 /**
  * Start der Seite: Lenguini (aus der Raum-Engine, Pose „walkLaptop“, zum Betrachter gedreht) läuft
  * auf einer schlichten Linie von links herein und tippt dabei auf seinem Laptop die Überschrift
- * „Projektbasierte Sprachbildung für jeden“. Die Buchstaben stehen auf derselben Linie und
- * erscheinen direkt hinter ihm – die Schreibmarke folgt ihm. Natürlicher Rhythmus: Tempo je Wort
- * leicht verschieden, kurzes Zögern nach den ersten beiden Wörtern (er bleibt stehen), einmal ein
- * Tippfehler, der gleich korrigiert wird.
+ * „Sprachbildung durch Projekte“. Die Buchstaben stehen auf derselben Linie und erscheinen direkt
+ * hinter ihm – die Schreibmarke folgt ihm. Sauber und flüssig: gleichmäßiges Tempo, kein Zögern,
+ * kein Tippfehler; jeder Buchstabe blendet weich ein, der Gang hat 16 Bilder je Doppelschritt.
+ * Am Ende bremst er sanft ab und kommt genau in der Stand-Pose an. Unter der Linie steht danach
+ * kompakt „für Schule, Studium & Beruf“.
  *
- * Passt der Satz nicht in eine Zeile (Handy), bricht er in ausgewogene Zeilen mit je einer Linie
- * um; am Zeilenende läuft Lenguini rechts hinaus und links auf der nächsten Linie wieder herein
- * (wie ein Wagenrücklauf). Am Ende steht er rechts neben dem Satz; ohne Bewegung zeigt die Seite
- * dieses Endbild.
+ * Passt die Überschrift nicht in eine Zeile (Handy), bricht sie in ausgewogene Zeilen mit je einer
+ * Linie um; am Zeilenende läuft Lenguini rechts hinaus und links auf der nächsten Linie wieder
+ * herein (wie ein Wagenrücklauf). Ohne Bewegung zeigt die Seite das Endbild.
  */
 
-const SPRITE = 422 / 640; // Breite : Höhe eines Bildes
+const SPRITE = 360 / 546; // Breite : Höhe eines Bildes
+const FRAMES = 16; // Bilder je Doppelschritt
+const STRIDE = 0.55; // Weg je Doppelschritt (Bildhöhen)
 const K = 2.7; // Bildhöhe : Schriftgröße
 const BACK = 0.36; // Schreibmarke direkt hinter ihm (Anteil der Bildbreite)
 const FRONT = 0.99; // vorderster Punkt (Laptop)
@@ -26,7 +28,7 @@ const FEET = 0.9875; // Fußsohle im Bild (Anteil der Höhe)
 const CARET_GAP = 0.08; // em zwischen Schreibmarke und ihm
 const END = 0.24; // nach dem letzten Buchstaben noch ein Stück weiter (Schwanz frei vom Satz), Anteil der Bildbreite
 const ALLOW = (FRONT - BACK + END) * SPRITE * K + CARET_GAP + 0.12; // em, die er rechts vom Satz braucht
-const MAX_FS = 4.1; // rem – wächst mit der Desktop-Skalierung (globals.css)
+const MAX_FS = 4.6; // rem – wächst mit der Desktop-Skalierung (globals.css)
 const MIN_SINGLE = 27; // kleiner wird die eine Zeile nicht – dann mehrere Zeilen
 const TEXT_LIFT = 0.2; // em zwischen Unterkante der Zeile und Linie (Platz für Unterlängen)
 const CADENCE = 1.12; // Bildhöhen pro Sekunde
@@ -64,80 +66,68 @@ function balance(words: [number, number][], width: (a: number, b: number) => num
   return best?.rows ?? words.map((w) => w);
 }
 
-/** Ablauf: Wegstücke (Weg D über die Zeit, Stillstand = gleiches D) und getippter Text */
-function plan(sentence: string, g: Geo) {
-  let seed = 11;
-  const rnd = () => {
-    seed = (seed * 16807) % 2147483647;
-    return seed / 2147483647;
-  };
-  const NEAR: Record<string, string> = { n: "m", e: "r", r: "t", i: "o", a: "s", d: "f", g: "h", o: "p", s: "d", h: "j", l: "k", t: "z", u: "z", y: "t" };
+interface Seg {
+  t0: number;
+  t1: number;
+  d0: number;
+  d1: number;
+  /** sanft abbremsen (letztes Stück) */
+  ease?: boolean;
+}
+
+/** Ablauf: Wegstücke (Weg D über die Zeit) und wie viele Zeichen wann getippt sind */
+function plan(g: Geo) {
   const H = g.fs * K;
   const sw = H * SPRITE;
   const v0 = (CADENCE * H) / 1000; // px/ms
   const gap = CARET_GAP * g.fs;
-  const segs: { t0: number; t1: number; d0: number; d1: number }[] = [];
-  const ev: { t: number; s: string }[] = [];
+  const segs: Seg[] = [];
+  const ev: { t: number; n: number }[] = [];
   const rowsD: { R: number; bIn: number; len: number }[] = [];
   let t = 0;
   let d = 0;
-  const walk = (to: number, v: number) => {
+  const walk = (to: number, v: number, ease = false) => {
     if (to <= d) return;
-    const dt = (to - d) / v;
-    segs.push({ t0: t, t1: t + dt, d0: d, d1: to });
+    // Abbremsen (ease-out, quadratisch): doppelte Dauer, Anfangstempo = v
+    const dt = ((ease ? 2 : 1) * (to - d)) / v;
+    segs.push({ t0: t, t1: t + dt, d0: d, d1: to, ease });
     t += dt;
     d = to;
   };
-  const hold = (ms: number) => {
-    segs.push({ t0: t, t1: t + ms, d0: d, d1: d });
-    t += ms;
-  };
-  const wordEnds = [...sentence].map((c, i) => (c !== " " && sentence[i + 1] === " " ? i : -1)).filter((i) => i >= 0);
-  const typo = sentence.length - 3;
-  let vf = 1;
   g.rows.forEach(([a, b], r) => {
     const last = r === g.rows.length - 1;
     const bIn = -sw * 1.05 + BACK * sw;
     const bOut = last ? g.x0 + g.right[b - 1] + gap + END * sw : g.W + BACK * sw + 6;
-    rowsD.push({ R: d, bIn, len: bOut - bIn });
     const R = d;
+    rowsD.push({ R, bIn, len: bOut - bIn });
     for (let i = a; i < b; i++) {
-      if (sentence[i] === " ") vf = 0.9 + rnd() * 0.24;
-      walk(R + g.x0 + g.right[i] + gap - bIn, v0 * vf);
-      const prefix = sentence.slice(0, i);
-      if (i === typo && NEAR[sentence[i]]) {
-        ev.push({ t, s: prefix + NEAR[sentence[i]] });
-        hold(320 + rnd() * 70);
-        ev.push({ t, s: prefix });
-        hold(130 + rnd() * 50);
-      }
-      ev.push({ t, s: sentence.slice(0, i + 1) });
-      if (i === wordEnds[0]) hold(380 + rnd() * 80);
-      if (i === wordEnds[1]) hold(520 + rnd() * 100);
+      walk(R + g.x0 + g.right[i] + gap - bIn, v0);
+      ev.push({ t, n: i + 1 });
     }
-    // weiter: rechts hinaus zur nächsten Zeile – bzw. am Ende noch ein paar Schritte
-    walk(R + bOut - bIn, last ? v0 * 0.85 : v0 * 1.25);
-    if (!last) ev.push({ t, s: sentence.slice(0, g.rows[r + 1][0]) });
+    if (last) walk(R + bOut - bIn, v0, true);
+    else {
+      walk(R + bOut - bIn, v0 * 1.2); // rechts hinaus …
+      ev.push({ t, n: g.rows[r + 1][0] }); // … und weiter auf der nächsten Linie
+    }
   });
-  return { segs, ev, rowsD, end: t };
+  return { segs, ev, rowsD, end: t, dEnd: d };
 }
 
 export function StartWalk() {
   const t = useT();
   const reduced = usePrefersReducedMotion();
-  const sentence = t("Projektbasierte Sprachbildung für jeden", "Project-based language learning for everyone");
+  const sentence = t("Sprachbildung durch Projekte", "Language learning through projects");
+  const subline = t("für Schule, Studium & Beruf", "for school, university & work");
   const boxRef = useRef<HTMLDivElement>(null);
   const measRef = useRef<HTMLSpanElement>(null);
   const firstRowRef = useRef<HTMLSpanElement>(null);
   const walkerRef = useRef<HTMLDivElement>(null);
   const sheetRef = useRef<HTMLDivElement>(null);
-  const standRef = useRef<HTMLDivElement>(null);
   const [geo, setGeo] = useState<Geo | null>(null);
   const [phase, setPhase] = useState<"idle" | "walking" | "done">("idle");
-  const [typed, setTyped] = useState("");
-  const [pausing, setPausing] = useState(false);
+  const [typedN, setTypedN] = useState(0);
 
-  // Maße: Satz einmal in 100 px messen, daraus Schriftgröße und Zeilen
+  // Maße: Überschrift einmal in 100 px messen, daraus Schriftgröße und Zeilen
   useLayoutEffect(() => {
     const el = boxRef.current;
     const meas = measRef.current;
@@ -176,7 +166,7 @@ export function StartWalk() {
         const row = rows.find(([a, b]) => i >= a && i < b) ?? rows[0];
         return ((r - left[row[0]]) * fs) / 100;
       });
-      const widest = Math.max(...rows.map(([a, b]) => ((w100(a, b) * fs) / 100)));
+      const widest = Math.max(...rows.map(([a, b]) => (w100(a, b) * fs) / 100));
       const x0 = Math.max(m, (W - widest - ALLOW * fs) / 2);
       const H = fs * K;
       setGeo({ W, fs, x0, rowH: H + (rows.length > 1 ? fs * 0.35 : 0), top: 0, rows, right });
@@ -229,40 +219,37 @@ export function StartWalk() {
     if (phase !== "walking" || !geo) return;
     const walker = walkerRef.current;
     const sheet = sheetRef.current;
-    const stand = standRef.current;
-    if (!walker || !sheet || !stand) return;
-    const { segs, ev, rowsD, end } = plan(sentence, geo);
-    const stepPx = (0.55 * H) / 8;
+    if (!walker || !sheet) return;
+    const { segs, ev, rowsD, end, dEnd } = plan(geo);
+    const cycle = STRIDE * H;
+    const stepPx = cycle / FRAMES;
+    // Schrittphase so legen, dass er am Ende genau im ersten Bild (= Stand-Pose) ankommt
+    const phi = (cycle - (dEnd % cycle)) % cycle;
     let raf = 0;
-    let lastText = "";
-    let lastPause = false;
+    let lastN = 0;
     const t0 = performance.now();
     const tick = (now: number) => {
       const tt = now - t0;
       const seg = segs.find((s) => tt < s.t1) ?? segs[segs.length - 1];
-      const paused = seg.d0 === seg.d1;
-      const D = paused ? seg.d0 : seg.d0 + (seg.d1 - seg.d0) * Math.min(1, Math.max(0, (tt - seg.t0) / (seg.t1 - seg.t0)));
+      let u = Math.min(1, Math.max(0, (tt - seg.t0) / (seg.t1 - seg.t0)));
+      if (seg.ease) u = 1 - (1 - u) * (1 - u);
+      const D = seg.d0 + (seg.d1 - seg.d0) * u;
       let r = rowsD.findIndex((x) => D <= x.R + x.len + 0.01);
       if (r < 0) r = rowsD.length - 1;
       const left = rowsD[r].bIn + (D - rowsD[r].R) - BACK * sw;
-      walker.style.transform = `translate(${(left - finalLeft).toFixed(1)}px, ${(groundY(r) - groundY(lastRow)).toFixed(1)}px)`;
-      sheet.style.transform = `translateX(${-(Math.floor(D / stepPx) % 8) * 12.5}%)`;
-      sheet.style.visibility = paused ? "hidden" : "visible";
-      stand.style.visibility = paused ? "visible" : "hidden";
-      let s = "";
+      walker.style.transform = `translate(${(left - finalLeft).toFixed(2)}px, ${(groundY(r) - groundY(lastRow)).toFixed(1)}px)`;
+      const f = ((Math.round((D + phi) / stepPx) % FRAMES) + FRAMES) % FRAMES;
+      sheet.style.transform = `translateX(${(-f * 100) / FRAMES}%)`;
+      let n = 0;
       for (const e of ev) {
         if (e.t > tt) break;
-        s = e.s;
+        n = e.n;
       }
-      if (s !== lastText) {
-        lastText = s;
-        setTyped(s);
+      if (n !== lastN) {
+        lastN = n;
+        setTypedN(n);
       }
-      if (paused !== lastPause) {
-        lastPause = paused;
-        setPausing(paused);
-      }
-      if (tt >= end + 120) {
+      if (tt >= end) {
         setPhase("done");
         return;
       }
@@ -273,7 +260,6 @@ export function StartWalk() {
       cancelAnimationFrame(raf);
       walker.style.transform = "";
       sheet.style.cssText = "";
-      stand.style.cssText = "";
     };
     // Maße sind beim Start festgelegt; ändert sich die Größe mitten im Lauf, gilt das Endbild
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -287,11 +273,13 @@ export function StartWalk() {
   }, [geo, phase]);
 
   const walking = phase === "walking";
+  const finished = phase === "done" || reduced;
   const hidden = phase === "idle" && !reduced;
-  const shown = phase === "done" || reduced ? sentence : typed;
+  const n = finished ? sentence.length : typedN;
   // Zeile mit der Schreibmarke: die letzte, die schon begonnen hat (nach dem Wagenrücklauf die neue)
-  const caretRow = geo ? geo.rows.reduce((k, [a], r) => (a <= shown.length ? r : k), 0) : 0;
+  const caretRow = geo ? geo.rows.reduce((k, [a], r) => (a <= n ? r : k), 0) : 0;
   const rows = geo?.rows ?? [[0, sentence.length] as [number, number]];
+  const subFs = geo ? Math.max(18, geo.fs * 0.48) : undefined;
 
   return (
     <div ref={boxRef} className="relative w-full select-none overflow-hidden pb-[clamp(3.5rem,7vw,6rem)] pt-[clamp(2.75rem,5.5vw,5.5rem)]">
@@ -307,10 +295,14 @@ export function StartWalk() {
             {/* die Linie */}
             <span className="absolute inset-x-0 bottom-0 h-[1.5px] bg-[linear-gradient(90deg,transparent_0%,rgba(58,36,24,0.3)_9%,rgba(58,36,24,0.3)_91%,transparent_100%)]" />
             <span className="absolute whitespace-pre" style={{ left: geo?.x0 ?? "5%", bottom: `${TEXT_LIFT}em` }}>
-              {shown.slice(a, Math.min(b, shown.length))}
+              {[...sentence.slice(a, Math.min(b, n))].map((ch, k) => (
+                <span key={a + k} className={finished && !walking && typedN === 0 ? "" : "sw-ch"}>
+                  {ch}
+                </span>
+              ))}
               {r === caretRow && (
                 <span
-                  className={`sw-caret ml-[0.03em] inline-block h-[0.78em] w-[0.055em] translate-y-[0.06em] rounded-full bg-[#F26A21] ${walking && !pausing ? "" : "sw-blink"} ${phase === "done" || reduced ? "sw-fade" : ""} ${hidden ? "invisible" : ""}`}
+                  className={`sw-caret ml-[0.03em] inline-block h-[0.78em] w-[0.055em] translate-y-[0.06em] rounded-full bg-[#F26A21] ${walking ? "" : "sw-blink"} ${finished ? "sw-fade" : ""} ${hidden ? "invisible" : ""}`}
                 />
               )}
             </span>
@@ -318,23 +310,34 @@ export function StartWalk() {
         ))}
       </h1>
 
+      {/* Unter der Linie: kompakt und etwas kräftiger */}
+      <p
+        className={`relative mt-[0.55em] font-semibold leading-[1.15] tracking-[-0.025em] text-[#3A1D12] transition-[opacity,transform] duration-700 ease-out ${finished ? "translate-y-0 opacity-100" : "translate-y-[0.4em] opacity-0"}`}
+        style={{ marginLeft: geo?.x0 ?? "5%", fontSize: subFs ?? "clamp(1.06rem,1.7vw,1.65rem)" }}
+      >
+        {subline}
+      </p>
+
       {/* Lenguini */}
       {geo && (
         <div ref={walkerRef} aria-hidden="true" className={`absolute left-0 top-0 ${hidden ? "invisible" : ""}`} style={{ left: finalLeft, top: finalTop, width: sw, height: H }}>
           <span className="absolute rounded-[50%] bg-[#3a2418]/22 blur-[3px]" style={{ left: sw * 0.3, width: sw * 0.5, top: H * FEET - H * 0.025, height: H * 0.05 }} />
           <div className="absolute inset-0 overflow-hidden">
-            <div ref={sheetRef} className={`h-full w-[800%] bg-[url('/lenguini/walk-laptop-2.webp')] bg-[length:100%_100%] bg-no-repeat ${walking ? "" : "invisible"}`} />
-            <div ref={standRef} className={`absolute inset-0 bg-[url('/lenguini/stand-laptop-2.webp')] bg-[length:100%_100%] bg-no-repeat ${walking ? "invisible" : ""}`} />
+            <div ref={sheetRef} className={`h-full w-[1600%] bg-[url('/lenguini/walk-laptop-16.webp')] bg-[length:100%_100%] bg-no-repeat ${walking ? "" : "invisible"}`} />
+            <div className={`absolute inset-0 bg-[url('/lenguini/stand-laptop-16.webp')] bg-[length:100%_100%] bg-no-repeat ${walking ? "invisible" : ""}`} />
           </div>
         </div>
       )}
 
       <style>{`
+        .sw-ch { animation: swIn 0.18s ease-out both; }
+        @keyframes swIn { from { opacity: 0; } }
         .sw-blink { animation: swBlink 1.05s steps(1) infinite; }
         .sw-fade { animation: swBlink 1.05s steps(1) 4, swOut 0.4s 4.2s forwards; }
         @keyframes swBlink { 50% { opacity: 0; } }
         @keyframes swOut { to { opacity: 0; } }
         [data-motion="reduce"] .sw-caret { display: none; }
+        [data-motion="reduce"] .sw-ch { animation: none; }
       `}</style>
     </div>
   );
