@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { useT } from "@/lib/i18n";
 import { roomById, type RoomId } from "@/lib/situation-rooms/rooms";
+import { DownloadButton } from "./DownloadButton";
 
 /**
  * Das Bücherregal eines Situation Rooms: die PDFs, die der Tutor über Google Drive in den Raum
@@ -93,11 +94,7 @@ export function ShelfPanel({ roomId, onRead, onClose }: { roomId: RoomId; onRead
                 <button type="button" onClick={() => onRead(d)} className="shrink-0 rounded-full bg-[#F26A21] px-3 py-1.5 text-[0.76rem] font-semibold text-white hover:bg-[#C65220]">
                   {t("Lesen", "Read")}
                 </button>
-                <a href={`/api/shelf/file/${d.id}?download=1`} download className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-[#C65220] ring-1 ring-[#F26A21]/30 hover:bg-[#FFF1E6]" aria-label={t(`${title(d.name)} herunterladen`, `Download ${title(d.name)}`)} title={t("Herunterladen", "Download")}>
-                  <svg viewBox="0 0 16 16" className="h-3.5 w-3.5" aria-hidden="true">
-                    <path d="M8 2.5v8M4.5 7 8 10.5 11.5 7M3 13.5h10" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" />
-                  </svg>
-                </a>
+                <DownloadButton doc={d} t={t} className="h-8 w-8 rounded-full ring-1 ring-[#F26A21]/30" />
               </li>
             ))}
           </ul>

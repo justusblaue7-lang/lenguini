@@ -3,6 +3,8 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { PDFDocumentProxy } from "pdfjs-dist";
 import type { ShelfDoc } from "./ShelfPanel";
+import { annKey, loadAnn, type Annotations, type Highlight, type Note } from "@/lib/situation-rooms/pdf-annotate";
+import { DownloadButton } from "./DownloadButton";
 
 /**
  * Ein Text aus dem Bücherregal, direkt im Situation Room gelesen und bearbeitet – mit genau zwei
@@ -15,38 +17,9 @@ import type { ShelfDoc } from "./ShelfPanel";
  */
 
 type Tool = "mark" | "note";
-interface Highlight {
-  id: string;
-  page: number;
-  rects: [number, number, number, number][];
-}
-interface Note {
-  id: string;
-  page: number;
-  y: number;
-  text: string;
-}
-interface Annotations {
-  highlights: Highlight[];
-  notes: Note[];
-}
 
-const KEY = (id: string) => `lenguini-sr-pdf-${id}`;
 const uid = () => `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
 const HL = "rgba(246,161,96,0.5)";
-
-function loadAnn(id: string): Annotations {
-  try {
-    const raw = window.localStorage.getItem(KEY(id));
-    if (raw) {
-      const a = JSON.parse(raw) as Annotations;
-      return { highlights: a.highlights ?? [], notes: a.notes ?? [] };
-    }
-  } catch {
-    // gesperrt oder kaputt
-  }
-  return { highlights: [], notes: [] };
-}
 
 /** Rechtecke einer Zeile zusammenfassen (pdf.js liefert je Textstück ein Rechteck) */
 function mergeRects(rs: [number, number, number, number][]) {
@@ -89,7 +62,7 @@ export function PdfReader({ doc, t, onClose }: { doc: ShelfDoc; t: (de: string, 
   // Speichern
   useEffect(() => {
     try {
-      window.localStorage.setItem(KEY(doc.id), JSON.stringify(ann));
+      window.localStorage.setItem(annKey(doc.id), JSON.stringify(ann));
     } catch {
       // Speicher voll/gesperrt
     }
@@ -249,11 +222,7 @@ export function PdfReader({ doc, t, onClose }: { doc: ShelfDoc; t: (de: string, 
               </button>
             ))}
           </div>
-          <a href={`/api/shelf/file/${doc.id}?download=1`} download className="flex h-11 w-11 items-center justify-center rounded-xl bg-white text-[#C65220] shadow-sm ring-1 ring-[#1C120C]/8 hover:bg-[#FFF1E6]" aria-label={t("Herunterladen", "Download")} title={t("Herunterladen", "Download")}>
-            <svg viewBox="0 0 16 16" className="h-4 w-4" aria-hidden="true">
-              <path d="M8 2.5v8M4.5 7 8 10.5 11.5 7M3 13.5h10" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" />
-            </svg>
-          </a>
+          <DownloadButton doc={doc} t={t} className="h-11 w-11 rounded-xl bg-white shadow-sm ring-1 ring-[#1C120C]/8" />
           <button type="button" onClick={onClose} className="h-11 rounded-xl bg-[#1C120C] px-4 text-[0.88rem] font-semibold text-white hover:bg-[#3a2a20]">
             {t("Fertig", "Done")}
           </button>

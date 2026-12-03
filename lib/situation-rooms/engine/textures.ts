@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import { LANDSCAPES, paintLandscape } from "./landscapes";
 
 /**
  * Prozedurale Texturen im Zeichenstil der Vorlagen: Papierkorn, Marker-Strich auf Wänden,
@@ -606,8 +607,9 @@ export function documentTex(
   );
 }
 
-/** Abstrakte Kunstwerke für Rahmen; Stil 0–5. */
+/** Kunstwerke für Rahmen: Stil 0–5 abstrakt, 6–10 Landschaften (landscapes.ts, je Raum eine). */
 export function artwork(style: number, w = 1024, h = 1280) {
+  if (style >= 6) return canvasTex(w, h, (g) => paintLandscape(g, w, h, LANDSCAPES[(style - 6) % LANDSCAPES.length]), { wrap: false });
   return canvasTex(
     w,
     h,
@@ -708,7 +710,7 @@ export function artwork(style: number, w = 1024, h = 1280) {
   );
 }
 
-export const ART_STYLES = 6;
+export const ART_STYLES = 11;
 
 /** Eigenes Bild (Upload) in einen Rahmen einpassen. */
 export function imageTexture(img: HTMLImageElement, aspect: number) {

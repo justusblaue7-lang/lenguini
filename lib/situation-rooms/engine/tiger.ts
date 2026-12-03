@@ -545,7 +545,7 @@ export class Tiger {
         this.head.add(w);
       }
     }
-    this.restHeadPitch = this.pose === "sitBook" ? 0.28 : 0.04;
+    this.restHeadPitch = this.pose === "sitBook" ? 0.28 : this.pose === "walkBook" ? 0.55 : 0.04;
     this.head.rotation.x = this.restHeadPitch;
 
     // Rechter Arm: Schulter → Ellbogen

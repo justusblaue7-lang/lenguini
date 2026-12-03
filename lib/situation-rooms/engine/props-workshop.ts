@@ -114,7 +114,11 @@ export function chalkTex(lines: string[], o: { w?: number; h?: number; seed?: nu
   );
 }
 
-/** Wand der Ideen: Kork, Polaroids mit Skizzen aus dem Alltag, rote Fäden, Punkte für die Häufigsten. */
+/**
+ * Die Wand der Ideen in Raum F – ein Arbeitsboard entlang der vier Aufgaben des Raums (Was fehlt
+ * uns im Alltag? → Zerlegen und neu denken → Prototyp und Preis → Der erste Verkauf): je Schritt
+ * eine Karteikarte mit gezielten Leitfragen, verbunden durch Pfeile, auf Kork.
+ */
 export function ideaWallTex(t: T) {
   return canvasTex(
     2600,
@@ -129,230 +133,113 @@ export function ideaWallTex(t: T) {
       }
       // Titel auf Papierstreifen
       g.save();
-      g.translate(70, 60);
-      g.rotate(-0.02);
+      g.translate(70, 56);
+      g.rotate(-0.012);
       g.fillStyle = "#fbf8f2";
-      g.fillRect(0, 0, 1080, 150);
-      g.font = `700 96px ${HAND}`;
+      g.fillRect(0, 0, 1340, 140);
+      g.font = `700 88px ${HAND}`;
       g.fillStyle = INK;
-      g.fillText(t("Was fehlt? Was stört?", "What’s missing? What bugs you?"), 34, 108);
+      g.fillText(t("Vom Problem zum ersten Verkauf", "From a problem to the first sale"), 34, 102);
       g.restore();
-      g.font = `500 40px ${HAND}`;
-      g.fillStyle = "rgba(28,18,12,0.7)";
-      g.fillText(t("gesammelt im Hof · ein Punkt = „kenne ich auch“", "collected in the yard · one dot = “me too”"), 1200, 150);
 
-      // Skizzen für die Polaroids
-      const ink = (lw = 7) => {
-        g.strokeStyle = INK;
-        g.lineWidth = lw;
-        g.lineCap = "round";
-        g.lineJoin = "round";
-      };
-      const icons: Record<string, (cx: number, cy: number) => void> = {
-        cable: (cx, cy) => {
-          ink();
-          g.beginPath();
-          for (let k = 0; k < 90; k++) {
-            const a = k * 0.31;
-            const rr = 40 + 30 * Math.sin(k * 0.7);
-            const x = cx + Math.cos(a) * rr + Math.sin(k * 0.13) * 25;
-            const y = cy + Math.sin(a * 1.3) * rr * 0.7;
-            if (k) g.lineTo(x, y);
-            else g.moveTo(x, y);
-          }
-          g.stroke();
-          g.fillStyle = INK;
-          g.fillRect(cx + 70, cy + 40, 26, 18);
+      const steps: { title: string; qs: string[] }[] = [
+        {
+          title: t("Was fehlt uns im Alltag?", "What’s missing in everyday life?"),
+          qs: [t("Wo verlierst du jeden Tag Zeit oder Nerven?", "Where do you lose time or nerves every day?"), t("Wen betrifft das noch?", "Who else does it affect?"), t("Was würde ihnen wirklich helfen?", "What would really help them?")],
         },
-        umbrella: (cx, cy) => {
-          ink();
-          g.beginPath();
-          g.arc(cx, cy, 80, Math.PI, 0);
-          g.closePath();
-          g.stroke();
-          g.beginPath();
-          g.moveTo(cx, cy);
-          g.lineTo(cx, cy + 80);
-          g.arc(cx + 14, cy + 80, 14, Math.PI, 0, true);
-          g.stroke();
-          g.font = `700 60px ${HAND}`;
-          g.fillStyle = ORANGE;
-          g.fillText("?", cx + 60, cy + 70);
+        {
+          title: t("Zerlegen und neu denken", "Take apart, think anew"),
+          qs: [t("Welcher Alltagsgegenstand?", "Which everyday object?"), t("Aus welchen Teilen besteht er?", "Which parts is it made of?"), t("Was lässt sich neu kombinieren?", "What could be combined in a new way?")],
         },
-        keys: (cx, cy) => {
-          ink();
-          g.beginPath();
-          g.arc(cx - 30, cy - 10, 24, 0, Math.PI * 2);
-          g.moveTo(cx - 6, cy - 10);
-          g.lineTo(cx + 70, cy - 10);
-          g.moveTo(cx + 50, cy - 10);
-          g.lineTo(cx + 50, cy + 12);
-          g.moveTo(cx + 66, cy - 10);
-          g.lineTo(cx + 66, cy + 8);
-          g.stroke();
-          g.font = `700 54px ${HAND}`;
-          g.fillStyle = ORANGE;
-          g.fillText("??", cx - 40, cy + 80);
+        {
+          title: t("Prototyp und Preis", "Prototype and price"),
+          qs: [t("Wie sieht die erste Version aus?", "What does the first version look like?"), t("Für wen ist sie gedacht?", "Who is it for?"), t("Was darf sie kosten – und warum?", "What may it cost – and why?")],
         },
-        plant: (cx, cy) => {
-          ink();
-          g.beginPath();
-          g.moveTo(cx - 40, cy + 30);
-          g.lineTo(cx - 30, cy + 90);
-          g.lineTo(cx + 30, cy + 90);
-          g.lineTo(cx + 40, cy + 30);
-          g.closePath();
-          g.moveTo(cx, cy + 30);
-          g.quadraticCurveTo(cx + 10, cy - 30, cx + 60, cy - 10);
-          g.moveTo(cx, cy + 30);
-          g.quadraticCurveTo(cx - 20, cy - 20, cx - 70, cy + 10);
-          g.stroke();
+        {
+          title: t("Der erste Verkauf", "The first sale"),
+          qs: [t("Welche Geschichte erzählst du?", "Which story do you tell?"), t("Warum gerade dein Produkt?", "Why your product of all things?"), t("Was antwortest du dem skeptischen Kunden?", "What do you tell the sceptical customer?")],
         },
-        battery: (cx, cy) => {
-          ink();
-          g.strokeRect(cx - 40, cy - 70, 80, 150);
-          g.fillStyle = INK;
-          g.fillRect(cx - 16, cy - 84, 32, 14);
-          g.fillStyle = "#d9553e";
-          g.fillRect(cx - 30, cy + 50, 60, 20);
-        },
-        lunch: (cx, cy) => {
-          ink();
-          g.strokeRect(cx - 80, cy - 30, 160, 80);
-          g.beginPath();
-          g.moveTo(cx - 84, cy - 30);
-          g.lineTo(cx + 84, cy - 46);
-          g.stroke();
-          g.fillStyle = "rgba(120,160,200,0.8)";
-          for (let k = 0; k < 4; k++) {
-            g.beginPath();
-            g.arc(cx - 50 + k * 30, cy + 70 + (k % 2) * 14, 8, 0, Math.PI * 2);
-            g.fill();
-          }
-        },
-        bike: (cx, cy) => {
-          ink();
-          g.beginPath();
-          g.arc(cx - 55, cy + 30, 36, 0, Math.PI * 2);
-          g.moveTo(cx + 91, cy + 30);
-          g.arc(cx + 55, cy + 30, 36, 0, Math.PI * 2);
-          g.moveTo(cx - 55, cy + 30);
-          g.lineTo(cx - 10, cy - 30);
-          g.lineTo(cx + 40, cy - 30);
-          g.lineTo(cx + 55, cy + 30);
-          g.moveTo(cx - 10, cy - 30);
-          g.lineTo(cx + 5, cy + 30);
-          g.lineTo(cx + 40, cy - 30);
-          g.stroke();
-          g.strokeStyle = "#d9553e";
-          g.lineWidth = 6;
-          g.beginPath();
-          g.moveTo(cx + 60, cy - 70);
-          g.lineTo(cx + 95, cy - 40);
-          g.moveTo(cx + 95, cy - 70);
-          g.lineTo(cx + 60, cy - 40);
-          g.stroke();
-        },
-        clock: (cx, cy) => {
-          ink();
-          g.beginPath();
-          g.arc(cx, cy + 10, 62, 0, Math.PI * 2);
-          g.moveTo(cx, cy + 10);
-          g.lineTo(cx, cy - 30);
-          g.moveTo(cx, cy + 10);
-          g.lineTo(cx + 30, cy + 22);
-          g.stroke();
-          g.font = `700 40px ${HAND}`;
-          g.fillStyle = ORANGE;
-          g.fillText("Zzz", cx + 50, cy - 50);
-        },
-      };
-      const photos: { icon: string; cap: string; x: number; y: number; dots: number }[] = [
-        { icon: "cable", cap: t("Kabelsalat", "Cable chaos"), x: 120, y: 300, dots: 7 },
-        { icon: "umbrella", cap: t("Schirm vergessen", "Forgot the umbrella"), x: 480, y: 330, dots: 2 },
-        { icon: "keys", cap: t("Schlüssel weg", "Keys gone"), x: 840, y: 290, dots: 5 },
-        { icon: "plant", cap: t("Urlaub = Pflanze tot", "Holiday = dead plant"), x: 1480, y: 300, dots: 3 },
-        { icon: "battery", cap: t("Akku leer, unterwegs", "Battery dead, on the go"), x: 1840, y: 320, dots: 6 },
-        { icon: "lunch", cap: t("Brotdose läuft aus", "Lunchbox leaks"), x: 2200, y: 300, dots: 4 },
-        { icon: "bike", cap: t("Licht schon wieder geklaut", "Bike light stolen again"), x: 1180, y: 760, dots: 5 },
-        { icon: "clock", cap: t("Wecker überhört", "Slept through the alarm"), x: 1900, y: 790, dots: 1 },
       ];
-      const pinAt = (x: number, y: number, col = "#d9553e") => {
+      const cw = 540;
+      const ch = 900;
+      const gap = (w - 140 - cw * 4) / 3;
+      const top = 280;
+      steps.forEach((st, i) => {
+        const x = 70 + i * (cw + gap);
+        const tilt = [-0.012, 0.008, -0.006, 0.01][i];
+        g.save();
+        g.translate(x + cw / 2, top + ch / 2);
+        g.rotate(tilt);
+        g.translate(-cw / 2, -ch / 2);
+        g.fillStyle = "rgba(0,0,0,0.22)";
+        g.fillRect(10, 14, cw, ch);
+        g.fillStyle = "#fbf8f2";
+        g.fillRect(0, 0, cw, ch);
+        // feine Linien wie auf einer Karteikarte
+        g.strokeStyle = "rgba(90,140,190,0.18)";
+        g.lineWidth = 2;
+        for (let y = 250; y < ch - 30; y += 56) {
+          g.beginPath();
+          g.moveTo(30, y);
+          g.lineTo(cw - 30, y);
+          g.stroke();
+        }
+        g.fillStyle = ORANGE;
+        g.fillRect(0, 0, cw, 16);
+        // Nummer
+        g.fillStyle = ORANGE;
+        g.beginPath();
+        g.arc(66, 86, 40, 0, Math.PI * 2);
+        g.fill();
+        g.fillStyle = "#fff";
+        g.font = `700 52px ${SANS}`;
+        g.textAlign = "center";
+        g.fillText(String(i + 1), 66, 104);
+        g.textAlign = "left";
+        // Titel
+        g.fillStyle = INK;
+        g.font = `700 52px ${HAND}`;
+        wrapLines(g, st.title, cw - 150).forEach((l, k) => g.fillText(l, 124, 80 + k * 56));
+        // Leitfragen
+        g.font = `500 40px ${HAND}`;
+        let y = 300;
+        for (const q of st.qs) {
+          g.fillStyle = ORANGE;
+          g.beginPath();
+          g.arc(46, y - 12, 8, 0, Math.PI * 2);
+          g.fill();
+          g.fillStyle = "rgba(28,18,12,0.88)";
+          for (const l of wrapLines(g, q, cw - 100)) {
+            g.fillText(l, 70, y);
+            y += 52;
+          }
+          y += 60;
+        }
+        g.restore();
+        // Pinnnadel
         g.fillStyle = "rgba(0,0,0,0.25)";
         g.beginPath();
-        g.arc(x + 4, y + 5, 11, 0, Math.PI * 2);
+        g.arc(x + cw / 2 + 4, top + 12, 13, 0, Math.PI * 2);
         g.fill();
-        g.fillStyle = col;
+        g.fillStyle = "#d9553e";
         g.beginPath();
-        g.arc(x, y, 11, 0, Math.PI * 2);
+        g.arc(x + cw / 2, top + 6, 13, 0, Math.PI * 2);
         g.fill();
-      };
-      // rote Fäden zuerst (liegen hinter den Bildern nicht – Bilder darüber)
-      const centers = photos.map((p) => [p.x + 140, p.y + 20] as [number, number]);
-      g.strokeStyle = "rgba(200,40,40,0.85)";
-      g.lineWidth = 4;
-      for (const [a, b] of [
-        [0, 4],
-        [4, 5],
-        [2, 6],
-        [0, 6],
-        [3, 7],
-      ]) {
-        g.beginPath();
-        g.moveTo(...centers[a]);
-        g.quadraticCurveTo((centers[a][0] + centers[b][0]) / 2, Math.max(centers[a][1], centers[b][1]) + 60, ...centers[b]);
-        g.stroke();
-      }
-      photos.forEach((p, i) => {
-        g.save();
-        g.translate(p.x + 140, p.y + 170);
-        g.rotate((r() - 0.5) * 0.12);
-        g.fillStyle = "rgba(40,22,10,0.25)";
-        g.fillRect(-132, -152, 280, 330);
-        g.fillStyle = "#fbfaf6";
-        g.fillRect(-140, -160, 280, 330);
-        g.fillStyle = ["#e6ecef", "#efe7dc", "#e9efe6", "#f1e6e6"][i % 4];
-        g.fillRect(-120, -140, 240, 220);
-        icons[p.icon](0, -40);
-        g.font = `600 34px ${HAND}`;
-        g.fillStyle = INK;
-        const ls = wrapLines(g, p.cap, 250);
-        ls.forEach((l, k) => g.fillText(l, -124, 118 + k * 36));
-        g.restore();
-        pinAt(p.x + 140, p.y + 20);
-        // Punkte
-        for (let k = 0; k < p.dots; k++) {
-          g.fillStyle = ORANGE;
+        // Pfeil zum nächsten Schritt
+        if (i < 3) {
+          const ax = x + cw + 14;
+          const ay = top + ch * 0.42;
+          g.strokeStyle = INK;
+          g.lineWidth = 8;
+          g.lineCap = "round";
+          pencil(g, ax, ay, ax + gap - 28, ay, r, 3);
           g.beginPath();
-          g.arc(p.x + 30 + k * 34, p.y + 370, 13, 0, Math.PI * 2);
-          g.fill();
+          g.moveTo(ax + gap - 50, ay - 20);
+          g.lineTo(ax + gap - 26, ay);
+          g.lineTo(ax + gap - 50, ay + 20);
+          g.stroke();
         }
       });
-      // Zitate auf Klebezetteln
-      const quotes = [
-        t("„Ich trag drei Ladekabel mit mir rum. Keins passt.“", "“I carry three chargers. None fits.”"),
-        t("„Ich will nichts Neues kaufen – nur was reparieren.“", "“I don’t want to buy new – just fix things.”"),
-        t("„Warum gibt’s das nicht in klein?“", "“Why isn’t there a small version?”"),
-        t("„Teilen würde ich’s sofort.“", "“I’d share it straight away.”"),
-        t("„Bloß keine App mehr.“", "“Please, no more apps.”"),
-        t("„Das fliegt nach einer Woche in die Ecke.“", "“It ends up in a corner after a week.”"),
-      ];
-      quotes.forEach((q, i) => {
-        const x = [130, 470, 2200, 2240, 760, 1480][i];
-        const y = [790, 850, 820, 1060, 860, 820][i];
-        g.save();
-        g.translate(x + 140, y + 110);
-        g.rotate((r() - 0.5) * 0.1);
-        g.fillStyle = "rgba(40,22,10,0.2)";
-        g.fillRect(-134, -104, 280, 220);
-        g.fillStyle = i % 3 === 0 ? "#f6a160" : i % 3 === 1 ? "#f9e38a" : "#f4c6c6";
-        g.fillRect(-140, -110, 280, 220);
-        g.font = `600 33px ${HAND}`;
-        g.fillStyle = INK;
-        wrapLines(g, q, 240).forEach((l, k) => g.fillText(l, -122, -56 + k * 38));
-        g.restore();
-      });
-      void h;
     },
     { wrap: false },
   );

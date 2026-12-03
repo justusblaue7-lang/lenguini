@@ -71,8 +71,8 @@ export function SituationRooms() {
     <div ref={rootRef}>
       <p className="mt-7 max-w-2xl font-serif text-xl leading-[1.45] tracking-[-0.02em] text-[#4A2A18] sm:text-2xl sm:leading-[1.4]">
         {t(
-          "Projekte, die sich in der Zielsprache des Lernenden an eigenen Interessen und Stärken orientieren",
-          "Projects in the learner’s target language, built around their own interests and strengths",
+          "Projekte, die sich in der Zielsprache der Lernenden an eigenen Interessen und Stärken orientieren",
+          "Projects in the learners’ target language, built around their own interests and strengths",
         )}
       </p>
 

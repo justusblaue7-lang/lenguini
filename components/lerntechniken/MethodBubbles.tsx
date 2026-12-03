@@ -25,7 +25,7 @@ const TECH: { key: string; name: [string, string]; img: string; text: [string, s
   {
     key: "B",
     name: ["Situation Rooms", "Situation Rooms"],
-    img: "/lerntechniken/lesson-circle.webp",
+    img: "/lerntechniken/city-circle.webp",
     text: ["Interaktive Projektarbeit an kreativen, zukunfts­weisenden Themen", "Interactive project work on creative, forward-looking topics"],
     big: true,
   },
@@ -86,8 +86,8 @@ export function MethodBubbles({
     return (
       <li className="relative flex shrink-0 flex-col items-center">
         <div
-          className={`relative aspect-square transition-transform duration-500 ease-out ${m.big ? "w-[clamp(7rem,17vw,12rem)] [--k:1.5] lg:[--k:1.12]" : "w-[clamp(5.4rem,13vw,9.5rem)] [--k:1.85] lg:[--k:1.38]"} ${flip ? "z-30" : "z-0"}`}
-          style={{ transform: flip ? "scale(var(--k))" : undefined, transformOrigin: i === 0 ? "12% 50%" : i === 2 ? "88% 50%" : "50% 50%" }}
+          className={`relative aspect-square transition-transform duration-500 ease-out ${m.big ? "w-[clamp(7rem,17vw,12rem)] [--k:1.85] lg:[--k:1.3]" : "w-[clamp(5.4rem,13vw,9.5rem)] [--k:2.4] lg:[--k:1.65]"} ${flip ? "z-30" : "z-0"}`}
+          style={{ transform: flip ? "scale(var(--k))" : undefined, transformOrigin: i === 0 ? "12% 30%" : i === 2 ? "88% 30%" : "50% 30%" }}
         >
           {/* Der Kreis: vorne das Motiv, hinten die Erklärung */}
           <button
@@ -105,9 +105,9 @@ export function MethodBubbles({
               >
                 <Image src={m.img} alt="" fill sizes={fluid(m.big ? 384 : 304)} quality={90} className="object-cover" />
               </span>
-              <span className="absolute inset-0 flex flex-col items-center justify-center rounded-full bg-[linear-gradient(155deg,#FFFFFF_0%,#FFF4EA_46%,#FFD3B0_100%)] px-[15%] text-center shadow-[0_20px_48px_rgba(242,106,33,0.22)] ring-1 ring-[#F26A21]/25 [backface-visibility:hidden] [container-type:inline-size] [transform:rotateY(180deg)]">
-                <span className="text-[6cqw] font-semibold uppercase tracking-[0.14em] text-[#C2301A]">{name}</span>
-                <span lang={t("de", "en")} className="mt-[3.5cqw] text-balance bg-[linear-gradient(165deg,#1C0805_0%,#4E1008_50%,#B3261A_100%)] bg-clip-text text-[7.6cqw] font-semibold leading-[1.24] text-transparent [hyphens:manual]">
+              <span className="absolute inset-0 flex flex-col items-center justify-center rounded-full bg-[linear-gradient(155deg,#FFFFFF_0%,#FFF4EA_46%,#FFD3B0_100%)] px-[12%] text-center shadow-[0_20px_48px_rgba(242,106,33,0.22)] ring-1 ring-[#F26A21]/25 [backface-visibility:hidden] [container-type:inline-size] [transform:rotateY(180deg)]">
+                <span className="text-[5.4cqw] font-semibold uppercase tracking-[0.16em] text-[#C2301A]">{name}</span>
+                <span lang={t("de", "en")} className="mt-[3.2cqw] text-balance bg-[linear-gradient(165deg,#1C0805_0%,#4E1008_50%,#B3261A_100%)] bg-clip-text font-serif text-[8.2cqw] font-medium leading-[1.2] tracking-[-0.01em] text-transparent [hyphens:manual]">
                   {t(...m.text)}
                 </span>
               </span>

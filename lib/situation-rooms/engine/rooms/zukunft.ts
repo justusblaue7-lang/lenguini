@@ -9,8 +9,7 @@ import { backdrop, type BackdropSpec } from "../backdrop";
 import { cityMapTexture, CELL } from "../city-pieces";
 import { COLS, ROWS } from "../../city";
 import type { RoomBuilder } from "../ctx";
-import { mobileWhiteboard, boardView, BOARD_ASPECT } from "../props-board";
-import { besideBoard, cardCatalog, catalogView } from "../props-recall";
+import { mobileWhiteboard, boardView, BOARD_ASPECT, besideBoard } from "../props-board";
 import { roomShelf, shelfView } from "../props-shelf";
 
 /**
@@ -227,7 +226,7 @@ export const buildZukunft: RoomBuilder = (ctx) => {
     [-7.0, -0.2, 2.6, 14],
   ] as [number, number, number, number][])
     ctx.place(item(plantFig(h, { pot: white, leaf, stem, seed }), { vocab: "plant", movable: true, id: `baum-${seed}` }), x, z, 0);
-  const art = picture(1.6, 1.1, { frame: steel, art: ctx.artSlot(1.6 / 1.1, 2) });
+  const art = picture(1.6, 1.1, { frame: steel, art: ctx.artSlot(1.6 / 1.1, 8) });
   mount(ctx.root, item(art, { vocab: "painting", block: false, noBlob: true }), S, "s", -2.0, 1.55, 0.0);
   const sign = group();
   B(sign, 1.5, 0.42, 0.02, dark, 0, 0, 0.01);
@@ -238,12 +237,6 @@ export const buildZukunft: RoomBuilder = (ctx) => {
   const wb = item(mobileWhiteboard(ctx.boardSlot(BOARD_ASPECT), { frame: mat("#e8eaec"), dark: mat("#9aa3a8") }), { vocab: "whiteboard" });
   ctx.place(wb, 2.2, -3.4, -0.21);
   ctx.spot("whiteboard", wb, boardView(2.2, -3.4, -0.21));
-
-  // Fragenkatalog (Active Recall) neben dem Whiteboard: angeklickt öffnet sich der digitale Katalog
-  const [catX, catZ] = besideBoard(2.2, -3.4, -0.21, 1.55);
-  const cat = item(cardCatalog({ wood: mat("#c9a477"), dark: mat("#6b4e3d") }), { vocab: "cardCatalog" });
-  ctx.place(cat, catX, catZ, -0.21);
-  ctx.spot("recall", cat, catalogView(catX, catZ, -0.21));
 
   // Bücherregal: angeklickt öffnet sich das Regal mit den Texten des Raums (Google Drive)
   const [shX, shZ] = besideBoard(2.2, -3.4, -0.21, -1.7);

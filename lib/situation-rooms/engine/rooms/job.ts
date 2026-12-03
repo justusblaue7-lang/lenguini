@@ -9,8 +9,7 @@ import { skyDome, OUTSIDE_DEF } from "./outside";
 import { backdrop } from "../backdrop";
 import { streetNear, JOB_VIEW } from "./street";
 import type { RoomBuilder } from "../ctx";
-import { mobileWhiteboard, boardView, BOARD_ASPECT } from "../props-board";
-import { besideBoard, cardCatalog, catalogView } from "../props-recall";
+import { mobileWhiteboard, boardView, BOARD_ASPECT, besideBoard } from "../props-board";
 import { roomShelf, shelfView } from "../props-shelf";
 
 /**
@@ -130,7 +129,7 @@ export const buildJob: RoomBuilder = (ctx) => {
   const jobs = item(wallBoard(2.8, 1.5, jobsTex(t), { frame: black }), { vocab: "pinboard", block: false, noBlob: true });
   mount(ctx.root, jobs, { w: W, d: D }, "e", 3.6, 0.95, 0.0);
   ctx.spot("stellen", jobs, { eye: [4.35, 1.62, 3.6], look: [W / 2, 1.72, 3.6] });
-  const art = picture(1.5, 1.9, { frame: oak, art: ctx.artSlot(1.5 / 1.9, 3) });
+  const art = picture(1.5, 1.9, { frame: oak, art: ctx.artSlot(1.5 / 1.9, 6) });
   mount(ctx.root, item(art, { vocab: "painting", block: false, noBlob: true }), { w: W, d: D }, "s", -2.2, 1.85, 0.0);
   const sign = group();
   B(sign, 1.4, 0.44, 0.02, black, 0, 0, 0.01);
@@ -161,14 +160,8 @@ export const buildJob: RoomBuilder = (ctx) => {
   ctx.place(wb, -2.4, -1.9, 0.45);
   ctx.spot("whiteboard", wb, boardView(-2.4, -1.9, 0.45));
 
-  // Fragenkatalog (Active Recall) neben dem Whiteboard: angeklickt öffnet sich der digitale Katalog
-  const [catX, catZ] = besideBoard(-2.4, -1.9, 0.45, 1.55);
-  const cat = item(cardCatalog({ wood: mat("#b98a5e"), dark: mat("#4a3022") }), { vocab: "cardCatalog" });
-  ctx.place(cat, catX, catZ, 0.45);
-  ctx.spot("recall", cat, catalogView(catX, catZ, 0.45));
-
   // Bücherregal: angeklickt öffnet sich das Regal mit den Texten des Raums (Google Drive)
-  const [shX, shZ] = besideBoard(-2.4, -1.9, 0.45, -1.75);
+  const [shX, shZ] = besideBoard(-2.4, -1.9, 0.45, 1.65);
   const shelf = item(roomShelf("job"), { vocab: "shelf" });
   ctx.place(shelf, shX, shZ, 0.45);
   ctx.spot("shelf", shelf, shelfView(shX, shZ, 0.45));

@@ -108,3 +108,8 @@ export function boardView(x: number, z: number, ry: number, d = 2.25, centerY = 
     look: [x, centerY, z] as [number, number, number],
   };
 }
+
+/** Platz neben einer Tafel (x, z, Drehung ry): `side` Meter entlang der Tafel, etwas nach vorn. */
+export function besideBoard(x: number, z: number, ry: number, side: number, forward = 0.15): [number, number] {
+  return [x + Math.cos(ry) * side + Math.sin(ry) * forward, z - Math.sin(ry) * side + Math.cos(ry) * forward];
+}

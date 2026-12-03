@@ -34,6 +34,7 @@ import { TARGET_LANGS, VOCAB, type TargetLang, type VocabKey } from "@/lib/situa
 import type { PickInfo, PlanData, RoomViewer as Engine } from "@/lib/situation-rooms/engine";
 import { boardPreview, loadBoard, type BoardDoc } from "./whiteboard/model";
 import { RecallPanel } from "./RecallPanel";
+import { posterSrc } from "./posters";
 import { ShelfPanel, type ShelfDoc } from "./ShelfPanel";
 import { briefIn, taskIn } from "@/lib/situation-rooms/task-lang";
 import { GermanToggle, TaskLang } from "./task-lang-ui";
@@ -376,7 +377,7 @@ export default function RoomViewer({ roomId, onClose, onSwitch, initialSpot }: {
   }, []);
 
   const leaveInspect = useCallback(() => engineRef.current?.leaveInspect(), []);
-  // Recall: der Knopf öffnet nur das Panel; wer den Karteischrank im Raum anklickt, fliegt hin (onInspect)
+  // Recall: der Knopf öffnet das Panel (im Raum steht dafür kein eigener Gegenstand mehr)
   const openRecall = () => {
     setTutorOpen(false);
     setShelfOpen(false);
@@ -387,12 +388,12 @@ export default function RoomViewer({ roomId, onClose, onSwitch, initialSpot }: {
     setRecallOpen(false);
     if (inspecting === "recall") leaveInspect();
   };
-  // Bücherregal: wie Recall – der Knopf öffnet das Panel, das Regal im Raum fliegt hin
+  // Bücherregal: der Knopf fliegt zum Regal im Raum, dort öffnet sich das Panel (onInspect)
   const openShelf = () => {
     setTutorOpen(false);
     setRecallOpen(false);
-    if (inspecting) leaveInspect();
-    setShelfOpen(true);
+    if (engineRef.current && inspecting !== "shelf") engineRef.current.inspect("shelf");
+    else setShelfOpen(true);
   };
   const closeShelf = () => {
     setShelfOpen(false);
@@ -518,7 +519,7 @@ export default function RoomViewer({ roomId, onClose, onSwitch, initialSpot }: {
 
       {/* Vorschaubild, bis der Raum steht */}
       <div aria-hidden="true" className={`pointer-events-none absolute inset-0 transition-opacity duration-700 ${ready ? "opacity-0" : "opacity-100"}`}>
-        <Image src={`/situation-rooms/${roomId}${locale === "en" ? "-en" : ""}.webp`} alt="" fill sizes="100vw" className="object-cover" loading="eager" />
+        <Image src={posterSrc(roomId, locale)} alt="" fill sizes="100vw" className="object-cover" loading="eager" />
         <div className="absolute inset-0 grid place-items-center">
           <div className={`${PANEL} flex items-center gap-3 px-5 py-3 text-sm font-semibold`}>
             <span className="h-2 w-2 animate-pulse rounded-full bg-[#F26A21]" />
@@ -608,7 +609,6 @@ export default function RoomViewer({ roomId, onClose, onSwitch, initialSpot }: {
             )}
             {hoverSpot && <p className="mt-0.5 text-[0.72rem] font-semibold uppercase tracking-[0.14em] text-[#F6A160]">{t("Klicken: Aufgabe ansehen", "Click: view task")}</p>}
             {hover?.spot === "whiteboard" && <p className="mt-0.5 text-[0.72rem] font-semibold uppercase tracking-[0.14em] text-[#F6A160]">{t("Klicken: Whiteboard öffnen", "Click: open the whiteboard")}</p>}
-            {hover?.spot === "recall" && <p className="mt-0.5 text-[0.72rem] font-semibold uppercase tracking-[0.14em] text-[#F6A160]">{t("Klicken: Recall öffnen", "Click: open Recall")}</p>}
             {hover?.tutor && <p className="mt-0.5 text-[0.72rem] text-white/65">{t("Klicken: Tipps und Bewertung", "Click: tips and assessment")}</p>}
             {hover?.piece && <p className="mt-0.5 text-[0.72rem] text-white/65">{t("Ziehen: verschieben · Klicken: auswählen", "Drag: move · Click: select")}</p>}
             {hover?.movable && mode === "design" && <p className="mt-0.5 text-[0.72rem] text-white/65">{t("Klicken zum Auswählen", "Click to select")}</p>}

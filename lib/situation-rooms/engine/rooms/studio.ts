@@ -43,8 +43,7 @@ import {
   craftTable,
 } from "../props-studio";
 import type { RoomBuilder } from "../ctx";
-import { mobileWhiteboard, boardView, BOARD_ASPECT } from "../props-board";
-import { besideBoard, cardCatalog, catalogView } from "../props-recall";
+import { mobileWhiteboard, boardView, BOARD_ASPECT, besideBoard } from "../props-board";
 import { roomShelf, shelfView } from "../props-shelf";
 
 /**
@@ -171,7 +170,7 @@ export const buildStudio: RoomBuilder = (ctx) => {
   ctx.lampLight([-4.9, PY + 2.0, -5.4]);
   ctx.place(item(shelving(1.7, 2.3, 0.36, { frame: mat("#5a3d29"), back: mat("#3e2b1f"), rows: 5, seed: 41, books: true, decor: mat("#c9a35a") }), { vocab: "bookshelf" }), px0 + 0.35, -5.6, Math.PI / 2, { y: PY });
   // Bild über dem Sofa (austauschbar)
-  const art = picture(1.25, 0.85, { frame: mat("#c9a35a"), art: ctx.artSlot(1.25 / 0.85, 3) });
+  const art = picture(1.25, 0.85, { frame: mat("#c9a35a"), art: ctx.artSlot(1.25 / 0.85, 10) });
   ctx.place(item(art, { vocab: "painting", block: false, noBlob: true }), -3.6, pz0 + 0.24, 0, { y: PY + 1.55 });
   const clock = wallClock({ rim: mat("#3b2a1f") });
   ctx.place(item(clock, { vocab: "clock", block: false, noBlob: true }), px0 + 0.2, -4.6, Math.PI / 2, { y: PY + 2.6 });
@@ -525,14 +524,8 @@ export const buildStudio: RoomBuilder = (ctx) => {
   ctx.place(wb, -3.6, 4.4, 1.0);
   ctx.spot("whiteboard", wb, boardView(-3.6, 4.4, 1.0));
 
-  // Fragenkatalog (Active Recall) neben dem Whiteboard: angeklickt öffnet sich der digitale Katalog
-  const [catX, catZ] = besideBoard(-3.6, 4.4, 1.0, 1.55);
-  const cat = item(cardCatalog({ wood: mat("#8d5f40"), dark: mat("#1f1b19") }), { vocab: "cardCatalog" });
-  ctx.place(cat, catX, catZ, 1.0);
-  ctx.spot("recall", cat, catalogView(catX, catZ, 1.0));
-
   // Bücherregal: angeklickt öffnet sich das Regal mit den Texten des Raums (Google Drive)
-  const [shX, shZ] = besideBoard(-3.6, 4.4, 1.0, -1.75);
+  const [shX, shZ] = besideBoard(-3.6, 4.4, 1.0, 1.65);
   const shelf = item(roomShelf("studio"), { vocab: "shelf" });
   ctx.place(shelf, shX, shZ, 1.0);
   ctx.spot("shelf", shelf, shelfView(shX, shZ, 1.0));

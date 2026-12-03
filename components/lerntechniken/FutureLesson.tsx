@@ -10,7 +10,6 @@ import {
   ANSWER_SOURCES,
   ASSOC_ORDER,
   BOARD_QUAD,
-  CATALOG_QUAD,
   CHANGE_AT,
   CHANGE_ORDER,
   FEEDS,
@@ -37,12 +36,12 @@ import {
  *      einfließt, wird am Whiteboard markiert.
  *  B2  Die Lernenden beschreiben ihre Anpassungen – vier einfache Sätze erscheinen.
  *  B3  Dann vergleichen sie das neue Lengione mit ihrer eigenen Stadt (jetzt bist du dran).
- *  C   Eine Karte aus dem Fragenkatalog holt zurück, was in A und B schwer war.
+ *  C   Eine Recall-Karte holt zurück, was in A und B schwer war.
  *
  * Kreise und Raum bilden einen Rahmen: oben die drei Techniken (Fortschritt als Ring, Anhalten und
  * Fortsetzen am Kreis, umdrehen für die Erklärung), darunter der Raum. Die Aufgabe steht als Karte
  * oben rechts und ragt aus dem Bild in den Rand; unter 1200 px steht sie unter dem Bild, und das
- * Bild schwenkt auf das, woran gerade gearbeitet wird (Whiteboard, Modell, Fragenkatalog).
+ * Bild schwenkt auf das, woran gerade gearbeitet wird (Whiteboard, Modell).
  */
 
 const SEGS: { id: TaskId; ms: number }[] = [
@@ -83,7 +82,7 @@ const FOCUS: Record<TaskId, { x: number; y: number; z: number }> = {
   b1: { x: 38, y: 55, z: 1.75 },
   b2: { x: 50, y: 66, z: 1.85 },
   b3: { x: 50, y: 66, z: 1.85 },
-  c: { x: 64, y: 58, z: 1.85 },
+  c: { x: 48, y: 52, z: 1.75 },
 };
 
 /** Maß in der Aufgabenkarte: im Bild in cqw, darunter in rem */
@@ -195,7 +194,7 @@ export function FutureLesson() {
     setPaused(false);
   };
 
-  const card = <TaskCard seg={seg} lesson={lesson} lang={lang} t={t} de={de} onDe={() => setDe((v) => !v)} ideas={ideas} stickerOn={stickerOn} changes={changes} typedLines={typedLines} answers={answers} rated={rated} />;
+  const card = <TaskCard seg={seg} lesson={lesson} lang={lang} t={t} de={de} onDe={() => setDe((v) => !v)} ideas={ideas} changes={changes} typedLines={typedLines} answers={answers} rated={rated} />;
 
   const langs = (
     <div role="radiogroup" aria-label={t("Sprache der Stunde", "Language of the lesson")} className="flex gap-1 rounded-full bg-white/70 p-1 ring-1 ring-[#8F3A1F]/10">
@@ -239,10 +238,10 @@ export function FutureLesson() {
         <div ref={boxRef} className="relative aspect-[4/3] overflow-hidden md:aspect-[16/9] lg:aspect-[3840/1646]" style={MASK_STYLE}>
           <div className="absolute" style={stage}>
             <Image
-              src="/lerntechniken/lesson-room.webp"
+              src="/lerntechniken/city-room.webp"
               alt={t(
-                "Der Situation Room „Stadt der Zukunft“: links das Whiteboard, in der Mitte das Stadtmodell von Lengione, dahinter die Skyline, rechts der Fragenkatalog und Lenguini",
-                "The Situation Room “City of the future”: the whiteboard on the left, the city model of Lengione in the middle, the skyline behind it, the question catalogue and Lenguini on the right",
+                "Der Situation Room „Stadt der Zukunft“: links das Whiteboard, in der Mitte das Stadtmodell von Lengione, dahinter die Skyline, rechts Lenguini",
+                "The Situation Room “City of the future”: the whiteboard on the left, the city model of Lengione in the middle, the skyline behind it, Lenguini on the right",
               )}
               fill
               sizes={`(max-width: 1199px) 260vw, ${fluid(1152)}`}
@@ -254,7 +253,7 @@ export function FutureLesson() {
               {CHANGE_ORDER.map((id, i) => (
                 <Image
                   key={id}
-                  src={`/lerntechniken/lesson-model-${i + 1}.webp`}
+                  src={`/lerntechniken/city-model-${i + 1}.webp`}
                   alt=""
                   fill
                   sizes={`(max-width: 1199px) 70vw, ${fluid(320)}`}
@@ -270,7 +269,6 @@ export function FutureLesson() {
                 [
                   [BOARD_QUAD, phase === 0],
                   [TABLE_QUAD, seg === "b1"],
-                  [CATALOG_QUAD, seg === "c"],
                 ] as const
               ).map(([q, on], i) => (
                 <g key={i} className="transition-opacity duration-700" style={{ opacity: on ? 1 : 0 }}>
@@ -481,7 +479,6 @@ function TaskCard({
   de,
   onDe,
   ideas,
-  stickerOn,
   changes,
   typedLines,
   answers,
@@ -494,7 +491,6 @@ function TaskCard({
   de: boolean;
   onDe: () => void;
   ideas: number;
-  stickerOn: boolean;
   changes: number;
   typedLines: number;
   answers: number;
@@ -504,7 +500,7 @@ function TaskCard({
     seg === "a1" || seg === "a2"
       ? { step: "A", name: t("Feynman-Technik", "Feynman technique"), sub: t(`Aufgabe ${seg.slice(1)} von 2`, `Task ${seg.slice(1)} of 2`) }
       : seg === "c"
-        ? { step: "C", name: "Active Recall", sub: t("Fragenkatalog", "Question catalogue") }
+        ? { step: "C", name: "Active Recall", sub: t("Recall-Karte", "Recall card") }
         : { step: "B", name: "Situation Room", sub: t(`Aufgabe ${seg.slice(1)} von 3`, `Task ${seg.slice(1)} of 3`) };
   const task = de ? TASKS_DE[seg] : seg === "c" ? lesson.question : lesson.tasks[seg];
   const label = (text: string) => (
@@ -554,15 +550,6 @@ function TaskCard({
             </span>
             <span className="text-[#4A2A18]/75" style={{ fontSize: u(0.82) }}>
               {t(`${ideas} von 5 Ideen am Whiteboard`, `${ideas} of 5 ideas on the whiteboard`)}
-            </span>
-          </div>
-        )}
-
-        {seg === "a2" && (
-          <div className="flex items-center gap-[0.6em]">
-            <span aria-hidden="true" className={`shrink-0 rotate-[-4deg] rounded-[0.2em] bg-[#FFDDBD] shadow-[0_2px_4px_rgba(60,30,15,0.18)] transition-opacity duration-500 ${stickerOn ? "opacity-100" : "opacity-40"}`} style={{ width: u(1.2), height: u(1.2) }} />
-            <span className="text-[#4A2A18]/75" style={{ fontSize: u(0.82) }}>
-              {t("Die Erklärung kommt als Sticker ans Whiteboard – und bleibt dort.", "The explanation goes on the whiteboard as a sticker – and stays there.")}
             </span>
           </div>
         )}

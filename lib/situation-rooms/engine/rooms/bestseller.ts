@@ -7,7 +7,6 @@ import { antiqueDesk, wingChair, shadeLamp, quillAndInk, sealedLetter, letterTex
 import { canvasTex, rng, HAND, INK } from "../textures";
 import type { RoomBuilder } from "../ctx";
 import { easelWhiteboard, boardView, BOARD_ASPECT } from "../props-board";
-import { cardCatalog, catalogView } from "../props-recall";
 import { shelfView } from "../props-shelf";
 
 /**
@@ -167,7 +166,7 @@ export const buildBestseller: RoomBuilder = (ctx) => {
   mount(ctx.root, item(sign, { vocab: "sign", block: false, noBlob: true }), S, "s", -1.4, 1.55, 0.0);
   const list = picture(0.6, 0.78, { frame: woodDark, art: mat("#ffffff", { map: bestsellerTexture(t) }) });
   mount(ctx.root, item(list, { vocab: "bestsellerList", block: false, noBlob: true }), S, "s", 0.9, 1.35, 0.0);
-  const art = picture(1.0, 1.25, { frame: brass, art: ctx.artSlot(1.0 / 1.25, 5), ornate: true });
+  const art = picture(1.0, 1.25, { frame: brass, art: ctx.artSlot(1.0 / 1.25, 9), ornate: true });
   mount(ctx.root, item(art, { vocab: "painting", block: false, noBlob: true }), S, "s", 2.6, 1.3, 0.0);
 
   // Teppich mit Kreismuster
@@ -258,13 +257,6 @@ export const buildBestseller: RoomBuilder = (ctx) => {
   const wb = item(easelWhiteboard(ctx.boardSlot(BOARD_ASPECT, { glow: 0.55 }), { wood: mat("#7a4e30"), dark: mat("#3f2819") }), { vocab: "whiteboard" });
   ctx.place(wb, -3.2, 0.9, 0.99);
   ctx.spot("whiteboard", wb, boardView(-3.2, 0.9, 0.99, 2.2, 1.37));
-
-  // Fragenkatalog (Active Recall) neben dem Whiteboard: angeklickt öffnet sich der digitale Katalog
-  // (unter der Dachschräge ist neben der Staffelei kein Platz: an der Südwand, neben dem Gemälde)
-  const [catX, catZ, catR] = [4.35, D / 2 - 0.42, Math.PI];
-  const cat = item(cardCatalog({ wood: mat("#7a4e30"), dark: mat("#3f2819") }), { vocab: "cardCatalog" });
-  ctx.place(cat, catX, catZ, catR);
-  ctx.spot("recall", cat, catalogView(catX, catZ, catR));
 
   ctx.zone({ x0: -4.25, z0: -D / 2 + 0.35, x1: 4.25, z1: D / 2 - 0.35, level: 0, y: 0 });
 

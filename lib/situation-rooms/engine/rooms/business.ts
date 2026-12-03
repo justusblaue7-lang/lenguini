@@ -32,7 +32,6 @@ import { yardNear, YARD_VIEW } from "./yard";
 import { backdrop } from "../backdrop";
 import type { RoomBuilder } from "../ctx";
 import { mobileWhiteboard, boardView, BOARD_ASPECT } from "../props-board";
-import { besideBoard, cardCatalog, catalogView } from "../props-recall";
 import { roomShelf, shelfView } from "../props-shelf";
 
 /**
@@ -192,12 +191,6 @@ export const buildBusiness: RoomBuilder = (ctx) => {
   const wb = item(mobileWhiteboard(ctx.boardSlot(BOARD_ASPECT), { frame: steelLight, dark }), { vocab: "whiteboard" });
   ctx.place(wb, 4.0, -1.4, -0.75);
   ctx.spot("whiteboard", wb, boardView(4.0, -1.4, -0.75));
-
-  // Fragenkatalog (Active Recall) neben dem Whiteboard: angeklickt öffnet sich der digitale Katalog
-  const [catX, catZ] = besideBoard(4.0, -1.4, -0.75, -1.55);
-  const cat = item(cardCatalog({ wood: mat("#b88a5a"), dark: mat("#3a2c24") }), { vocab: "cardCatalog" });
-  ctx.place(cat, catX, catZ, -0.75);
-  ctx.spot("recall", cat, catalogView(catX, catZ, -0.75));
 
   // Bücherregal: angeklickt öffnet sich das Regal mit den Texten des Raums (Google Drive)
   const [shX, shZ] = [2.38, -D / 2 + 0.22];

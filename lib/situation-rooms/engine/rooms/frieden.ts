@@ -8,7 +8,6 @@ import { parties, partyFlagTex, partyPosterTex, lengioneMapTex, MAP_SITES } from
 import { lakeGarden, OUTSIDE_DEF } from "./outside";
 import type { RoomBuilder, RoomCtx } from "../ctx";
 import { mobileWhiteboard, boardView, BOARD_ASPECT } from "../props-board";
-import { besideBoard, cardCatalog, catalogView } from "../props-recall";
 import { roomShelf, shelfView } from "../props-shelf";
 
 /**
@@ -136,7 +135,7 @@ export const buildFrieden: RoomBuilder = (ctx) => {
 
   // Nordwand: die drei Wahlplakate (Tiger, Leopard, Löwe), darunter Sofa und Konsole;
   // das große Bild hängt gegenüber an der Südwand
-  const big = picture(1.9, 1.35, { frame: gold, art: ctx.artSlot(1.9 / 1.35, 3), ornate: true });
+  const big = picture(1.9, 1.35, { frame: gold, art: ctx.artSlot(1.9 / 1.35, 7), ornate: true });
   mount(ctx.root, item(big, { vocab: "painting", block: false, noBlob: true }), { w: W, d: D }, "s", 2.8, 2.7, 0.0);
   const posters = group();
   const frameDark = mat("#2a211c");
@@ -175,12 +174,6 @@ export const buildFrieden: RoomBuilder = (ctx) => {
   const wb = item(mobileWhiteboard(ctx.boardSlot(BOARD_ASPECT), { frame: mat("#c9a35a"), dark: mat("#3a2c24") }), { vocab: "whiteboard" });
   ctx.place(wb, -4.4, -2.9, 0.62);
   ctx.spot("whiteboard", wb, boardView(-4.4, -2.9, 0.62));
-
-  // Fragenkatalog (Active Recall) neben dem Whiteboard: angeklickt öffnet sich der digitale Katalog
-  const [catX, catZ] = besideBoard(-4.4, -2.9, 0.62, 1.55);
-  const cat = item(cardCatalog({ wood: mat("#8a5634"), dark: mat("#3a2c24"), brass: mat("#c9a35a") }), { vocab: "cardCatalog" });
-  ctx.place(cat, catX, catZ, 0.62);
-  ctx.spot("recall", cat, catalogView(catX, catZ, 0.62));
 
   // Bücherregal: angeklickt öffnet sich das Regal mit den Texten des Raums (Google Drive)
   const [shX, shZ] = [2.8, -D / 2 + 0.25];

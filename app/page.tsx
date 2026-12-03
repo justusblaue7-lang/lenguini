@@ -14,6 +14,7 @@ import { Footer } from "@/components/Footer";
 import { LanguageSwitcher } from "@/components/LanguageSwitcher";
 import { MotionSwitch } from "@/components/MotionSwitch";
 import { FutureLesson } from "@/components/lerntechniken/FutureLesson";
+import { StartWalk } from "@/components/start/StartWalk";
 import { SituationRooms } from "@/components/situation-rooms/SituationRooms";
 import { useT, useLocale, LERNWELT_META_EN, type Locale } from "@/lib/i18n";
 import { usePrefersReducedMotion } from "@/lib/motion";
@@ -1712,6 +1713,9 @@ export default function Home() {
           </div>
         )}
 
+        {/* Start: Lenguini geht lesend über die Seite, seine Skizzen der Räume fallen zu den Situation Rooms */}
+        <h1 className="sr-only">{t("Lenguini – ganzheitliche Sprachbildung in Situation Rooms", "Lenguini – holistic language learning in Situation Rooms")}</h1>
+        <StartWalk />
       </section>
 
       {/* Ab hier bis „Kontakt“ liegt alles auf EINEM Farbfeld (CONTENT_FIELD). Die Leiste ist
@@ -1728,11 +1732,12 @@ export default function Home() {
 
       <section id="warum" className="relative overflow-x-clip px-6 pb-16 pt-10 text-[#1C120C] sm:pb-24 sm:pt-12 lg:pb-28 lg:pt-14">
 
-        <div className="relative mx-auto max-w-7xl">
+        {/* z-20: die Skizzen aus dem Start segeln hinter Überschrift und Räume */}
+        <div className="relative z-20 mx-auto max-w-7xl">
           <h2 className="max-w-5xl font-semibold tracking-[-0.04em] text-[#1C120C]">
             {/* pb: bei bg-clip-text malt der Verlauf nur bis zur Zeilenbox – ohne Polster verschwinden die Unterlängen (g) */}
             <span className={`block pb-[0.14em] text-[2.4rem] leading-[1.02] sm:text-6xl lg:text-7xl ${RED_GRADIENT}`}>Lenguini Situation Rooms</span>
-            <span className="-mt-[0.1em] block text-[1.5rem] leading-[1.1] sm:text-3xl lg:text-[2.6rem]">{t("Individualisiertes Projektlernen", "Individualised project learning")}</span>
+            <span className="-mt-[0.1em] block text-[1.5rem] leading-[1.1] sm:text-3xl lg:text-[2.6rem]">{t("Ganzheitliches Projektlernen", "Holistic project learning")}</span>
           </h2>
 
           <SituationRooms />
@@ -1821,12 +1826,8 @@ export default function Home() {
       <section id="konditionen" className="relative overflow-x-clip px-6 py-16 text-[#1C120C] sm:py-24 lg:py-28">
 
         <div className="relative mx-auto max-w-7xl">
-          <p className="text-sm font-semibold uppercase tracking-[0.2em] text-[#C65220]/80">
+          <h2 className="max-w-4xl text-[2rem] font-semibold leading-[1.03] tracking-[-0.04em] text-[#1C120C] sm:text-5xl lg:text-6xl">
             {t("Transparente Konditionen", "Transparent terms")}
-          </p>
-
-          <h2 className="mt-6 max-w-4xl text-[2rem] font-semibold leading-[1.03] tracking-[-0.04em] text-[#1C120C] sm:text-5xl lg:text-6xl">
-            {t("Klare Konditionen. Ohne Kleingedrucktes.", "Clear terms. No fine print.")}
           </h2>
 
           <div className="mt-14 grid gap-6 lg:grid-cols-[1.6fr_1fr] lg:items-stretch">

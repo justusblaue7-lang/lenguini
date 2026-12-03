@@ -7,7 +7,7 @@
  *  B1 Situation Room   am Stadtmodell wird Lengione lebenswerter – Assoziationen aus A fließen ein
  *  B2                  die Lernenden beschreiben ihre Anpassungen in ein paar Sätzen
  *  B3                  und vergleichen das neue Lengione mit ihrer eigenen Stadt
- *  C  Active Recall    eine Karte aus dem Fragenkatalog holt zurück, was in A und B schwer war
+ *  C  Active Recall    eine Recall-Karte holt zurück, was in A und B schwer war
  *
  * Inhalte in der Zielsprache (Englisch, Spanisch, Französisch), unabhängig von der Sprache der
  * Seite; die Aufgaben gibt es auf Wunsch auf Deutsch. Bilder: public/lerntechniken (aufgenommen
@@ -22,7 +22,7 @@ export const LESSON_LANGS: { id: LessonLang; own: string; name: [string, string]
 ];
 
 export type AssocId = "energy" | "infrastructure" | "support" | "cooperation" | "participation";
-export type ChangeId = "education" | "energy" | "parks" | "meeting" | "labs" | "books";
+export type ChangeId = "education" | "energy" | "parks" | "reading" | "labs" | "transport";
 export type TaskId = "a1" | "a2" | "b1" | "b2" | "b3" | "c";
 
 export interface Lesson {
@@ -41,14 +41,15 @@ export interface Lesson {
 }
 
 export const ASSOC_ORDER: AssocId[] = ["energy", "infrastructure", "support", "cooperation", "participation"];
-/** Reihenfolge, in der das Stadtmodell umgebaut wird (= Stufen lesson-model-1 … 6) */
-export const CHANGE_ORDER: ChangeId[] = ["education", "energy", "parks", "meeting", "labs", "books"];
+/** Reihenfolge, in der das Stadtmodell umgebaut wird (= Stufen city-model-1 … 6) */
+export const CHANGE_ORDER: ChangeId[] = ["education", "energy", "parks", "reading", "labs", "transport"];
 
 /** Welche Assoziation aus A in welche Anpassung am Modell einfließt (leuchtet dann am Whiteboard auf) */
 export const FEEDS: Partial<Record<ChangeId, AssocId[]>> = {
   energy: ["energy"],
-  meeting: ["support", "participation"],
+  reading: ["support", "participation"],
   labs: ["cooperation"],
+  transport: ["infrastructure"],
 };
 
 /** Woher die Antworten der Recall-Karte stammen (A = Feynman, B = Projekt) */
@@ -75,20 +76,20 @@ export const LESSON: Record<LessonLang, Lesson> = {
       education: "quality education",
       energy: "clean energy",
       parks: "lots of parks",
-      meeting: "places to meet",
+      reading: "community reading spaces",
       labs: "innovation labs",
-      books: "a small bookshop",
+      transport: "public infrastructure",
     },
     concept: "sustainability",
     sticker: "Taking good care of the city so there is always enough left for animals, plants, and people",
     answer: [
-      "We built a new school, so every child can get a good education.",
+      "We built a new school and an innovation lab for young people.",
       "Wind turbines and solar panels now give the city clean energy.",
-      "There are more parks, a meeting place and a small bookshop.",
-      "In the new innovation lab, people work on their ideas together.",
+      "Big green parks and two bookshop cafés bring people together.",
+      "Electric trains, buses and ships connect the whole city.",
     ],
     question: "What factors can make a city more attractive for you?",
-    answers: ["clean energy", "innovation activity", "quality education", "places of calm"],
+    answers: ["clean energy", "innovation activity", "quality education", "calm green places"],
     rate: ["Hard", "Medium", "Easy"],
   },
   es: {
@@ -111,20 +112,20 @@ export const LESSON: Record<LessonLang, Lesson> = {
       education: "educación de calidad",
       energy: "energía limpia",
       parks: "muchos parques",
-      meeting: "lugares de encuentro",
+      reading: "espacios de lectura comunitarios",
       labs: "laboratorios de innovación",
-      books: "una pequeña librería",
+      transport: "infraestructura pública",
     },
     concept: "sostenibilidad",
     sticker: "Cuidar bien la ciudad para que siempre quede suficiente para los animales, las plantas y las personas",
     answer: [
-      "Construimos una escuela nueva para que todos los niños tengan una buena educación.",
+      "Construimos una escuela nueva y un laboratorio de innovación para los jóvenes.",
       "Ahora los aerogeneradores y los paneles solares dan energía limpia a la ciudad.",
-      "Hay más parques, un lugar de encuentro y una pequeña librería.",
-      "En el nuevo laboratorio de innovación, la gente trabaja junta en sus ideas.",
+      "Grandes parques verdes y dos librerías con café unen a la gente.",
+      "Trenes, autobuses y barcos eléctricos conectan toda la ciudad.",
     ],
     question: "¿Qué factores pueden hacer que una ciudad sea más atractiva para ti?",
-    answers: ["energía limpia", "actividad innovadora", "educación de calidad", "lugares de calma"],
+    answers: ["energía limpia", "actividad innovadora", "educación de calidad", "lugares verdes y tranquilos"],
     rate: ["Difícil", "Regular", "Fácil"],
   },
   fr: {
@@ -147,20 +148,20 @@ export const LESSON: Record<LessonLang, Lesson> = {
       education: "éducation de qualité",
       energy: "énergie propre",
       parks: "beaucoup de parcs",
-      meeting: "lieux de rencontre",
+      reading: "espaces de lecture partagés",
       labs: "laboratoires d’innovation",
-      books: "une petite librairie",
+      transport: "infrastructures publiques",
     },
     concept: "durabilité",
     sticker: "Bien prendre soin de la ville pour qu’il reste toujours assez pour les animaux, les plantes et les gens",
     answer: [
-      "Nous avons construit une nouvelle école pour que chaque enfant ait une bonne éducation.",
+      "Nous avons construit une nouvelle école et un laboratoire d’innovation pour les jeunes.",
       "Les éoliennes et les panneaux solaires donnent maintenant une énergie propre à la ville.",
-      "Il y a plus de parcs, un lieu de rencontre et une petite librairie.",
-      "Dans le nouveau laboratoire d’innovation, les gens travaillent ensemble sur leurs idées.",
+      "De grands parcs verts et deux librairies-cafés rassemblent les gens.",
+      "Des trains, des bus et des bateaux électriques relient toute la ville.",
     ],
     question: "Quels facteurs peuvent rendre une ville plus attractive pour toi ?",
-    answers: ["énergie propre", "activité d’innovation", "éducation de qualité", "lieux de calme"],
+    answers: ["énergie propre", "activité d’innovation", "éducation de qualité", "espaces verts et calmes"],
     rate: ["Difficile", "Moyen", "Facile"],
   },
 };
@@ -181,15 +182,15 @@ export const TASKS_DE: Record<TaskId, string> = {
  */
 export const STILL_ASPECT = 1646 / 3840;
 /** Ausschnitt mit dem Stadtmodell, in dem sich die Stufen unterscheiden */
-export const MODEL_CROP = { l: 37.917, t: 50.061, w: 27.188, h: 25.759 };
+export const MODEL_CROP = { l: 34.792, t: 50.061, w: 30.312, h: 25.759 };
 /** Markierung je Anpassung (über dem Baustein auf dem Modell) */
 export const CHANGE_AT: Record<ChangeId, [number, number]> = {
   education: [58.28, 63.23],
   energy: [60.73, 56.13],
-  parks: [62.72, 68.38],
-  meeting: [45.58, 60.79],
+  parks: [39.33, 67.37],
+  reading: [45.58, 60.56],
   labs: [55.0, 63.14],
-  books: [41.39, 65.11],
+  transport: [51.68, 67.2],
 };
 /** Schreibfläche des Whiteboards: oben links, oben rechts, unten rechts, unten links */
 export const BOARD_QUAD: [number, number][] = [
@@ -198,16 +199,10 @@ export const BOARD_QUAD: [number, number][] = [
   [36.99, 54.8],
   [8.51, 61.22],
 ];
-/** Tischplatte mit dem Modell und der Fragenkatalog (für den Rahmen, wo gerade gearbeitet wird) */
+/** Tischplatte mit dem Modell (Rahmen, solange daran gearbeitet wird) */
 export const TABLE_QUAD: [number, number][] = [
   [36.61, 59.2],
   [64.59, 59.89],
   [70.68, 78.77],
   [28.93, 77.22],
-];
-export const CATALOG_QUAD: [number, number][] = [
-  [73.4, 46],
-  [80.6, 46],
-  [80.6, 65.5],
-  [73.4, 65.5],
 ];

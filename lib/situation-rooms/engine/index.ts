@@ -343,7 +343,7 @@ export class RoomViewer {
         if (lampPositions.length < 4) lampPositions.push(p);
       },
       artSlot: (aspect, style) => {
-        const m = this.bank.lambert("#ffffff", { unique: true, map: this.art(style) });
+        const m = this.bank.lambert("#ffffff", { unique: true, map: this.art(style, aspect) });
         arts.push({ m, aspect, style });
         return m;
       },
@@ -771,11 +771,12 @@ export class RoomViewer {
     cam.updateProjectionMatrix();
   }
 
-  private art(style: number) {
-    const key = `s${style}`;
+  private art(style: number, aspect = 0.8) {
+    const key = `s${style}@${aspect.toFixed(2)}`;
     let t = this.artTex.get(key);
     if (!t) {
-      t = artwork(style);
+      // im Seitenverhältnis des Rahmens malen, damit Landschaften nicht verzerrt werden
+      t = aspect >= 1 ? artwork(style, 1280, Math.round(1280 / aspect)) : artwork(style, Math.round(1280 * aspect), 1280);
       this.artTex.set(key, t);
     }
     return t;
@@ -863,7 +864,7 @@ export class RoomViewer {
         };
         img.src = look.artData;
       } else {
-        slot.m.map = this.art(look.art ?? slot.style);
+        slot.m.map = this.art(look.art ?? slot.style, slot.aspect);
         slot.m.needsUpdate = true;
       }
     }
