@@ -17,7 +17,7 @@ import { HAND, INK, ORANGE, SANS } from "./textures";
  */
 
 export type { TigerPose };
-export type TutorProp = "clipboard" | "book" | "laptop" | "spoon" | null;
+export type TutorProp = "clipboard" | "book" | "laptop" | "notebook" | "spoon" | null;
 
 const COLORS = {
   fur: "#F28A22",
@@ -545,7 +545,7 @@ export class Tiger {
         this.head.add(w);
       }
     }
-    this.restHeadPitch = this.pose === "sitBook" ? 0.28 : this.pose === "walkBook" ? 0.55 : this.pose === "walkLaptop" ? 0.5 : 0.04;
+    this.restHeadPitch = this.pose === "sitBook" ? 0.28 : this.pose === "walkBook" ? 0.55 : this.pose === "walkLaptop" ? 0.5 : this.pose === "walkWrite" ? 0.6 : 0.04;
     this.head.rotation.x = this.restHeadPitch;
 
     // Rechter Arm: Schulter → Ellbogen
@@ -604,6 +604,55 @@ export class Tiger {
         o.receiveShadow = true;
       });
       this.root.add(board);
+    } else if (prop === "notebook") {
+      // aufgeschlagenes Notizbuch in der linken Pfote, Stift in der rechten auf der Seite
+      const nb = new THREE.Group();
+      const cover = new THREE.MeshLambertMaterial({ color: "#8f3a1f" });
+      const page = new THREE.MeshLambertMaterial({ color: "#f7f1e4" });
+      const line = new THREE.MeshLambertMaterial({ color: "#b9c4cc" });
+      const ink = new THREE.MeshLambertMaterial({ color: "#1C120C" });
+      const pen = new THREE.MeshLambertMaterial({ color: "#1f1b19" });
+      const cap = new THREE.MeshLambertMaterial({ color: "#F26A21" });
+      this.mats.push(cover, page, line, ink, pen, cap);
+      for (const s of [1, -1]) {
+        const c = new THREE.Mesh(new THREE.BoxGeometry(0.135, 0.005, 0.18), cover);
+        c.position.set(s * 0.069, 0, 0);
+        c.rotation.z = -s * 0.1;
+        nb.add(c);
+        const pg = new THREE.Mesh(new THREE.BoxGeometry(0.128, 0.012, 0.172), page);
+        pg.position.set(s * 0.066, 0.008, 0);
+        pg.rotation.z = -s * 0.1;
+        nb.add(pg);
+        for (let k = 0; k < 7; k++) {
+          const l = new THREE.Mesh(new THREE.BoxGeometry(k < 5 && s > 0 ? 0.06 + (k % 2) * 0.03 : 0.1, 0.001, 0.003), k < 5 && s > 0 ? ink : line);
+          l.position.set(s * 0.066, 0.0145, -0.06 + k * 0.02);
+          l.rotation.z = -s * 0.1;
+          nb.add(l);
+        }
+      }
+      nb.position.set(0.03, 0.772, 0.345);
+      nb.rotation.set(-0.14, 0.1, 0.03);
+      this.root.add(nb);
+      // Stift: Spitze auf der rechten Seite, Ende in der Pfote
+      const pg = new THREE.Group();
+      const body = new THREE.Mesh(new THREE.CylinderGeometry(0.0065, 0.0065, 0.13, 10), pen);
+      body.position.y = 0.065;
+      pg.add(body);
+      const tip = new THREE.Mesh(new THREE.ConeGeometry(0.0055, 0.016, 10), ink);
+      tip.rotation.x = Math.PI;
+      tip.position.y = -0.008;
+      pg.add(tip);
+      const end = new THREE.Mesh(new THREE.CylinderGeometry(0.0062, 0.0062, 0.022, 10), cap);
+      end.position.y = 0.12;
+      pg.add(end);
+      pg.position.set(-0.05, 0.79, 0.355);
+      pg.rotation.set(-0.3, 0, 0.5);
+      this.root.add(pg);
+      for (const g of [nb, pg])
+        g.traverse((o) => {
+          o.castShadow = true;
+          o.receiveShadow = true;
+        });
     } else if (prop === "laptop") {
       // aufgeklappter Laptop: Tastatur unter den Pfoten, Deckel mit leuchtendem Bildschirm zu ihm hin
       const lap = new THREE.Group();

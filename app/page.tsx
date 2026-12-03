@@ -1533,7 +1533,7 @@ const CONTENT_FIELD = [
   fieldGlow("0%", "calc(100% - 71.875rem)", "75%", "43.75rem", FIELD_PEACH, 0.3),
   // Grund: helles Pfirsich-Weiß, am Ende im Ton des Footers
   // Oben genau im Ton der Hero-Unterkante (#FFF3E8), damit es an der Naht keine Kante gibt
-  "linear-gradient(180deg, #FFF3E8 0%, #FEEEE2 30%, #FFF3E9 50%, #FEEEE2 70%, #FFF6EF 88%, #FFFCF7 100%)",
+  "linear-gradient(180deg, #FCE3CE 0%, #FEEADB 3%, #FEEEE2 7%, #FEEEE2 30%, #FFF3E9 50%, #FEEEE2 70%, #FFF6EF 88%, #FFFCF7 100%)",
 ].join(", ");
 
 const FIELD_GRAIN =
@@ -1607,8 +1607,9 @@ export default function Home() {
     <main id="top" className="relative min-h-screen overflow-x-clip bg-[#EFE0CC] text-[#1C120C]">
       <BookingModal isOpen={bookingOpen} onClose={() => setBookingOpen(false)} />
 
-      <section className="relative z-10 bg-[#FDF1E5]">
-        <div className="absolute inset-0 bg-[linear-gradient(180deg,#FFF9F1_0%,#FEF3E8_55%,#FDF1E5_100%)]" />
+      <section className="relative z-10 bg-[#FCE3CE]">
+        {/* läuft unten in ein helles Orange aus, in dem das Farbfeld darunter weitergeht (kein Absatz) */}
+        <div className="absolute inset-0 bg-[linear-gradient(180deg,#FFF9F1_0%,#FEF2E6_42%,#FDEBDC_72%,#FCE3CE_100%)]" />
         {/* Weiche Lichtflecken oben, nach unten ausgeblendet – die Unterkante bleibt im hellen Ton, in dem das Farbfeld darunter ansetzt. */}
         <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_20%_8%,rgba(255,255,255,0.92)_0%,transparent_42%),radial-gradient(circle_at_76%_66%,rgba(255,255,255,0.14)_0%,transparent_48%)] [-webkit-mask-image:linear-gradient(to_bottom,#000_70%,transparent_100%)] [mask-image:linear-gradient(to_bottom,#000_70%,transparent_100%)]" />
         <GrainOverlay />
@@ -1713,8 +1714,25 @@ export default function Home() {
           </div>
         )}
 
-        {/* Start: Lenguini tippt im Gehen „Projektbasierte Sprachbildung für jeden“ (die h1) */}
+        {/* Start: Lenguini schreibt im Gehen „Projektbasierte Sprachbildung für jeden“ (die h1) */}
         <StartWalk />
+
+        {/* Weiter zu den Situation Rooms: Pfeil mittig auf der Naht */}
+        <a
+          href="#warum"
+          aria-label={t("Weiter zu den Lenguini Situation Rooms", "On to the Lenguini Situation Rooms")}
+          className="group absolute bottom-0 left-1/2 z-20 flex -translate-x-1/2 translate-y-1/2 flex-col items-center focus-visible:outline-none"
+        >
+          <span className="sr-arrow flex h-12 w-12 items-center justify-center rounded-full bg-white/85 text-[#C2410C] shadow-[0_12px_30px_rgba(194,65,12,0.16)] ring-1 ring-[#F26A21]/25 backdrop-blur transition duration-300 group-hover:bg-white group-hover:text-[#F26A21] group-hover:shadow-[0_16px_38px_rgba(194,65,12,0.26)] group-focus-visible:ring-2 group-focus-visible:ring-[#1C120C]">
+            <svg viewBox="0 0 24 24" className="h-5 w-5" aria-hidden="true">
+              <path d="M12 5v13M6.5 12.5 12 18l5.5-5.5" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
+            </svg>
+          </span>
+          <span className="pointer-events-none absolute top-full mt-2.5 translate-y-1 whitespace-nowrap rounded-full bg-[#1C120C] px-3.5 py-1.5 text-xs font-semibold tracking-[0.02em] text-white opacity-0 shadow-[0_8px_20px_rgba(28,18,12,0.2)] transition duration-300 group-hover:translate-y-0 group-hover:opacity-100 group-focus-visible:translate-y-0 group-focus-visible:opacity-100">
+            Lenguini Situation Rooms
+          </span>
+          <style>{`.sr-arrow { animation: srBob 2.6s ease-in-out infinite; } @keyframes srBob { 50% { transform: translateY(4px); } } [data-motion="reduce"] .sr-arrow { animation: none; }`}</style>
+        </a>
       </section>
 
       {/* Ab hier bis „Kontakt“ liegt alles auf EINEM Farbfeld (CONTENT_FIELD). Die Leiste ist

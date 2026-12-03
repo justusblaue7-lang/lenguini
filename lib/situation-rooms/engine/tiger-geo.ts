@@ -6,10 +6,11 @@ import { catmull, cone, ellipsoid, field, nearest, primDist, rotateVec, sphere, 
  */
 
 /**
- * walkBook / walkLaptop: gehend, in ein Buch vertieft bzw. auf dem Laptop tippend – `seat` ist dort
+ * walkBook / walkLaptop / walkWrite: gehend, in ein Buch vertieft, auf dem Laptop tippend bzw. mit
+ * dem Stift ins Notizbuch schreibend – `seat` ist dort
  * die Phase des Schritts (0 … 1); negativ = stehen geblieben.
  */
-export type TigerPose = "stand" | "sit" | "sitBook" | "walkBook" | "walkLaptop";
+export type TigerPose = "stand" | "sit" | "sitBook" | "walkBook" | "walkLaptop" | "walkWrite";
 
 const TAG = {
   HEAD: 1,
@@ -353,7 +354,7 @@ interface Skeleton {
   lowerR: Prim[];
   tailBase: Vec3;
   tail: Prim[];
-  prop: "clipboard" | "book" | "laptop" | null;
+  prop: "clipboard" | "book" | "laptop" | "notebook" | null;
   seat: number;
 }
 
@@ -425,9 +426,10 @@ function walkLeg(side: number, a: number, k: number): Prim[] {
 }
 
 function skeleton(pose: TigerPose, seat = 0.47): Skeleton {
-  if (pose === "walkBook" || pose === "walkLaptop") {
+  if (pose === "walkBook" || pose === "walkLaptop" || pose === "walkWrite") {
     // wie „stand“, aber gehend: beide Arme halten das Buch bzw. den Laptop vor der Brust
     const laptop = pose === "walkLaptop";
+    const write = pose === "walkWrite";
     const standing = seat < 0;
     const p = standing ? 0 : seat * Math.PI * 2;
     const swing = standing ? 0 : Math.sin(p) * 0.4;
@@ -444,12 +446,17 @@ function skeleton(pose: TigerPose, seat = 0.47): Skeleton {
       ? [...legPrims(1, [0.1, 0.56, 0], [0.116, 0.31, 0.03], [0.12, 0.1, 0.0], [0.125, 0.058, 0.07]), ...legPrims(-1, [-0.1, 0.56, 0], [-0.116, 0.31, 0.03], [-0.12, 0.1, 0.0], [-0.125, 0.058, 0.07])]
       : [...walkLeg(1, swing, 0.08 + 0.6 * Math.max(0, Math.cos(p))), ...walkLeg(-1, -swing, 0.08 + 0.6 * Math.max(0, -Math.cos(p)))];
     // Laptop: Unterarme tragen ihn, die Pfoten liegen auf der Tastatur
-    const L = laptop
+    // Notizbuch: links gehalten, rechts schreibt die Pfote mit dem Stift
+    const L = write
+      ? armPrims(1, [0.18, 0.95, -0.015], [0.25, 0.77, 0.1], [0.13, 0.775, 0.3], [0.11, 0.78, 0.335], [0.3, -0.9, 0])
+      : laptop
       ? armPrims(1, [0.18, 0.95, -0.015], [0.24, 0.76, 0.03], [0.1, 0.79, 0.19], [0.075, 0.8, 0.22], [1.25, -0.2, 0])
       : armPrims(1, [0.18, 0.95, -0.015], [0.25, 0.78, 0.0], [0.13, 0.81, 0.22], [0.11, 0.825, 0.26], [0.3, -0.6, 0]);
     const shoulderR: Vec3 = [-0.18, 0.95, -0.015];
-    const elbowR: Vec3 = laptop ? [-0.24, 0.76, 0.03] : [-0.25, 0.78, 0.0];
-    const R = laptop
+    const elbowR: Vec3 = write ? [-0.24, 0.79, 0.12] : laptop ? [-0.24, 0.76, 0.03] : [-0.25, 0.78, 0.0];
+    const R = write
+      ? armPrims(-1, shoulderR, elbowR, [-0.07, 0.86, 0.31], [-0.05, 0.875, 0.345], [1.1, 0.4, 0])
+      : laptop
       ? armPrims(-1, shoulderR, elbowR, [-0.1, 0.79, 0.19], [-0.075, 0.8, 0.22], [1.25, 0.2, 0])
       : armPrims(-1, shoulderR, elbowR, [-0.13, 0.81, 0.22], [-0.11, 0.825, 0.26], [0.3, 0.6, 0]);
     const tail = tailPrims([
@@ -463,7 +470,7 @@ function skeleton(pose: TigerPose, seat = 0.47): Skeleton {
       [0.12 * Math.sin(p + 3), 0.8, -0.68],
     ]);
     // seat (Buchhöhe) wie im Sitzen: das Buch liegt auf Brusthöhe
-    return { headPivot: [0, 1.052, 0.0], hem: 0.565, collar: 1.012, neckZ: -0.005, print: [0, 0.872, 0.112, 0.112], torso, legs, armL: [...L.upper, ...L.lower], shoulderR, elbowR, upperR: R.upper, lowerR: R.lower, tailBase: [0, 0.54, -0.15], tail, prop: laptop ? "laptop" : "book", seat: 0.475 };
+    return { headPivot: [0, 1.052, 0.0], hem: 0.565, collar: 1.012, neckZ: -0.005, print: [0, 0.872, 0.112, 0.112], torso, legs, armL: [...L.upper, ...L.lower], shoulderR, elbowR, upperR: R.upper, lowerR: R.lower, tailBase: [0, 0.54, -0.15], tail, prop: write ? "notebook" : laptop ? "laptop" : "book", seat: 0.475 };
   }
   if (pose === "stand") {
     // kürzere, kräftige Beine; Pullover reicht über die Hüfte
@@ -663,7 +670,7 @@ export interface PoseMeta {
   shoulderR: Vec3;
   elbowR: Vec3;
   tailBase: Vec3;
-  prop: "clipboard" | "book" | "laptop" | null;
+  prop: "clipboard" | "book" | "laptop" | "notebook" | null;
   seat: number;
 }
 
