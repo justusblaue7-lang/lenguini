@@ -3,6 +3,7 @@ import { Analytics } from "@/components/Analytics";
 import { CookieBanner } from "@/components/CookieBanner";
 import { LocaleProvider } from "@/lib/i18n";
 import { MOTION_INIT_SCRIPT } from "@/lib/motion-init";
+import { SCROLL_INIT_SCRIPT } from "@/lib/scroll-init";
 import "./globals.css";
 
 /**
@@ -80,6 +81,7 @@ export default function RootLayout({
     <html lang="de" suppressHydrationWarning>
       <head>
         <script dangerouslySetInnerHTML={{ __html: MOTION_INIT_SCRIPT }} />
+        <script dangerouslySetInnerHTML={{ __html: SCROLL_INIT_SCRIPT }} />
       </head>
       <body>
         <LocaleProvider>

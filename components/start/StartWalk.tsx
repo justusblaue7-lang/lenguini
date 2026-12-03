@@ -26,7 +26,7 @@ const FEET = 0.9875; // Fußsohle im Bild (Anteil der Höhe)
 const CARET_GAP = 0.08; // em zwischen Schreibmarke und ihm
 const END = 0.24; // nach dem letzten Buchstaben noch ein Stück weiter (Schwanz frei vom Satz), Anteil der Bildbreite
 const ALLOW = (FRONT - BACK + END) * SPRITE * K + CARET_GAP + 0.12; // em, die er rechts vom Satz braucht
-const MAX_FS = 66;
+const MAX_FS = 4.1; // rem – wächst mit der Desktop-Skalierung (globals.css)
 const MIN_SINGLE = 27; // kleiner wird die eine Zeile nicht – dann mehrere Zeilen
 const TEXT_LIFT = 0.2; // em zwischen Unterkante der Zeile und Linie (Platz für Unterlängen)
 const CADENCE = 1.12; // Bildhöhen pro Sekunde
@@ -164,7 +164,8 @@ export function StartWalk() {
       const w100 = (a: number, b: number) => R100[b - 1] - left[a];
       const m = Math.max(16, W * 0.05);
       const avail = W - 2 * m;
-      let fs = Math.min(MAX_FS, avail / (w100(0, n) / 100 + ALLOW));
+      const rem = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
+      let fs = Math.min(MAX_FS * rem, avail / (w100(0, n) / 100 + ALLOW));
       let rows: [number, number][] = [[0, n]];
       if (fs < MIN_SINGLE) {
         const longest = Math.max(...words.map(([a, b]) => w100(a, b)));
@@ -295,11 +296,11 @@ export function StartWalk() {
   return (
     <div ref={boxRef} className="relative w-full select-none overflow-hidden pb-[clamp(3.5rem,7vw,6rem)] pt-[clamp(2.75rem,5.5vw,5.5rem)]">
       {/* Messsatz (100 px, gleiche Schrift) */}
-      <span ref={measRef} aria-hidden="true" className="invisible absolute left-0 top-0 whitespace-pre text-[100px] font-semibold tracking-[-0.035em]">
+      <span ref={measRef} aria-hidden="true" className="invisible absolute left-0 top-0 whitespace-pre font-serif text-[100px] font-medium tracking-[-0.025em]">
         {sentence}
       </span>
 
-      <h1 className="relative font-semibold leading-none tracking-[-0.035em] text-[#1C120C]" style={{ fontSize: geo?.fs ?? "clamp(1.85rem,4.2vw,4rem)" }}>
+      <h1 className="relative font-serif font-medium leading-none tracking-[-0.025em] text-[#1C120C]" style={{ fontSize: geo?.fs ?? "clamp(1.85rem,4.2vw,4rem)" }}>
         <span className="sr-only">{sentence}</span>
         {rows.map(([a, b], r) => (
           <span key={a} ref={r === 0 ? firstRowRef : undefined} aria-hidden="true" className="relative block" style={{ height: geo ? geo.rowH : "2.9em" }}>

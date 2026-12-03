@@ -1614,11 +1614,11 @@ export default function Home() {
         <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_20%_8%,rgba(255,255,255,0.92)_0%,transparent_42%),radial-gradient(circle_at_76%_66%,rgba(255,255,255,0.14)_0%,transparent_48%)] [-webkit-mask-image:linear-gradient(to_bottom,#000_70%,transparent_100%)] [mask-image:linear-gradient(to_bottom,#000_70%,transparent_100%)]" />
         <GrainOverlay />
 
-        <nav className="relative z-20 mx-3 mt-4 flex max-w-7xl sm:mx-5 sm:mt-5 lg:mx-auto items-center justify-between rounded-[2rem] border border-white/25 bg-[linear-gradient(100deg,#F47B33_0%,#EF6528_42%,#E7522A_100%)] px-4 py-3 shadow-[0_24px_60px_rgba(214,72,30,0.28),inset_0_1px_0_rgba(255,255,255,0.35),inset_0_-1px_0_rgba(120,30,10,0.18)]">
+        <nav className="relative z-20 mx-3 mt-4 flex max-w-7xl sm:mx-5 sm:mt-5 lg:mx-auto items-center justify-between gap-2 rounded-[2rem] border border-white/25 bg-[linear-gradient(100deg,#F47B33_0%,#EF6528_42%,#E7522A_100%)] px-4 py-3 max-[399px]:px-3 shadow-[0_24px_60px_rgba(214,72,30,0.28),inset_0_1px_0_rgba(255,255,255,0.35),inset_0_-1px_0_rgba(120,30,10,0.18)]">
           <a
             href="#top"
             aria-label={t("Lenguini Startseite", "Lenguini home")}
-            className="group flex items-center gap-3"
+            className="group flex shrink-0 items-center gap-3"
           >
             <Image
               src="/lenguini-logo-transparent.png"
@@ -1626,7 +1626,7 @@ export default function Home() {
               width={300}
               height={360}
               preload
-              className="h-20 w-auto object-contain drop-shadow-[0_18px_34px_rgba(80,45,24,0.16)] transition duration-300 group-hover:-translate-y-0.5 group-hover:scale-[1.025]"
+              className="h-14 w-auto shrink-0 object-contain drop-shadow-[0_18px_34px_rgba(80,45,24,0.16)] min-[400px]:h-20 transition duration-300 group-hover:-translate-y-0.5 group-hover:scale-[1.025]"
             />
 
             <span className="hidden leading-none sm:block">
@@ -1652,11 +1652,12 @@ export default function Home() {
           </div>
 
           <div className="flex items-center gap-2 sm:gap-3">
-            <LanguageSwitcher />
+            {/* auf sehr schmalen Handys (unter 360 px) steht die Sprachwahl im Menü */}
+            <LanguageSwitcher className="max-[359px]:hidden max-[399px]:[&>button]:px-2.5" />
             <button
               type="button"
               onClick={() => setBookingOpen(true)}
-              className="rounded-xl bg-white px-4 py-3 text-sm font-semibold text-[#1C120C] shadow-[0_14px_34px_rgba(120,40,10,0.25)] transition duration-300 hover:-translate-y-0.5 hover:bg-[#FFF1E6] hover:text-[#C2410C] sm:px-6"
+              className="shrink-0 rounded-xl bg-white px-4 py-3 text-sm font-semibold text-[#1C120C] max-[399px]:px-3 shadow-[0_14px_34px_rgba(120,40,10,0.25)] transition duration-300 hover:-translate-y-0.5 hover:bg-[#FFF1E6] hover:text-[#C2410C] sm:px-6"
             >
               <span className="sm:hidden">{t("Probestunde", "Trial lesson")}</span>
               <span className="hidden sm:inline">
@@ -1709,6 +1710,7 @@ export default function Home() {
                   {label}
                 </a>
               ))}
+              <LanguageSwitcher className="mx-3 my-2 self-start min-[360px]:hidden" />
               <MotionSwitch />
             </nav>
           </div>
