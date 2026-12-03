@@ -1520,6 +1520,9 @@ const CONTENT_FIELD = [
   fieldGlow("50%", below(3000), "40%", "40rem", FIELD_WHITE, 0.5),
   fieldGlow("50%", below(4100), "40%", "40rem", FIELD_WHITE, 0.5),
   fieldGlow("50%", "calc(100% - 81.25rem)", "40%", "40rem", FIELD_WHITE, 0.45),
+  // Tutoren: oranger Farbfluss hinter den Karten – setzt weich im Hellen darüber an und klingt vor dem Footer aus
+  fieldGlow("50%", "calc(100% - 32rem)", "66%", "25rem", FIELD_PEACH, 0.46),
+  fieldGlow("50%", "calc(100% - 36rem)", "86%", "34rem", FIELD_ORANGE, 0.42),
   // Orange Licht, abwechselnd vom rechten und linken Rand, groß und einander überlappend
   fieldGlow("100%", "calc(var(--st) * 0.45)", "75%", "38.75rem", FIELD_ORANGE, 0.28),
   fieldGlow("0%", below(1100), "72%", "47.5rem", FIELD_ORANGE, 0.24),
@@ -1609,7 +1612,7 @@ export default function Home() {
         <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_20%_8%,rgba(255,255,255,0.92)_0%,transparent_42%),radial-gradient(circle_at_76%_66%,rgba(255,255,255,0.14)_0%,transparent_48%)] [-webkit-mask-image:linear-gradient(to_bottom,#000_70%,transparent_100%)] [mask-image:linear-gradient(to_bottom,#000_70%,transparent_100%)]" />
         <GrainOverlay />
 
-        <nav className="relative z-20 mx-3 mt-4 flex max-w-7xl sm:mx-5 sm:mt-5 lg:mx-auto items-center justify-between rounded-[2rem] border border-white/60 bg-[linear-gradient(100deg,#FFF1E3_0%,#FFD3AE_30%,#FBA56A_68%,#F26A21_100%)] px-4 py-3 shadow-[0_24px_70px_rgba(242,106,33,0.22),inset_0_1px_0_rgba(255,255,255,0.7)] backdrop-blur-2xl">
+        <nav className="relative z-20 mx-3 mt-4 flex max-w-7xl sm:mx-5 sm:mt-5 lg:mx-auto items-center justify-between rounded-[2rem] border border-white/25 bg-[linear-gradient(100deg,#F47B33_0%,#EF6528_42%,#E7522A_100%)] px-4 py-3 shadow-[0_24px_60px_rgba(214,72,30,0.28),inset_0_1px_0_rgba(255,255,255,0.35),inset_0_-1px_0_rgba(120,30,10,0.18)]">
           <a
             href="#top"
             aria-label={t("Lenguini Startseite", "Lenguini home")}
@@ -1625,21 +1628,21 @@ export default function Home() {
             />
 
             <span className="hidden leading-none sm:block">
-              <span className="block text-[1.35rem] font-semibold tracking-[-0.045em] text-[#1C120C]">
+              <span className="block text-[1.35rem] font-semibold tracking-[-0.045em] text-white">
                 Lenguini
               </span>
-              <span className="mt-1.5 block text-[0.7rem] font-semibold uppercase tracking-[0.2em] text-[#8F3A1F]/60">
+              <span className="mt-1.5 block text-[0.7rem] font-semibold uppercase tracking-[0.2em] text-white/75">
                 {t("Sprachbildung", "Language education")}
               </span>
             </span>
           </a>
 
-          <div className="hidden items-center rounded-2xl border border-[#D9B08A]/50 bg-[#FFF8EF]/54 p-1.5 shadow-[inset_0_1px_0_rgba(255,255,255,0.78),0_14px_34px_rgba(80,45,24,0.06)] backdrop-blur-xl lg:flex">
+          <div className="hidden items-center rounded-2xl border border-white/25 bg-white/12 p-1.5 shadow-[inset_0_1px_0_rgba(255,255,255,0.25)] lg:flex">
             {navLinks.map(([href, label]) => (
               <a
                 key={href}
                 href={href}
-                className="rounded-xl px-4 py-2.5 text-sm font-semibold tracking-[-0.015em] text-[#3A1D12]/68 transition duration-300 hover:-translate-y-0.5 hover:bg-white/68 hover:text-[#8F3A1F]"
+                className="rounded-xl px-4 py-2.5 text-sm font-semibold tracking-[-0.015em] text-white/90 transition duration-300 hover:-translate-y-0.5 hover:bg-white/18 hover:text-white"
               >
                 {label}
               </a>
@@ -1742,9 +1745,10 @@ export default function Home() {
         <div className="relative mx-auto max-w-6xl">
           <p className="text-sm font-semibold uppercase tracking-[0.2em] text-[#C65220]/80">{t("Lerntechniken", "Learning techniques")}</p>
 
-          <h2 className="mt-6 max-w-4xl text-[2rem] font-semibold leading-[1.05] tracking-[-0.04em] text-[#1C120C] sm:text-5xl lg:text-[3.6rem]">
-            {t("Innovative Bildungspraxis, gestützt von ", "Innovative educational practice, backed by ")}
-            <span className={RED_GRADIENT}>{t("neurodidaktischen Erkenntnissen.", "neurodidactic insights.")}</span>
+          {/* Genau zwei Zeilen ab sm: Schriftgröße folgt der Breite, jede Zeile bricht nicht um */}
+          <h2 className="mt-6 text-[2rem] font-semibold leading-[1.08] tracking-[-0.04em] text-[#1C120C] sm:text-[clamp(2rem,4.5vw,3.4rem)]">
+            <span className="sm:block sm:whitespace-nowrap">{t("Innovative Bildungspraxis, gestützt von", "Innovative educational practice, backed by")}</span>{" "}
+            <span className={`sm:block sm:whitespace-nowrap ${RED_GRADIENT}`}>{t("neurodidaktischen Erkenntnissen.", "neurodidactic insights.")}</span>
           </h2>
         </div>
 
@@ -1766,7 +1770,7 @@ export default function Home() {
         {t("Vier", "Four")}
       </span>
 
-      <span className="relative mt-2 block text-6xl leading-[0.86] text-[#1C120C] md:text-8xl lg:text-[7.6rem]">
+      <span className="relative mt-2 block whitespace-nowrap text-6xl leading-[0.86] text-[#1C120C] md:text-[clamp(3.75rem,8.6vw,6rem)] lg:text-[7.6rem]">
         {t("Lern", "Learn")}
         <span className="relative isolate inline-block overflow-visible">
           {/* BACK-LAYER: Tiger hinter dem Wortteil, weiter oben positioniert */}
@@ -1911,7 +1915,7 @@ export default function Home() {
               Lenguini-Tutorenstation seit 2026, benannt nach den unterrichteten
               Sprachen. Der gemeinsame Satz „auf Augenhöhe" steht bewusst über
               allen. Zusammen decken sie alle vier Sprachen ab. */}
-          <div className="relative mt-12 overflow-hidden rounded-[2rem] border border-[#8F3A1F]/12 bg-[#FFFBF4] p-5 shadow-[0_30px_72px_rgba(80,45,24,0.12)] sm:mt-14 sm:p-7 lg:p-8">
+          <div className="relative mt-12 sm:mt-14">
             <div className="mx-auto max-w-2xl text-center">
               <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[#8F3A1F]/60">
                 {t("Das Team", "The team")}

@@ -11,7 +11,7 @@ import { fluid } from "@/lib/fluid";
 
 /**
  * Situation Rooms auf der Startseite: Raumwahl (A–F) mit gestochen scharfem Vorschaubild, darunter
- * der Ablauf in drei Schritten. „Raum betreten“ öffnet den begehbaren Raum im Vollbild; die
+ * der Ablauf in drei Schritten. „Ausprobieren – Raum betreten“ öffnet den begehbaren Raum im Vollbild; die
  * 3D-Engine wird erst geladen, wenn die Sektion in die Nähe kommt (im Leerlauf vorgeladen, ebenso
  * Lenguini für den ersten Raum – er wird in einem Worker gerechnet).
  */
@@ -119,7 +119,7 @@ export function SituationRooms() {
               onClick={() => setOpen(room.id)}
               className="inline-flex shrink-0 items-center gap-3 self-start rounded-full bg-white px-6 py-3.5 text-[1rem] font-semibold text-[#1C120C] shadow-[0_14px_34px_rgba(0,0,0,0.25)] transition hover:bg-[#FFF1E6] sm:self-auto"
             >
-              {t("Raum betreten", "Enter the room")}
+              {t("Ausprobieren – Raum betreten", "Try it – enter the room")}
               <span aria-hidden="true" className="flex h-7 w-7 items-center justify-center rounded-full bg-[#F26A21] text-white">
                 →
               </span>
