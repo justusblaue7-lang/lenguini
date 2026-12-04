@@ -1736,12 +1736,13 @@ export default function Home() {
           </div>
         )}
 
-        {/* Start: Lenguini schleppt die Bücher der vier Sprachen über die Linie, hinter ihm wird die h1 getippt */}
+        {/* Start: Lenguini geht zu seinem Bücherstapel, setzt sich, zeichnet und wirft die Skizzen zu den Situation Rooms (h1 wird getippt) */}
         <StartWalk />
 
         {/* Weiter zu den Situation Rooms: Pfeil mittig auf der Naht */}
         <a
           href="#warum"
+          data-seam-arrow=""
           aria-label={t("Weiter zu den Lenguini Situation Rooms", "On to the Lenguini Situation Rooms")}
           className="group absolute bottom-0 left-1/2 z-20 flex -translate-x-1/2 translate-y-1/2 flex-col items-center focus-visible:outline-none"
         >

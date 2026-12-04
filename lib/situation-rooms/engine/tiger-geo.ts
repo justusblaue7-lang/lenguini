@@ -6,19 +6,43 @@ import { catmull, cone, ellipsoid, field, nearest, primDist, rotateVec, sphere, 
  */
 
 /**
- * walkCarry: gehend (Start der Seite), mit einem schweren Bücherstapel vor dem Bauch – `seat` ist
- * die Phase des Schritts (0 … 1); negativ = stehen geblieben.
+ * walkPad: gehend, den Zeichenblock vor sich (Start der Seite) – `seat` ist die Phase des Schritts
+ * (0 … 1); negativ = stehen geblieben.
+ * sitDraw: sitzt auf dem Bücherstapel (Sitzhöhe PILE_SEAT) und zeichnet – `seat` 0 … 1 ist die
+ * Phase der Strichbewegung, 2 = Ausholen, 3 = Wurf (die Skizzen fliegen los).
  */
-export type TigerPose = "stand" | "sit" | "sitBook" | "walkCarry";
+export type TigerPose = "stand" | "sit" | "sitBook" | "walkPad" | "sitDraw";
 
-/** Bücherstapel (walkCarry): Mitte, Drehung gegen den Körper (um y), halbe Länge, Höhe */
-export const CARRY = { c: [0, 0.85, 0.36] as Vec3, yaw: -0.5, half: 0.25, h: 0.5 };
+/** Zeichenblock (stehend): Mitte, Neigung zum Betrachter (um x), Breite und Tiefe */
+export const PAD = { c: [0.02, 0.8, 0.33] as Vec3, tilt: 0.75, w: 0.38, d: 0.27 };
+/** Sitzhöhe auf dem Bücherstapel */
+export const PILE_SEAT = 0.46;
+/** Oberkörper im Sitzen gegenüber dem Stehen (Schultern stehend 0.95 / −0.015, sitzend S + 0.455 / −0.065) */
+const SIT_OFF: Vec3 = [0, PILE_SEAT - 0.495, -0.05];
+/** Verschiebung des Blocks je Haltung */
+export const padBase = (pose: TigerPose): Vec3 => (pose === "sitDraw" ? SIT_OFF : [0, 0, 0]);
 
-/** Punkt am Stapel in Körperkoordinaten: u entlang der Bücher, y absolut, v nach vorn */
-export function carryPoint(u: number, y: number, v = 0): Vec3 {
-  const c = Math.cos(CARRY.yaw);
-  const s = Math.sin(CARRY.yaw);
-  return [CARRY.c[0] + u * c + v * s, y, CARRY.c[2] - u * s + v * c];
+/** Punkt am Block: u nach rechts (x), v zur Vorderkante hin, n über dem Blatt */
+export function padPoint(u: number, v: number, n: number, base: Vec3 = [0, 0, 0]): Vec3 {
+  const sn = Math.sin(PAD.tilt);
+  const cs = Math.cos(PAD.tilt);
+  return [PAD.c[0] + u + base[0], PAD.c[1] - v * sn + n * cs + base[1], PAD.c[2] + v * cs + n * sn + base[2]];
+}
+
+/** Bleistift: Richtung von der Spitze zum Ende (schräg über dem Blatt, zu seiner rechten Seite) */
+export const PENCIL_DIR: Vec3 = (() => {
+  const v: Vec3 = [-0.45, 0.72 + 0.1, 0.33 - 0.25];
+  const l = Math.hypot(...v);
+  return [v[0] / l, v[1] / l, v[2] / l];
+})();
+
+/** Spitze des Bleistifts je Phase s (0 … 1): kleine Striche auf dem Blatt */
+export function pencilTip(s: number, base: Vec3 = [0, 0, 0]): Vec3 {
+  const a = s * Math.PI * 2;
+  const u = -0.035 + 0.045 * Math.sin(a) + 0.012 * Math.sin(3 * a);
+  const v = 0.025 + 0.03 * Math.sin(2 * a + 0.5);
+  const n = 0.017 + 0.003 * Math.max(0, Math.sin(2 * a + 1.2));
+  return padPoint(u, v, n, base);
 }
 
 const TAG = {
@@ -363,7 +387,7 @@ interface Skeleton {
   lowerR: Prim[];
   tailBase: Vec3;
   tail: Prim[];
-  prop: "clipboard" | "book" | null;
+  prop: "clipboard" | "book" | "sketchpad" | null;
   seat: number;
 }
 
@@ -435,12 +459,11 @@ function walkLeg(side: number, a: number, k: number): Prim[] {
 }
 
 function skeleton(pose: TigerPose, seat = 0.47): Skeleton {
-  if (pose === "walkCarry") {
-    // stapft mit dem schweren Stapel: kurze Schritte, Knie deutlich gebeugt; beide Pfoten tragen
-    // den Stapel an seinen Seiten, nahe der Unterkante
+  if (pose === "walkPad") {
+    // geht locker, den Zeichenblock vor sich: links hält er den Block, rechts den Bleistift
     const standing = seat < 0;
     const p = standing ? 0 : seat * Math.PI * 2;
-    const swing = standing ? 0 : Math.sin(p) * 0.4;
+    const swing = standing ? 0 : Math.sin(p) * 0.46;
     const torso: Prim[] = [
       ellipsoid([0, 0.6, -0.015], [0.2, 0.135, 0.165], null, 0, TAG.PELVIS),
       ellipsoid([0, 0.76, 0.018], [0.225, 0.2, 0.188], null, 0.08, TAG.TORSO),
@@ -452,14 +475,14 @@ function skeleton(pose: TigerPose, seat = 0.47): Skeleton {
     ];
     const legs = standing
       ? [...legPrims(1, [0.1, 0.56, 0], [0.116, 0.31, 0.03], [0.12, 0.1, 0.0], [0.125, 0.058, 0.07]), ...legPrims(-1, [-0.1, 0.56, 0], [-0.116, 0.31, 0.03], [-0.12, 0.1, 0.0], [-0.125, 0.058, 0.07])]
-      : [...walkLeg(1, swing, 0.12 + 0.7 * Math.max(0, Math.cos(p))), ...walkLeg(-1, -swing, 0.12 + 0.7 * Math.max(0, -Math.cos(p)))];
-    const yb = CARRY.c[1] - CARRY.h / 2 + 0.07; // knapp über der Unterkante
-    const pawL = carryPoint(CARRY.half + 0.035, yb, 0.02);
-    const pawR = carryPoint(-CARRY.half - 0.035, yb, 0.02);
-    const L = armPrims(1, [0.18, 0.95, -0.015], [0.27, 0.74, 0.1], add(pawL, [0.025, -0.01, -0.06]), pawL, [0.2, -1.25, 0]);
+      : [...walkLeg(1, swing, 0.08 + 0.7 * Math.max(0, Math.cos(p))), ...walkLeg(-1, -swing, 0.08 + 0.7 * Math.max(0, -Math.cos(p)))];
+    const hold = padPoint(PAD.w / 2 - 0.035, 0.03, -0.035);
+    const L = armPrims(1, [0.18, 0.95, -0.015], [0.26, 0.76, 0.12], add(hold, [0.03, -0.02, -0.05]), hold, [0.3, -0.9, 0]);
+    const tip = pencilTip(0);
+    const paw = add(tip, [PENCIL_DIR[0] * 0.105, PENCIL_DIR[1] * 0.105, PENCIL_DIR[2] * 0.105]);
     const shoulderR: Vec3 = [-0.18, 0.95, -0.015];
-    const elbowR: Vec3 = [-0.27, 0.74, 0.06];
-    const R = armPrims(-1, shoulderR, elbowR, add(pawR, [-0.025, -0.01, -0.06]), pawR, [0.2, 1.25, 0]);
+    const elbowR: Vec3 = [-0.25 + (paw[0] + 0.07) * 0.3, 0.77, 0.12 + (paw[2] - 0.33) * 0.3];
+    const R = armPrims(-1, shoulderR, elbowR, add(paw, [-0.02, -0.025, -0.035]), paw, [1.1, 0.4, 0]);
     const tail = tailPrims([
       [0, 0.54, -0.15],
       [0, 0.46, -0.3],
@@ -470,7 +493,54 @@ function skeleton(pose: TigerPose, seat = 0.47): Skeleton {
       [0.14 * Math.sin(p + 2.4), 0.72, -0.72],
       [0.12 * Math.sin(p + 3), 0.8, -0.68],
     ]);
-    return { headPivot: [0, 1.052, 0.0], hem: 0.565, collar: 1.012, neckZ: -0.005, print: [0, 0.872, 0.112, 0.112], torso, legs, armL: [...L.upper, ...L.lower], shoulderR, elbowR, upperR: R.upper, lowerR: R.lower, tailBase: [0, 0.54, -0.15], tail, prop: null, seat: 0.475 };
+    return { headPivot: [0, 1.052, 0.0], hem: 0.565, collar: 1.012, neckZ: -0.005, print: [0, 0.872, 0.112, 0.112], torso, legs, armL: [...L.upper, ...L.lower], shoulderR, elbowR, upperR: R.upper, lowerR: R.lower, tailBase: [0, 0.54, -0.15], tail, prop: "sketchpad", seat };
+  }
+  if (pose === "sitDraw") {
+    // sitzt auf dem Bücherstapel, den Block auf dem Schoß; zeichnet – oder wirft die Skizzen
+    const S = PILE_SEAT;
+    const base = SIT_OFF;
+    const torso: Prim[] = [
+      ellipsoid([0, S + 0.1, -0.07], [0.195, 0.13, 0.17], null, 0, TAG.PELVIS),
+      ellipsoid([0, S + 0.265, -0.035], [0.215, 0.2, 0.18], null, 0.08, TAG.TORSO),
+      ellipsoid([0, S + 0.43, -0.06], [0.195, 0.13, 0.15], null, 0.08, TAG.TORSO),
+      sphere([0.165, S + 0.457, -0.065], 0.08, 0.06, TAG.TORSO),
+      sphere([-0.165, S + 0.457, -0.065], 0.08, 0.06, TAG.TORSO),
+      cone([0, S + 0.44, -0.06], [0, S + 0.575, -0.05], 0.095, 0.086, 0.05, TAG.NECK),
+      ...ruff(S + 0.522, -0.055),
+    ];
+    // Beine baumeln locker über die Kante, die Füße stehen vorn auf dem Boden
+    const legs = [...legPrims(1, [0.1, S + 0.09, -0.05], [0.125, S + 0.085, 0.29], [0.135, 0.1, 0.36], [0.138, 0.055, 0.43]), ...legPrims(-1, [-0.1, S + 0.09, -0.05], [-0.125, S + 0.085, 0.29], [-0.135, 0.1, 0.33], [-0.138, 0.055, 0.4])];
+    const hold = padPoint(PAD.w / 2 - 0.035, 0.03, -0.035, base);
+    const shL: Vec3 = [0.18, S + 0.455, -0.065];
+    const L = armPrims(1, shL, [0.26, S + 0.27, 0.07], add(hold, [0.03, -0.02, -0.05]), hold, [0.3, -0.9, 0]);
+    const shoulderR: Vec3 = [-0.18, S + 0.455, -0.065];
+    let elbowR: Vec3;
+    let R: { upper: Prim[]; lower: Prim[] };
+    if (seat >= 2.5) {
+      // Wurf: der Arm schnellt nach vorn unten zu seiner rechten Seite
+      elbowR = [-0.37, S + 0.37, 0.03];
+      R = armPrims(-1, shoulderR, elbowR, [-0.53, S + 0.31, 0.13], [-0.58, S + 0.29, 0.16], [0.9, 0.9, 0]);
+    } else if (seat >= 1.5) {
+      // Ausholen: die Pfote mit den Blättern hoch über der Schulter
+      elbowR = [-0.33, S + 0.56, -0.1];
+      R = armPrims(-1, shoulderR, elbowR, [-0.31, S + 0.72, -0.05], [-0.29, S + 0.77, -0.03], [-0.4, 0.4, 0]);
+    } else {
+      const tip = pencilTip(seat, base);
+      const paw = add(tip, [PENCIL_DIR[0] * 0.105, PENCIL_DIR[1] * 0.105, PENCIL_DIR[2] * 0.105]);
+      elbowR = [-0.25 + (paw[0] + 0.07) * 0.3, S + 0.275, 0.07 + (paw[2] - 0.28) * 0.3];
+      R = armPrims(-1, shoulderR, elbowR, add(paw, [-0.02, -0.025, -0.035]), paw, [1.1, 0.4, 0]);
+    }
+    const tail = tailPrims([
+      [-0.02, S + 0.06, -0.2],
+      [-0.12, S + 0.045, -0.21],
+      [-0.21, S + 0.045, -0.11],
+      [-0.235, S + 0.045, 0.05],
+      [-0.23, S + 0.04, 0.2],
+      [-0.215, S - 0.02, 0.33],
+      [-0.205, S - 0.16, 0.37],
+      [-0.2, S - 0.27, 0.35],
+    ]);
+    return { headPivot: [0, S + 0.562, -0.05], hem: S + 0.02, collar: S + 0.522, neckZ: -0.055, print: [0, S + 0.37, 0.108, 0.108], torso, legs, armL: [...L.upper, ...L.lower], shoulderR, elbowR, upperR: R.upper, lowerR: R.lower, tailBase: [-0.02, S + 0.06, -0.2], tail, prop: "sketchpad", seat };
   }
   if (pose === "stand") {
     // kürzere, kräftige Beine; Pullover reicht über die Hüfte
@@ -670,7 +740,7 @@ export interface PoseMeta {
   shoulderR: Vec3;
   elbowR: Vec3;
   tailBase: Vec3;
-  prop: "clipboard" | "book" | null;
+  prop: "clipboard" | "book" | "sketchpad" | null;
   seat: number;
 }
 
