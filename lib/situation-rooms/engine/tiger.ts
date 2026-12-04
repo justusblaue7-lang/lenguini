@@ -1,5 +1,5 @@
 import * as THREE from "three";
-import { EYE, EYE_R, headData, poseData, type PartData, type PoseData, type TigerPose } from "./tiger-geo";
+import { EYE, EYE_R, PAD, PENCIL_DIR, pencilTip, headData, poseData, type PartData, type PoseData, type TigerPose } from "./tiger-geo";
 import { quality } from "./quality";
 import { HAND, INK, ORANGE, SANS } from "./textures";
 
@@ -17,7 +17,7 @@ import { HAND, INK, ORANGE, SANS } from "./textures";
  */
 
 export type { TigerPose };
-export type TutorProp = "clipboard" | "book" | "laptop" | "notebook" | "spoon" | null;
+export type TutorProp = "clipboard" | "book" | "sketchpad" | "spoon" | null;
 
 const COLORS = {
   fur: "#F28A22",
@@ -545,7 +545,7 @@ export class Tiger {
         this.head.add(w);
       }
     }
-    this.restHeadPitch = this.pose === "sitBook" ? 0.28 : this.pose === "walkBook" ? 0.55 : this.pose === "walkLaptop" ? 0.5 : this.pose === "walkWrite" ? 0.6 : 0.04;
+    this.restHeadPitch = this.pose === "sitBook" ? 0.28 : this.pose === "drawStand" ? 0.62 : 0.04;
     this.head.rotation.x = this.restHeadPitch;
 
     // Rechter Arm: Schulter → Ellbogen
@@ -604,90 +604,62 @@ export class Tiger {
         o.receiveShadow = true;
       });
       this.root.add(board);
-    } else if (prop === "notebook") {
-      // aufgeschlagenes Notizbuch in der linken Pfote, Stift in der rechten auf der Seite
-      const nb = new THREE.Group();
-      const cover = new THREE.MeshLambertMaterial({ color: "#8f3a1f" });
-      const page = new THREE.MeshLambertMaterial({ color: "#f7f1e4" });
-      const line = new THREE.MeshLambertMaterial({ color: "#b9c4cc" });
-      const ink = new THREE.MeshLambertMaterial({ color: "#1C120C" });
-      const pen = new THREE.MeshLambertMaterial({ color: "#1f1b19" });
-      const cap = new THREE.MeshLambertMaterial({ color: "#F26A21" });
-      this.mats.push(cover, page, line, ink, pen, cap);
-      for (const s of [1, -1]) {
-        const c = new THREE.Mesh(new THREE.BoxGeometry(0.135, 0.005, 0.18), cover);
-        c.position.set(s * 0.069, 0, 0);
-        c.rotation.z = -s * 0.1;
-        nb.add(c);
-        const pg = new THREE.Mesh(new THREE.BoxGeometry(0.128, 0.012, 0.172), page);
-        pg.position.set(s * 0.066, 0.008, 0);
-        pg.rotation.z = -s * 0.1;
-        nb.add(pg);
-        for (let k = 0; k < 7; k++) {
-          const l = new THREE.Mesh(new THREE.BoxGeometry(k < 5 && s > 0 ? 0.06 + (k % 2) * 0.03 : 0.1, 0.001, 0.003), k < 5 && s > 0 ? ink : line);
-          l.position.set(s * 0.066, 0.0145, -0.06 + k * 0.02);
-          l.rotation.z = -s * 0.1;
-          nb.add(l);
-        }
+    } else if (prop === "sketchpad") {
+      // Zeichenblock mit Spiralbindung in der linken Pfote, der Bleistift in der rechten zeichnet auf
+      // dem obersten Blatt (Bild des Blatts: Mesh „sketchpage“, die Seite setzt es selbst)
+      const pad = new THREE.Group();
+      const board = new THREE.MeshLambertMaterial({ color: "#a8916f" });
+      const paper = new THREE.MeshLambertMaterial({ color: "#f4efe4" });
+      const sheet = new THREE.MeshLambertMaterial({ color: "#fdfbf6" });
+      const wire = new THREE.MeshLambertMaterial({ color: "#2f2a27" });
+      const wood = new THREE.MeshLambertMaterial({ color: "#F26A21" });
+      const cut = new THREE.MeshLambertMaterial({ color: "#e7c9a1" });
+      const lead = new THREE.MeshLambertMaterial({ color: "#2b2522" });
+      this.mats.push(board, paper, sheet, wire, wood, cut, lead);
+      const W = PAD.w;
+      const D = PAD.d;
+      pad.add(new THREE.Mesh(new THREE.BoxGeometry(W, 0.006, D), board));
+      const stack = new THREE.Mesh(new THREE.BoxGeometry(W - 0.008, 0.012, D - 0.016), paper);
+      stack.position.set(0, 0.009, 0.004);
+      pad.add(stack);
+      const top = new THREE.Mesh(new THREE.PlaneGeometry(W - 0.012, D - 0.022), sheet);
+      top.name = "sketchpage";
+      top.position.set(0, 0.0152, 0.005);
+      top.rotation.x = -Math.PI / 2;
+      pad.add(top);
+      // Spirale an der oberen Kante (zu ihm hin)
+      for (let k = 0; k < 17; k++) {
+        const ring = new THREE.Mesh(new THREE.TorusGeometry(0.0085, 0.0017, 6, 14), wire);
+        ring.position.set(-W / 2 + 0.02 + k * ((W - 0.04) / 16), 0.008, -D / 2 + 0.002);
+        ring.rotation.y = Math.PI / 2;
+        pad.add(ring);
       }
-      nb.position.set(0.03, 0.772, 0.345);
-      nb.rotation.set(-0.14, 0.1, 0.03);
-      this.root.add(nb);
-      // Stift: Spitze auf der rechten Seite, Ende in der Pfote
+      pad.position.set(...PAD.c);
+      pad.rotation.x = PAD.tilt;
+      this.root.add(pad);
+      // Bleistift: Spitze auf dem Blatt, Ende in der Pfote – folgt der Strichbewegung
+      const tipAt = pencilTip(sk.seat);
       const pg = new THREE.Group();
-      const body = new THREE.Mesh(new THREE.CylinderGeometry(0.0065, 0.0065, 0.13, 10), pen);
-      body.position.y = 0.065;
+      const body = new THREE.Mesh(new THREE.CylinderGeometry(0.0072, 0.0072, 0.165, 6), wood);
+      body.position.y = 0.0975;
       pg.add(body);
-      const tip = new THREE.Mesh(new THREE.ConeGeometry(0.0055, 0.016, 10), ink);
+      const cone = new THREE.Mesh(new THREE.ConeGeometry(0.0068, 0.02, 6), cut);
+      cone.rotation.x = Math.PI;
+      cone.position.y = 0.005;
+      pg.add(cone);
+      const tip = new THREE.Mesh(new THREE.ConeGeometry(0.0026, 0.007, 8), lead);
       tip.rotation.x = Math.PI;
       tip.position.y = -0.008;
       pg.add(tip);
-      const end = new THREE.Mesh(new THREE.CylinderGeometry(0.0062, 0.0062, 0.022, 10), cap);
-      end.position.y = 0.12;
-      pg.add(end);
-      pg.position.set(-0.05, 0.79, 0.355);
-      pg.rotation.set(-0.3, 0, 0.5);
+      const dir = new THREE.Vector3(...PENCIL_DIR);
+      pg.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir);
+      pg.position.set(...tipAt).addScaledVector(dir, 0.0115);
       this.root.add(pg);
-      for (const g of [nb, pg])
-        g.traverse((o) => {
-          o.castShadow = true;
-          o.receiveShadow = true;
+      for (const g of [pad, pg])
+        g.traverse((m) => {
+          m.castShadow = true;
+          m.receiveShadow = true;
         });
-    } else if (prop === "laptop") {
-      // aufgeklappter Laptop: Tastatur unter den Pfoten, Deckel mit leuchtendem Bildschirm zu ihm hin
-      const lap = new THREE.Group();
-      const shell = new THREE.MeshLambertMaterial({ color: "#3a3532" });
-      const keys = new THREE.MeshLambertMaterial({ color: "#1f1b19" });
-      const screen = new THREE.MeshLambertMaterial({ color: "#dfe9f2", emissive: new THREE.Color("#cfe1f1"), emissiveIntensity: 0.55 });
-      const logo = new THREE.MeshLambertMaterial({ color: "#F26A21", emissive: new THREE.Color("#F26A21"), emissiveIntensity: 0.25 });
-      this.mats.push(shell, keys, screen, logo);
-      const base = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.014, 0.2), shell);
-      lap.add(base);
-      const kb = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.003, 0.11), keys);
-      kb.position.set(0, 0.008, -0.025);
-      lap.add(kb);
-      const hinge = new THREE.Group();
-      hinge.position.set(0, 0.007, 0.1);
-      hinge.rotation.x = 1.92;
-      lap.add(hinge);
-      const lid = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.008, 0.2), shell);
-      lid.position.set(0, 0, -0.1);
-      hinge.add(lid);
-      const disp = new THREE.Mesh(new THREE.PlaneGeometry(0.27, 0.17), screen);
-      disp.position.set(0, -0.0045, -0.1);
-      disp.rotation.x = Math.PI / 2;
-      hinge.add(disp);
-      const mark = new THREE.Mesh(new THREE.CircleGeometry(0.022, 24), logo);
-      mark.position.set(0, 0.0045, -0.1);
-      mark.rotation.x = -Math.PI / 2;
-      hinge.add(mark);
-      lap.position.set(0, 0.772, 0.215);
-      lap.rotation.x = -0.06;
-      lap.traverse((o) => {
-        o.castShadow = true;
-        o.receiveShadow = true;
-      });
-      this.root.add(lap);
     } else if (prop === "book") {
       const book = new THREE.Group();
       const cover = new THREE.MeshLambertMaterial({ color: "#7a2e1c" });

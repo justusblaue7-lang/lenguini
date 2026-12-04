@@ -6,11 +6,36 @@ import { catmull, cone, ellipsoid, field, nearest, primDist, rotateVec, sphere, 
  */
 
 /**
- * walkBook / walkLaptop / walkWrite: gehend, in ein Buch vertieft, auf dem Laptop tippend bzw. mit
- * dem Stift ins Notizbuch schreibend – `seat` ist dort
- * die Phase des Schritts (0 … 1); negativ = stehen geblieben.
+ * drawStand: stehend, in den Zeichenblock vertieft (Start der Seite) – `seat` ist dort die Phase der
+ * Strichbewegung des Bleistifts (0 … 1).
  */
-export type TigerPose = "stand" | "sit" | "sitBook" | "walkBook" | "walkLaptop" | "walkWrite";
+export type TigerPose = "stand" | "sit" | "sitBook" | "drawStand";
+
+/** Zeichenblock (drawStand): Mitte, Neigung zum Betrachter (um x), Breite und Tiefe */
+export const PAD = { c: [0.02, 0.8, 0.33] as Vec3, tilt: 0.75, w: 0.38, d: 0.27 };
+
+/** Punkt am Block: u nach rechts (x), v zur Vorderkante hin, n über dem Blatt */
+export function padPoint(u: number, v: number, n: number): Vec3 {
+  const sn = Math.sin(PAD.tilt);
+  const cs = Math.cos(PAD.tilt);
+  return [PAD.c[0] + u, PAD.c[1] - v * sn + n * cs, PAD.c[2] + v * cs + n * sn];
+}
+
+/** Bleistift: Richtung von der Spitze zum Ende (schräg über dem Blatt, zu seiner rechten Seite) */
+export const PENCIL_DIR: Vec3 = (() => {
+  const v: Vec3 = [-0.45, 0.72 + 0.1, 0.33 - 0.25];
+  const l = Math.hypot(...v);
+  return [v[0] / l, v[1] / l, v[2] / l];
+})();
+
+/** Spitze des Bleistifts je Phase s (0 … 1): kleine Striche auf dem Blatt */
+export function pencilTip(s: number): Vec3 {
+  const a = s * Math.PI * 2;
+  const u = -0.035 + 0.045 * Math.sin(a) + 0.012 * Math.sin(3 * a);
+  const v = 0.025 + 0.03 * Math.sin(2 * a + 0.5);
+  const n = 0.017 + 0.003 * Math.max(0, Math.sin(2 * a + 1.2));
+  return padPoint(u, v, n);
+}
 
 const TAG = {
   HEAD: 1,
@@ -354,7 +379,7 @@ interface Skeleton {
   lowerR: Prim[];
   tailBase: Vec3;
   tail: Prim[];
-  prop: "clipboard" | "book" | "laptop" | "notebook" | null;
+  prop: "clipboard" | "book" | "sketchpad" | null;
   seat: number;
 }
 
@@ -416,24 +441,9 @@ function ruff(collar: number, neckZ: number): Prim[] {
   return out;
 }
 
-/** Bein im Schritt: Oberschenkel um `a` nach vorn geschwenkt, Knie um `k` gebeugt (Seitenansicht y/z). */
-function walkLeg(side: number, a: number, k: number): Prim[] {
-  const hip: Vec3 = [side * 0.1, 0.56, 0];
-  const knee: Vec3 = [side * 0.112, hip[1] - Math.cos(a) * 0.25, hip[2] + Math.sin(a) * 0.25];
-  const ankle: Vec3 = [side * 0.118, knee[1] - Math.cos(a - k) * 0.21, knee[2] + Math.sin(a - k) * 0.21];
-  const foot: Vec3 = [side * 0.122, ankle[1] - 0.042, ankle[2] + 0.07];
-  return legPrims(side, hip, knee, ankle, foot);
-}
-
 function skeleton(pose: TigerPose, seat = 0.47): Skeleton {
-  if (pose === "walkBook" || pose === "walkLaptop" || pose === "walkWrite") {
-    // wie „stand“, aber gehend: beide Arme halten das Buch bzw. den Laptop vor der Brust
-    const laptop = pose === "walkLaptop";
-    const write = pose === "walkWrite";
-    const standing = seat < 0;
-    const p = standing ? 0 : seat * Math.PI * 2;
-    // locker ausschreiten: weiter Schwung, das Schwungbein hebt deutlich ab
-    const swing = standing ? 0 : Math.sin(p) * 0.46;
+  if (pose === "drawStand") {
+    // steht, ganz in den Zeichenblock vertieft: links hält er den Block, rechts zeichnet der Bleistift
     const torso: Prim[] = [
       ellipsoid([0, 0.6, -0.015], [0.2, 0.135, 0.165], null, 0, TAG.PELVIS),
       ellipsoid([0, 0.76, 0.018], [0.225, 0.2, 0.188], null, 0.08, TAG.TORSO),
@@ -443,35 +453,27 @@ function skeleton(pose: TigerPose, seat = 0.47): Skeleton {
       cone([0, 0.94, -0.01], [0, 1.07, 0.0], 0.095, 0.086, 0.05, TAG.NECK),
       ...ruff(1.012, -0.005),
     ];
-    const legs = standing
-      ? [...legPrims(1, [0.1, 0.56, 0], [0.116, 0.31, 0.03], [0.12, 0.1, 0.0], [0.125, 0.058, 0.07]), ...legPrims(-1, [-0.1, 0.56, 0], [-0.116, 0.31, 0.03], [-0.12, 0.1, 0.0], [-0.125, 0.058, 0.07])]
-      : [...walkLeg(1, swing, 0.08 + 0.7 * Math.max(0, Math.cos(p))), ...walkLeg(-1, -swing, 0.08 + 0.7 * Math.max(0, -Math.cos(p)))];
-    // Laptop: Unterarme tragen ihn, die Pfoten liegen auf der Tastatur
-    // Notizbuch: links gehalten, rechts schreibt die Pfote mit dem Stift
-    const L = write
-      ? armPrims(1, [0.18, 0.95, -0.015], [0.25, 0.77, 0.1], [0.13, 0.775, 0.3], [0.11, 0.78, 0.335], [0.3, -0.9, 0])
-      : laptop
-      ? armPrims(1, [0.18, 0.95, -0.015], [0.24, 0.76, 0.03], [0.1, 0.79, 0.19], [0.075, 0.8, 0.22], [1.25, -0.2, 0])
-      : armPrims(1, [0.18, 0.95, -0.015], [0.25, 0.78, 0.0], [0.13, 0.81, 0.22], [0.11, 0.825, 0.26], [0.3, -0.6, 0]);
+    const legs = [...legPrims(1, [0.1, 0.56, 0], [0.116, 0.31, 0.03], [0.12, 0.1, 0.0], [0.125, 0.058, 0.07]), ...legPrims(-1, [-0.1, 0.56, 0], [-0.116, 0.31, 0.03], [-0.12, 0.1, 0.0], [-0.125, 0.058, 0.07])];
+    // links: hält den Block an seiner Kante von unten
+    const hold = padPoint(PAD.w / 2 - 0.035, 0.03, -0.035);
+    const L = armPrims(1, [0.18, 0.95, -0.015], [0.26, 0.76, 0.12], add(hold, [0.03, -0.02, -0.05]), hold, [0.3, -0.9, 0]);
+    // rechts: die Pfote hält den Bleistift, dessen Spitze auf dem Blatt zeichnet
+    const tip = pencilTip(seat);
+    const paw = add(tip, [PENCIL_DIR[0] * 0.105, PENCIL_DIR[1] * 0.105, PENCIL_DIR[2] * 0.105]);
     const shoulderR: Vec3 = [-0.18, 0.95, -0.015];
-    const elbowR: Vec3 = write ? [-0.24, 0.79, 0.12] : laptop ? [-0.24, 0.76, 0.03] : [-0.25, 0.78, 0.0];
-    const R = write
-      ? armPrims(-1, shoulderR, elbowR, [-0.07, 0.86, 0.31], [-0.05, 0.875, 0.345], [1.1, 0.4, 0])
-      : laptop
-      ? armPrims(-1, shoulderR, elbowR, [-0.1, 0.79, 0.19], [-0.075, 0.8, 0.22], [1.25, 0.2, 0])
-      : armPrims(-1, shoulderR, elbowR, [-0.13, 0.81, 0.22], [-0.11, 0.825, 0.26], [0.3, 0.6, 0]);
+    const elbowR: Vec3 = [-0.25 + (paw[0] + 0.07) * 0.3, 0.77, 0.12 + (paw[2] - 0.33) * 0.3];
+    const R = armPrims(-1, shoulderR, elbowR, add(paw, [-0.02, -0.025, -0.035]), paw, [1.1, 0.4, 0]);
     const tail = tailPrims([
       [0, 0.54, -0.15],
       [0, 0.46, -0.3],
-      [0.03 * Math.sin(p), 0.4, -0.45],
-      [0.08 * Math.sin(p + 0.6), 0.42, -0.6],
-      [0.12 * Math.sin(p + 1.2), 0.5, -0.7],
-      [0.14 * Math.sin(p + 1.8), 0.62, -0.74],
-      [0.14 * Math.sin(p + 2.4), 0.72, -0.72],
-      [0.12 * Math.sin(p + 3), 0.8, -0.68],
+      [0, 0.4, -0.45],
+      [0.05, 0.42, -0.6],
+      [0.08, 0.5, -0.7],
+      [0.09, 0.62, -0.74],
+      [0.08, 0.72, -0.72],
+      [0.06, 0.8, -0.68],
     ]);
-    // seat (Buchhöhe) wie im Sitzen: das Buch liegt auf Brusthöhe
-    return { headPivot: [0, 1.052, 0.0], hem: 0.565, collar: 1.012, neckZ: -0.005, print: [0, 0.872, 0.112, 0.112], torso, legs, armL: [...L.upper, ...L.lower], shoulderR, elbowR, upperR: R.upper, lowerR: R.lower, tailBase: [0, 0.54, -0.15], tail, prop: write ? "notebook" : laptop ? "laptop" : "book", seat: 0.475 };
+    return { headPivot: [0, 1.052, 0.0], hem: 0.565, collar: 1.012, neckZ: -0.005, print: [0, 0.872, 0.112, 0.112], torso, legs, armL: [...L.upper, ...L.lower], shoulderR, elbowR, upperR: R.upper, lowerR: R.lower, tailBase: [0, 0.54, -0.15], tail, prop: "sketchpad", seat };
   }
   if (pose === "stand") {
     // kürzere, kräftige Beine; Pullover reicht über die Hüfte
@@ -671,7 +673,7 @@ export interface PoseMeta {
   shoulderR: Vec3;
   elbowR: Vec3;
   tailBase: Vec3;
-  prop: "clipboard" | "book" | "laptop" | "notebook" | null;
+  prop: "clipboard" | "book" | "sketchpad" | null;
   seat: number;
 }
 
