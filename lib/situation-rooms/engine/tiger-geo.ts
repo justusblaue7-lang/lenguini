@@ -432,7 +432,8 @@ function skeleton(pose: TigerPose, seat = 0.47): Skeleton {
     const write = pose === "walkWrite";
     const standing = seat < 0;
     const p = standing ? 0 : seat * Math.PI * 2;
-    const swing = standing ? 0 : Math.sin(p) * 0.4;
+    // locker ausschreiten: weiter Schwung, das Schwungbein hebt deutlich ab
+    const swing = standing ? 0 : Math.sin(p) * 0.46;
     const torso: Prim[] = [
       ellipsoid([0, 0.6, -0.015], [0.2, 0.135, 0.165], null, 0, TAG.PELVIS),
       ellipsoid([0, 0.76, 0.018], [0.225, 0.2, 0.188], null, 0.08, TAG.TORSO),
@@ -444,7 +445,7 @@ function skeleton(pose: TigerPose, seat = 0.47): Skeleton {
     ];
     const legs = standing
       ? [...legPrims(1, [0.1, 0.56, 0], [0.116, 0.31, 0.03], [0.12, 0.1, 0.0], [0.125, 0.058, 0.07]), ...legPrims(-1, [-0.1, 0.56, 0], [-0.116, 0.31, 0.03], [-0.12, 0.1, 0.0], [-0.125, 0.058, 0.07])]
-      : [...walkLeg(1, swing, 0.08 + 0.6 * Math.max(0, Math.cos(p))), ...walkLeg(-1, -swing, 0.08 + 0.6 * Math.max(0, -Math.cos(p)))];
+      : [...walkLeg(1, swing, 0.08 + 0.7 * Math.max(0, Math.cos(p))), ...walkLeg(-1, -swing, 0.08 + 0.7 * Math.max(0, -Math.cos(p)))];
     // Laptop: Unterarme tragen ihn, die Pfoten liegen auf der Tastatur
     // Notizbuch: links gehalten, rechts schreibt die Pfote mit dem Stift
     const L = write

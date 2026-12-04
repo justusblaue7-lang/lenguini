@@ -1493,11 +1493,11 @@ function TeamMemberCard({
  *
  * Oben setzt das Feld pixelgleich im Orange des Hero (#F26A21) an und klingt über ein Band weich
  * ins helle Pfirsich-Weiß aus – danach läuft der helle Orange-Verlauf ohne Unterbrechung bis zum
- * Footer. Die Lichter sind an der Oberkante der Lerntechniken verankert (--st / --sb, zur Laufzeit
- * gemessen, siehe Home()), damit sie bei jeder Seitenhöhe an derselben Stelle liegen.
+ * Footer. Die Lichter sind an den Abschnitten verankert (--<id>-t / --<id>-h, zur Laufzeit gemessen,
+ * siehe Home()), damit sie auf jedem Gerät an derselben Stelle im Inhalt liegen.
  *
- * Dazwischen: weiße Mittelspalte für Text und Karten, oranges und pfirsichfarbenes Licht von den
- * Rändern, abwechselnd links und rechts. Alles klingt über neun Stufen derselben weichen Kurve
+ * Dazwischen: warme Flächen (pfirsichfarbener Kern, oranger Hof) hinter jedem Bild- und Kartenblock,
+ * helle Zonen für die Überschriften, oranges Licht von den Rändern an den Abschnittsgrenzen. Alles klingt über neun Stufen derselben weichen Kurve
  * (Smootherstep) aus; ein feines Papierkorn (Dither) verhindert Treppenstufen (Banding).
  */
 const FIELD_FALLOFF = [1, 0.984, 0.896, 0.725, 0.5, 0.275, 0.104, 0.016, 0];
@@ -1510,30 +1510,43 @@ function fieldGlow(x: string, y: string, rx: string, ry: string, rgb: string, al
   return `radial-gradient(ellipse ${rx} ${ry} at ${x} ${y}, ${stops})`;
 }
 
-/** Position unterhalb des Ankers (Oberkante der Lerntechniken). */
-const below = (px: number) => `calc(var(--sb) + ${px / 16}rem)`;
+/** Anker: Ober- und Unterkante der Abschnitte (zur Laufzeit gemessen, siehe Home()). */
+const SECTIONS = ["warum", "konzept", "sprachen", "konditionen", "kontakt"] as const;
+type SectionId = (typeof SECTIONS)[number];
+/** Höhe im Abschnitt: f = 0 oben, 1 unten */
+const at = (id: SectionId, f: number) => `calc(var(--${id}-t) + var(--${id}-h) * ${f})`;
+/** Halbachse in Anteilen der Abschnittshöhe */
+const tall = (id: SectionId, f: number) => `calc(var(--${id}-h) * ${f})`;
+
+/** Warme Fläche hinter einem Bild- oder Kartenblock: pfirsichfarbener Kern, breiter oranger Hof.
+ * Breite in vw: Chromium verwirft max() mit Prozenten in Verlaufsgrößen (dann fiele das ganze Feld aus). */
+const pool = (id: SectionId, f: number, core: number, halo: number, k = 1) => [
+  fieldGlow("50%", at(id, f), "max(62vw, 26rem)", tall(id, core), FIELD_PEACH, 0.42 * k),
+  fieldGlow("50%", at(id, f + 0.02), "max(90vw, 38rem)", tall(id, halo), FIELD_ORANGE, 0.32 * k),
+];
 
 const CONTENT_FIELD = [
-  // Weiße Mittelspalte: dort liegen Text und Karten, dort bleibt es hell
-  fieldGlow("50%", "calc(var(--st) * 0.5)", "40%", "35rem", FIELD_WHITE, 0.5),
-  fieldGlow("50%", below(800), "40%", "40rem", FIELD_WHITE, 0.5),
-  fieldGlow("50%", below(1900), "40%", "40rem", FIELD_WHITE, 0.5),
-  fieldGlow("50%", below(3000), "40%", "40rem", FIELD_WHITE, 0.5),
-  fieldGlow("50%", below(4100), "40%", "40rem", FIELD_WHITE, 0.5),
-  fieldGlow("50%", "calc(100% - 81.25rem)", "40%", "40rem", FIELD_WHITE, 0.45),
+  // Helle Zonen für die Überschriften zwischen den warmen Flächen
+  fieldGlow("50%", at("konzept", 0.1), "48%", "16rem", FIELD_WHITE, 0.42),
+  fieldGlow("50%", at("sprachen", 0.1), "48%", "15rem", FIELD_WHITE, 0.4),
+  fieldGlow("50%", at("konditionen", 0.08), "48%", "13rem", FIELD_WHITE, 0.36),
+  // Warme Flächen hinter Bühne, Stunde, Lernwelten und Preiskarte – wie hinter den Tutoren
+  ...pool("warum", 0.5, 0.3, 0.44),
+  ...pool("konzept", 0.66, 0.34, 0.5, 0.95),
+  ...pool("sprachen", 0.6, 0.36, 0.52, 0.9),
+  ...pool("konditionen", 0.62, 0.38, 0.6, 0.85),
   // Tutoren: oranger Farbfluss hinter den Karten – setzt weich im Hellen darüber an und klingt vor dem Footer aus
   fieldGlow("50%", "calc(100% - 32rem)", "66%", "25rem", FIELD_PEACH, 0.46),
   fieldGlow("50%", "calc(100% - 36rem)", "86%", "34rem", FIELD_ORANGE, 0.42),
-  // Orange Licht, abwechselnd vom rechten und linken Rand, groß und einander überlappend
-  fieldGlow("100%", "calc(var(--st) * 0.45)", "75%", "38.75rem", FIELD_ORANGE, 0.28),
-  fieldGlow("0%", below(1100), "72%", "47.5rem", FIELD_ORANGE, 0.24),
-  fieldGlow("100%", below(2300), "72%", "47.5rem", FIELD_PEACH, 0.36),
-  fieldGlow("0%", below(3500), "75%", "47.5rem", FIELD_ORANGE, 0.26),
-  fieldGlow("100%", below(4700), "72%", "45rem", FIELD_ORANGE, 0.22),
-  fieldGlow("0%", "calc(100% - 71.875rem)", "75%", "43.75rem", FIELD_PEACH, 0.3),
-  // Grund: helles Pfirsich-Weiß, am Ende im Ton des Footers
-  // Oben genau im Ton der Hero-Unterkante (#FFF3E8), damit es an der Naht keine Kante gibt
-  "linear-gradient(180deg, #FCE3CE 0%, #FEEADB 3%, #FEEEE2 7%, #FEEEE2 30%, #FFF3E9 50%, #FEEEE2 70%, #FFF6EF 88%, #FFFCF7 100%)",
+  // Oranges Licht von den Rändern an den Abschnittsgrenzen, abwechselnd rechts und links
+  fieldGlow("100%", at("konzept", 0), "62%", "36rem", FIELD_ORANGE, 0.24),
+  fieldGlow("0%", at("sprachen", 0), "62%", "36rem", FIELD_ORANGE, 0.22),
+  fieldGlow("100%", at("konditionen", 0), "62%", "34rem", FIELD_PEACH, 0.3),
+  fieldGlow("0%", at("kontakt", 0.1), "62%", "36rem", FIELD_ORANGE, 0.2),
+  // Grund: warmes Pfirsich, oben (mit dem Papierkorn darüber) genau im Ton der Hero-Unterkante
+  // (#FBDDC5 – keine Kante an der Naht),
+  // am Ende im hellen Ton des Footers
+  "linear-gradient(180deg, #FEE0C8 0%, #FDE6D4 3%, #FDEADB 8%, #FDEBDD 50%, #FEEDE0 80%, #FFF4EA 93%, #FFFAF4 100%)",
 ].join(", ");
 
 const FIELD_GRAIN =
@@ -1544,22 +1557,24 @@ export default function Home() {
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
   const t = useT();
 
-  // Anker der Lichter im Farbfeld messen (Oberkante der Lerntechniken).
+  // Anker der Lichter im Farbfeld messen (Ober- und Unterkante jedes Abschnitts).
   const fieldRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const field = fieldRef.current;
-    const scene = document.getElementById("konzept");
-    if (!field || !scene) return;
+    const els = SECTIONS.map((id) => document.getElementById(id));
+    if (!field || els.some((e) => !e)) return;
     const update = () => {
       const f = field.getBoundingClientRect();
-      const r = scene.getBoundingClientRect();
-      field.style.setProperty("--st", `${Math.round(r.top - f.top)}px`);
-      field.style.setProperty("--sb", `${Math.round(r.top - f.top)}px`);
+      els.forEach((el, i) => {
+        const r = el!.getBoundingClientRect();
+        field.style.setProperty(`--${SECTIONS[i]}-t`, `${Math.round(r.top - f.top)}px`);
+        field.style.setProperty(`--${SECTIONS[i]}-h`, `${Math.round(r.height)}px`);
+      });
     };
     update();
     const ro = new ResizeObserver(update);
     ro.observe(field);
-    ro.observe(scene);
+    els.forEach((el) => ro.observe(el!));
     return () => ro.disconnect();
   }, []);
 
@@ -1607,9 +1622,14 @@ export default function Home() {
     <main id="top" className="relative min-h-screen overflow-x-clip bg-[#EFE0CC] text-[#1C120C]">
       <BookingModal isOpen={bookingOpen} onClose={() => setBookingOpen(false)} />
 
-      <section className="relative z-10 bg-[#FCE3CE]">
+      <section className="relative z-10 bg-[#FBDDC5]">
         {/* läuft unten in ein helles Orange aus, in dem das Farbfeld darunter weitergeht (kein Absatz) */}
-        <div className="absolute inset-0 bg-[linear-gradient(180deg,#FFF9F1_0%,#FEF2E6_42%,#FDEBDC_72%,#FCE3CE_100%)]" />
+        <div className="absolute inset-0 bg-[linear-gradient(180deg,#FFF8EF_0%,#FEF0E2_38%,#FCE4D0_72%,#FBDDC5_100%)]" />
+        {/* Warme Fläche um Überschrift und Lenguini – klingt genau an der Unterkante aus (keine Naht) */}
+        <div
+          className="pointer-events-none absolute inset-0"
+          style={{ backgroundImage: [fieldGlow("50%", "56%", "max(72vw, 24rem)", "44%", FIELD_PEACH, 0.34), fieldGlow("50%", "58%", "max(94vw, 30rem)", "42%", FIELD_ORANGE, 0.17)].join(", ") }}
+        />
         {/* Weiche Lichtflecken oben, nach unten ausgeblendet – die Unterkante bleibt im hellen Ton, in dem das Farbfeld darunter ansetzt. */}
         <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_20%_8%,rgba(255,255,255,0.92)_0%,transparent_42%),radial-gradient(circle_at_76%_66%,rgba(255,255,255,0.14)_0%,transparent_48%)] [-webkit-mask-image:linear-gradient(to_bottom,#000_70%,transparent_100%)] [mask-image:linear-gradient(to_bottom,#000_70%,transparent_100%)]" />
         <GrainOverlay />
@@ -1739,12 +1759,12 @@ export default function Home() {
 
       {/* Ab hier bis „Kontakt“ liegt alles auf EINEM Farbfeld (CONTENT_FIELD). Die Leiste ist
           direktes Kind dieser Ebene (kein overflow-Vorfahre): `sticky` klebt nur innerhalb des
-          direkten Elternelements, und die Ebene umfasst den ganzen Rest der Seite. --st/--sb
+          direkten Elternelements, und die Ebene umfasst den ganzen Rest der Seite. --<id>-t/-h
           (Anker der Lichter) misst Home() zur Laufzeit; die Startwerte gelten bis zur ersten Messung. */}
       <div
         ref={fieldRef}
         className="relative -mt-px"
-        style={{ "--st": "1700px", "--sb": "1700px" } as CSSProperties}
+        style={{ "--warum-t": "0px", "--warum-h": "1670px", "--konzept-t": "1670px", "--konzept-h": "1190px", "--sprachen-t": "2860px", "--sprachen-h": "970px", "--konditionen-t": "3830px", "--konditionen-h": "710px", "--kontakt-t": "4540px", "--kontakt-h": "1430px" } as CSSProperties}
       >
         <div aria-hidden="true" className="pointer-events-none absolute inset-0" style={{ backgroundImage: CONTENT_FIELD }} />
         <div aria-hidden="true" className="pointer-events-none absolute inset-0 opacity-[0.05]" style={{ backgroundImage: FIELD_GRAIN }} />

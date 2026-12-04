@@ -9,8 +9,9 @@ import { usePrefersReducedMotion } from "@/lib/motion";
  * auf einer schlichten Linie von links herein und tippt dabei auf seinem Laptop die Überschrift
  * „Sprachbildung durch Projekte“. Die Buchstaben stehen auf derselben Linie und erscheinen direkt
  * hinter ihm – die Schreibmarke folgt ihm. Sauber und flüssig: gleichmäßiges Tempo, kein Zögern,
- * kein Tippfehler; jeder Buchstabe blendet weich ein, der Gang hat 16 Bilder je Doppelschritt.
- * Am Ende bremst er sanft ab und kommt genau in der Stand-Pose an. Unter der Linie steht danach
+ * kein Tippfehler; jeder Buchstabe blendet weich ein. Der Gang ist locker (16 Bilder je
+ * Doppelschritt, der Körper federt und wiegt mit, der Kopf nickt) und entspannt im Tempo. Am Ende
+ * bremst er sanft ab und kommt genau in der Stand-Pose an. Unter der Linie steht danach mittig und
  * kompakt „für Schule, Studium & Beruf“.
  *
  * Passt die Überschrift nicht in eine Zeile (Handy), bricht sie in ausgewogene Zeilen mit je einer
@@ -20,18 +21,18 @@ import { usePrefersReducedMotion } from "@/lib/motion";
 
 const SPRITE = 360 / 546; // Breite : Höhe eines Bildes
 const FRAMES = 16; // Bilder je Doppelschritt
-const STRIDE = 0.55; // Weg je Doppelschritt (Bildhöhen)
-const K = 2.7; // Bildhöhe : Schriftgröße
-const BACK = 0.36; // Schreibmarke direkt hinter ihm (Anteil der Bildbreite)
-const FRONT = 0.99; // vorderster Punkt (Laptop)
-const FEET = 0.9875; // Fußsohle im Bild (Anteil der Höhe)
+const STRIDE = 0.59; // Weg je Doppelschritt (Bildhöhen)
+const K = 2.79; // Bildhöhe : Schriftgröße
+const BACK = 0.369; // Schreibmarke direkt hinter ihm (Anteil der Bildbreite)
+const FRONT = 0.985; // vorderster Punkt (Laptop)
+const FEET = 0.958; // Fußsohle im Bild (Anteil der Höhe)
 const CARET_GAP = 0.08; // em zwischen Schreibmarke und ihm
-const END = 0.24; // nach dem letzten Buchstaben noch ein Stück weiter (Schwanz frei vom Satz), Anteil der Bildbreite
+const END = 0.232; // nach dem letzten Buchstaben noch ein Stück weiter (Schwanz frei vom Satz), Anteil der Bildbreite
 const ALLOW = (FRONT - BACK + END) * SPRITE * K + CARET_GAP + 0.12; // em, die er rechts vom Satz braucht
 const MAX_FS = 4.6; // rem – wächst mit der Desktop-Skalierung (globals.css)
 const MIN_SINGLE = 27; // kleiner wird die eine Zeile nicht – dann mehrere Zeilen
 const TEXT_LIFT = 0.2; // em zwischen Unterkante der Zeile und Linie (Platz für Unterlängen)
-const CADENCE = 1.12; // Bildhöhen pro Sekunde
+const CADENCE = 0.91; // Bildhöhen pro Sekunde – entspannt, gut 1,5 Doppelschritte pro Sekunde
 
 interface Geo {
   W: number;
@@ -310,10 +311,10 @@ export function StartWalk() {
         ))}
       </h1>
 
-      {/* Unter der Linie: kompakt und etwas kräftiger */}
+      {/* Unter der Linie: mittig, kompakt und etwas kräftiger */}
       <p
-        className={`relative mt-[0.55em] font-semibold leading-[1.15] tracking-[-0.025em] text-[#3A1D12] transition-[opacity,transform] duration-700 ease-out ${finished ? "translate-y-0 opacity-100" : "translate-y-[0.4em] opacity-0"}`}
-        style={{ marginLeft: geo?.x0 ?? "5%", fontSize: subFs ?? "clamp(1.06rem,1.7vw,1.65rem)" }}
+        className={`relative mt-[0.55em] px-4 text-center font-semibold leading-[1.15] tracking-[-0.025em] text-[#3A1D12] transition-[opacity,transform] duration-700 ease-out ${finished ? "translate-y-0 opacity-100" : "translate-y-[0.4em] opacity-0"}`}
+        style={{ fontSize: subFs ?? "clamp(1.06rem,1.7vw,1.65rem)" }}
       >
         {subline}
       </p>
@@ -323,8 +324,8 @@ export function StartWalk() {
         <div ref={walkerRef} aria-hidden="true" className={`absolute left-0 top-0 ${hidden ? "invisible" : ""}`} style={{ left: finalLeft, top: finalTop, width: sw, height: H }}>
           <span className="absolute rounded-[50%] bg-[#3a2418]/22 blur-[3px]" style={{ left: sw * 0.3, width: sw * 0.5, top: H * FEET - H * 0.025, height: H * 0.05 }} />
           <div className="absolute inset-0 overflow-hidden">
-            <div ref={sheetRef} className={`h-full w-[1600%] bg-[url('/lenguini/walk-laptop-16.webp')] bg-[length:100%_100%] bg-no-repeat ${walking ? "" : "invisible"}`} />
-            <div className={`absolute inset-0 bg-[url('/lenguini/stand-laptop-16.webp')] bg-[length:100%_100%] bg-no-repeat ${walking ? "invisible" : ""}`} />
+            <div ref={sheetRef} className={`h-full w-[1600%] bg-[url('/lenguini/walk-relaxed.webp')] bg-[length:100%_100%] bg-no-repeat ${walking ? "" : "invisible"}`} />
+            <div className={`absolute inset-0 bg-[url('/lenguini/stand-relaxed.webp')] bg-[length:100%_100%] bg-no-repeat ${walking ? "invisible" : ""}`} />
           </div>
         </div>
       )}
