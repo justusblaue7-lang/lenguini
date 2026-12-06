@@ -194,7 +194,8 @@ export function FutureLesson() {
     setPaused(false);
   };
 
-  const card = <TaskCard seg={seg} lesson={lesson} lang={lang} t={t} de={de} onDe={() => setDe((v) => !v)} ideas={ideas} changes={changes} typedLines={typedLines} answers={answers} rated={rated} />;
+  // Ist die Stunde selbst auf Deutsch, braucht es keine Übersetzung der Aufgabe
+  const card = <TaskCard seg={seg} lesson={lesson} lang={lang} t={t} de={de && lang !== "de"} onDe={() => setDe((v) => !v)} ideas={ideas} changes={changes} typedLines={typedLines} answers={answers} rated={rated} />;
 
   const langs = (
     <div role="radiogroup" aria-label={t("Sprache der Stunde", "Language of the lesson")} className="flex gap-1 rounded-full bg-white/70 p-1 ring-1 ring-[#8F3A1F]/10">
@@ -524,16 +525,18 @@ function TaskCard({
             · {head.sub}
           </span>
         </p>
-        <button
-          type="button"
-          onClick={onDe}
-          aria-pressed={de}
-          className={`shrink-0 rounded-full font-semibold transition ${de ? "bg-[#1C120C] text-white" : "text-[#C65220] ring-1 ring-[#F26A21]/35 hover:bg-[#FFF1E6]"}`}
-          style={{ fontSize: u(0.68), padding: `${u(0.2)} ${u(0.6)}` }}
-          title={t("Aufgabe auf Deutsch zeigen", "Show the task in German")}
-        >
-          DE
-        </button>
+        {lang !== "de" && (
+          <button
+            type="button"
+            onClick={onDe}
+            aria-pressed={de}
+            className={`shrink-0 rounded-full font-semibold transition ${de ? "bg-[#1C120C] text-white" : "text-[#C65220] ring-1 ring-[#F26A21]/35 hover:bg-[#FFF1E6]"}`}
+            style={{ fontSize: u(0.68), padding: `${u(0.2)} ${u(0.6)}` }}
+            title={t("Aufgabe auf Deutsch zeigen", "Show the task in German")}
+          >
+            DE
+          </button>
+        )}
       </div>
 
       <p key={`${seg}-${de}`} lang={de ? "de" : lang} className="fl-in mt-[0.65em] font-serif font-semibold leading-[1.25]" style={{ fontSize: u(1.32) }} aria-live="polite">
@@ -600,11 +603,6 @@ function TaskCard({
                 );
               })}
             </div>
-            {seg === "b3" && (
-              <p className="mt-[0.7em] text-[#4A2A18]/75" style={{ fontSize: u(0.8) }}>
-                {t("Jetzt schreibst du – im Unterricht gibt dir dein Tutor dazu Feedback.", "Now you write – in the lesson, your tutor gives you feedback on it.")}
-              </p>
-            )}
           </>
         )}
 

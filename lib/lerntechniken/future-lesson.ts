@@ -9,13 +9,14 @@
  *  B3                  und vergleichen das neue Lengione mit ihrer eigenen Stadt
  *  C  Active Recall    eine Recall-Karte holt zurück, was in A und B schwer war
  *
- * Inhalte in der Zielsprache (Englisch, Spanisch, Französisch), unabhängig von der Sprache der
- * Seite; die Aufgaben gibt es auf Wunsch auf Deutsch. Bilder: public/lerntechniken (aufgenommen
+ * Inhalte in der Zielsprache (Deutsch, Englisch, Spanisch, Französisch), unabhängig von der Sprache
+ * der Seite; die Aufgaben gibt es auf Wunsch auf Deutsch (außer die Stunde ist selbst auf Deutsch). Bilder: public/lerntechniken (aufgenommen
  * aus der Raum-Engine, Whiteboard für die Aufnahme groß ins Bild gestellt).
  */
 
-export type LessonLang = "en" | "es" | "fr";
+export type LessonLang = "de" | "en" | "es" | "fr";
 export const LESSON_LANGS: { id: LessonLang; own: string; name: [string, string] }[] = [
+  { id: "de", own: "Deutsch", name: ["Deutsch", "German"] },
   { id: "en", own: "English", name: ["Englisch", "English"] },
   { id: "es", own: "Español", name: ["Spanisch", "Spanish"] },
   { id: "fr", own: "Français", name: ["Französisch", "French"] },
@@ -56,6 +57,42 @@ export const FEEDS: Partial<Record<ChangeId, AssocId[]>> = {
 export const ANSWER_SOURCES: ("A" | "B" | "AB")[] = ["AB", "B", "B", "B"];
 
 export const LESSON: Record<LessonLang, Lesson> = {
+  de: {
+    topic: "die Stadt der Zukunft",
+    associations: {
+      energy: "saubere Energie",
+      infrastructure: "gut vernetzte Infrastruktur",
+      support: "gegenseitige Unterstützung",
+      cooperation: "Zusammenarbeit",
+      participation: "demokratische Teilhabe",
+    },
+    tasks: {
+      a1: "Was fällt dir zur Stadt der Zukunft ein? Sammle deine Ideen am Whiteboard.",
+      a2: "Erkläre den Begriff „Nachhaltigkeit“ einem fünfjährigen Kind.",
+      b1: "Verändere das Stadtmodell so, dass Lengione ein besserer Ort zum Leben wird.",
+      b2: "Die Menschen in Lengione sind jetzt viel glücklicher. Beschreibe in ein paar Sätzen, was du an der Stadt verändert hast.",
+      b3: "Jetzt bist du dran: Vergleiche das neue Lengione, das du entwickelt hast, mit der Stadt, in der du lebst. Was ist ähnlich, was ist wirklich anders?",
+    },
+    changes: {
+      education: "gute Bildung",
+      energy: "saubere Energie",
+      parks: "viele Parks",
+      reading: "Leseorte für alle",
+      labs: "Innovationslabore",
+      transport: "öffentliche Infrastruktur",
+    },
+    concept: "Nachhaltigkeit",
+    sticker: "Gut auf die Stadt aufpassen, damit immer genug für Tiere, Pflanzen und Menschen übrig bleibt",
+    answer: [
+      "Wir haben eine neue Schule und ein Innovationslabor für junge Leute gebaut.",
+      "Windräder und Solaranlagen geben der Stadt jetzt saubere Energie.",
+      "Große grüne Parks und zwei Buchcafés bringen die Menschen zusammen.",
+      "Elektrische Züge, Busse und Schiffe verbinden die ganze Stadt.",
+    ],
+    question: "Welche Faktoren können die Attraktivität einer Stadt für dich erhöhen?",
+    answers: ["saubere Energie", "Innovationskraft", "gute Bildung", "ruhige grüne Orte"],
+    rate: ["Schwer", "Mittel", "Leicht"],
+  },
   en: {
     topic: "the future city",
     associations: {
