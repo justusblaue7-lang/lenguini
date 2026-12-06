@@ -44,8 +44,8 @@ const SKETCH_AR = 408 / 680;
 const TILT = [-7, 5, -4, 8, -6, 3];
 /** Silbentrennung für den Tipp-Rhythmus */
 const SYLLABLES: Record<string, string> = {
-  "Sprachbildung durch Projekte": "Sprach|bil|dung durch Pro|jek|te",
-  "Language learning through projects": "Lan|guage learn|ing through pro|jects",
+  "Projektbasiertes Sprachenlernen": "Pro|jekt|ba|sier|tes Spra|chen|ler|nen",
+  "Project-based language learning": "Pro|ject-|based lan|guage learn|ing",
 };
 
 interface Geo {
@@ -161,7 +161,7 @@ type Stage = "idle" | "walk" | "hop" | "seated" | "wind" | "throw" | "done";
 export function StartWalk() {
   const t = useT();
   const reduced = usePrefersReducedMotion();
-  const sentence = t("Sprachbildung durch Projekte", "Language learning through projects");
+  const sentence = t("Projektbasiertes Sprachenlernen", "Project-based language learning");
   const boxRef = useRef<HTMLDivElement>(null);
   const measRef = useRef<HTMLSpanElement>(null);
   const firstRowRef = useRef<HTMLSpanElement>(null);
@@ -171,6 +171,9 @@ export function StartWalk() {
   const flyRefs = useRef<(HTMLDivElement | null)[]>([]);
   const [geo, setGeo] = useState<Geo | null>(null);
   const [slots, setSlots] = useState<Slot[] | null>(null);
+  const langRef = useRef<HTMLParagraphElement>(null);
+  const btnRef = useRef<HTMLAnchorElement>(null);
+  const [btnPos, setBtnPos] = useState<{ x: number; y: number } | null>(null);
   const [stage, setStage] = useState<Stage>("idle");
   const [typedN, setTypedN] = useState(0);
   const [typing, setTyping] = useState<"no" | "yes" | "done">("no");
@@ -272,18 +275,35 @@ export function StartWalk() {
       const h = w * SKETCH_AR;
       const top = lineY + h * 0.75 + 10;
       const headTop = head ? rel(head.getBoundingClientRect()).t : top + 4 * h;
-      const bottom = Math.max(top + h * 0.8, headTop - h * 0.6 - 14);
+      // deutlicher Abstand zur Überschrift der Situation Rooms
+      const bottom = Math.max(top + h * 0.8, headTop - h * 0.6 - Math.max(110, W * 0.1));
       const left = m + w / 2;
       // Desktop: links vom Pfeil; Handy: ganze Breite, am Pfeil vorbei
       const right = W < 640 ? W - m - w / 2 : Math.min(W - m - w / 2, Math.max(left + 3 * w, W * 0.44 - w * 0.5));
       const FX = [0.04, 0.3, 0.52, 0.77, 0.97, 0.2];
       const FY = [0.3, 0.92, 0.18, 0.7, 0.32, 0.55];
-      const a = arrow ? rel(arrow.getBoundingClientRect()) : null;
+      // Knopf „Projektstunde ansehen“ im freien Gang rechts, auf der Höhe der Skizzen
+      const btn = btnRef.current;
+      const bw = btn?.offsetWidth ?? 200;
+      const bh = btn?.offsetHeight ?? 44;
+      const ar = arrow ? rel(arrow.getBoundingClientRect()) : null;
+      // Handy: mittig unter dem Pfeil (rechts daneben ist kein Platz)
+      const narrow = W < 640;
+      const bx = narrow ? W / 2 : Math.min(W - m - bw / 2, W * 0.74);
+      const by = narrow && ar ? ar.b + 14 + bh / 2 : (top + bottom) / 2;
+      setBtnPos({ x: bx, y: by });
+      const lang = langRef.current;
+      const avoid = [
+        ar,
+        { l: bx - bw / 2, r: bx + bw / 2, t: by - bh / 2, b: by + bh / 2 },
+        lang ? rel(lang.getBoundingClientRect()) : null,
+      ].filter((r): r is { l: number; r: number; t: number; b: number } => !!r);
       setSlots(
         FX.map((fx, k) => {
           let x = left + (right - left) * fx;
           let y = top + (bottom - top) * FY[k];
-          if (a && x + w / 2 > a.l - 12 && x - w / 2 < a.r + 12 && y + h / 2 > a.t - 12 && y - h / 2 < a.b + 12) {
+          for (const a of avoid) {
+            if (!(x + w / 2 > a.l - 12 && x - w / 2 < a.r + 12 && y + h / 2 > a.t - 12 && y - h / 2 < a.b + 12)) continue;
             const toLeft = x < (a.l + a.r) / 2;
             if (toLeft && a.l - 12 - w / 2 >= left) x = a.l - 12 - w / 2;
             else if (!toLeft && a.r + 12 + w / 2 <= W - m - w / 2) x = a.r + 12 + w / 2;
@@ -478,6 +498,28 @@ export function StartWalk() {
           </span>
         ))}
       </h1>
+
+      {/* Unter dem Strich, ganz dezent: die Sprachen */}
+      <p
+        ref={langRef}
+        className={`absolute font-medium uppercase leading-[1.5] tracking-[0.12em] text-[#4A2A18]/55 sm:tracking-[0.18em] transition-opacity duration-700 ${reduced || typing === "done" ? "opacity-100" : "opacity-0"}`}
+        style={{ left: geo ? (geo.rows.length > 1 ? Math.max(16, geo.W * 0.05) : geo.tx) : "5%", top: lineY + (geo ? Math.max(8, geo.fs * 0.16) : 8), fontSize: geo ? Math.max(11.5, Math.min(14, geo.fs * 0.19)) : 12, maxWidth: geo ? geo.W - (geo.rows.length > 1 ? Math.max(16, geo.W * 0.05) : geo.tx) - 12 : undefined }}
+      >
+        {t("Deutsch · Englisch · Spanisch · Französisch", "German · English · Spanish · French")}
+      </p>
+
+      {/* Zur Projektstunde – im freien Gang rechts, auf der Höhe der Skizzen */}
+      <a
+        ref={btnRef}
+        href="#konzept"
+        className={`absolute z-20 inline-flex -translate-x-1/2 -translate-y-1/2 items-center gap-2 whitespace-nowrap rounded-full bg-white/90 px-5 py-2.5 text-sm font-semibold text-[#C2410C] shadow-[0_12px_30px_rgba(194,65,12,0.16)] ring-1 ring-[#F26A21]/25 backdrop-blur transition duration-500 hover:bg-white hover:text-[#F26A21] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1C120C] ${btnPos && (reduced || landed || stage === "done") ? "opacity-100" : "pointer-events-none opacity-0"}`}
+        style={{ left: btnPos?.x ?? 0, top: btnPos?.y ?? 0 }}
+      >
+        <svg viewBox="0 0 20 20" className="h-4 w-4" aria-hidden="true">
+          <path d="M6.5 4.2v11.6L15.5 10z" fill="currentColor" />
+        </svg>
+        {t("Projektstunde ansehen", "Watch a project lesson")}
+      </a>
 
       {geo && (
         <>

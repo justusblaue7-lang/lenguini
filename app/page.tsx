@@ -1770,7 +1770,7 @@ export default function Home() {
         <div aria-hidden="true" className="pointer-events-none absolute inset-0" style={{ backgroundImage: CONTENT_FIELD }} />
         <div aria-hidden="true" className="pointer-events-none absolute inset-0 opacity-[0.05]" style={{ backgroundImage: FIELD_GRAIN }} />
 
-      <section id="warum" className="relative overflow-x-clip px-6 pb-16 pt-32 text-[#1C120C] sm:pb-24 sm:pt-40 lg:pb-28 lg:pt-44">
+      <section id="warum" className="relative overflow-x-clip px-6 pb-16 pt-36 text-[#1C120C] sm:pb-24 sm:pt-44 lg:pb-28 lg:pt-52">
 
         <div className="relative mx-auto max-w-7xl">
           <h2 className="max-w-5xl font-semibold tracking-[-0.04em] text-[#1C120C]">
