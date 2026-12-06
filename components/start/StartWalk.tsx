@@ -15,8 +15,8 @@ import { usePrefersReducedMotion } from "@/lib/motion";
  * in der Luft stehen. Ohne Bewegung zeigt die Seite dieses Endbild.
  *
  * Der Gang ist echt: die Bilder folgen dem zurückgelegten Weg (16 je Doppelschritt, Schrittlänge aus
- * Kamera und Pose), am Halt landet er in der Stand-Pose. Passt die Überschrift nicht in eine Zeile
- * (Handy), bricht sie in ausgewogene Zeilen rechts vom Stapel um.
+ * Kamera und Pose), am Halt landet er in der Stand-Pose. Auf jedem Gerät eine Zeile wie auf dem
+ * Desktop – die Schriftgröße passt sich der Breite an.
  */
 
 // Bilder (gemeinsamer Maßstab): walk-pad.webp 16 × 332 × 480 + walk-pad-stand.webp,
@@ -46,7 +46,6 @@ const PAW_THROW: [number, number] = [0.135, 0.515]; // Pfote beim Wurf
 const TEXT_GAP = 0.3; // em zwischen Stapel und Überschrift
 const allow = (k: number) => SEAT_W * k + TEXT_GAP; // em links vom Satz für Stapel und Lenguini
 const MAX_FS = 4.6; // rem – wächst mit der Desktop-Skalierung (globals.css)
-const MIN_SINGLE = 27; // kleiner wird die eine Zeile nicht – dann mehrere Zeilen
 const TEXT_LIFT = 0.2; // em zwischen Unterkante der Zeile und Linie (Platz für Unterlängen)
 const SKETCHES = ["job", "frieden", "zukunft", "bestseller", "studio", "business"] as const;
 const SKETCH_AR = 408 / 680;
@@ -74,27 +73,6 @@ interface Slot {
   w: number;
 }
 
-/** Worte in ausgewogene Zeilen teilen (so wenige wie möglich, dann möglichst gleich lang) */
-function balance(words: [number, number][], width: (a: number, b: number) => number, max: number) {
-  const n = words.length;
-  let best: { rows: [number, number][]; key: [number, number, number] } | null = null;
-  for (let mask = 0; mask < 1 << (n - 1); mask++) {
-    const rows: [number, number][] = [];
-    let start = 0;
-    for (let k = 0; k < n; k++) {
-      if (k === n - 1 || mask & (1 << k)) {
-        rows.push([words[start][0], words[k][1]]);
-        start = k + 1;
-      }
-    }
-    const ws = rows.map(([a, b]) => width(a, b));
-    const top = Math.max(...ws);
-    if (top > max) continue;
-    const key: [number, number, number] = [rows.length, Math.round(top), Math.round(ws.reduce((s, w) => s + (top - w) ** 2, 0))];
-    if (!best || key[0] < best.key[0] || (key[0] === best.key[0] && (key[1] < best.key[1] || (key[1] === best.key[1] && key[2] < best.key[2])))) best = { rows, key };
-  }
-  return best?.rows ?? words.map((w) => w);
-}
 
 /**
  * Tastatur-Rhythmus: Zeitpunkt (ms ab Beginn) jedes Anschlags. Innerhalb einer Silbe schnelle
@@ -219,24 +197,18 @@ export function StartWalk() {
       }
       const end = meas.getBoundingClientRect().width;
       const R100 = left.map((_, i) => (i + 1 < n ? left[i + 1] : end));
-      const words: [number, number][] = [];
-      for (let i = 0; i < n; i++) if (sentence[i] !== " " && (i === 0 || sentence[i - 1] === " ")) words.push([i, sentence.indexOf(" ", i) < 0 ? n : sentence.indexOf(" ", i)]);
       const w100 = (a: number, b: number) => R100[b - 1] - left[a];
-      const m = Math.max(16, W * 0.05);
+      // eine Zeile auf jedem Gerät (wie auf dem Desktop) – die Schrift passt sich der Breite an
+      const m = Math.max(14, W * 0.045);
       const avail = W - 2 * m;
       const rem = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
       const k = K;
-      let fs = Math.min(MAX_FS * rem, avail / (w100(0, n) / 100 + allow(k)));
-      let rows: [number, number][] = [[0, n]];
-      if (fs < MIN_SINGLE) {
-        const longest = Math.max(...words.map(([a, b]) => w100(a, b)));
-        fs = Math.min(Math.max(26, W * 0.08), avail / (longest / 100 + allow(k)));
-        rows = balance(words, (a, b) => (w100(a, b) * fs) / 100, avail - allow(k) * fs);
-      }
+      const fs = Math.min(MAX_FS * rem, avail / (w100(0, n) / 100 + allow(k)));
+      const rows: [number, number][] = [[0, n]];
       const widest = Math.max(...rows.map(([a, b]) => (w100(a, b) * fs) / 100));
       const x0 = Math.max(m, (W - widest - allow(k) * fs) / 2);
       const H = fs * k;
-      setGeo({ W, fs, k, x0, tx: x0 + allow(k) * fs, rowH: H * 1.02 + (rows.length > 1 ? fs * 0.3 : 0), top: 0, rows });
+      setGeo({ W, fs, k, x0, tx: x0 + allow(k) * fs, rowH: H * 1.02, top: 0, rows });
     };
     measure();
     const ro = new ResizeObserver(measure);
@@ -510,8 +482,8 @@ export function StartWalk() {
       {/* Unter dem Strich, ganz dezent: die Sprachen */}
       <p
         ref={langRef}
-        className={`absolute font-medium uppercase leading-[1.5] tracking-[0.12em] text-[#4A2A18]/55 sm:tracking-[0.18em] transition-opacity duration-700 ${reduced || typing === "done" ? "opacity-100" : "opacity-0"}`}
-        style={{ left: geo ? (geo.rows.length > 1 ? Math.max(16, geo.W * 0.05) : geo.tx) : "5%", top: lineY + (geo ? Math.max(8, geo.fs * 0.16) : 8), fontSize: geo ? Math.max(11.5, Math.min(14, geo.fs * 0.19)) : 12, maxWidth: geo ? geo.W - (geo.rows.length > 1 ? Math.max(16, geo.W * 0.05) : geo.tx) - 12 : undefined }}
+        className={`absolute font-medium uppercase leading-[1.5] tracking-[0.1em] text-[#4A2A18]/55 sm:tracking-[0.18em] transition-opacity duration-700 ${reduced || typing === "done" ? "opacity-100" : "opacity-0"}`}
+        style={{ left: geo ? (geo.W < 640 ? geo.x0 : geo.tx) : "5%", top: lineY + (geo ? Math.max(8, geo.fs * 0.16) : 8), fontSize: geo ? Math.max(11, Math.min(14, geo.fs * 0.19)) : 12, maxWidth: geo ? geo.W - (geo.W < 640 ? geo.x0 : geo.tx) - 12 : undefined }}
       >
         {t("Deutsch · Englisch · Spanisch · Französisch", "German · English · Spanish · French")}
       </p>
