@@ -10,8 +10,10 @@ import { catmull, cone, ellipsoid, field, nearest, primDist, rotateVec, sphere, 
  * (0 … 1); negativ = stehen geblieben.
  * sitDraw: sitzt auf dem Bücherstapel (Sitzhöhe PILE_SEAT) und zeichnet – `seat` 0 … 1 ist die
  * Phase der Strichbewegung, 2 = Ausholen, 3 = Wurf (die Skizzen fliegen los).
+ * sitDown: der Übergang dazwischen – `seat` 0 = steht mit dem Block (wie walkPad im Stand),
+ * 1 = sitzt (wie sitDraw, Phase 0); Gelenke dazwischen stufenlos.
  */
-export type TigerPose = "stand" | "sit" | "sitBook" | "walkPad" | "sitDraw";
+export type TigerPose = "stand" | "sit" | "sitBook" | "walkPad" | "sitDraw" | "sitDown";
 
 /** Zeichenblock (stehend): Mitte, Neigung zum Betrachter (um x), Breite und Tiefe */
 export const PAD = { c: [0.02, 0.8, 0.33] as Vec3, tilt: 0.75, w: 0.38, d: 0.27 };
@@ -20,7 +22,14 @@ export const PILE_SEAT = 0.46;
 /** Oberkörper im Sitzen gegenüber dem Stehen (Schultern stehend 0.95 / −0.015, sitzend S + 0.455 / −0.065) */
 const SIT_OFF: Vec3 = [0, PILE_SEAT - 0.495, -0.05];
 /** Verschiebung des Blocks je Haltung */
-export const padBase = (pose: TigerPose): Vec3 => (pose === "sitDraw" ? SIT_OFF : [0, 0, 0]);
+export const padBase = (pose: TigerPose, seat = 0): Vec3 => {
+  if (pose === "sitDraw") return SIT_OFF;
+  if (pose === "sitDown") {
+    const t = Math.max(0, Math.min(1, seat));
+    return [SIT_OFF[0] * t, SIT_OFF[1] * t, SIT_OFF[2] * t];
+  }
+  return [0, 0, 0];
+};
 
 /** Punkt am Block: u nach rechts (x), v zur Vorderkante hin, n über dem Blatt */
 export function padPoint(u: number, v: number, n: number, base: Vec3 = [0, 0, 0]): Vec3 {
@@ -494,6 +503,76 @@ function skeleton(pose: TigerPose, seat = 0.47): Skeleton {
       [0.12 * Math.sin(p + 3), 0.8, -0.68],
     ]);
     return { headPivot: [0, 1.052, 0.0], hem: 0.565, collar: 1.012, neckZ: -0.005, print: [0, 0.872, 0.112, 0.112], torso, legs, armL: [...L.upper, ...L.lower], shoulderR, elbowR, upperR: R.upper, lowerR: R.lower, tailBase: [0, 0.54, -0.15], tail, prop: "sketchpad", seat };
+  }
+  if (pose === "sitDown") {
+    // vom Stehen (Block vor sich) ins Sitzen auf dem Stapel: alle Gelenke stufenlos dazwischen,
+    // die Knie heben sich dabei in einem kleinen Bogen nach vorn
+    const t = Math.max(0, Math.min(1, seat));
+    const S = PILE_SEAT;
+    const L3 = (a: Vec3, b: Vec3): Vec3 => lerp3(a, b, t);
+    const L1 = (a: number, b: number) => a + (b - a) * t;
+    const base = padBase("sitDown", t);
+    const bulge = 0.06 * Math.sin(Math.PI * t);
+    const torso: Prim[] = [
+      ellipsoid(L3([0, 0.6, -0.015], [0, S + 0.1, -0.07]), L3([0.2, 0.135, 0.165], [0.195, 0.13, 0.17]), null, 0, TAG.PELVIS),
+      ellipsoid(L3([0, 0.76, 0.018], [0, S + 0.265, -0.035]), L3([0.225, 0.2, 0.188], [0.215, 0.2, 0.18]), null, 0.08, TAG.TORSO),
+      ellipsoid(L3([0, 0.925, -0.01], [0, S + 0.43, -0.06]), L3([0.198, 0.13, 0.15], [0.195, 0.13, 0.15]), null, 0.08, TAG.TORSO),
+      sphere(L3([0.166, 0.952, -0.015], [0.165, S + 0.457, -0.065]), L1(0.081, 0.08), 0.06, TAG.TORSO),
+      sphere(L3([-0.166, 0.952, -0.015], [-0.165, S + 0.457, -0.065]), L1(0.081, 0.08), 0.06, TAG.TORSO),
+      cone(L3([0, 0.94, -0.01], [0, S + 0.44, -0.06]), L3([0, 1.07, 0.0], [0, S + 0.575, -0.05]), 0.095, 0.086, 0.05, TAG.NECK),
+      ...ruff(L1(1.012, S + 0.522), L1(-0.005, -0.055)),
+    ];
+    const legs = [1, -1].flatMap((sd) => {
+      const knee = L3([sd * 0.116, 0.31, 0.03], [sd * 0.125, S + 0.085, 0.29]);
+      knee[2] += bulge;
+      return legPrims(sd, L3([sd * 0.1, 0.56, 0], [sd * 0.1, S + 0.09, -0.05]), knee, L3([sd * 0.12, 0.1, 0.0], [sd * 0.135, 0.1, sd > 0 ? 0.36 : 0.33]), L3([sd * 0.125, 0.058, 0.07], [sd * 0.138, 0.055, sd > 0 ? 0.43 : 0.4]));
+    });
+    const hold = padPoint(PAD.w / 2 - 0.035, 0.03, -0.035, base);
+    const L = armPrims(1, L3([0.18, 0.95, -0.015], [0.18, S + 0.455, -0.065]), L3([0.26, 0.76, 0.12], [0.26, S + 0.27, 0.07]), add(hold, [0.03, -0.02, -0.05]), hold, [0.3, -0.9, 0]);
+    const tip = pencilTip(0, base);
+    const paw = add(tip, [PENCIL_DIR[0] * 0.105, PENCIL_DIR[1] * 0.105, PENCIL_DIR[2] * 0.105]);
+    const shoulderR = L3([-0.18, 0.95, -0.015], [-0.18, S + 0.455, -0.065]);
+    const elbowR: Vec3 = [-0.25 + (paw[0] + 0.07) * 0.3, L1(0.77, S + 0.275), L1(0.12, 0.07) + (paw[2] - L1(0.33, 0.28)) * 0.3];
+    const R = armPrims(-1, shoulderR, elbowR, add(paw, [-0.02, -0.025, -0.035]), paw, [1.1, 0.4, 0]);
+    const standTail: Vec3[] = [
+      [0, 0.54, -0.15],
+      [0, 0.46, -0.3],
+      [0, 0.4, -0.45],
+      [0.08 * Math.sin(0.6), 0.42, -0.6],
+      [0.12 * Math.sin(1.2), 0.5, -0.7],
+      [0.14 * Math.sin(1.8), 0.62, -0.74],
+      [0.14 * Math.sin(2.4), 0.72, -0.72],
+      [0.12 * Math.sin(3), 0.8, -0.68],
+    ];
+    const sitTail: Vec3[] = [
+      [-0.02, S + 0.06, -0.2],
+      [-0.12, S + 0.045, -0.21],
+      [-0.21, S + 0.045, -0.11],
+      [-0.235, S + 0.045, 0.05],
+      [-0.23, S + 0.04, 0.2],
+      [-0.215, S - 0.02, 0.33],
+      [-0.205, S - 0.16, 0.37],
+      [-0.2, S - 0.27, 0.35],
+    ];
+    const tail = tailPrims(standTail.map((a, i) => L3(a, sitTail[i])));
+    return {
+      headPivot: L3([0, 1.052, 0.0], [0, S + 0.562, -0.05]),
+      hem: L1(0.565, S + 0.02),
+      collar: L1(1.012, S + 0.522),
+      neckZ: L1(-0.005, -0.055),
+      print: [0, L1(0.872, S + 0.37), L1(0.112, 0.108), L1(0.112, 0.108)],
+      torso,
+      legs,
+      armL: [...L.upper, ...L.lower],
+      shoulderR,
+      elbowR,
+      upperR: R.upper,
+      lowerR: R.lower,
+      tailBase: L3([0, 0.54, -0.15], [-0.02, S + 0.06, -0.2]),
+      tail,
+      prop: "sketchpad",
+      seat: t,
+    };
   }
   if (pose === "sitDraw") {
     // sitzt auf dem Bücherstapel, den Block auf dem Schoß; zeichnet – oder wirft die Skizzen

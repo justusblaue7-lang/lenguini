@@ -545,7 +545,7 @@ export class Tiger {
         this.head.add(w);
       }
     }
-    this.restHeadPitch = this.pose === "sitBook" ? 0.28 : this.pose === "sitDraw" ? 0.62 : this.pose === "walkPad" ? 0.42 : 0.04;
+    this.restHeadPitch = this.pose === "sitBook" ? 0.28 : this.pose === "sitDraw" ? 0.62 : this.pose === "walkPad" || this.pose === "sitDown" ? 0.42 : 0.04;
     this.head.rotation.x = this.restHeadPitch;
 
     // Rechter Arm: Schulter → Ellbogen
@@ -634,7 +634,7 @@ export class Tiger {
         ring.rotation.y = Math.PI / 2;
         pad.add(ring);
       }
-      const base = padBase(this.pose);
+      const base = padBase(this.pose, sk.seat);
       pad.position.set(PAD.c[0] + base[0], PAD.c[1] + base[1], PAD.c[2] + base[2]);
       pad.rotation.x = PAD.tilt;
       this.root.add(pad);

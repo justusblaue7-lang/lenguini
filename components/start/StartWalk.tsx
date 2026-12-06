@@ -7,8 +7,8 @@ import { usePrefersReducedMotion } from "@/lib/motion";
 /**
  * Start der Seite: Links auf der Linie steht schon ein Stapel aus vier Sprachbüchern (Deutsch,
  * Englisch, Spanisch, Französisch – jeder Rücken mit Flagge und Namen). Lenguini (Raum-Engine,
- * Pose „walkPad“, den Zeichenblock vor sich) kommt von rechts, geht hinüber und setzt sich darauf
- * (Pose „sitDraw“). Sobald er dort ist, wird rechts neben ihm die Überschrift „Sprachbildung durch
+ * Pose „walkPad“, den Zeichenblock vor sich) kommt von rechts, geht hinüber, dreht sich um und setzt
+ * sich zurück auf den Stapel (Pose „sitDown“, Bild für Bild), dann zeichnet er (Pose „sitDraw“). Sobald er dort ist, wird rechts neben ihm die Überschrift „Sprachbildung durch
  * Projekte“ getippt – wie auf einer Tastatur: Silben in schnellen Anschlägen, kurze Lücken zwischen
  * den Silben, etwas längere vor jedem neuen Wort. Er zeichnet, holt aus und wirft seine Skizzen der
  * sechs Situation Rooms hinunter; sie flattern zur Überschrift der Situation Rooms und bleiben dort
@@ -29,9 +29,18 @@ const STRIDE = 0.355; // Weg je Doppelschritt auf dem Bildschirm (Bildhöhen) �
 const CYCLES = 2.5; // Doppelschritte pro Sekunde
 const K = 3.0; // Bildhöhe : Schriftgröße
 const FEET = 0.965; // Fußsohle im Gangbild (Anteil der Höhe)
-const FRONT = 0.016; // vorderste Stelle im Gangbild (Block, er geht nach links)
-const SEAT_GROUND = 0.975; // Unterkante des Stapels im Sitzbild
-const PILE_RIGHT = 0.769; // rechte Kante des Stapels im Sitzbild
+const SEAT_GROUND = 0.946; // Boden unter dem Stapel im Sitzbild (die Vorderkante liegt perspektivisch etwas tiefer)
+// Hinsetzen (sit-down.webp, 14 Bilder je 467 × 493, Stapel inklusive): 0 steht er rechts am Stapel,
+// 1–6 dreht er sich um, 7–13 rutscht er zurück und setzt sich (13 = Sitzbild 0). Lage relativ zum
+// Sitzbild in Bildhöhen H (aus der Aufnahme eingemessen):
+const SD_FRAMES = 14;
+const SD_W = 467 / 480;
+const SD_H = 493 / 480;
+const SD_TOP = -24 / 1215;
+const STOP_X = 402 / 1215; // Gangbild am Halt: so weit rechts von der linken Kante des Sitzbilds
+const STOP_Y = -18 / 1215; // … und so weit darüber
+const SD_TURN = 65; // ms je Bild beim Umdrehen
+const SD_SIT = 78; // ms je Bild beim Hinsetzen
 const PAW_WIND: [number, number] = [0.179, 0.141]; // Pfote beim Ausholen (Anteile des Sitzbilds)
 const PAW_THROW: [number, number] = [0.135, 0.515]; // Pfote beim Wurf
 const TEXT_GAP = 0.3; // em zwischen Stapel und Überschrift
@@ -156,7 +165,7 @@ function flight(dx: number, dy: number, w: number, k: number): Keyframe[] {
   return frames;
 }
 
-type Stage = "idle" | "walk" | "hop" | "seated" | "wind" | "throw" | "done";
+type Stage = "idle" | "walk" | "sitdown" | "seated" | "wind" | "throw" | "done";
 
 export function StartWalk() {
   const t = useT();
@@ -256,9 +265,9 @@ export function StartWalk() {
   const lineY = geo ? geo.top + (lastRow + 1) * geo.rowH : 0;
   const seatLeft = geo?.x0 ?? 0;
   const seatTop = lineY - sh * SEAT_GROUND;
-  // Halt: sein Block berührt fast die rechte Kante des Stapels
-  const stopLeft = seatLeft + sw * PILE_RIGHT + H * 0.02 - ww * FRONT;
-  const walkTop = lineY - H * FEET;
+  // Halt: genau dort, wo ihn das erste Bild des Hinsetzens neben dem Stapel zeigt
+  const stopLeft = seatLeft + H * STOP_X;
+  const walkTop = seatTop + H * STOP_Y;
 
   // Plätze der schwebenden Skizzen: zwischen Stapel und Überschrift der Situation Rooms, locker verstreut
   useLayoutEffect(() => {
@@ -362,10 +371,7 @@ export function StartWalk() {
       if (tt >= t2) {
         sheet.style.visibility = "hidden";
         stand.style.visibility = "visible";
-        window.setTimeout(() => {
-          setStage("hop");
-          setTyping("yes"); // das Tippen beginnt, sobald er zum Stapel hüpft
-        }, 260);
+        window.setTimeout(() => setStage("sitdown"), 140);
         return;
       }
       raf = requestAnimationFrame(tick);
@@ -375,23 +381,25 @@ export function StartWalk() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [stage]);
 
-  // Aufspringen: er hüpft auf den Stapel, das Sitzbild blendet ein; das Tippen beginnt
+  // Hinsetzen: umdrehen, zurückrutschen, sitzen – Bild für Bild; das Tippen beginnt, sobald er sich setzt
+  const sdRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
-    if (stage !== "hop") return;
-    const walker = walkerRef.current;
-    if (!walker) return;
-    const dx = seatLeft + sw * 0.62 - (stopLeft + ww * 0.45);
-    walker.animate(
-      [
-        { transform: "translate(0, 0)", opacity: 1 },
-        { transform: `translate(${(dx * 0.45).toFixed(1)}px, ${(-H * 0.32).toFixed(1)}px)`, opacity: 1, offset: 0.55 },
-        { transform: `translate(${dx.toFixed(1)}px, ${(-H * 0.22).toFixed(1)}px)`, opacity: 0 },
-      ],
-      { duration: 340, easing: "ease-out", fill: "forwards" },
-    );
-    const id = window.setTimeout(() => setStage("seated"), 290);
-    return () => window.clearTimeout(id);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    if (stage !== "sitdown") return;
+    const sheet = sdRef.current;
+    if (!sheet) return;
+    const ids: number[] = [];
+    let at = 120;
+    for (let k = 1; k < SD_FRAMES; k++) {
+      ids.push(
+        window.setTimeout(() => {
+          sheet.style.transform = `translateX(${(-k * 100) / SD_FRAMES}%)`;
+          if (k === 10) setTyping("yes"); // er sitzt schon fast – der Textanfang ist frei
+        }, at),
+      );
+      at += k <= 6 ? SD_TURN : SD_SIT;
+    }
+    ids.push(window.setTimeout(() => setStage("seated"), at));
+    return () => ids.forEach((i) => window.clearTimeout(i));
   }, [stage]);
 
   // Tippen: Anschlag für Anschlag nach dem Tastatur-Rhythmus
@@ -526,8 +534,8 @@ export function StartWalk() {
           {/* Der Stapel steht schon da – sitzt Lenguini, zeigt das Sitzbild ihn mit Stapel */}
           <div aria-hidden="true" className="absolute" style={{ left: seatLeft, top: seatTop, width: sw, height: sh }}>
             <span className="absolute rounded-[50%] bg-[#3a2418]/22 blur-[4px]" style={{ left: sw * 0.02, width: sw * 0.95, top: sh * SEAT_GROUND - sh * 0.03, height: sh * 0.06 }} />
-            <div className={`absolute inset-0 bg-[url('/lenguini/seat-pile.webp')] bg-[length:100%_100%] bg-no-repeat ${seated ? "opacity-0" : ""}`} style={{ transition: "opacity 0s 160ms" }} />
-            <div className={`absolute inset-0 overflow-hidden transition-opacity duration-150 ${seated ? "opacity-100" : "opacity-0"}`}>
+            <div className={`absolute inset-0 bg-[url('/lenguini/seat-pile.webp')] bg-[length:100%_100%] bg-no-repeat ${!seated && (stage === "idle" || stage === "walk") ? "" : "opacity-0"}`} />
+            <div className={`absolute inset-0 overflow-hidden ${seated ? "" : "opacity-0"}`}>
               <div
                 className={`h-full w-[1000%] bg-[url('/lenguini/seat-draw.webp')] bg-[length:100%_100%] bg-no-repeat ${seatFrame < 0 && !reduced ? "sw-draw" : ""}`}
                 style={seatFrame >= 0 ? { transform: `translateX(${-seatFrame * 10}%)` } : undefined}
@@ -542,8 +550,15 @@ export function StartWalk() {
             )}
           </div>
 
+          {/* Hinsetzen (mit Stapel) */}
+          {stage === "sitdown" && (
+            <div aria-hidden="true" className="absolute overflow-hidden" style={{ left: seatLeft, top: seatTop + H * SD_TOP, width: H * SD_W, height: H * SD_H }}>
+              <div ref={sdRef} className="h-full bg-[url('/lenguini/sit-down.webp')] bg-[length:100%_100%] bg-no-repeat" style={{ width: `${SD_FRAMES * 100}%` }} />
+            </div>
+          )}
+
           {/* Lenguini auf dem Weg zum Stapel */}
-          {!seated && (
+          {!seated && stage !== "sitdown" && (
             <div ref={walkerRef} aria-hidden="true" className={`absolute ${stage === "idle" ? "invisible" : ""}`} style={{ left: stopLeft, top: walkTop, width: ww, height: H, transform: `translateX(${geo.W + ww * 0.05 - stopLeft}px)` }}>
               <span className="absolute rounded-[50%] bg-[#3a2418]/22 blur-[3px]" style={{ left: ww * 0.25, width: ww * 0.5, top: H * FEET - H * 0.025, height: H * 0.05 }} />
               <div className="absolute inset-0 overflow-hidden">
