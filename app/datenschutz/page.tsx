@@ -8,7 +8,7 @@ export const metadata: Metadata = {
 
 export default function DatenschutzPage() {
   return (
-    <LegalPage title={"Datenschutz\u00ADerklärung"} updated="Stand: Oktober 2026">
+    <LegalPage title={"Datenschutz\u00ADerklärung"} updated="Stand: Dezember 2026">
       <H2>1. Verantwortlicher</H2>
       <P>
         Verantwortlich für die Datenverarbeitung auf dieser Website ist:
@@ -25,10 +25,9 @@ export default function DatenschutzPage() {
       <P>
         Diese Website ist bewusst schlank gehalten: Es gibt kein Nutzerkonto,
         keinen Onlineshop und keine Werbe-Cookies. Personenbezogene Daten
-        fallen im Wesentlichen an vier Stellen an – beim Aufruf der Seite
-        selbst, bei einer Kontaktaufnahme, bei Nutzung der interaktiven Karte
-        auf den Lernwelt-Seiten und, nur mit Ihrer Einwilligung, bei der
-        Reichweitenmessung mit Google Analytics. Alle vier sind unten
+        fallen im Wesentlichen an drei Stellen an – beim Aufruf der Seite
+        selbst, bei einer Kontaktaufnahme und, nur mit Ihrer Einwilligung,
+        bei der Reichweitenmessung mit Google Analytics. Alle drei sind unten
         einzeln erläutert.
       </P>
 
@@ -65,24 +64,7 @@ export default function DatenschutzPage() {
         Aufbewahrungspflichten entgegenstehen.
       </P>
 
-      <H2>5. Kartenmaterial (Mapbox)</H2>
-      <P>
-        Auf den Lernwelt-Seiten (Deutsch, Englisch, Spanisch, Französisch)
-        binden wir eine interaktive Karte des Anbieters Mapbox Inc., 740 15th
-        Street NW, 5th Floor, Washington, DC 20005, USA, ein. Beim Laden der
-        Karte wird Ihre IP-Adresse an Server von Mapbox übermittelt; eine
-        Übermittlung in die USA ist dabei nicht ausgeschlossen. Rechtsgrundlage
-        ist unser berechtigtes Interesse an einer anschaulichen, interaktiven
-        Darstellung der vorgestellten Regionen (Art. 6 Abs. 1 lit. f DSGVO).
-        Weitere Informationen entnehmen Sie der Datenschutzerklärung von
-        Mapbox:{" "}
-        <LegalLink href="https://www.mapbox.com/legal/privacy">
-          mapbox.com/legal/privacy
-        </LegalLink>
-        .
-      </P>
-
-      <H2>6. Reichweitenmessung (Google Analytics) und Cookies</H2>
+      <H2>5. Reichweitenmessung (Google Analytics) und Cookies</H2>
       <P>
         Ohne Ihre Einwilligung setzt diese Website keine Analyse-, Marketing-
         oder Tracking-Cookies ein und lädt keine Analyse-Skripte. Beim ersten
@@ -115,7 +97,7 @@ export default function DatenschutzPage() {
         .
       </P>
 
-      <H2>7. Ihre Rechte</H2>
+      <H2>6. Ihre Rechte</H2>
       <P>
         Sie haben jederzeit das Recht auf Auskunft über die zu Ihrer Person
         gespeicherten Daten (Art. 15 DSGVO), auf Berichtigung unrichtiger
@@ -130,7 +112,7 @@ export default function DatenschutzPage() {
         .
       </P>
 
-      <H2>8. Beschwerderecht</H2>
+      <H2>7. Beschwerderecht</H2>
       <P>
         Sie haben das Recht, sich bei einer Datenschutz-Aufsichtsbehörde über
         die Verarbeitung Ihrer personenbezogenen Daten durch uns zu
