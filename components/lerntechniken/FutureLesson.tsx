@@ -504,6 +504,9 @@ function TaskCard({
         ? { step: "C", name: "Active Recall", sub: t("Recall-Karte", "Recall card") }
         : { step: "B", name: "Situation Room", sub: t(`Aufgabe ${seg.slice(1)} von 3`, `Task ${seg.slice(1)} of 3`) };
   const task = de ? TASKS_DE[seg] : seg === "c" ? lesson.question : lesson.tasks[seg];
+  // Operator der Aufgabe (oben rechts)
+  const operator =
+    seg === "b1" ? t("Konstruktion", "Construction") : seg === "b2" ? t("Beschreibung", "Description") : seg === "b3" ? t("Vergleich & Reflexion", "Comparison & reflection") : null;
   const label = (text: string) => (
     <p className="font-semibold uppercase text-[#1C120C]/45" style={{ fontSize: u(0.66), letterSpacing: "0.16em" }}>
       {text}
@@ -513,8 +516,8 @@ function TaskCard({
 
   return (
     <div className="rounded-[1.15em] bg-[#FFFBF6] text-[#1C120C] shadow-[0_24px_60px_rgba(60,30,15,0.22)] ring-1 ring-[#1C120C]/8" style={{ fontSize: u(1), padding: u(1.35) }}>
-      <div className="flex items-center justify-between gap-[0.6em]">
-        <p className="flex min-w-0 items-center gap-[0.5em]">
+      <div className="flex flex-wrap items-center justify-between gap-x-[0.6em] gap-y-[0.45em]">
+        <p className="flex min-w-0 max-w-full shrink-0 items-center gap-[0.5em]">
           <span className="flex shrink-0 items-center justify-center rounded-full bg-[#F26A21] font-mono font-bold text-white" style={{ width: u(1.6), height: u(1.6), fontSize: u(0.78) }}>
             {head.step}
           </span>
@@ -525,18 +528,25 @@ function TaskCard({
             · {head.sub}
           </span>
         </p>
-        {lang !== "de" && (
-          <button
-            type="button"
-            onClick={onDe}
-            aria-pressed={de}
-            className={`shrink-0 rounded-full font-semibold transition ${de ? "bg-[#1C120C] text-white" : "text-[#C65220] ring-1 ring-[#F26A21]/35 hover:bg-[#FFF1E6]"}`}
-            style={{ fontSize: u(0.68), padding: `${u(0.2)} ${u(0.6)}` }}
-            title={t("Aufgabe auf Deutsch zeigen", "Show the task in German")}
-          >
-            DE
-          </button>
-        )}
+        <span className="ml-auto flex shrink-0 items-center gap-[0.4em]">
+          {operator && (
+            <span key={seg} className="fl-in whitespace-nowrap rounded-full bg-[#FFF1E6] font-semibold uppercase text-[#C2410C] ring-1 ring-[#F26A21]/25" style={{ fontSize: u(0.6), letterSpacing: "0.1em", padding: `${u(0.22)} ${u(0.6)}` }}>
+              {operator}
+            </span>
+          )}
+          {lang !== "de" && (
+            <button
+              type="button"
+              onClick={onDe}
+              aria-pressed={de}
+              className={`shrink-0 rounded-full font-semibold transition ${de ? "bg-[#1C120C] text-white" : "text-[#C65220] ring-1 ring-[#F26A21]/35 hover:bg-[#FFF1E6]"}`}
+              style={{ fontSize: u(0.68), padding: `${u(0.2)} ${u(0.6)}` }}
+              title={t("Aufgabe auf Deutsch zeigen", "Show the task in German")}
+            >
+              DE
+            </button>
+          )}
+        </span>
       </div>
 
       <p key={`${seg}-${de}`} lang={de ? "de" : lang} className="fl-in mt-[0.65em] font-serif font-semibold leading-[1.25]" style={{ fontSize: u(1.32) }} aria-live="polite">

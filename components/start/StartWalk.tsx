@@ -26,7 +26,7 @@ const SEAT_W = 303 / 480; // relativ zur Bildhöhe H des Gangs
 const SEAT_H = 484 / 480;
 const FRAMES = 16;
 const STRIDE = 0.355; // Weg je Doppelschritt auf dem Bildschirm (Bildhöhen) – der Fuß bleibt am Boden
-const CYCLES = 2.5; // Doppelschritte pro Sekunde
+const CYCLES = 5; // Doppelschritte pro Sekunde – flott; die Füße bleiben trotzdem am Boden
 const K = 3.0; // Bildhöhe : Schriftgröße
 const FEET = 0.965; // Fußsohle im Gangbild (Anteil der Höhe)
 const SEAT_GROUND = 0.946; // Boden unter dem Stapel im Sitzbild (die Vorderkante liegt perspektivisch etwas tiefer)
@@ -49,6 +49,15 @@ const MAX_FS = 4.6; // rem – wächst mit der Desktop-Skalierung (globals.css)
 const TEXT_LIFT = 0.2; // em zwischen Unterkante der Zeile und Linie (Platz für Unterlängen)
 const SKETCHES = ["job", "frieden", "zukunft", "bestseller", "studio", "business"] as const;
 const SKETCH_AR = 408 / 680;
+/** alles, was der Ablauf zeigt – wird vorab geladen */
+const SPRITES = [
+  "/lenguini/walk-pad.webp",
+  "/lenguini/walk-pad-stand.webp",
+  "/lenguini/sit-down.webp",
+  "/lenguini/seat-draw.webp",
+  "/lenguini/seat-pile.webp",
+  ...SKETCHES.map((r) => `/lenguini/sketch-${r}.webp`),
+];
 const TILT = [-7, 5, -4, 8, -6, 3];
 /** Silbentrennung für den Tipp-Rhythmus */
 const SYLLABLES: Record<string, string> = {
@@ -165,11 +174,21 @@ export function StartWalk() {
   const [typedN, setTypedN] = useState(0);
   const [typing, setTyping] = useState<"no" | "yes" | "done">("no");
   const [landed, setLanded] = useState(false);
-  // erst loslegen, wenn die Schrift steht – sonst verschiebt das Nachmessen alles mitten im Lauf
+  // erst loslegen, wenn die Schrift steht (sonst verschiebt das Nachmessen alles mitten im Lauf) und
+  // alle Bilder geladen und dekodiert sind – sonst stockt es beim Wechsel ins Hinsetzen und Zeichnen
   const [fontsReady, setFontsReady] = useState(false);
+  const preloaded = useRef<HTMLImageElement[]>([]);
   useEffect(() => {
     let on = true;
-    void (document.fonts?.ready ?? Promise.resolve()).then(() => on && setFontsReady(true));
+    const imgs = SPRITES.map((src) => {
+      const img = new Image();
+      img.src = src;
+      return img;
+    });
+    preloaded.current = imgs;
+    const decoded = Promise.all(imgs.map((i) => i.decode().catch(() => undefined)));
+    const atMost = new Promise((r) => window.setTimeout(r, 5000));
+    void Promise.all([document.fonts?.ready ?? Promise.resolve(), Promise.race([decoded, atMost])]).then(() => on && setFontsReady(true));
     return () => {
       on = false;
     };
@@ -343,7 +362,7 @@ export function StartWalk() {
       if (tt >= t2) {
         sheet.style.visibility = "hidden";
         stand.style.visibility = "visible";
-        window.setTimeout(() => setStage("sitdown"), 140);
+        setStage("sitdown"); // ohne Pause weiter ins Hinsetzen
         return;
       }
       raf = requestAnimationFrame(tick);
@@ -360,7 +379,7 @@ export function StartWalk() {
     const sheet = sdRef.current;
     if (!sheet) return;
     const ids: number[] = [];
-    let at = 120;
+    let at = 45;
     for (let k = 1; k < SD_FRAMES; k++) {
       ids.push(
         window.setTimeout(() => {
@@ -506,7 +525,7 @@ export function StartWalk() {
           {/* Der Stapel steht schon da – sitzt Lenguini, zeigt das Sitzbild ihn mit Stapel */}
           <div aria-hidden="true" className="absolute" style={{ left: seatLeft, top: seatTop, width: sw, height: sh }}>
             <span className="absolute rounded-[50%] bg-[#3a2418]/22 blur-[4px]" style={{ left: sw * 0.02, width: sw * 0.95, top: sh * SEAT_GROUND - sh * 0.03, height: sh * 0.06 }} />
-            <div className={`absolute inset-0 bg-[url('/lenguini/seat-pile.webp')] bg-[length:100%_100%] bg-no-repeat ${!seated && (stage === "idle" || stage === "walk") ? "" : "opacity-0"}`} />
+            <div className={`absolute inset-0 bg-[url('/lenguini/seat-pile.webp')] bg-[length:100%_100%] bg-no-repeat ${seated ? "opacity-0" : ""}`} />
             <div className={`absolute inset-0 overflow-hidden ${seated ? "" : "opacity-0"}`}>
               <div
                 className={`h-full w-[1000%] bg-[url('/lenguini/seat-draw.webp')] bg-[length:100%_100%] bg-no-repeat ${seatFrame < 0 && !reduced ? "sw-draw" : ""}`}
