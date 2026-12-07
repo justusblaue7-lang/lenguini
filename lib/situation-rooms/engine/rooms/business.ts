@@ -25,10 +25,10 @@ import {
   inventionTex,
 } from "../props-workshop";
 import { wallBoard } from "../props";
-import { brick, canvasTex, documentTex, wovenRug, HAND, ORANGE } from "../textures";
+import { scanSurface } from "../surfaces";
+import { canvasTex, documentTex, wovenRug, HAND, ORANGE } from "../textures";
 import { tentTex, handTex } from "./common";
-import { skyDome, OUTSIDE_DEF } from "./outside";
-import { yardNear, YARD_VIEW } from "./yard";
+import { skyDome, clearGlass, HAFEN_VIEW, OUTSIDE_DEF } from "./outside";
 import { backdrop } from "../backdrop";
 import type { RoomBuilder } from "../ctx";
 import { mobileWhiteboard, boardView, BOARD_ASPECT } from "../props-board";
@@ -55,7 +55,7 @@ export const buildBusiness: RoomBuilder = (ctx) => {
     { side: "w", at: gate.at, w: gate.w, y0: 0, y1: gate.h },
     { side: "e", at: 4.0, w: 1.0, y0: 0, y1: 2.2 },
   ];
-  ctx.wall.map = brick(4, true);
+  scanSurface(ctx.wall, "brick", 1, 0.9, 1, ctx.invalidate);
   const sh = shell({ w: W, d: D, h: H, openings, wall: ctx.wall, floor: ctx.floor, ceiling: mat("#f2eee8"), wallTile: 2 });
   sh.group.remove(sh.ceiling);
   ctx.root.add(sh.group);
@@ -304,7 +304,7 @@ export const buildBusiness: RoomBuilder = (ctx) => {
   ctx.place(item(palletSofa({ wood: pine, dark: pineDark, cushion: mat("#d8cfc2"), back: mat("#cfc5b6"), pillow: ctx.accent }), { vocab: "sofa", movable: true, id: "sofa" }), sofaX, sofaZ, Math.PI / 2);
   ctx.tutor({ x: sofaX + 0.08, z: sofaZ - 0.6, ry: Math.PI / 2, pose: "sit", seat: 0.44 });
   const rug = group();
-  M(G.plane(2.6, 3.4), mat("#ffffff", { map: wovenRug("#d9c9b0", "#b5532a", 11) }), [0, 0.004, 0], [-Math.PI / 2, 0, 0], rug, { noShadow: true });
+  M(G.plane(2.6, 3.4), mat("#ffffff", { map: wovenRug("#d9c9b0", "#b5532a", 11), surf: "rug" }), [0, 0.004, 0], [-Math.PI / 2, 0, 0], rug, { noShadow: true });
   ctx.place(item(rug, { vocab: "rug", block: false, noBlob: true }), -4.95, 3.2, 0);
   const ct = group();
   for (const [x, z] of [
@@ -389,14 +389,10 @@ export const buildBusiness: RoomBuilder = (ctx) => {
 
   ctx.zone({ x0: -W / 2 + 0.3, z0: -D / 2 + 0.35, x1: W / 2 - 0.35, z1: D / 2 - 0.35, level: 0, y: 0 });
 
-  // ---- Hof ------------------------------------------------------------------------------------
+  // ---- Aussicht: Hamburg, die Speicherstadt ----------------------------------------------------
   skyDome(ctx);
-  backdrop(ctx, YARD_VIEW);
-  yardNear(ctx);
-  const glass = ctx.glass as THREE.MeshBasicMaterial;
-  glass.transparent = true;
-  glass.opacity = 0.05;
-  glass.depthWrite = false;
+  backdrop(ctx, HAFEN_VIEW);
+  clearGlass(ctx);
 
   return {
     size: { w: W, d: D, h: H + HG },

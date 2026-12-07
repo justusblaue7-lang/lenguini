@@ -1,5 +1,5 @@
 import * as THREE from "three";
-import { B, C, G, M, RB, group, mat, glow, rod, tube, type V3 } from "./kit";
+import { as, B, C, G, M, RB, group, mat, glow, rod, tube, type V3 } from "./kit";
 import { canvasTex, rng, HAND, INK, SERIF } from "./textures";
 
 /**
@@ -31,6 +31,7 @@ const turned = (key: string, h: number, r: number) =>
 
 /** Antiker Schreibtisch: Platte, Zarge mit Schubladen, gedrechselte Beine. */
 export function antiqueDesk(w: number, d: number, o: { wood: Mat; top?: Mat; brass: Mat }) {
+  o = { ...o, brass: as(o.brass, "gold") };
   const g = group();
   const h = 0.78;
   RB(g, w, 0.045, d, 0.012, o.top ?? o.wood, 0, h - 0.045, 0);
@@ -51,6 +52,7 @@ export function antiqueDesk(w: number, d: number, o: { wood: Mat; top?: Mat; bra
 
 /** Ohrensessel (Sitzhöhe 0,46 m, innen 0,58 m breit). */
 export function wingChair(o: { fabric: Mat; legs: Mat; cushion?: Mat }) {
+  o = { ...o, fabric: as(o.fabric, "velvet"), cushion: o.cushion && as(o.cushion, "velvet") };
   const g = group();
   const W = 0.9;
   const D = 0.86;
@@ -111,6 +113,7 @@ export function shadeLamp(o: { base: Mat; shade: Mat; bulb: Mat }) {
 
 /** Tintenfass mit Schreibfeder. */
 export function quillAndInk(o: { glass: Mat; ink: Mat; feather: Mat; quill: Mat }) {
+  o = { ...o, feather: as(o.feather, "paper") };
   const g = group();
   M(
     G.lathe("inkwell", [
@@ -188,6 +191,7 @@ export function letterTexture(t: (de: string, en: string) => string) {
 
 /** Truhe mit gewölbtem Deckel, Eisenbändern und Schloss. */
 export function chest(o: { wood: Mat; iron: Mat; brass: Mat }, w = 0.95, d = 0.52) {
+  o = { ...o, iron: as(o.iron, "metal"), brass: as(o.brass, "gold") };
   const g = group();
   const h = 0.42;
   RB(g, w, h, d, 0.012, o.wood, 0, 0.02, 0);
@@ -217,6 +221,7 @@ export function chest(o: { wood: Mat; iron: Mat; brass: Mat }, w = 0.95, d = 0.5
 
 /** Gusseiserner Ofen mit Feuerfenster und Ofenrohr (Rohr bis `pipe` m hoch). */
 export function stove(o: { iron: Mat; fire: Mat; brass: Mat }, pipe = 3.4) {
+  o = { ...o, iron: as(o.iron, "metal"), brass: as(o.brass, "gold") };
   const g = group();
   for (const [x, z] of [
     [-0.2, -0.16],
@@ -241,6 +246,7 @@ export function stove(o: { iron: Mat; fire: Mat; brass: Mat }, pipe = 3.4) {
 
 /** Büste auf einer Säule. */
 export function bust(o: { stone: Mat }) {
+  o = { ...o, stone: as(o.stone, "stone") };
   const g = group();
   M(
     G.lathe("bust-pedestal", [
@@ -268,6 +274,7 @@ export function bust(o: { stone: Mat }) {
 
 /** Schachtel mit Ideenkarten; die oberste liegt verdeckt. */
 export function cardBox(o: { wood: Mat; card: Mat; back: Mat }) {
+  o = { ...o, card: as(o.card, "paper") };
   const g = group();
   B(g, 0.2, 0.05, 0.14, o.wood, -0.05, 0, 0);
   B(g, 0.18, 0.012, 0.12, mat("#efe3c9"), -0.05, 0.05, 0);
@@ -301,6 +308,7 @@ export function cardBackTexture() {
 
 /** Schreibmaschine mit eingespanntem Blatt. */
 export function typewriter(o: { body: Mat; keys: Mat; metal: Mat; paper: Mat }) {
+  o = { ...o, paper: as(o.paper, "paper") };
   const g = group();
   RB(g, 0.42, 0.1, 0.3, 0.03, o.body, 0, 0, 0);
   RB(g, 0.38, 0.06, 0.12, 0.02, o.body, 0, 0.1, -0.07, [0.15, 0, 0]);
@@ -313,6 +321,7 @@ export function typewriter(o: { body: Mat; keys: Mat; metal: Mat; paper: Mat }) 
 
 /** Kerze im Halter (Flamme leuchtet). */
 export function candle(o: { holder: Mat; wax: Mat; flame: Mat }, h = 0.14) {
+  o = { ...o, wax: as(o.wax, "ceramic") };
   const g = group();
   C(g, 0.05, 0.055, 0.012, o.holder, 0, 0, 0, 18);
   C(g, 0.012, 0.012, 0.03, o.holder, 0, 0.012, 0, 10);

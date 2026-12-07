@@ -2,12 +2,13 @@ import * as THREE from "three";
 import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import type { VocabKey } from "../vocab";
+import { dress, surfOf, type Surf } from "./surfaces";
 
 /**
  * Baukasten: Geometrie-Cache, Material-Bank, Mesh-Helfer und `bake` (fasst ein Möbelstück zu
  * einem Mesh pro Material zusammen – wenige Draw Calls, ein Objekt zum Anfassen).
  *
- * Ebenen: 0 = feste Körper (Farbe + Tuschelinien), 1 = weich (Glas, Licht, Schatten – nur Farbe),
+ * Ebenen: 0 = feste Körper (Farbe + Normalen/Tiefe), 1 = weich (Glas, Licht, Schatten – nur Farbe),
  * 3 = Markierung (Umriss beim Überfahren).
  */
 export type V3 = [number, number, number];
@@ -74,10 +75,73 @@ let segK = 1;
 export function setSegmentScale(k: number) {
   segK = Math.max(1, k);
 }
+/** Fasen an Möbelkanten (aus auf Handys) */
+let bevel = false;
+export function setBevel(on: boolean) {
+  bevel = on;
+}
+
+/** Quader mit gefasten Kanten: 6 Flächen, 12 Fasen, 8 Ecken; weiche Normalen über die Fase */
+function chamferBox(w: number, h: number, d: number, r: number) {
+  const H = [w / 2, h / 2, d / 2];
+  const pos: number[] = [];
+  const nor: number[] = [];
+  const uv: number[] = [];
+  // Eckpunkt auf der Fläche mit Normale ax (0–2), Vorzeichen s je Achse
+  const P = (ax: number, s: number[]) => [0, 1, 2].map((i) => s[i] * (i === ax ? H[i] : H[i] - r));
+  const put = (ax: number, s: number[]) => {
+    const p = P(ax, s);
+    pos.push(...p);
+    nor.push(...[0, 1, 2].map((i) => (i === ax ? s[i] : 0)));
+    const [a, b] = ax === 0 ? [2, 1] : ax === 1 ? [0, 2] : [0, 1];
+    const su = ax === 0 ? -s[0] : ax === 1 ? 1 : s[2];
+    const sv = ax === 1 ? -s[1] : 1;
+    uv.push((su * p[a]) / (2 * H[a]) + 0.5, (sv * p[b]) / (2 * H[b]) + 0.5);
+  };
+  const tri = (v: [number, number[]][]) => {
+    // Umlaufsinn nach außen
+    const [a, b, c] = v.map(([ax, s]) => P(ax, s));
+    const n = [(b[1] - a[1]) * (c[2] - a[2]) - (b[2] - a[2]) * (c[1] - a[1]), (b[2] - a[2]) * (c[0] - a[0]) - (b[0] - a[0]) * (c[2] - a[2]), (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0])];
+    const out = n[0] * (a[0] + b[0] + c[0]) + n[1] * (a[1] + b[1] + c[1]) + n[2] * (a[2] + b[2] + c[2]) > 0;
+    (out ? v : [v[0], v[2], v[1]]).forEach(([ax, s]) => put(ax, s));
+  };
+  const S = [-1, 1];
+  for (let ax = 0; ax < 3; ax++) {
+    const [u, v] = [(ax + 1) % 3, (ax + 2) % 3];
+    const mk = (a: number, b: number, c: number) => {
+      const s = [0, 0, 0];
+      s[ax] = a;
+      s[u] = b;
+      s[v] = c;
+      return s;
+    };
+    for (const s of S) {
+      tri([[ax, mk(s, -1, -1)], [ax, mk(s, 1, -1)], [ax, mk(s, 1, 1)]]);
+      tri([[ax, mk(s, -1, -1)], [ax, mk(s, 1, 1)], [ax, mk(s, -1, 1)]]);
+      // Fase zwischen Fläche ax und Fläche u, entlang v
+      for (const q of S) {
+        tri([[ax, mk(s, q, -1)], [ax, mk(s, q, 1)], [u, mk(s, q, 1)]]);
+        tri([[ax, mk(s, q, -1)], [u, mk(s, q, 1)], [u, mk(s, q, -1)]]);
+      }
+    }
+  }
+  for (const a of S) for (const b of S) for (const c of S) tri([[0, [a, b, c]], [1, [a, b, c]], [2, [a, b, c]]]);
+  const g = new THREE.BufferGeometry();
+  g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
+  g.setAttribute("normal", new THREE.Float32BufferAttribute(nor, 3));
+  g.setAttribute("uv", new THREE.Float32BufferAttribute(uv, 2));
+  return g;
+}
 const sg = (n: number) => (n >= 12 ? Math.round(n * segK) : n);
 
 export const G = {
   box: (w: number, h: number, d: number) => cached(`b${r3(w)},${r3(h)},${r3(d)}`, () => new THREE.BoxGeometry(w, h, d)),
+  /** Möbelkante: kleine Fase, die Licht fängt (Wände und große Bauteile bleiben scharf) */
+  edge: (w: number, h: number, d: number) => {
+    const lo = Math.min(w, h, d);
+    if (!bevel || lo < 0.008 || lo > 0.2 || Math.max(w, h, d) > 6) return G.box(w, h, d);
+    return cached(`eb${r3(w)},${r3(h)},${r3(d)}`, () => chamferBox(w, h, d, Math.min(0.005, lo * 0.16)));
+  },
   rbox: (w: number, h: number, d: number, r: number, s = 3) =>
     cached(`rb${r3(w)},${r3(h)},${r3(d)},${r3(r)},${s}`, () => new RoundedBoxGeometry(w, h, d, segK > 1.3 ? s + 1 : s, Math.min(r, Math.min(w, h, d) / 2 - 0.0005))),
   cyl: (rt: number, rb: number, h: number, seg = 28, open = false) =>
@@ -173,30 +237,75 @@ export interface MatOpts {
   unique?: boolean;
   /** Farbe > 1 für leuchtende Flächen (MeshBasic) */
   hdr?: number;
+  /** Oberflächenart (sonst aus der Farbe erraten, siehe surfaces.ts) */
+  surf?: Surf;
 }
 
 export class MatBank {
   private cache = new Map<string, THREE.Material>();
   private all = new Set<THREE.Material>();
 
+  /**
+   * Beleuchtetes Material. Nach außen wie das frühere Lambert-Material benutzbar (Farbe, Bild,
+   * Leuchten), gerechnet wird physikalisch mit Oberflächenart, Feinstruktur und Raumspiegelung.
+   */
   lambert(hex: string, o: MatOpts = {}): THREE.MeshLambertMaterial {
-    const key = `L${hex}|${o.map?.uuid ?? ""}|${o.side ?? 0}|${o.emissive ?? ""}|${o.ei ?? 0}|${o.opacity ?? 1}|${o.transparent ?? false}`;
+    const kind = surfOf(hex, o);
+    const key = `L${hex}|${kind}|${o.map?.uuid ?? ""}|${o.side ?? 0}|${o.emissive ?? ""}|${o.ei ?? 0}|${o.opacity ?? 1}|${o.transparent ?? false}`;
     if (!o.unique) {
       const hit = this.cache.get(key);
       if (hit) return hit as THREE.MeshLambertMaterial;
     }
-    const m = new THREE.MeshLambertMaterial({
+    const m = new THREE.MeshStandardMaterial({
       color: new THREE.Color(hex),
       map: o.map ?? null,
       side: o.side ?? THREE.FrontSide,
       emissive: o.emissive ? new THREE.Color(o.emissive) : new THREE.Color(0, 0, 0),
       emissiveIntensity: o.ei ?? 1,
       transparent: o.transparent ?? false,
-      opacity: o.opacity ?? 1,
+      // echtes Glas trübt kaum; man sieht es an den Spiegelungen
+      opacity: (o.opacity ?? 1) * (kind === "glass" && o.transparent ? 0.42 : 1),
     });
+    // Messing und Gold: gemalter Ton war kräftiger als echtes Metall
+    if (kind === "gold") m.color.lerp(new THREE.Color("#dcc39a"), 0.45);
+    dress(m, kind);
     if (!o.unique) this.cache.set(key, m);
-    this.all.add(m);
+    this.add(m);
+    return m as unknown as THREE.MeshLambertMaterial;
+  }
+
+  /** Dasselbe Material mit anderer Oberfläche; teilt sich die Farbe (bleibt so anpassbar) */
+  variant(src: THREE.Material, kind: Surf): THREE.Material {
+    const s = src as THREE.MeshStandardMaterial;
+    if (!s.isMeshStandardMaterial || s.userData.surf === kind || s.map) return src;
+    const key = `V${s.uuid}|${kind}`;
+    const hit = this.cache.get(key);
+    if (hit) return hit;
+    const m = new THREE.MeshStandardMaterial({ side: s.side, transparent: s.transparent, opacity: s.opacity, emissiveIntensity: s.emissiveIntensity });
+    m.color = s.color;
+    m.emissive = s.emissive;
+    dress(m, kind);
+    this.cache.set(key, m);
+    this.add(m);
     return m;
+  }
+
+  /** Würfelbild des Raums für alle Spiegelungen */
+  private env: THREE.Texture | null = null;
+  setEnv(t: THREE.Texture | null) {
+    this.env = t;
+    this.all.forEach((m) => {
+      const s = m as THREE.MeshStandardMaterial;
+      if (s.isMeshStandardMaterial) {
+        if (!s.envMap !== !t) s.needsUpdate = true;
+        s.envMap = t;
+      }
+    });
+  }
+
+  private add(m: THREE.Material) {
+    if ((m as THREE.MeshStandardMaterial).isMeshStandardMaterial) (m as THREE.MeshStandardMaterial).envMap = this.env;
+    this.all.add(m);
   }
 
   /** Unbeleuchtet: Leuchtflächen, Bildschirme, Fensterglas. */
@@ -220,7 +329,7 @@ export class MatBank {
   }
 
   track<T extends THREE.Material>(m: T): T {
-    this.all.add(m);
+    this.add(m);
     return m;
   }
 
@@ -241,6 +350,8 @@ export function setBank(b: MatBank) {
 }
 export const mat = (hex: string, o?: MatOpts) => bank.lambert(hex, o);
 export const glow = (hex: string, o?: MatOpts) => bank.basic(hex, o);
+/** Material mit bestimmter Oberfläche (Stoff, Leder, Messing …), Farbe bleibt gekoppelt */
+export const as = (m: THREE.Material, kind: Surf) => bank.variant(m, kind);
 export const trackMat = <T extends THREE.Material>(m: T) => bank.track(m);
 
 // ---------------------------------------------------------------------------
@@ -259,7 +370,7 @@ export function M(geo: THREE.BufferGeometry, m: THREE.Material, pos: V3 = [0, 0,
   mesh.position.set(pos[0], pos[1], pos[2]);
   if (rot) mesh.rotation.set(rot[0], rot[1], rot[2]);
   if (o.scale) mesh.scale.set(o.scale[0], o.scale[1], o.scale[2]);
-  mesh.castShadow = !o.noShadow && !o.soft;
+  mesh.castShadow = !o.noShadow && !o.soft && !(m as THREE.MeshBasicMaterial).isMeshBasicMaterial;
   mesh.receiveShadow = !o.soft;
   if (o.soft) mesh.layers.set(LAYER_SOFT);
   if (o.noPick) mesh.userData.noPick = true;
@@ -269,7 +380,7 @@ export function M(geo: THREE.BufferGeometry, m: THREE.Material, pos: V3 = [0, 0,
 
 /** Quader, Unterkante bei y. */
 export function B(p: THREE.Object3D, w: number, h: number, d: number, m: THREE.Material, x = 0, y = 0, z = 0, ry = 0) {
-  return M(G.box(w, h, d), m, [x, y + h / 2, z], ry ? [0, ry, 0] : undefined, p);
+  return M(G.edge(w, h, d), m, [x, y + h / 2, z], ry ? [0, ry, 0] : undefined, p);
 }
 
 /** Abgerundeter Quader, Unterkante bei y. */
@@ -319,8 +430,37 @@ function normalized(src: THREE.BufferGeometry, matrix: THREE.Matrix4) {
   if (!geo.attributes.uv) geo.setAttribute("uv", new THREE.BufferAttribute(new Float32Array(geo.attributes.position.count * 2), 2));
   geo.morphAttributes = {};
   geo.clearGroups();
+  grain(geo, matrix);
   geo.applyMatrix4(matrix);
   return geo;
+}
+
+let grainSeed = 1;
+const gv = new THREE.Vector3();
+/** Maserung entlang der längsten Kante des Bauteils (Attribut aG: Richtung + Zufallsversatz) */
+function grain(geo: THREE.BufferGeometry, matrix: THREE.Matrix4) {
+  geo.computeBoundingBox();
+  const b = geo.boundingBox!;
+  const e = matrix.elements;
+  const dx = (b.max.x - b.min.x) * Math.hypot(e[0], e[1], e[2]);
+  const dy = (b.max.y - b.min.y) * Math.hypot(e[4], e[5], e[6]);
+  const dz = (b.max.z - b.min.z) * Math.hypot(e[8], e[9], e[10]);
+  if (dx >= dy && dx >= dz) gv.set(e[0], e[1], e[2]);
+  else if (dy >= dz) gv.set(e[4], e[5], e[6]);
+  else gv.set(e[8], e[9], e[10]);
+  gv.normalize();
+  grainSeed = (grainSeed * 16807) % 2147483647;
+  const w = Math.round((grainSeed / 2147483647) * 254 - 127);
+  const n = geo.attributes.position.count;
+  const arr = new Int8Array(n * 4);
+  const [x, y, z] = [Math.round(gv.x * 127), Math.round(gv.y * 127), Math.round(gv.z * 127)];
+  for (let i = 0; i < n; i++) {
+    arr[i * 4] = x;
+    arr[i * 4 + 1] = y;
+    arr[i * 4 + 2] = z;
+    arr[i * 4 + 3] = w;
+  }
+  geo.setAttribute("aG", new THREE.BufferAttribute(arr, 4, true));
 }
 
 /**

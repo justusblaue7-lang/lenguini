@@ -351,6 +351,26 @@ export function ornamentCarpet(seed = 21, field = "#A8431A", gold = "#D9A445", c
         }
       }
       g.restore();
+      // Ranken und Blüten zwischen dem Gitter, wie bei einem geknüpften Teppich
+      g.save();
+      g.beginPath();
+      g.rect(160, 160, w - 320, h - 320);
+      g.clip();
+      for (let k = 0; k < 1500; k++) {
+        const x = 160 + r() * (w - 320);
+        const y = 160 + r() * (h - 320);
+        const s = 4 + r() * 9;
+        g.fillStyle = r() < 0.45 ? `${gold}99` : r() < 0.6 ? `${dark}aa` : `${cream}77`;
+        const n = 4 + Math.floor(r() * 3);
+        const a0 = r() * 6.28;
+        for (let i = 0; i < n; i++) {
+          const a = a0 + (i / n) * Math.PI * 2;
+          g.beginPath();
+          g.ellipse(x + Math.cos(a) * s * 0.7, y + Math.sin(a) * s * 0.7, s * 0.6, s * 0.26, a, 0, Math.PI * 2);
+          g.fill();
+        }
+      }
+      g.restore();
       // Medaillon
       const cx = w / 2;
       const cy = h / 2;
@@ -379,6 +399,20 @@ export function ornamentCarpet(seed = 21, field = "#A8431A", gold = "#D9A445", c
         g.ellipse(0, 0, 34, 12, 0, 0, Math.PI * 2);
         g.fill();
         g.restore();
+      }
+      // leicht ungleiche Farbbäder und Laufspuren
+      for (let k = 0; k < 90; k++) {
+        const y = r() * h;
+        g.fillStyle = `rgba(${r() < 0.5 ? "20,8,4" : "255,225,190"},${0.02 + r() * 0.035})`;
+        g.fillRect(0, y, w, 4 + r() * 26);
+      }
+      for (let k = 0; k < 26; k++) {
+        const [x, y, q] = [r() * w, r() * h, 120 + r() * 320];
+        const gr = g.createRadialGradient(x, y, 0, x, y, q);
+        gr.addColorStop(0, r() < 0.5 ? "rgba(20,8,4,0.12)" : "rgba(255,220,180,0.1)");
+        gr.addColorStop(1, "rgba(0,0,0,0)");
+        g.fillStyle = gr;
+        g.fillRect(x - q, y - q, q * 2, q * 2);
       }
       // Abnutzung
       const img = g.getImageData(0, 0, g.canvas.width, g.canvas.height);

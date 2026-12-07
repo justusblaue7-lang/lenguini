@@ -29,7 +29,7 @@ export const buildBestseller: RoomBuilder = (ctx) => {
   const roofAt = (x: number) => KNEE + (RIDGE - KNEE) * (1 - Math.abs(x) / (W / 2));
 
   const wood = mat("#5e3c27");
-  const woodDark = mat("#3f2819");
+  const woodDark = mat("#4a3020", { surf: "beam" });
   const woodWarm = mat("#7a4e30");
   const brass = mat("#c9a35a");
   const iron = mat("#2a2420");
@@ -133,6 +133,8 @@ export const buildBestseller: RoomBuilder = (ctx) => {
   const nightTex = windowView(true, t);
   const dayTex = windowView(false, t);
   const view = glow("#ffffff", { map: nightTex, unique: true });
+  // das Fenster ist die Lichtquelle des gebackenen Raumlichts
+  view.userData.sky = true;
   const win = item(roundWindow(WIN_R, { frame: woodDark, glass: view }), { vocab: "roundWindow", block: false, noBlob: true });
   mount(ctx.root, win, S, "n", 0, WIN_Y, -0.15);
   ctx.onMood((id) => {
@@ -171,7 +173,7 @@ export const buildBestseller: RoomBuilder = (ctx) => {
 
   // Teppich mit Kreismuster
   const rug = group();
-  M(G.circle(1.9, 64), mat("#ffffff", { map: roundRug() }), [0, 0.005, 0], [-Math.PI / 2, 0, 0], rug, { noShadow: true });
+  M(G.circle(1.9, 64), mat("#ffffff", { map: roundRug(), surf: "rug" }), [0, 0.005, 0], [-Math.PI / 2, 0, 0], rug, { noShadow: true });
   ctx.place(item(rug, { vocab: "rug", block: false, noBlob: true }), 0.3, -0.2, 0);
 
   // Schreibtisch mit Lampe, Büchern, Manuskript, Feder, Brief
@@ -264,6 +266,7 @@ export const buildBestseller: RoomBuilder = (ctx) => {
     size: { w: W, d: D, h: RIDGE },
     spawn: { x: 0.55, z: 3.35, yaw: 0.06, pitch: 0.05 },
     sunAz: -Math.PI / 2,
+    sunSize: 0.02,
     defaults: { wall: "#a58d6f", floor: "nuss", accent: "#9b3322", light: "nacht" },
     exposure: 1.0,
     moods: {
@@ -505,6 +508,17 @@ function windowView(night: boolean, t: (de: string, en: string) => string) {
         lamp.addColorStop(1, "rgba(255,206,140,0)");
         g.fillStyle = lamp;
         g.fillRect(w * 0.62 - 220, h * 0.77, 440, 260);
+      }
+      // unscharf wie ein Blick in die Ferne, Farben gedämpft
+      const small = document.createElement("canvas");
+      small.width = small.height = 420;
+      const sg = small.getContext("2d");
+      if (sg) {
+        sg.drawImage(g.canvas, 0, 0, 420, 420);
+        g.imageSmoothingQuality = "high";
+        g.drawImage(small, 0, 0, w, h);
+        g.fillStyle = night ? "rgba(14,20,38,0.28)" : "rgba(214,222,228,0.2)";
+        g.fillRect(0, 0, w, h);
       }
     },
     { wrap: false },

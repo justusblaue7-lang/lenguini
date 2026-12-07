@@ -1,5 +1,5 @@
 import * as THREE from "three";
-import { B, C, G, M, RB, group, mat, glow, rod, type V3 } from "./kit";
+import { as, B, C, G, M, RB, group, mat, glow, rod, type V3 } from "./kit";
 import { canvasTex, rng, pencil, wrapLines, SANS, HAND, INK, ORANGE } from "./textures";
 
 /**
@@ -310,6 +310,7 @@ export function cuttingMatTex() {
 
 /** Ein Wasserkocher in seinen Teilen, sauber auf der Matte ausgelegt (Mitte, Matte 1,6 × 0,9 m). */
 export function knolledKettle(o: { shell: Mat; dark: Mat; metal: Mat; copper: Mat; pcb: Mat; accent: Mat }) {
+  o = { ...o, shell: as(o.shell, "plastic") };
   const g = group();
   const col = (i: number) => -0.66 + i * 0.28;
   const row = (j: number) => -0.2 + j * 0.42;
@@ -447,6 +448,7 @@ export function pallet(o: { wood: Mat; dark?: Mat }) {
 
 /** Sofa aus zwei mal zwei Paletten mit Polstern; Sitzhöhe genau 0,44 m. Vorderseite +z. */
 export function palletSofa(o: { wood: Mat; dark: Mat; cushion: Mat; back: Mat; pillow?: Mat }) {
+  o = { ...o, cushion: as(o.cushion, "linen") };
   const g = group();
   for (const x of [-0.6, 0.6])
     for (const k of [0, 1]) {
@@ -571,6 +573,7 @@ export function laserCutter(o: { body: Mat; dark: Mat; lid: Mat; accent: Mat }) 
 
 /** Lastenrad (Long John) mit Holzkasten vorn; Fahrtrichtung +x. */
 export function cargoBike(o: { frame: Mat; tyre: Mat; box: Mat; seat: Mat; label?: Mat }) {
+  o = { ...o, seat: as(o.seat, "linen") };
   const g = group();
   const wheel = (x: number, rr: number) => {
     M(G.torus(rr, 0.022, 8, 36), o.tyre, [x, rr, 0], undefined, g);
@@ -605,6 +608,7 @@ export function cargoBike(o: { frame: Mat; tyre: Mat; box: Mat; seat: Mat; label
 
 /** Paketstapel mit Klebeband. */
 export function parcels(o: { card: Mat; tape: Mat }, seed = 5) {
+  o = { ...o, card: as(o.card, "paper") };
   const g = group();
   const r = rng(seed);
   let y = 0;
@@ -624,6 +628,7 @@ export function parcels(o: { card: Mat; tape: Mat }, seed = 5) {
 
 /** Karton-Prototypen: Lampe, Handyständer, Fahrradlicht-Klotz. */
 export function cardboardProtos(o: { card: Mat; dark: Mat; foam: Mat; accent: Mat }) {
+  o = { ...o, card: as(o.card, "paper") };
   const g = group();
   // Lampe aus Karton
   C(g, 0.06, 0.07, 0.02, o.card, -0.3, 0, 0, 20);

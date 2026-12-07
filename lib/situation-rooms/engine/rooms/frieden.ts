@@ -5,7 +5,7 @@ import { giltChair, clothTable, clubChair, chesterSofa, crystalChandelier, coffe
 import { fireplace, picture, candelabra, globe, globeTexture, doveStatue, tableFlag, consoleTable, sheet, pen, hourglass } from "../props";
 import { documentTex, marble, ornamentCarpet } from "../textures";
 import { parties, partyFlagTex, partyPosterTex, lengioneMapTex, MAP_SITES } from "../props-politics";
-import { lakeGarden, OUTSIDE_DEF } from "./outside";
+import { lakeTerrace, OUTSIDE_DEF } from "./outside";
 import type { RoomBuilder, RoomCtx } from "../ctx";
 import { mobileWhiteboard, boardView, BOARD_ASPECT } from "../props-board";
 import { roomShelf, shelfView } from "../props-shelf";
@@ -67,7 +67,7 @@ export const buildFrieden: RoomBuilder = (ctx) => {
 
   // Teppich
   const carpet = group();
-  M(G.plane(9, 6), mat("#ffffff", { map: ornamentCarpet() }), [0, 0.005, 0], [-Math.PI / 2, 0, 0], carpet, { noShadow: true });
+  M(G.plane(9, 6), mat("#ffffff", { map: ornamentCarpet(21, "#7d2c15", "#b98f52", "#dccaa8", "#35150f"), surf: "rug" }), [0, 0.005, 0], [-Math.PI / 2, 0, 0], carpet, { noShadow: true });
   ctx.place(item(carpet, { vocab: "rug", block: false, noBlob: true }), 0, 0.2, 0);
 
   // Runder Tisch mit Vertrag, Fahnen, Stühlen
@@ -112,7 +112,7 @@ export const buildFrieden: RoomBuilder = (ctx) => {
   });
 
   // Kamin mit Spiegel und Mediationssesseln (West)
-  const fp = item(fireplace({ marble: marbleM, dark: mat("#2b2522"), gold, mirror: mat("#cfd8dc"), fire: glow("#ffb36b", { hdr: 2.2 }) }), { vocab: "fireplace", block: true });
+  const fp = item(fireplace({ marble: marbleM, dark: mat("#2b2522"), gold, mirror: mat("#eef2f3", { surf: "mirror" }), fire: glow("#ffb36b", { hdr: 2.2 }) }), { vocab: "fireplace", block: true });
   mount(ctx.root, fp, { w: W, d: D }, "w", 0, 0, 0.0);
   ctx.block(-W / 2, -1.0, -W / 2 + 0.66, 1.0, 0);
   ctx.place(item(candelabra({ gold, candle: cream, flame: glow("#ffd9a0", { hdr: 2.4 }) }), { vocab: "candlestick", block: false, noBlob: true }), -W / 2 + 0.25, -0.7, Math.PI / 2, { y: 1.24 });
@@ -168,7 +168,7 @@ export const buildFrieden: RoomBuilder = (ctx) => {
   const sign = group();
   B(sign, 1.2, 0.36, 0.02, mat("#1C120C"), 0, 0, 0.01);
   M(G.plane(1.16, 0.32), ctx.signSlot(1.16 / 0.32), [0, 0.18, 0.021], undefined, sign);
-  mount(ctx.root, item(sign, { vocab: "sign", block: false, noBlob: true }), { w: W, d: D }, "s", -1.6, 1.6, 0.0);
+  mount(ctx.root, item(sign, { vocab: "sign", block: false, noBlob: true }), { w: W, d: D }, "s", -2.35, 1.75, 0.0);
 
   // Whiteboard (Moderation): angeklickt öffnet sich das digitale Whiteboard des Raums
   const wb = item(mobileWhiteboard(ctx.boardSlot(BOARD_ASPECT), { frame: mat("#c9a35a"), dark: mat("#3a2c24") }), { vocab: "whiteboard" });
@@ -185,8 +185,8 @@ export const buildFrieden: RoomBuilder = (ctx) => {
   // Lenguini am Verhandlungstisch, dem Eingang zugewandt
   ctx.tutor({ x: -1.05, z: 1.95, ry: 0.98, pose: "stand" });
 
-  // Aussicht: Terrasse, Garten und See vor den Ostfenstern
-  lakeGarden(ctx, W / 2 + 0.3);
+  // Aussicht: Terrasse und See vor den Ostfenstern
+  lakeTerrace(ctx, W / 2 + 0.3);
 
   return {
     size: { w: W, d: D, h: H },

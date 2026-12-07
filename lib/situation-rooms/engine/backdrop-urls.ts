@@ -6,14 +6,23 @@ import type { RoomId } from "../rooms";
  * gehalten, damit die Startseite schon vorab laden kann, ohne die 3D-Engine zu laden.
  */
 export const BACKDROP_OF: Partial<Record<RoomId, string>> = {
-  job: "boulevard",
-  frieden: "see",
+  job: "berlin",
+  frieden: "lake",
   zukunft: "zukunft",
-  business: "hof",
+  business: "hafen",
 };
 
-export function backdropFile(name: string, mood: "day" | "dusk" | "night", widths = { high: 8192, mid: 4096, phone: 4096 }) {
-  return `/situation-rooms/bg/${name}-${mood}-${widths[quality().tier]}.webp`;
+/** Bildbreiten je Gerätestufe */
+const WIDTHS: Record<string, { high: number; mid: number; phone: number }> = {
+  berlin: { high: 4096, mid: 4096, phone: 2048 },
+  lake: { high: 4096, mid: 4096, phone: 2048 },
+  hafen: { high: 3400, mid: 3400, phone: 2048 },
+  sky: { high: 4096, mid: 4096, phone: 2048 },
+  zukunft: { high: 8192, mid: 4096, phone: 4096 },
+};
+
+export function backdropFile(name: string, mood: "day" | "dusk" | "night") {
+  return `/situation-rooms/bg/${name}-${mood}-${WIDTHS[name][quality().tier]}.webp`;
 }
 
 /** Tagesbild der Fernsicht vorab in den HTTP-Cache holen (Raumwahl auf der Startseite). */

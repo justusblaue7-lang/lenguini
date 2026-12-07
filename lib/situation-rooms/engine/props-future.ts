@@ -1,5 +1,5 @@
 import * as THREE from "three";
-import { B, G, M, RB, group, mat, rod, type V3 } from "./kit";
+import { as, B, G, M, RB, group, mat, rod, type V3 } from "./kit";
 import { canvasTex, rng, HAND, INK, SANS } from "./textures";
 import { plantSmall, plantFig } from "./furniture";
 
@@ -25,6 +25,7 @@ function flipped(geo: THREE.BufferGeometry) {
 
 /** Geschwungenes Sofa: Profil um die y-Achse gedreht (Sitzfläche zur Mitte), mit Endkappen. */
 export function curvedSofa(innerR: number, arc: number, o: { fabric: Mat; base: Mat }, start = -arc / 2) {
+  o = { ...o, fabric: as(o.fabric, "teddy") };
   const g = group();
   const R = innerR;
   const prof: [number, number][] = [
@@ -96,6 +97,7 @@ export function glassTable(r: number, h: number, o: { glass: Mat; metal: Mat; ba
 
 /** Hängende Glaskugel mit Pflanze. */
 export function terrarium(r: number, drop: number, o: { glass: Mat; cable: Mat; leaf: Mat; soil: Mat }) {
+  o = { ...o, leaf: as(o.leaf, "leaf"), soil: as(o.soil, "rubber") };
   const g = group();
   rod(g, [0, 0, 0], [0, -drop + r, 0], 0.004, o.cable, 6);
   M(G.sph(r, 32, 22), o.glass, [0, -drop, 0], undefined, g, { soft: true, noShadow: true });
@@ -109,6 +111,7 @@ export function terrarium(r: number, drop: number, o: { glass: Mat; cable: Mat; 
 
 /** Schwebende Pflanzinsel: Scheibe mit Erde, kleinem Baum und leuchtendem Ring darunter. */
 export function floatingPlanter(r: number, o: { body: Mat; soil: Mat; leaf: Mat; stem: Mat; glow: Mat }, seed = 1) {
+  o = { ...o, soil: as(o.soil, "rubber"), leaf: as(o.leaf, "leaf") };
   const g = group();
   M(
     G.lathe(`float-${r}`, [
@@ -162,6 +165,7 @@ export function ideaPedestal(o: { body: Mat; glow: Mat; ring: Mat; beam: Mat }) 
 
 /** Fernrohr auf Dreibein, leicht nach oben gerichtet. */
 export function telescope(o: { body: Mat; brass: Mat; legs: Mat }) {
+  o = { ...o, brass: as(o.brass, "gold") };
   const g = group();
   const top: V3 = [0, 1.18, 0];
   for (let i = 0; i < 3; i++) {
@@ -244,32 +248,47 @@ export function glassNotesTexture(t: (de: string, en: string) => string) {
 }
 
 /** Lebende Wand: Blätter in vielen Grüntönen. */
-export function greenWallTexture() {
-  return canvasTex(1024, 1024, (g, w, h) => {
-    const r = rng(17);
-    g.fillStyle = "#3f5a3a";
-    g.fillRect(0, 0, w, h);
-    const greens = ["#5f7a4f", "#6f8a5c", "#7f9a6a", "#4f6a44", "#8fa87a", "#9ab486"];
-    for (let i = 0; i < 2600; i++) {
-      const x = r() * w;
-      const y = r() * h;
-      const s = 10 + r() * 26;
-      g.save();
-      g.translate(x, y);
-      g.rotate(r() * Math.PI * 2);
-      g.fillStyle = greens[Math.floor(r() * greens.length)];
-      g.beginPath();
-      g.ellipse(0, 0, s, s * 0.45, 0, 0, Math.PI * 2);
-      g.fill();
-      g.strokeStyle = "rgba(30,45,25,0.35)";
-      g.lineWidth = 1.5;
-      g.beginPath();
-      g.moveTo(-s, 0);
-      g.lineTo(s, 0);
-      g.stroke();
-      g.restore();
-    }
+/** Lebende Wand: tausende echte Blätter in mehreren Grüntönen vor dunklem Grund (lokal: XY, nach +z) */
+export function livingWall(w: number, h: number, o: { frame: Mat; soil: Mat }, dense = 1) {
+  const g = group();
+  B(g, w + 0.08, h + 0.08, 0.06, o.frame, 0, -0.04, 0.0);
+  B(g, w, h, 0.04, o.soil, 0, 0, 0.03);
+  const geo = G.custom("wallleaf", () => {
+    const s = new THREE.Shape();
+    s.moveTo(0, 0);
+    s.quadraticCurveTo(0.5, 0.35, 0, 1);
+    s.quadraticCurveTo(-0.5, 0.35, 0, 0);
+    const q = new THREE.ShapeGeometry(s, 4);
+    // Blatt wölben
+    const p = q.attributes.position as THREE.BufferAttribute;
+    for (let i = 0; i < p.count; i++) p.setZ(i, 0.35 * p.getY(i) * (1 - p.getY(i)) - Math.abs(p.getX(i)) * 0.35);
+    q.computeVertexNormals();
+    return q;
   });
+  const r = rng(77);
+  const greens = ["#3f6a35", "#5a8a44", "#2f5430", "#7fa45a", "#4c7a50"];
+  const n = Math.round(w * h * 190 * dense);
+  const m4 = new THREE.Matrix4();
+  const q = new THREE.Quaternion();
+  const e = new THREE.Euler();
+  greens.forEach((hex, gi) => {
+    const im = new THREE.InstancedMesh(geo, mat(hex, { side: THREE.DoubleSide, surf: "leaf" }), Math.ceil(n / greens.length));
+    for (let i = 0; i < im.count; i++) {
+      const x = (r() - 0.5) * w;
+      const y = r() * h;
+      // Pflanzengruppen: Flecken gleicher Art
+      const patch = Math.sin(x * 2.1 + gi * 1.3) + Math.cos(y * 2.7 - gi * 2.1 + x);
+      const s = (patch > 0 ? 0.15 : 0.085) * (0.7 + r() * 0.7);
+      e.set(-0.9 + r() * 1.1, (r() - 0.5) * 1.5, Math.PI + (r() - 0.5) * 2.2);
+      m4.compose(new THREE.Vector3(x, y, 0.05 + r() * 0.1), q.setFromEuler(e), new THREE.Vector3(s, s, s));
+      im.setMatrixAt(i, m4);
+    }
+    im.castShadow = true;
+    im.receiveShadow = true;
+    im.computeBoundingSphere();
+    g.add(im);
+  });
+  return g;
 }
 
 /** Modelltisch: weiße Platte mit Lichtkante, zwei skulpturale Füße, Kartengrund. */
@@ -305,6 +324,7 @@ export function airTaxi(o: { body: Mat; glass: Mat; ring: Mat; accent: Mat }) {
  * Boden der Stadt liegt 34 m unter dem Labor; die Türme ragen bis über Augenhöhe.
  */
 export function skyline(o: { white: Mat; glass: Mat; grey: Mat; green: Mat; leaf: Mat; accent: Mat; ground: Mat; glow: Mat }, seed = 7) {
+  o = { ...o, leaf: as(o.leaf, "leaf") };
   const g = group();
   const r = rng(seed);
   const GROUND = -34;

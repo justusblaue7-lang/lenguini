@@ -1,5 +1,5 @@
 import * as THREE from "three";
-import { B, C, G, M, RB, group, mat, glow, rod, tube, slab, roundedRectShape, type V3 } from "./kit";
+import { as, B, C, G, M, RB, group, mat, glow, rod, tube, slab, roundedRectShape, type V3 } from "./kit";
 import { canvasTex, rng, SANS, INK, ORANGE } from "./textures";
 
 /**
@@ -62,6 +62,7 @@ export function folder(o: { cover: Mat; tex: THREE.Texture }, open = false) {
 }
 
 export function nameTent(tex: THREE.Texture, o: { card: Mat }) {
+  o = { ...o, card: as(o.card, "paper") };
   const g = group();
   const prism = G.custom("tent", () => {
     const geo = new THREE.CylinderGeometry(0.045, 0.045, 0.2, 3, 1);
@@ -80,6 +81,7 @@ export function nameTent(tex: THREE.Texture, o: { card: Mat }) {
 }
 
 export function bookOpen(o: { cover: Mat; pages: Mat; tex?: THREE.Texture }) {
+  o = { ...o, pages: as(o.pages, "paper") };
   const g = group();
   B(g, 0.46, 0.008, 0.3, o.cover, 0, 0, 0);
   const text = o.tex ? mat("#ffffff", { map: o.tex }) : null;
@@ -233,6 +235,7 @@ export function pen(o: { body: Mat; cap: Mat }) {
 // ---------------------------------------------------------------------------
 
 export function flipchart(tex: THREE.Texture, o: { frame: Mat; paper: Mat }) {
+  o = { ...o, paper: as(o.paper, "paper") };
   const g = group();
   rod(g, [-0.32, 0, 0.2], [-0.3, 1.9, 0.02], 0.014, o.frame);
   rod(g, [0.32, 0, 0.2], [0.3, 1.9, 0.02], 0.014, o.frame);
@@ -666,6 +669,7 @@ export function kitchenIsland(w: number, o: { body: Mat; top: Mat }) {
 
 /** Kamin mit Marmorrahmen und Spiegel darüber; an der Wand, Vorderseite +z. */
 export function fireplace(o: { marble: Mat; dark: Mat; gold: Mat; mirror: Mat; fire: Mat }) {
+  o = { ...o, marble: as(o.marble, "marble"), gold: as(o.gold, "gold") };
   const g = group();
   B(g, 1.9, 0.08, 0.6, o.marble, 0, 0, 0.3);
   for (const s of [-1, 1]) {
@@ -740,6 +744,7 @@ export function picture(w: number, h: number, o: { frame: Mat; art: Mat; ornate?
 }
 
 export function candelabra(o: { gold: Mat; candle: Mat; flame: Mat }) {
+  o = { ...o, gold: as(o.gold, "gold"), candle: as(o.candle, "ceramic") };
   const g = group();
   M(
     G.lathe("candelabra", [
@@ -833,6 +838,7 @@ export function globeTexture() {
 
 /** Friedenstaube aus Marmor auf Säulensockel. */
 export function doveStatue(o: { stone: Mat }) {
+  o = { ...o, stone: as(o.stone, "stone") };
   const g = group();
   B(g, 0.5, 0.1, 0.5, o.stone, 0, 0, 0);
   B(g, 0.38, 0.9, 0.38, o.stone, 0, 0.1, 0);
@@ -888,6 +894,7 @@ export function tableFlag(tex: THREE.Texture, o: { pole: Mat }) {
 }
 
 export function consoleTable(w: number, o: { gold: Mat; top: Mat }) {
+  o = { ...o, gold: as(o.gold, "gold") };
   const g = group();
   RB(g, w, 0.05, 0.45, 0.01, o.top, 0, 0.82, 0);
   B(g, w - 0.06, 0.12, 0.4, o.gold, 0, 0.7, 0);

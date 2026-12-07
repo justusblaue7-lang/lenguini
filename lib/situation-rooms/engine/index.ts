@@ -1,9 +1,11 @@
 import * as THREE from "three";
 import { SketchPipeline, FAR } from "./pipeline";
 import { Walker, type Pos, type WalkZone } from "./nav";
-import { MatBank, setBank, setSegmentScale, bake, G, LAYER_DOUBLE, LAYER_MARK, LAYER_SOFT, LAYER_SOLID, disposeGeometryCache, sortDoubleSided, type ItemMeta, type V3 } from "./kit";
+import { MatBank, setBank, setBevel, setSegmentScale, bake, G, LAYER_DOUBLE, LAYER_MARK, LAYER_SOFT, LAYER_SOLID, disposeGeometryCache, sortDoubleSided, type ItemMeta, type V3 } from "./kit";
 import { quality } from "./quality";
-import { setTextureScale, paperGrain, markerWall, planks, concrete, blobTexture, artwork, imageTexture, canvasTex, setMaxAnisotropy, rng, SANS, SERIF, ART_STYLES } from "./textures";
+import { floorScan, patchProbeChunk, setScan, setSurfaceAnisotropy, surfacesReady, ROOM_ENV } from "./surfaces";
+import { loadGi, ProbeGrid } from "./gi";
+import { setTextureScale, blobTexture, artwork, imageTexture, canvasTex, setMaxAnisotropy, rng, SANS, SERIF, ART_STYLES } from "./textures";
 import { arcLamp, loungeChair, plantFig, shelving, coffeeTable } from "./furniture";
 import { studioFloorTexture } from "./props-studio";
 import type { CitySpec, Mood, PlanRect, RoomCtx, RoomDef, SpotView, PlaceOpts, TutorSpec } from "./ctx";
@@ -20,7 +22,7 @@ import type { VocabKey } from "../vocab";
  * Zwei-Finger), Inspizieren (Klick auf Objekte mit Aufgabe), Wörter im Raum (Überfahren/Klick),
  * Gestalten (Möbel verschieben, drehen, entfernen, hinzufügen).
  * Gerendert wird nur bei Bedarf; in Bewegung mit angepasster Auflösung, im Stand gestochen scharf
- * (progressives Supersampling: bis zu 24 versetzte Bilder werden im Zeichenpuffer gemittelt).
+ * (bis zu 64 versetzte Bilder werden gemittelt: glatte Kanten, weiche Schatten, matte Spiegelungen).
  * In jedem Raum wartet Lenguini, der Tiger, als Tutor; in der Stadt der Zukunft lässt sich das
  * Stadtmodell Baustein für Baustein umbauen.
  */
@@ -67,6 +69,13 @@ const MOODS: Record<LightId, Mood> = {
   mittag: { elev: 0.82, az: 0.05, sun: "#fff5e8", si: 6.2, sky: "#f1f2f3", ground: "#e2d6c6", hi: 3.2, bulb: 1.6, glass: "#ffffff", gi: 2.8, exp: 1.35, lamp: 0 },
   abend: { elev: 0.17, az: 0.4, sun: "#ffa95e", si: 6.5, sky: "#f0d9c4", ground: "#cdb39a", hi: 2.3, bulb: 3.2, glass: "#ffe1bf", gi: 2.3, exp: 1.4, lamp: 4 },
   nacht: { elev: 0.6, az: 0, sun: "#9fb2d6", si: 0, sky: "#5d6680", ground: "#3a3029", hi: 1.0, bulb: 4.5, glass: "#273042", gi: 1, exp: 1.55, lamp: 14 },
+};
+
+const FLOOR_SCANS: Partial<Record<FloorId, { name: string; repeat: number; rough: number; normal: number; roughK: number }>> = {
+  eiche: { name: "oak", repeat: 0.95, rough: 0.34, normal: 0.6, roughK: 0.72 },
+  nuss: { name: "walnutfloor", repeat: 1.0, rough: 0.45, normal: 0.8, roughK: 0.75 },
+  fischgrat: { name: "herringbone", repeat: 1.05, rough: 0.3, normal: 0.6, roughK: 0.62 },
+  beton: { name: "concrete", repeat: 0.8, rough: 0.5, normal: 0.6, roughK: 0.8 },
 };
 
 interface Spot {
@@ -159,8 +168,13 @@ export class RoomViewer {
   private hemi = new THREE.HemisphereLight("#eef1f4", "#d8cbb8", 1.2);
   private blobMat: THREE.MeshBasicMaterial;
   private cursor: THREE.Mesh;
-  private paper: THREE.Texture;
-  private wallTex: THREE.Texture;
+  /** gebackenes Raumlicht */
+  private grid = new ProbeGrid();
+  private envRT: THREE.WebGLCubeRenderTarget | null = null;
+  private envCam: THREE.CubeCamera | null = null;
+  private pmrem: THREE.PMREMGenerator | null = null;
+  private pmremRT: THREE.WebGLRenderTarget | null = null;
+  private envDirty = false;
   private floorTex = new Map<FloorId, THREE.Texture>();
   private artTex = new Map<string, THREE.Texture>();
 
@@ -194,6 +208,8 @@ export class RoomViewer {
   private down: { x: number; y: number; t: number; mode: "look" | "item" | "pinch" | "piece"; moved: number; d0?: number; fov0?: number; grab?: THREE.Vector3 } | null = null;
   private needPick = false;
   private accumN = 0;
+  /** gemittelte Bilder in Lenguinis Ausschnitt seit seiner letzten Bewegung */
+  private regN = 999;
   private frameNo = 0;
   private feedsDirty = false;
   private maxAccum = 24;
@@ -223,11 +239,13 @@ export class RoomViewer {
     const q = quality();
     this.maxAccum = q.accum;
     setTextureScale(q.tex);
+    setBevel(q.tier !== "phone");
     setSegmentScale(q.tier === "high" ? 1.6 : q.tier === "mid" ? 1.25 : 1);
-    this.paper = paperGrain();
-    this.pipe = new SketchPipeline(canvas, this.paper);
+    patchProbeChunk();
+    this.pipe = new SketchPipeline(canvas);
     setMaxAnisotropy(this.pipe.renderer.capabilities.getMaxAnisotropy());
-    this.wallTex = markerWall(5);
+    setSurfaceAnisotropy(this.pipe.renderer.capabilities.getMaxAnisotropy());
+    this.scene.add(this.grid);
     this.camera.rotation.order = "YXZ";
 
     this.sun.castShadow = true;
@@ -278,6 +296,8 @@ export class RoomViewer {
 
   async load(id: RoomId, look: RoomLook, locale: "de" | "en", placeName: string) {
     this.unloadRoom();
+    this.initEnv();
+    this.bank.setEnv(this.pmremRT?.texture ?? null);
     await new Promise((r) => setTimeout(r, 0));
     if (this.disposed) return;
     this.ev.onInspect?.(null);
@@ -287,9 +307,9 @@ export class RoomViewer {
     setBank(this.bank);
     const t = (de: string, en: string) => (locale === "de" ? de : en);
     const root = new THREE.Group();
-    const wall = this.bank.lambert("#ffffff", { map: this.wallTex, unique: true });
-    const floor = this.bank.lambert("#ffffff", { unique: true });
-    const accent = this.bank.lambert("#F26A21", { unique: true });
+    const wall = this.bank.lambert("#ffffff", { unique: true, surf: "plaster" });
+    const floor = this.bank.lambert("#ffffff", { unique: true, surf: "floor" });
+    const accent = this.bank.lambert("#F26A21", { unique: true, surf: "velvet" });
     const glass = this.bank.basic("#ffffff", { unique: true, hdr: 2.6 });
     const bulb = this.bank.basic("#ffe7c7", { unique: true, hdr: 1.2 });
     const spots = new Map<string, Spot>();
@@ -324,6 +344,8 @@ export class RoomViewer {
         if (o.meta) obj.userData.item = { ...(obj.userData.item ?? {}), ...o.meta, level };
         else if (obj.userData.item) obj.userData.item.level = level;
         if (o.bake !== false) bake(obj);
+        // Leuchter hängen um ihre eigene Lichtquelle: kein Schattenwurf
+        if (obj.userData.item?.vocab === "chandelier" || obj.userData.item?.vocab === "pendantLamp") obj.traverse((c) => (c.castShadow = false));
         root.add(obj);
         this.addBlob(obj);
         this.updateBlocker(obj);
@@ -414,6 +436,18 @@ export class RoomViewer {
     });
     const lamps = lampPositions.map((p) => {
       const l = new THREE.PointLight("#ffd2a1", 0, 9, 1.6);
+      if (quality().tier !== "phone") {
+        // Lampen werfen Schatten; der eigene Schirm (näher als 28 cm) zählt nicht
+        l.castShadow = true;
+        l.shadow.mapSize.setScalar(quality().tier === "high" ? 1024 : 512);
+        l.shadow.camera.near = 0.28;
+        l.shadow.camera.far = 9;
+        l.shadow.bias = -0.004;
+        l.shadow.normalBias = 0.02;
+        l.shadow.radius = 4;
+        l.shadow.autoUpdate = false;
+        l.shadow.needsUpdate = true;
+      }
       l.position.set(p[0], p[1], p[2]);
       root.add(l);
       return l;
@@ -429,11 +463,15 @@ export class RoomViewer {
     this.camera.updateProjectionMatrix();
     this.pipe.setFar(far);
     this.scene.fog = def.fog ? new THREE.Fog(def.fog.color, def.fog.near, def.fog.far) : null;
-    const fade = def.inkFade ?? [9, 32, 0.5];
-    (this.pipe.comp.uniforms.uInkFade.value as THREE.Vector3).set(fade[0], fade[1], fade[2]);
+    ROOM_ENV.uBoxMin.value.set(-def.size.w / 2, 0, -def.size.d / 2);
+    ROOM_ENV.uBoxMax.value.set(def.size.w / 2, def.size.h, def.size.d / 2);
+    const ep = def.envAt ?? [0, 1.75, 0];
+    ROOM_ENV.uBoxPos.value.set(ep[0], ep[1], ep[2]);
+    ctx.wait(surfacesReady().then(() => this.dirtyAll()), 3500);
     if (citySpec) this.initCity(loaded, citySpec);
     this.applyLook(look);
-    // nachgeladene Bilder (Fernsicht) – kurz darauf warten
+    // nachgeladene Bilder (Fernsicht), Raumlicht und Oberflächen – kurz darauf warten
+    if (this.giWait) ctx.wait(this.giWait, 5000);
     if (waits.length) {
       await Promise.all(waits);
       waits.length = 0;
@@ -450,7 +488,7 @@ export class RoomViewer {
     this.inspecting = null;
     this.hovered = null;
     this.selected = null;
-    this.pipe.renderer.shadowMap.needsUpdate = true;
+    this.shadowsDirty();
     // Lenguini dazu (höchstens ein paar Sekunden warten, sonst kommt er nach)
     if (tutorSpec && tigerGeo) {
       const spec: TutorSpec = tutorSpec;
@@ -464,7 +502,7 @@ export class RoomViewer {
             return;
           }
           this.placeTiger(loaded, tiger, spec);
-          this.pipe.renderer.shadowMap.needsUpdate = true;
+          this.shadowsDirty();
           this.feedsDirty = true;
           this.dirty = true;
           this.emitPlan();
@@ -476,12 +514,115 @@ export class RoomViewer {
       else void tigerGeo.then(attach).catch(() => undefined);
       prewarmTiger(TUTOR_POSES);
     }
+    this.captureEnv();
     this.pipe.renderer.compile(this.scene, this.camera);
     this.dirty = true;
     this.feedsDirty = true;
     this.syncCamera();
     this.renderNow(1);
     this.emitPlan();
+  }
+
+  /** Schatten neu rechnen (Möbel, Lampen oder Sonne haben sich geändert) */
+  private shadowsDirty() {
+    this.pipe.renderer.shadowMap.needsUpdate = true;
+    this.room?.lamps.forEach((l) => (l.shadow.needsUpdate = true));
+  }
+
+  /** Sonne als Fläche: im Stand steht sie in jedem Bild ein wenig anders – gemittelt weiche Schatten */
+  private sunDir = new THREE.Vector3(0, 1, 0);
+  private sunOff = false;
+  private jitterSun(n: number | null) {
+    const r = this.room;
+    if (!r || !this.sun.castShadow || quality().tier === "phone") return;
+    if (n === null) {
+      if (!this.sunOff) return;
+      this.sunOff = false;
+      this.sun.position.copy(this.sunDir).multiplyScalar(40);
+    } else {
+      this.sunOff = true;
+      const a = halton(n, 2) * Math.PI * 2;
+      const q = Math.sqrt(halton(n, 3)) * Math.tan(r.def.sunSize ?? 0.014) * 40;
+      const t = new THREE.Vector3(this.sunDir.z, 0, -this.sunDir.x).normalize();
+      const b = new THREE.Vector3().crossVectors(this.sunDir, t);
+      this.sun.position.copy(this.sunDir).multiplyScalar(40).addScaledVector(t, Math.cos(a) * q).addScaledVector(b, Math.sin(a) * q);
+    }
+    this.pipe.renderer.shadowMap.needsUpdate = true;
+  }
+
+  /** Bildausschnitt um Lenguini (nur der wird erneuert, wenn nur er sich bewegt) */
+  private tigerRect(): [number, number, number, number] | null {
+    const tg = this.room?.tiger;
+    if (!tg) return null;
+    const box = new THREE.Box3().setFromObject(tg.root).expandByScalar(0.14);
+    const v = new THREE.Vector3();
+    let [x0, y0, x1, y1] = [1, 1, -1, -1];
+    for (let i = 0; i < 8; i++) {
+      v.set(i & 1 ? box.max.x : box.min.x, i & 2 ? box.max.y : box.min.y, i & 4 ? box.max.z : box.min.z);
+      if (v.clone().applyMatrix4(this.camera.matrixWorldInverse).z > -0.1) return [0, 0, 1, 1];
+      v.project(this.camera);
+      x0 = Math.min(x0, v.x);
+      y0 = Math.min(y0, v.y);
+      x1 = Math.max(x1, v.x);
+      y1 = Math.max(y1, v.y);
+    }
+    const c = (k: number) => Math.min(1, Math.max(0, k * 0.5 + 0.5));
+    const r: [number, number, number, number] = [c(x0), c(y0), c(x1) - c(x0), c(y1) - c(y0)];
+    return r[2] > 0 && r[3] > 0 ? r : null;
+  }
+
+  private dirtyAll() {
+    this.dirty = true;
+    this.feedsDirty = true;
+    this.envDirty = true;
+  }
+
+  /** Würfelbild anlegen; ein leeres steht von Anfang an (sonst würden alle Shader zweimal gebaut) */
+  private initEnv() {
+    if (this.envRT) return;
+    const ren = this.pipe.renderer;
+    this.envRT = new THREE.WebGLCubeRenderTarget(quality().tier === "phone" ? 128 : 256, { type: THREE.HalfFloatType, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter });
+    this.envCam = new THREE.CubeCamera(0.15, 1900, this.envRT);
+    this.envCam.layers.set(LAYER_SOLID);
+    this.envCam.layers.enable(LAYER_SOFT);
+    this.envCam.layers.enable(LAYER_DOUBLE);
+    this.pmrem = new THREE.PMREMGenerator(ren);
+    this.pipe.comp.uniforms.tEnv.value = this.envRT.texture;
+    ren.setClearColor(0x555555, 1);
+    this.envCam.update(ren, new THREE.Scene());
+    this.pmremRT = this.pmrem.fromCubemap(this.envRT.texture);
+    ren.setRenderTarget(null);
+  }
+
+  /** Den Raum ringsum aufnehmen: Grundlage aller Spiegelungen in Lack, Metall und Glas */
+  captureEnv() {
+    const r = this.room;
+    this.envDirty = false;
+    if (!r) return;
+    const ren = this.pipe.renderer;
+    if (!this.envRT || !this.envCam) return;
+    const tiger = r.tiger?.root;
+    const tv = tiger?.visible;
+    if (tiger) tiger.visible = false;
+    const cv = this.cursor.visible;
+    this.cursor.visible = false;
+    const ssr = ROOM_ENV.uSsr.value;
+    ROOM_ENV.uSsr.value = 0;
+    const cam = this.envCam;
+    cam.position.copy(ROOM_ENV.uBoxPos.value);
+    cam.updateMatrixWorld(true);
+    ren.setClearColor(this.scene.fog ? (this.scene.fog as THREE.Fog).color : new THREE.Color("#1a1512"), 1);
+    cam.update(ren, this.scene);
+    const old = this.pmremRT;
+    this.pmremRT = this.pmrem!.fromCubemap(this.envRT.texture);
+    old?.dispose();
+    ren.setRenderTarget(null);
+    this.bank.setEnv(this.pmremRT.texture);
+    ROOM_ENV.uEnvE.value = this.grid.ready ? this.grid.at(ROOM_ENV.uBoxPos.value) : 1.5;
+    ROOM_ENV.uSsr.value = ssr;
+    if (tiger) tiger.visible = tv ?? true;
+    this.cursor.visible = cv;
+    this.dirty = true;
   }
 
   /** Kamerabilder für die Monitore zeichnen (nur nach Änderungen). */
@@ -627,7 +768,7 @@ export class RoomViewer {
       const sel = city.pieces.get(this.citySel)?.obj;
       if (sel) this.markObj(sel, true);
     }
-    this.pipe.renderer.shadowMap.needsUpdate = true;
+    this.shadowsDirty();
     this.dirty = true;
   }
 
@@ -738,6 +879,7 @@ export class RoomViewer {
     const r = this.room;
     if (!r) return;
     this.scene.remove(r.root);
+    this.grid.setEmpty();
     r.tiger?.dispose();
     r.feeds.forEach((f) => f.rt.dispose());
     r.boards.forEach((b) => {
@@ -782,26 +924,36 @@ export class RoomViewer {
     return t;
   }
 
+  /** Boden legen: gescannte Dielen, Parkett und Beton; Terrazzo und Studioboden sind gezeichnet */
+  private applyFloor(r: Loaded, id: FloorId) {
+    const m = r.floor as unknown as THREE.MeshStandardMaterial;
+    m.userData.floorId = id;
+    const scan = FLOOR_SCANS[id];
+    if (!scan) {
+      m.map = this.floorTexture(id);
+      m.color.set("#ffffff");
+      m.roughness = id === "studio" ? 0.42 : 0.2;
+      setScan(m, null);
+      return;
+    }
+    const s = floorScan(scan.name);
+    m.roughness = scan.rough;
+    setScan(m, s.nr, scan.normal, scan.roughK);
+    void s.color.then((t) => {
+      if (this.room !== r || m.userData.floorId !== id) return;
+      t.repeat.set(scan.repeat, scan.repeat);
+      m.map = t;
+      m.needsUpdate = true;
+      this.dirtyAll();
+    });
+  }
+
   private floorTexture(id: FloorId) {
     let t = this.floorTex.get(id);
     if (t) return t;
     switch (id) {
-      case "eiche":
-        t = planks({ base: "#dcbb92", seed: 5 });
-        break;
-      case "nuss":
-        t = planks({ base: "#8d5f40", seed: 8, grain: "rgba(40,22,12,0.25)", seam: "rgba(30,16,8,0.6)", vary: 0.05 });
-        break;
-      case "beton":
-        t = concrete(9, 204);
-        break;
       case "studio":
         t = studioFloorTexture();
-        break;
-      case "fischgrat":
-        t = planks({ base: "#c99a68", seed: 12, rows: 10 });
-        t.center.set(0.5, 0.5);
-        t.rotation = Math.PI / 4;
         break;
       case "terrazzo":
       default:
@@ -843,11 +995,7 @@ export class RoomViewer {
     r.wall.color.set(look.wall ?? d.wall);
     r.accent.color.set(look.accent ?? d.accent);
     const fid = look.floor ?? d.floor;
-    const ft = this.floorTexture(fid);
-    if (r.floor.map !== ft) {
-      r.floor.map = ft;
-      r.floor.needsUpdate = true;
-    }
+    if (r.floor.userData.floorId !== fid) this.applyFloor(r, fid);
     if (!prev || prev.light !== look.light) this.applyMood(look.light ?? d.light ?? "mittag");
 
 
@@ -901,7 +1049,7 @@ export class RoomViewer {
         r.added.set(id, { obj, item: a });
       }
     });
-    this.pipe.renderer.shadowMap.needsUpdate = true;
+    this.shadowsDirty();
     this.dirty = true;
     if (prev) this.emitPlan();
   }
@@ -1008,6 +1156,8 @@ export class RoomViewer {
     const m: Mood = { ...(MOODS[id] ?? MOODS.mittag), ...(r.def.moods?.[id] ?? {}) };
     const az = r.def.sunAz + m.az;
     const dir = new THREE.Vector3(Math.cos(az) * Math.cos(m.elev), Math.sin(m.elev), Math.sin(az) * Math.cos(m.elev));
+    this.sunDir.copy(dir).normalize();
+    this.sunOff = false;
     this.sun.position.copy(dir.multiplyScalar(40));
     this.sun.target.position.set(0, 0, 0);
     this.sun.color.set(m.sun);
@@ -1018,14 +1168,30 @@ export class RoomViewer {
     this.hemi.intensity = m.hi;
     r.glass.color.set(m.glass).multiplyScalar(m.gi);
     r.bulb.color.set("#ffe2bd").multiplyScalar(m.bulb);
-    r.lamps.forEach((l) => (l.intensity = m.lamp));
+    // ausgeschaltete Lampen kosten nichts (tagsüber rechnen die Shader ohne sie)
+    r.lamps.forEach((l) => {
+      l.intensity = m.lamp;
+      l.visible = m.lamp > 0;
+    });
     this.pipe.comp.uniforms.uExposure.value = m.exp * (r.def.exposure ?? 1);
     r.moodHooks.forEach((cb) => cb(id));
+    // gebackenes Raumlicht dieser Stimmung
+    const seq = ++this.giSeq;
+    this.giWait = loadGi(r.id, id).then((gi) => {
+      if (this.room !== r || seq !== this.giSeq) return;
+      if (gi) this.grid.set(gi.nx, gi.ny, gi.nz, gi.box, gi.sh);
+      else this.grid.setEmpty();
+      this.dirtyAll();
+    });
+    this.envDirty = true;
     this.feedsDirty = true;
     if (this.scene.fog && r.def.fog) (this.scene.fog as THREE.Fog).color.set(r.def.fog.byMood?.[id] ?? r.def.fog.color);
-    this.pipe.renderer.shadowMap.needsUpdate = true;
+    this.shadowsDirty();
     this.dirty = true;
   }
+
+  private giSeq = 0;
+  private giWait: Promise<void> | null = null;
 
   private catalogItem(kind: CatalogKind): THREE.Object3D {
     const r = this.room!;
@@ -1223,7 +1389,7 @@ export class RoomViewer {
     o.rotation.y += (deg * Math.PI) / 180;
     o.updateMatrixWorld(true);
     this.updateBlocker(o);
-    this.pipe.renderer.shadowMap.needsUpdate = true;
+    this.shadowsDirty();
     this.dirty = true;
     this.emitLayout();
   }
@@ -1239,7 +1405,7 @@ export class RoomViewer {
       r.added.delete(id);
     } else o.visible = false;
     this.walker.blockers.delete(o);
-    this.pipe.renderer.shadowMap.needsUpdate = true;
+    this.shadowsDirty();
     this.dirty = true;
     this.emitLayout();
   }
@@ -1263,7 +1429,7 @@ export class RoomViewer {
     this.updateBlocker(obj);
     r.added.set(id, { obj, item });
     this.select(obj);
-    this.pipe.renderer.shadowMap.needsUpdate = true;
+    this.shadowsDirty();
     this.dirty = true;
     this.emitLayout();
   }
@@ -1294,7 +1460,7 @@ export class RoomViewer {
     this.room?.tiger?.openEyes();
     this.syncCamera();
     this.renderNow(1);
-    for (let i = 1; i < samples; i++) this.renderNow(1, true, false, 64);
+    for (let i = 1; i < samples; i++) this.renderNow(1, true, false, Math.max(64, samples));
     return this.canvas.toDataURL(type, quality);
   }
 
@@ -1315,8 +1481,10 @@ export class RoomViewer {
     window.removeEventListener("blur", this.onBlur);
     this.unloadRoom();
     this.floorTex.forEach((t) => t.dispose());
-    this.wallTex.dispose();
-    this.paper.dispose();
+    this.grid.dispose();
+    this.envRT?.dispose();
+    this.pmremRT?.dispose();
+    this.pmrem?.dispose();
     this.blobMat.alphaMap?.dispose();
     this.blobMat.dispose();
     this.cursor.geometry.dispose();
@@ -1498,6 +1666,7 @@ export class RoomViewer {
     const interval = now - this.lastT;
     this.lastT = now;
     if (!this.room || this.suspended) return;
+    if (this.envDirty && !this.tween && this.vel.lengthSq() < 0.01) this.captureEnv();
     if (this.feedsDirty) this.renderFeeds();
     const active = this.update(dt, now);
     this.syncCamera();
@@ -1531,7 +1700,7 @@ export class RoomViewer {
       this.frameTimes.length = 0;
     } else if (anim) {
       this.renderNow(1, true, true);
-    } else if (this.accumN < this.maxAccum && now - this.lastActive > 90) {
+    } else if ((this.accumN < this.maxAccum || this.regN < this.maxAccum) && now - this.lastActive > 90) {
       // im Stand: weitere versetzte Bilder dazumitteln
       this.renderNow(1, true);
     }
@@ -1548,15 +1717,34 @@ export class RoomViewer {
     const mark = !!(this.hovered || this.selected || this.inspecting || this.citySel);
     let blend = 1;
     let jitter: [number, number] | undefined;
+    let region: { rect: [number, number, number, number]; blend: number } | undefined;
     if (accumulate && this.accumN > 0 && scale === 1) {
       const n = this.accumN;
-      jitter = [halton(n + 1, 2) - 0.5, halton(n + 1, 3) - 0.5];
-      blend = anim ? Math.max(1 / (n + 1), 0.3) : 1 / (n + 1);
-      this.accumN = anim ? Math.min(n + 1, 3) : Math.min(n + 1, cap);
-    } else this.accumN = motion || scale !== 1 ? 0 : 1;
+      const k = this.frameNo;
+      jitter = [halton((k % 256) + 1, 2) - 0.5, halton((k % 256) + 1, 3) - 0.5];
+      // das ganze Bild mitteln, bis es ruhig ist; Lenguinis Ausschnitt folgt seiner Bewegung
+      blend = n < cap ? 1 / (n + 1) : 0;
+      this.accumN = Math.min(n + 1, cap);
+      if (anim) this.regN = 1;
+      if (this.regN < cap) {
+        const rect = this.tigerRect();
+        if (rect) region = { rect, blend: anim ? 0.34 : 1 / (this.regN + 2) };
+        if (!anim) this.regN++;
+      }
+      this.jitterSun(anim ? null : (k % 256) + 1);
+    } else {
+      this.accumN = motion || scale !== 1 ? 0 : 1;
+      this.regN = cap;
+      this.jitterSun(null);
+    }
     // Kontaktschatten nur im Stand (in Bewegung zählt jede Millisekunde, im Stand wird gemittelt)
-    this.pipe.comp.uniforms.uAO.value = motion ? 0 : 0.5;
-    this.pipe.render(this.scene, this.camera, { mark, fade: this.fade, jitter, blend, direct: motion || scale !== 1, frame: this.frameNo++ % 1024 });
+    const still = !motion && scale === 1;
+    this.room.tiger?.setFur(still ? 1 : 0.4);
+    // gemalte Kontaktschatten nur, solange die gerechneten fehlen
+    this.blobMat.opacity = still ? 0.04 : 0.26;
+    this.pipe.comp.uniforms.uAO.value = still ? 1 : 0;
+    ROOM_ENV.uSsr.value = still && this.envRT && quality().tier !== "phone" ? 1 : 0;
+    this.pipe.render(this.scene, this.camera, { mark, fade: this.fade, jitter, blend, region, direct: motion || scale !== 1, frame: this.frameNo++ % 1024 });
     this.pipe.scale = prev;
     this.renderedScale = scale;
     this.lastMatrix.copy(this.camera.matrixWorld);
@@ -1850,7 +2038,7 @@ export class RoomViewer {
         this.selected.position.x = Math.max(-lim.w, Math.min(lim.w, p.x - d.grab.x));
         this.selected.position.z = Math.max(-lim.d, Math.min(lim.d, p.z - d.grab.z));
         this.selected.updateMatrixWorld(true);
-        this.pipe.renderer.shadowMap.needsUpdate = true;
+        this.shadowsDirty();
         this.dirty = true;
       }
       return;
@@ -1881,7 +2069,7 @@ export class RoomViewer {
         if (pd.moved) {
           city.list = city.list.map((p) => (p.id === pd.id ? { ...p, c: pd.c, r: pd.r } : p));
           this.setCity(city.list, city.scenario);
-          this.pipe.renderer.shadowMap.needsUpdate = true;
+          this.shadowsDirty();
           this.emitCity();
           this.needPick = true;
           return;

@@ -1,5 +1,5 @@
 import * as THREE from "three";
-import { B, C, G, M, RB, group, glow, rod, tube, type V3 } from "./kit";
+import { as, B, C, G, M, RB, group, glow, rod, tube, type V3 } from "./kit";
 import { canvasTex, rng, textBlock, wrapLines, HAND, INK, ORANGE, SANS, SERIF } from "./textures";
 
 /**
@@ -272,6 +272,7 @@ export function dollyTrack(len: number, o: { rail: Mat; tie: Mat }) {
 
 /** Kamerawagen auf Schienen: Chassis, Räder, Schiebebügel, Sitz, Hydrauliksäule, Neiger, Kamera. */
 export function cameraDolly(cam: THREE.Object3D, o: { body: Mat; metal: Mat; tire: Mat; seat: Mat; accent: Mat }, camYaw = 0) {
+  o = { ...o, seat: as(o.seat, "linen") };
   const g = group();
   // Räder (r = 5,5 cm) stehen auf den Schienen (Oberkante 7,9 cm)
   const y0 = 0.125;
@@ -423,6 +424,7 @@ export function monitorCart(screens: Mat[], o: { body: Mat; metal: Mat; tire: Ma
 
 /** Regiestuhl mit Namen auf der Rückenlehne (Sitzhöhe ~0,47 m). */
 export function directorsChair(o: { wood: Mat; canvas: Mat; label?: Mat }, seat = 0.47) {
+  o = { ...o, canvas: as(o.canvas, "linen") };
   const g = group();
   const S = seat;
   for (const s of [-1, 1]) {
@@ -551,6 +553,7 @@ export function costumeRack(o: { metal: Mat; tire: Mat; coat: Mat; blazer: Mat; 
 
 /** Paravent: drei Felder im Zickzack. */
 export function foldingScreen(o: { frame: Mat; cloth: Mat }) {
+  o = { ...o, cloth: as(o.cloth, "linen") };
   const g = group();
   const pw = 0.6;
   const ph = 1.8;
@@ -1218,6 +1221,7 @@ export function slateStripes() {
 
 /** Stapel Drehbuchseiten mit Messingklammern und Deckblatt. */
 export function scriptStack(o: { paper: Mat; cover: Mat; brass: Mat }) {
+  o = { ...o, paper: as(o.paper, "paper"), brass: as(o.brass, "gold") };
   const g = group();
   B(g, 0.215, 0.022, 0.28, o.paper, 0, 0, 0);
   M(G.plane(0.21, 0.275), o.cover, [0, 0.0225, 0], [-Math.PI / 2, 0, 0], g, { noShadow: true });

@@ -2,12 +2,13 @@ import * as THREE from "three";
 import { B, G, M, group, item, mat, glow, tube, bakeStatic, trackMat, type V3 } from "../kit";
 import { shell, door, mount, type Opening } from "../architecture";
 import { plantFig, barStool } from "../furniture";
-import { picture, wallBoard } from "../props";
-import { curvedSofa, glassTable, terrarium, floatingPlanter, ideaPedestal, telescope, glassBoard, glassNotesTexture, greenWallTexture, modelTable, airTaxi } from "../props-future";
+import { picture } from "../props";
+import { curvedSofa, glassTable, terrarium, floatingPlanter, ideaPedestal, telescope, glassBoard, glassNotesTexture, livingWall, modelTable, airTaxi } from "../props-future";
 import { skyDome } from "./outside";
 import { backdrop, type BackdropSpec } from "../backdrop";
 import { cityMapTexture, CELL } from "../city-pieces";
 import { COLS, ROWS } from "../../city";
+import { quality } from "../quality";
 import type { RoomBuilder } from "../ctx";
 import { mobileWhiteboard, boardView, BOARD_ASPECT, besideBoard } from "../props-board";
 import { roomShelf, shelfView } from "../props-shelf";
@@ -179,7 +180,7 @@ export const buildZukunft: RoomBuilder = (ctx) => {
   ctx.place(item(curvedSofa(1.2, 1.3, { fabric: white, base: chrome }, Math.PI / 2 - 0.65), { vocab: "sofa", movable: true, id: "sofa-ost" }), lx, lz, 0);
   ctx.place(item(glassTable(0.55, 0.4, { glass: glassTint, metal: chrome, base: white }), { vocab: "coffeeTable", movable: true, id: "glastisch" }), lx, lz, 0);
   const rug = group();
-  M(G.circle(2.3, 64), mat("#ece6dc"), [0, 0.004, 0], [-Math.PI / 2, 0, 0], rug, { noShadow: true });
+  M(G.circle(2.3, 64), mat("#e6e0d6", { surf: "rug" }), [0, 0.004, 0], [-Math.PI / 2, 0, 0], rug, { noShadow: true });
   ctx.place(item(rug, { vocab: "rug", block: false, noBlob: true }), lx, lz, 0);
 
   // Schwebende Pflanzinseln und hängende Terrarien
@@ -213,7 +214,7 @@ export const buildZukunft: RoomBuilder = (ctx) => {
   ctx.lampLight([4.6, 1.9, -1.0]);
 
   // Lebende Wand (Ost) mit Pflanztrog, große Bäume, Bild, Schild
-  const gw = item(wallBoard(7.0, 3.2, greenWallTexture(), { frame: white, depth: 0.1 }), { vocab: "greenWall", block: false, noBlob: true });
+  const gw = item(livingWall(7.0, 3.2, { frame: white, soil: mat("#26301f", { surf: "rubber" }) }, quality().tier === "phone" ? 0.4 : 1), { vocab: "greenWall", block: false, noBlob: true });
   mount(ctx.root, gw, S, "e", 1.6, 0.45, 0.0);
   const trough = group();
   B(trough, 7.0, 0.42, 0.42, white, 0, 0, 0);
@@ -252,8 +253,7 @@ export const buildZukunft: RoomBuilder = (ctx) => {
     sunAz: SUN_AZ,
     defaults: { wall: "#f4f1ec", floor: "eiche", accent: "#F26A21", light: "mittag" },
     exposure: 1.0,
-    fog: { color: "#dde6ea", near: 220, far: 2600, byMood: { abend: "#efc7a6", nacht: "#232a45" } },
-    inkFade: [40, 420, 0.22],
+    fog: { color: "#c3d0de", near: 220, far: 2600, byMood: { abend: "#b58d93", nacht: "#0f1730" } },
     far: 1900,
   };
 };

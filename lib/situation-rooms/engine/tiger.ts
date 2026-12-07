@@ -1,6 +1,8 @@
 import * as THREE from "three";
 import { EYE, EYE_R, PAD, PENCIL_DIR, padBase, pencilTip, headData, poseData, type PartData, type PoseData, type TigerPose } from "./tiger-geo";
 import { quality } from "./quality";
+import { dress } from "./surfaces";
+import { LAYER_SOFT, trackMat } from "./kit";
 import { HAND, INK, ORANGE, SANS } from "./textures";
 
 /**
@@ -146,8 +148,19 @@ export function prewarmTiger(specs: { pose: TigerPose; seat?: number }[]) {
 // Material
 // ---------------------------------------------------------------------------
 
-function furMaterial(print?: { tex: THREE.Texture; rect: [number, number, number, number] }) {
-  const m = new THREE.MeshLambertMaterial({ color: "#ffffff" });
+/** Felllänge in m und Zahl der Schalen je Gerätestufe (Handys: glatt) */
+const FUR_LEN = 0.0105;
+/** gerade gezeichnete Schalen (in Bewegung weniger) */
+const SHELLS = { value: 1 };
+const furShells = () => ({ phone: 0, mid: 9, high: 16 })[quality().tier];
+
+/**
+ * Fell, Shirt, Nase, Mund – gezeichnet aus den Feldern im Netz (F0, F1). `shell`: die Schalen des
+ * Fells; jede Schale liegt etwas weiter außen und lässt nur die Haarquerschnitte stehen.
+ */
+function furMaterial(print?: { tex: THREE.Texture; rect: [number, number, number, number] }, shell = false) {
+  const m = new THREE.MeshStandardMaterial({ color: "#ffffff", roughness: 0.82 });
+  const shells = furShells();
   const c = (hex: string) => ({ value: new THREE.Color(hex) });
   m.onBeforeCompile = (sh) => {
     sh.uniforms.uFur = c(COLORS.fur);
@@ -158,11 +171,30 @@ function furMaterial(print?: { tex: THREE.Texture; rect: [number, number, number
     sh.uniforms.uNose = c(COLORS.nose);
     sh.uniforms.uMouth = c(COLORS.mouth);
     sh.uniforms.uTongue = c(COLORS.tongue);
+    sh.uniforms.uShells = SHELLS;
     sh.uniforms.uPrint = { value: print?.tex ?? null };
     sh.uniforms.uPrintR = { value: new THREE.Vector4(...(print?.rect ?? [0, 0, 1, 1])) };
     sh.vertexShader = sh.vertexShader
-      .replace("#include <common>", "#include <common>\nattribute vec4 aF0;\nattribute vec3 aF1;\nvarying vec4 vF0;\nvarying vec3 vF1;\nvarying vec3 vLocal;\nvarying vec3 vObjN;")
-      .replace("#include <begin_vertex>", "#include <begin_vertex>\nvF0 = aF0;\nvF1 = aF1;\nvLocal = position;\nvObjN = normal;");
+      .replace("#include <common>", "#include <common>\nattribute vec4 aF0;\nattribute vec3 aF1;\nvarying vec4 vF0;\nvarying vec3 vF1;\nvarying vec3 vLocal;\nvarying vec3 vObjN;\nvarying vec2 vFurH;\nuniform float uShells;")
+      .replace(
+        "#include <begin_vertex>",
+        `#include <begin_vertex>
+vF0 = aF0;
+vF1 = aF1;
+vLocal = position;
+vObjN = normal;
+// kein Fell auf Shirt, Nase, Mund und Zunge
+float furK = smoothstep(0.0, 0.012, -aF0.z) * smoothstep(0.0, 0.007, -aF1.x) * smoothstep(0.0, 0.009, -aF1.y) * smoothstep(0.0, 0.009, -aF1.z);
+vFurH = vec2(0.0, furK);
+${
+  shell
+    ? `float furH = (float(gl_InstanceID) + 1.0) / uShells;
+vFurH.x = furH;
+vec3 furD = normalize(normal + vec3(0.0, -0.55, -0.12) * furH);
+transformed += furD * furH * furK * ${FUR_LEN.toFixed(4)};`
+    : ""
+}`,
+      );
     sh.fragmentShader = sh.fragmentShader
       .replace(
         "#include <common>",
@@ -171,6 +203,7 @@ varying vec4 vF0;
 varying vec3 vF1;
 varying vec3 vLocal;
 varying vec3 vObjN;
+varying vec2 vFurH;
 uniform vec3 uFur, uWhite, uBlack, uShirt, uTrim, uNose, uMouth, uTongue;
 uniform vec4 uPrintR;
 ${print ? "uniform sampler2D uPrint;" : ""}
@@ -199,11 +232,28 @@ baseC = mix(baseC, cloth, aaStep(0.0, vF0.z));
 baseC = mix(baseC, uNose, aaStep(0.0, vF1.x));
 baseC = mix(baseC, uMouth, aaStep(0.0, vF1.y));
 baseC = mix(baseC, uTongue, aaStep(0.0, vF1.z));
-baseC = mix(baseC, uBlack, aaStep(0.0, vF0.x));
+${shells ? "// Haare folgen dem Muster nicht ganz genau: Kante der Streifen leicht ausgefranst\nfloat fray = (hash3(floor(vLocal * 430.0)) - 0.5) * 0.004 * vFurH.y;\nbaseC = mix(baseC, uBlack, smoothstep(-0.0012, 0.0012, vF0.x + fray));" : "baseC = mix(baseC, uBlack, aaStep(0.0, vF0.x));"}
+${
+  shell
+    ? `if (vFurH.y < 0.04) discard;
+{
+  vec3 fp = vLocal * 430.0;
+  vec3 id = floor(fp);
+  vec3 fc = fract(fp) - 0.5 - (vec3(hash3(id), hash3(id + 7.1), hash3(id + 3.7)) - 0.5) * 0.45;
+  float tall = 0.35 + 0.65 * hash3(id + 1.3);
+  float rad = mix(0.62, 0.1, vFurH.x / tall);
+  if (vFurH.x > tall || dot(fc, fc) > rad * rad) discard;
+  // einzelne Haare heller und dunkler, an der Wurzel im Schatten
+  baseC *= mix(0.74, 1.3, vFurH.x) * (0.88 + 0.24 * hash3(id + 5.9));
+}`
+    : shells
+      ? "baseC *= mix(1.0, 0.72, vFurH.y);"
+      : ""
+}
 vec4 diffuseColor = vec4( baseC, opacity );`,
       );
   };
-  m.customProgramCacheKey = () => (print ? "lenguini-tiger-print" : "lenguini-tiger");
+  m.customProgramCacheKey = () => `lenguini-tiger${print ? "-print" : ""}${shell ? "-shell" : ""}${shells}`;
   return m;
 }
 
@@ -458,6 +508,7 @@ export class Tiger {
   private armF = new THREE.Group();
   private tail = new THREE.Group();
   private mats: THREE.Material[] = [];
+  private coats: THREE.InstancedBufferGeometry[] = [];
   private texs: THREE.Texture[] = [];
   private restHeadPitch = 0;
   private yaw = 0;
@@ -492,7 +543,8 @@ export class Tiger {
     this.texs.push(printTex);
     const lidMat = new THREE.MeshLambertMaterial({ color: COLORS.fur });
     const eyeTex = eyeTexture();
-    const eyeMat = new THREE.MeshLambertMaterial({ map: eyeTex, emissive: new THREE.Color("#ffffff"), emissiveMap: eyeTex, emissiveIntensity: 0.18 });
+    const eyeMat = trackMat(dress(new THREE.MeshStandardMaterial({ map: eyeTex, emissive: new THREE.Color("#ffffff"), emissiveMap: eyeTex, emissiveIntensity: 0.1 }), "ceramic"));
+    eyeMat.roughness = 0.07;
     const dark = new THREE.MeshLambertMaterial({ color: "#2a1f1a" });
     this.mats.push(fur, lidMat, eyeMat, dark);
     this.texs.push(eyeTex);
@@ -506,12 +558,36 @@ export class Tiger {
       return me;
     };
 
+    // Fellschalen: dasselbe Netz, mehrfach nach außen versetzt gezeichnet
+    const shellMat = furShells() ? furMaterial(undefined, true) : null;
+    if (shellMat) this.mats.push(shellMat);
+    const coat = (g: THREE.BufferGeometry, parent: THREE.Object3D) => {
+      if (!shellMat) return;
+      const ig = new THREE.InstancedBufferGeometry();
+      ig.index = g.index;
+      for (const k of Object.keys(g.attributes)) ig.setAttribute(k, g.attributes[k]);
+      ig.instanceCount = furShells();
+      this.coats.push(ig);
+      ig.boundingSphere = g.boundingSphere;
+      ig.boundingBox = g.boundingBox;
+      const me = new THREE.Mesh(ig, shellMat);
+      me.layers.set(LAYER_SOFT);
+      me.castShadow = false;
+      me.receiveShadow = true;
+      me.userData.noPick = true;
+      me.userData.shared = true;
+      me.raycast = () => undefined;
+      parent.add(me);
+    };
+
     mesh(geo.body, furPrint, this.root);
+    coat(geo.body, this.root);
     this.head.position.set(...sk.headPivot);
     // großer Kopf wie beim Maskottchen
     this.head.scale.setScalar(1.08);
     this.root.add(this.head);
     mesh(geo.head, fur, this.head);
+    coat(geo.head, this.head);
     // Augen mit Lidern
     const eyeGeo = eyeGeometry();
     const lidGeo = new THREE.SphereGeometry(EYE_R * 1.07, 32, 16, 0, Math.PI * 2, 0, Math.PI / 2);
@@ -552,13 +628,16 @@ export class Tiger {
     this.armU.position.set(...sk.shoulderR);
     this.root.add(this.armU);
     mesh(geo.upperR, fur, this.armU);
+    coat(geo.upperR, this.armU);
     this.armF.position.set(...sub(sk.elbowR, sk.shoulderR));
     this.armU.add(this.armF);
     mesh(geo.lowerR, fur, this.armF);
+    coat(geo.lowerR, this.armF);
     // Schwanz
     this.tail.position.set(...sk.tailBase);
     this.root.add(this.tail);
     mesh(geo.tail, fur, this.tail);
+    coat(geo.tail, this.tail);
 
     // Requisiten
     const prop = propOverride ?? sk.prop;
@@ -689,6 +768,13 @@ export class Tiger {
       this.root.add(book);
     }
     this.root.updateMatrixWorld(true);
+  }
+
+  /** Dichte der Fellschalen: 1 im Stand, weniger in Bewegung */
+  setFur(k: number) {
+    const n = Math.max(3, Math.round(furShells() * k));
+    SHELLS.value = n;
+    for (const c of this.coats) c.instanceCount = n;
   }
 
   /** Augen sofort offen (für Aufnahmen: kein halbes Blinzeln im Bild). */

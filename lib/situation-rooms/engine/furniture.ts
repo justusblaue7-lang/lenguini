@@ -1,5 +1,5 @@
 import * as THREE from "three";
-import { B, C, G, M, RB, group, mat, glow, rod, tube, slab, stadiumShape, type V3 } from "./kit";
+import { as, B, C, G, M, RB, group, mat, glow, rod, tube, slab, stadiumShape, type V3 } from "./kit";
 import { rng } from "./textures";
 
 /**
@@ -20,6 +20,7 @@ const corners = (x: number, z: number): [number, number][] => [
 // ---------------------------------------------------------------------------
 
 export function officeChair(o: { seat: Mat; frame: Mat }) {
+  o = { ...o, seat: as(o.seat, "linen") };
   const g = group();
   RB(g, 0.5, 0.09, 0.48, 0.035, o.seat, 0, 0.44, 0.02);
   RB(g, 0.47, 0.56, 0.07, 0.035, o.seat, 0, 0.55, -0.24, [-0.1, 0, 0]);
@@ -38,6 +39,7 @@ export function officeChair(o: { seat: Mat; frame: Mat }) {
 }
 
 export function chair(o: { frame: Mat; seat?: Mat }) {
+  o = { ...o, seat: o.seat && as(o.seat, "velvet") };
   const g = group();
   const seat = o.seat ?? o.frame;
   for (const [x, z] of corners(0.19, 0.18)) C(g, 0.016, 0.013, 0.45, o.frame, x, 0, z, 10);
@@ -49,6 +51,7 @@ export function chair(o: { frame: Mat; seat?: Mat }) {
 
 /** Vergoldeter Salonstuhl mit ovalem Medaillon. */
 export function giltChair(o: { gold: Mat; fabric: Mat }) {
+  o = { ...o, gold: as(o.gold, "gold"), fabric: as(o.fabric, "velvet") };
   const g = group();
   for (const [x, z] of corners(0.2, 0.19)) C(g, 0.022, 0.013, 0.42, o.gold, x, 0, z, 12);
   B(g, 0.5, 0.07, 0.47, o.gold, 0, 0.38, 0);
@@ -88,6 +91,7 @@ export function barStool(o: { shell: Mat; frame: Mat; h?: number }) {
 
 /** Chesterfield-Sessel wie in der Eventhallen-Skizze. */
 export function clubChair(o: { fabric: Mat; legs: Mat; buttons?: Mat }) {
+  o = { ...o, fabric: as(o.fabric, "leather"), buttons: o.buttons && as(o.buttons, "leather") };
   const g = group();
   const W = 0.92;
   const D = 0.88;
@@ -113,6 +117,7 @@ export function clubChair(o: { fabric: Mat; legs: Mat; buttons?: Mat }) {
 
 /** Moderner Loungesessel (Atrium-Skizze). */
 export function loungeChair(o: { fabric: Mat; legs: Mat }) {
+  o = { ...o, fabric: as(o.fabric, "teddy") };
   const g = group();
   for (const [x, z] of corners(0.3, 0.3)) C(g, 0.018, 0.014, 0.12, o.legs, x, 0, z, 10);
   RB(g, 0.8, 0.22, 0.82, 0.08, o.fabric, 0, 0.12, 0);
@@ -123,6 +128,7 @@ export function loungeChair(o: { fabric: Mat; legs: Mat }) {
 }
 
 export function sofa(w: number, o: { fabric: Mat; legs: Mat; cushion?: Mat; d?: number; pillows?: Mat[] }) {
+  o = { ...o, fabric: as(o.fabric, "linen"), cushion: o.cushion && as(o.cushion, "linen") };
   const g = group();
   const D = o.d ?? 0.95;
   const arm = 0.18;
@@ -147,6 +153,7 @@ export function sofa(w: number, o: { fabric: Mat; legs: Mat; cushion?: Mat; d?: 
 
 /** Chesterfield-Sofa (Salon, Writers' Room). */
 export function chesterSofa(w: number, o: { fabric: Mat; legs: Mat; buttons?: Mat }) {
+  o = { ...o, fabric: as(o.fabric, "leather"), buttons: o.buttons && as(o.buttons, "leather") };
   const g = group();
   const D = 0.9;
   for (const [x, z] of corners(w / 2 - 0.1, D / 2 - 0.1)) C(g, 0.026, 0.018, 0.1, o.legs, x, 0, z, 10);
@@ -169,6 +176,7 @@ export function chesterSofa(w: number, o: { fabric: Mat; legs: Mat; buttons?: Ma
 }
 
 export function directorChair(o: { wood: Mat; canvas: Mat }) {
+  o = { ...o, canvas: as(o.canvas, "linen") };
   const g = group();
   for (const s of [-1, 1]) {
     rod(g, [s * 0.26, 0, -0.22], [s * 0.26, 0.62, 0.2], 0.016, o.wood);
@@ -227,6 +235,7 @@ export function conferenceTable(w: number, d: number, o: { top: Mat; rim: Mat; b
 
 /** Runder Tisch mit bodenlanger Decke, Falten unten. */
 export function clothTable(r: number, o: { cloth: Mat }) {
+  o = { ...o, cloth: as(o.cloth, "linen") };
   const g = group();
   const h = 0.76;
   const geo = G.custom(`cloth${r}`, () => {
@@ -433,29 +442,45 @@ function addLeaf(p: THREE.Object3D, geo: THREE.BufferGeometry, m: Mat, at: V3, d
   return mesh;
 }
 
-/** Geigenfeige: Stamm, große ovale Blätter. */
+/** Geigenfeige: Stamm mit Ästen und dichtem Laub aus großen ovalen Blättern. */
 export function plantFig(h: number, o: { pot: Mat; leaf: Mat; stem: Mat; soil?: Mat; seed?: number }) {
+  o = { ...o, pot: as(o.pot, "ceramic"), leaf: as(o.leaf, "leaf"), soil: o.soil && as(o.soil, "rubber") };
   const g = group();
   const r = rng(o.seed ?? 3);
-  const soil = o.soil ?? mat("#4a3628");
+  const soil = o.soil ?? mat("#4a3628", { surf: "rubber" });
   pot(g, 0.22, 0.42, o.pot, soil);
   const trunkTop = h * 0.62;
-  M(tube(`fig${h}`, [[0, 0.38, 0], [0.03, trunkTop * 0.5, 0.02], [-0.02, trunkTop, 0.0], [0.02, h * 0.95, -0.02]], 0.022, 24), o.stem, [0, 0, 0], undefined, g);
-  const geo = leafGeo(0.3, 0.13, 0.06, "fig");
-  const n = 34;
-  for (let i = 0; i < n; i++) {
-    const t = i / n;
-    const y = trunkTop * 0.75 + t * (h - trunkTop * 0.75);
-    const a = i * 2.4 + r() * 0.5;
-    const out = 0.04 + (1 - t) * 0.08;
-    const dir = new THREE.Vector3(Math.cos(a), 0.5 + t * 0.9 + r() * 0.3, Math.sin(a));
-    addLeaf(g, geo, o.leaf, [Math.cos(a) * out, y, Math.sin(a) * out], dir, r() * Math.PI);
+  const key = `fig${h}-${o.seed ?? 3}`;
+  const stems: V3[][] = [[[0, 0.38, 0], [0.03, trunkTop * 0.5, 0.02], [-0.02, trunkTop, 0.0], [0.02, h * 0.95, -0.02]]];
+  // Äste in alle Richtungen
+  const nb = h > 2 ? 5 : 3;
+  for (let k = 0; k < nb; k++) {
+    const a = k * 2.39 + r();
+    const y0 = trunkTop * (0.62 + 0.3 * (k / nb));
+    const L = h * (0.14 + r() * 0.07);
+    stems.push([[0, y0, 0], [Math.cos(a) * L * 0.5, y0 + L * 0.75, Math.sin(a) * L * 0.5], [Math.cos(a) * L * 0.85, y0 + L * 1.7, Math.sin(a) * L * 0.85]]);
   }
+  stems.forEach((pts, i) => M(tube(`${key}-${i}`, pts, i ? 0.011 : 0.02, i ? 14 : 24), o.stem, [0, 0, 0], undefined, g));
+  const sizes = [leafGeo(0.3, 0.14, 0.06, "fig"), leafGeo(0.23, 0.11, 0.05, "figm"), leafGeo(0.17, 0.08, 0.03, "figs")];
+  stems.forEach((pts, i) => {
+    const curve = new THREE.CatmullRomCurve3(pts.map((q) => new THREE.Vector3(...q)), false, "catmullrom", 0.2);
+    const n = i ? 15 : 30;
+    for (let j = 0; j < n; j++) {
+      const t = i ? 0.22 + (0.78 * j) / n : 0.52 + (0.48 * j) / n;
+      const at = curve.getPoint(t);
+      const a = j * 2.4 + r() * 0.6 + i;
+      const up = 0.25 + t * 0.75 + r() * 0.35;
+      const dir = new THREE.Vector3(Math.cos(a), up, Math.sin(a));
+      const geo = sizes[t > 0.9 ? 2 : r() < 0.5 ? 1 : 0];
+      addLeaf(g, geo, o.leaf, [at.x + Math.cos(a) * 0.03, at.y, at.z + Math.sin(a) * 0.03], dir, r() * Math.PI);
+    }
+  });
   return g;
 }
 
 /** Palme: Wedel mit gezackten Rändern (Konferenzraum-Vorlage). */
 export function plantPalm(h: number, o: { pot: Mat; leaf: Mat; stem: Mat; seed?: number }) {
+  o = { ...o, pot: as(o.pot, "ceramic"), leaf: as(o.leaf, "leaf") };
   const g = group();
   const r = rng(o.seed ?? 5);
   pot(g, 0.26, 0.5, o.pot, mat("#4a3628"));
@@ -501,6 +526,7 @@ export function plantPalm(h: number, o: { pot: Mat; leaf: Mat; stem: Mat; seed?:
 
 /** Bogenhanf: aufrechte Schwertblätter. */
 export function plantSnake(h: number, o: { pot: Mat; leaf: Mat; seed?: number }) {
+  o = { ...o, pot: as(o.pot, "ceramic"), leaf: as(o.leaf, "leaf") };
   const g = group();
   const r = rng(o.seed ?? 7);
   pot(g, 0.16, 0.32, o.pot, mat("#4a3628"));
@@ -514,6 +540,7 @@ export function plantSnake(h: number, o: { pot: Mat; leaf: Mat; seed?: number })
 }
 
 export function plantSmall(o: { pot: Mat; leaf: Mat; seed?: number; s?: number }) {
+  o = { ...o, pot: as(o.pot, "ceramic"), leaf: as(o.leaf, "leaf") };
   const g = group();
   const r = rng(o.seed ?? 9);
   const s = o.s ?? 1;
@@ -624,6 +651,7 @@ export function ringChandelier(R: number, drop: number, o: LampMats) {
 
 /** Kristallleuchter mit Kerzen und Behang (Salon). */
 export function crystalChandelier(R: number, drop: number, o: LampMats & { crystal: Mat }) {
+  o = { ...o, crystal: as(o.crystal, "glass") };
   const g = group();
   rod(g, [0, 0, 0], [0, -drop + 0.9, 0], 0.012, o.body, 8);
   M(

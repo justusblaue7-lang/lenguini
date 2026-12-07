@@ -160,7 +160,7 @@ export const buildStudio: RoomBuilder = (ctx) => {
 
   // Einrichtung
   const rug = group();
-  M(G.plane(3.6, 2.5), mat("#ffffff", { map: wovenRug("#b4532a", "#e9d8bd", 6) }), [0, 0.004, 0], [-Math.PI / 2, 0, 0], rug, { noShadow: true });
+  M(G.plane(3.6, 2.5), mat("#ffffff", { map: wovenRug("#b4532a", "#e9d8bd", 6), surf: "rug" }), [0, 0.004, 0], [-Math.PI / 2, 0, 0], rug, { noShadow: true });
   ctx.place(item(rug, { vocab: "rug", block: false, noBlob: true }), -3.6, -4.6, 0, { y: PY });
   const velvet = mat("#6f2f22");
   ctx.place(item(sofa(2.3, { fabric: velvet, legs: mat("#3b2a1f"), cushion: mat("#7c3828"), pillows: [mat("#d9a441"), mat("#e9d8bd")] }), { vocab: "sofa", movable: true, id: "set-sofa" }), -3.6, -6.05, 0, { y: PY });
@@ -539,6 +539,7 @@ export const buildStudio: RoomBuilder = (ctx) => {
     size: { w: W, d: D, h: H },
     spawn: { x: 0.3, z: 5.7, yaw: -0.24, pitch: 0.02 },
     sunAz: Math.PI / 2 - 0.35,
+    sunSize: 0.075,
     defaults: { wall: "#3d3836", floor: "studio", accent: "#F26A21", light: "mittag" },
     exposure: 1.0,
     moods: {

@@ -19,7 +19,6 @@ export interface BakeScene {
   setMood?(id: LightId): void;
   /** Schattenkarte über die Szene: Mitte, halbe Kantenlänge, Auflösung */
   shadow?: { center: V3; half: number; size?: number; bias?: number; normalBias?: number };
-  inkFade?: [number, number, number];
   fog?: { near: number; far: number };
   /** Sichtweite beim Backen (für sehr ferne Berge) */
   far?: number;
@@ -35,6 +34,48 @@ export function beginBake() {
 }
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
+function skyEnvironment(a: any) {
+  const rt = new THREE.WebGLCubeRenderTarget(512, { type: THREE.HalfFloatType });
+  const cam = new THREE.CubeCamera(1, 1900, rt);
+  cam.layers.enable(1);
+  const root = a.room.root as THREE.Group;
+  const vis = root.children.map((c) => c.visible);
+  root.children.forEach((c) => (c.visible = !!c.userData.keepInBake));
+  a.sun.visible = false;
+  cam.position.set(0, 2, 0);
+  cam.updateMatrixWorld(true);
+  cam.update(a.pipe.renderer, a.scene);
+  a.sun.visible = true;
+  root.children.forEach((c, i) => (c.visible = vis[i]));
+  const pm = new THREE.PMREMGenerator(a.pipe.renderer);
+  return pm.fromCubemap(rt.texture).texture;
+}
+
+/** Matte Werkstoffe der Außenszene durch physikalische ersetzen: Fassaden spiegeln den Himmel */
+function glaze(g: THREE.Object3D, env: THREE.Texture, mood: LightId) {
+  const done = new Map<THREE.Material, THREE.Material>();
+  g.traverse((o) => {
+    const m = o as THREE.Mesh;
+    const src = m.material as THREE.MeshLambertMaterial;
+    if (!m.isMesh || Array.isArray(m.material) || !src.isMeshLambertMaterial) return;
+    let n = done.get(src);
+    if (!n) {
+      const facade = !!src.emissiveMap;
+      const water = `#${src.color.getHexString()}` === "#7d9fb0";
+      const s = new THREE.MeshStandardMaterial({ color: src.color, map: src.map, emissive: src.emissive, emissiveMap: src.emissiveMap, emissiveIntensity: src.emissiveIntensity, side: src.side, vertexColors: src.vertexColors, flatShading: src.flatShading, envMap: env });
+      s.polygonOffset = src.polygonOffset;
+      s.polygonOffsetFactor = src.polygonOffsetFactor;
+      s.polygonOffsetUnits = src.polygonOffsetUnits;
+      s.roughness = water ? 0.12 : facade ? 0.22 : 0.85;
+      s.metalness = water ? 0.5 : facade ? 0.42 : 0;
+      s.envMapIntensity = mood === "nacht" ? 0.7 : 1;
+      n = s;
+      done.set(src, n);
+    }
+    m.material = n;
+  });
+}
+
 export async function prepareBake(viewer: unknown, mood: LightId) {
   const a = viewer as any;
   const spec = (globalThis as { __SR_BACKDROP?: BackdropSpec }).__SR_BACKDROP;
@@ -65,7 +106,14 @@ export async function prepareBake(viewer: unknown, mood: LightId) {
   };
   a.room.moodHooks.push((id: LightId) => sc.setMood?.(id));
   sc.setMood?.(mood);
-  if (sc.inkFade) (a.pipe.comp.uniforms.uInkFade.value as THREE.Vector3).set(...sc.inkFade);
+  // Spiegelungen: nur der Himmel (Würfelbild der Kuppel), Glas und Wasser glänzen
+  const sky = skyEnvironment(a);
+  glaze(sc.group, sky, mood);
+  a.bank.setEnv(null);
+  a.envRT = null;
+  a.envDirty = false;
+  a.captureEnv = () => undefined;
+  a.hemi.intensity *= 0.35;
   if (sc.far) {
     a.camera.far = sc.far;
     a.pipe.setFar(sc.far);
@@ -108,7 +156,8 @@ export async function prepareBake(viewer: unknown, mood: LightId) {
   aim();
 
   const comp = a.pipe.comp.uniforms;
-  comp.uPaper.value = 0;
+  comp.uGrain.value = 0;
+  comp.uContrast.value = 0;
   comp.uVignette.value = 0;
   comp.uWarm.value = 0;
   a.syncCamera = () => undefined;

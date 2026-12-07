@@ -127,7 +127,9 @@ export function tentTex(text: string) {
       g.fillRect(0, 0, w, h);
       g.fillStyle = ORANGE;
       g.fillRect(0, h - 26, w, 26);
-      g.font = `700 120px ${SERIF}`;
+      let size = 120;
+      g.font = `700 ${size}px ${SERIF}`;
+      while (g.measureText(text).width > w * 0.88 && size > 30) g.font = `700 ${(size -= 4)}px ${SERIF}`;
       g.fillStyle = INK;
       g.textAlign = "center";
       g.textBaseline = "middle";

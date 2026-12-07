@@ -54,6 +54,9 @@ export function onWall(s: { w: number; d: number }, side: Side, u: number, y: nu
 
 export function shell(s: ShellSpec): Shell {
   const t = s.t ?? 0.3;
+  // dicke Bauteile verdecken die Sonne mit ihrer Außenseite (sonst Lichtspalt an der Decke)
+  s.wall.shadowSide = THREE.FrontSide;
+  s.ceiling.shadowSide = THREE.FrontSide;
   const root = group();
   const walls = group(root);
   const sides: Side[] = ["n", "s", "e", "w"];
@@ -64,6 +67,9 @@ export function shell(s: ShellSpec): Shell {
       if (u1 - u0 < 0.001 || y1 - y0 < 0.001) return;
       const len = u1 - u0;
       const u = (u0 + u1) / 2;
+      // Wände greifen in Decke und Boden: kein Lichtspalt in den Ecken
+      if (y1 >= s.h) y1 = s.h + 0.22;
+      if (y0 <= 0) y0 = -0.18;
       const hh = y1 - y0;
       if (side === "n") B(walls, len, hh, t, s.wall, u, y0, -s.d / 2 - t / 2);
       if (side === "s") B(walls, len, hh, t, s.wall, u, y0, s.d / 2 + t / 2);
@@ -97,6 +103,19 @@ export function shell(s: ShellSpec): Shell {
   bakeStatic(ceiling, s.wallTile ?? 3);
   item(ceiling, { vocab: "ceiling", block: false, noBlob: true });
   return { group: root, walls, floor, ceiling };
+}
+
+/** Lamellenwand: senkrechte Holzleisten vor dunklem Filz, optional mit Lichtband oben (lokal: Wandfläche XY, nach +z) */
+export function slatWall(w: number, h: number, o: { slat: Mat; back: Mat; led?: Mat; pitch?: number }) {
+  const g = group();
+  const p = o.pitch ?? 0.062;
+  B(g, w, h, 0.02, o.back, 0, 0, 0.01);
+  const n = Math.floor(w / p);
+  for (let i = 0; i < n; i++) B(g, p * 0.62, h, 0.035, o.slat, -w / 2 + (i + 0.5) * (w / n), 0, 0.037);
+  B(g, w + 0.04, 0.05, 0.075, o.slat, 0, h, 0.037);
+  if (o.led) M(G.box(w - 0.1, 0.012, 0.02), o.led, [0, h - 0.012, 0.075], undefined, g, { soft: true });
+  item(g, { vocab: "wall", block: false, noBlob: true });
+  return g;
 }
 
 /** Sockelleisten (Unterbrechung an Türen) und optional Deckenprofil. */

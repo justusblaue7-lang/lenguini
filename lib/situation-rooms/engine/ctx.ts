@@ -124,14 +124,16 @@ export interface RoomDef {
   /** Richtung, aus der die Sonne kommt (0 = Osten/+x, π/2 = Süden/+z, π = Westen, −π/2 = Norden) */
   sunAz: number;
   defaults: { wall: string; floor: FloorId; accent: string; light?: LightId };
+  /** halber Öffnungswinkel der Lichtquelle in rad: Sonne klein, Studiolicht groß (weiche Schatten) */
+  sunSize?: number;
   /** Belichtung (Standard 1) */
   exposure?: number;
   /** Lichtstimmungen dieses Raums (überschreiben die Grundwerte) */
   moods?: Partial<Record<LightId, Partial<Mood>>>;
   /** Dunst für Fernsicht (Farbe, Beginn, Ende in m) */
   fog?: { color: string; near: number; far: number; byMood?: Partial<Record<LightId, string>> };
-  /** Tusche mit der Entfernung ausblenden: ab, bis (m), Restanteil */
-  inkFade?: [number, number, number];
+  /** Aufnahmepunkt für die Spiegelungen des Raums (Standard: Raummitte, Augenhöhe) */
+  envAt?: V3;
   /** Sichtweite der Kamera in m (Standard 90; Fernsicht über eine Stadt braucht mehr) */
   far?: number;
 }
