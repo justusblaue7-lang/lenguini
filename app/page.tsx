@@ -1738,24 +1738,6 @@ export default function Home() {
 
         {/* Start: Lenguini geht zu seinem Bücherstapel, setzt sich, zeichnet und wirft die Skizzen zu den Situation Rooms (h1 wird getippt) */}
         <StartWalk />
-
-        {/* Weiter zu den Situation Rooms: Pfeil mittig auf der Naht */}
-        <a
-          href="#warum"
-          data-seam-arrow=""
-          aria-label={t("Weiter zu den Lenguini Situation Rooms", "On to the Lenguini Situation Rooms")}
-          className="group absolute bottom-0 left-1/2 z-20 flex -translate-x-1/2 translate-y-1/2 flex-col items-center focus-visible:outline-none"
-        >
-          <span className="sr-arrow flex h-12 w-12 items-center justify-center rounded-full bg-white/85 text-[#C2410C] shadow-[0_12px_30px_rgba(194,65,12,0.16)] ring-1 ring-[#F26A21]/25 backdrop-blur transition duration-300 group-hover:bg-white group-hover:text-[#F26A21] group-hover:shadow-[0_16px_38px_rgba(194,65,12,0.26)] group-focus-visible:ring-2 group-focus-visible:ring-[#1C120C]">
-            <svg viewBox="0 0 24 24" className="h-5 w-5" aria-hidden="true">
-              <path d="M12 5v13M6.5 12.5 12 18l5.5-5.5" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
-            </svg>
-          </span>
-          <span className="pointer-events-none absolute top-full mt-2.5 translate-y-1 whitespace-nowrap rounded-full bg-[#1C120C] px-3.5 py-1.5 text-xs font-semibold tracking-[0.02em] text-white opacity-0 shadow-[0_8px_20px_rgba(28,18,12,0.2)] transition duration-300 group-hover:translate-y-0 group-hover:opacity-100 group-focus-visible:translate-y-0 group-focus-visible:opacity-100">
-            Lenguini Situation Rooms
-          </span>
-          <style>{`.sr-arrow { animation: srBob 2.6s ease-in-out infinite; } @keyframes srBob { 50% { transform: translateY(4px); } } [data-motion="reduce"] .sr-arrow { animation: none; }`}</style>
-        </a>
       </section>
 
       {/* Ab hier bis „Kontakt“ liegt alles auf EINEM Farbfeld (CONTENT_FIELD). Die Leiste ist

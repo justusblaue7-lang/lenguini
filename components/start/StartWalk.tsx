@@ -262,68 +262,47 @@ export function StartWalk() {
       const box = el.getBoundingClientRect();
       const rel = (r: DOMRect) => ({ l: r.left - box.left, t: r.top - box.top, r: r.right - box.left, b: r.bottom - box.top });
       const head = document.querySelector("#warum h2");
-      const arrow = document.querySelector("[data-seam-arrow] > span");
       const W = geo.W;
       const m = Math.max(12, W * 0.03);
       const w = Math.max(58, Math.min(130, W * 0.075));
       const h = w * SKETCH_AR;
-      const top = lineY + h * 0.75 + 10;
+      const lang = langRef.current;
+      const langBottom = lang ? rel(lang.getBoundingClientRect()).b : lineY + 24;
+      const top = langBottom + h * 0.65 + 12; // unter der Sprachenzeile
       const headTop = head ? rel(head.getBoundingClientRect()).t : top + 4 * h;
       // deutlicher Abstand zur Überschrift der Situation Rooms
       const bottom = Math.max(top + h * 0.8, headTop - h * 0.6 - Math.max(110, W * 0.1));
       const left = m + w / 2;
-      // links vom Pfeil
-      const right = Math.min(W - m - w / 2, Math.max(left + 3 * w, W * 0.44 - w * 0.5));
-      const FX = [0.04, 0.3, 0.52, 0.77, 0.97, 0.2];
-      const FY = [0.3, 0.92, 0.18, 0.7, 0.32, 0.55];
+      // links vom Knopf
+      const right = Math.min(W - m - w / 2, Math.max(left + 3 * w, W * 0.56 - w * 0.5));
+      // gleichmäßig verteilt, auf und ab – nichts überlappt
+      const FX = [0.01, 0.4, 0.79, 0.6, 0.99, 0.2];
+      const FY = [0.2, 0.05, 0.12, 0.95, 0.75, 0.85];
       // Knopf „Projektstunde ansehen“ im freien Gang rechts, auf der Höhe der Skizzen
       const btn = btnRef.current;
       const bw = btn?.offsetWidth ?? 200;
       const bh = btn?.offsetHeight ?? 44;
-      const ar = arrow ? rel(arrow.getBoundingClientRect()) : null;
-      // Handy: mittig unter dem Pfeil (rechts daneben ist kein Platz)
       const narrow = W < 640;
       const bx = narrow ? W / 2 : Math.min(W - m - bw / 2, W * 0.74);
-      const by = narrow && ar ? ar.b + 14 + bh / 2 : (top + bottom) / 2;
+      // Handy: Knopf mittig zwischen zwei Reihen aus je drei Skizzen
+      const by = narrow ? langBottom + h + 56 + bh / 2 : (top + bottom) / 2;
       setBtnPos({ x: bx, y: by });
-      const lang = langRef.current;
-      if (narrow && ar) {
-        // Handy: feste freie Plätze – je zwei links und rechts vom Pfeil, zwei unter dem Knopf
-        const y1 = (lang ? rel(lang.getBoundingClientRect()).b : lineY + 24) + 12 + h / 2;
-        const y2 = by - bh / 2 - 12 - h / 2;
-        const y3 = by + bh / 2 + 22 + h / 2;
-        const inner = ar.l - 14 - w / 2; // dicht am Pfeil
+      if (narrow) {
+        const y1 = langBottom + 14 + h / 2;
+        const y2 = by + bh / 2 + 24 + h / 2;
         setSlots(
           [
-            [left + (inner - left) * 0.15, y1],
-            [left + (inner - left) * 0.8, y2],
-            [W - left - (inner - left) * 0.75, y1 + 2],
-            [W * 0.69, y3 + 8],
-            [W - left - (inner - left) * 0.1, y2 - 2],
-            [W * 0.27, y3],
-          ].map(([x, y]) => ({ x, y, w })),
+            [0.15, y1],
+            [0.5, y1 + 18],
+            [0.85, y1 + 4],
+            [0.82, y2 + 2],
+            [0.48, y2 + 16],
+            [0.17, y2 + 6],
+          ].map(([fx, y]) => ({ x: W * fx, y, w })),
         );
         return;
       }
-      const avoid = [
-        ar,
-        { l: bx - bw / 2, r: bx + bw / 2, t: by - bh / 2, b: by + bh / 2 },
-        lang ? rel(lang.getBoundingClientRect()) : null,
-      ].filter((r): r is { l: number; r: number; t: number; b: number } => !!r);
-      setSlots(
-        FX.map((fx, k) => {
-          let x = left + (right - left) * fx;
-          let y = top + (bottom - top) * FY[k];
-          for (const a of avoid) {
-            if (!(x + w / 2 > a.l - 12 && x - w / 2 < a.r + 12 && y + h / 2 > a.t - 12 && y - h / 2 < a.b + 12)) continue;
-            const toLeft = x < (a.l + a.r) / 2;
-            if (toLeft && a.l - 12 - w / 2 >= left) x = a.l - 12 - w / 2;
-            else if (!toLeft && a.r + 12 + w / 2 <= W - m - w / 2) x = a.r + 12 + w / 2;
-            else y = a.b + 12 + h / 2;
-          }
-          return { x, y, w };
-        }),
-      );
+      setSlots(FX.map((fx, k) => ({ x: left + (right - left) * fx, y: top + (bottom - top) * FY[k], w })));
     };
     place();
     window.addEventListener("resize", place);
