@@ -469,13 +469,13 @@ const frequencyOptions: { value: SessionFrequency; label: string; labelEn: strin
   { value: "x8", label: "8×", labelEn: "8×" },
 ];
 
-// Preise je Einheit und Dauer. Einzelstunde: 25 € (50 Min.) bzw. 35 € (80 Min.); Monatspakete
-// (4×, 6×, 8×): 50 Min. 89 €, 129 €, 159 € und 80 Min. 119 €, 189 €, 219 €.
+// Preise je Einheit und Dauer. Einzelstunde: 25 € (50 Min.) bzw. 30 € (80 Min.); Monatspakete
+// (4×, 6×, 8×): 50 Min. 89 €, 129 €, 159 € und 80 Min. 119 €, 159 €, 199 €.
 const pricingTable: Record<SessionFrequency, Record<SessionDuration, number>> = {
-  single: { 50: 25, 80: 35 },
+  single: { 50: 25, 80: 30 },
   x4: { 50: 89, 80: 119 },
-  x6: { 50: 129, 80: 189 },
-  x8: { 50: 159, 80: 219 },
+  x6: { 50: 129, 80: 159 },
+  x8: { 50: 159, 80: 199 },
 };
 const sessionsPerPackage: Record<SessionFrequency, number> = { single: 1, x4: 4, x6: 6, x8: 8 };
 
