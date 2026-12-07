@@ -67,6 +67,8 @@ const SYLLABLES: Record<string, string> = {
 
 interface Geo {
   W: number;
+  desktop: boolean; // Desktop-Komposition (ab 1200 px Fensterbreite, wie in globals.css)
+  rem: number; // Grundschrift – wächst ab 1200 px mit dem Bildschirm (globals.css)
   fs: number;
   k: number;
   x0: number; // linke Kante des Sitzbilds
@@ -200,10 +202,13 @@ export function StartWalk() {
     const meas = measRef.current;
     if (!el || !meas) return;
     let lastW = -1;
+    let lastRem = -1;
     const measure = () => {
       const W = el.getBoundingClientRect().width;
-      if (!W || Math.abs(W - lastW) < 1) return;
+      const rem = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
+      if (!W || (Math.abs(W - lastW) < 1 && Math.abs(rem - lastRem) < 0.05)) return;
       lastW = W;
+      lastRem = rem;
       const n = sentence.length;
       const widthAt = (px: number) => {
         meas.style.fontSize = `${px}px`;
@@ -212,7 +217,6 @@ export function StartWalk() {
       // eine Zeile auf jedem Gerät (wie auf dem Desktop) – die Schrift passt sich der Breite an
       const m = Math.max(18, W * 0.045);
       const avail = W - 2 * m;
-      const rem = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
       const k = K;
       // In der echten Größe messen: Safaris Serifenschrift (New York) läuft klein deutlich breiter als groß
       let fs = Math.min(MAX_FS * rem, avail / (widthAt(100) / 100 + allow(k)));
@@ -221,7 +225,7 @@ export function StartWalk() {
       const widest = widthAt(fs);
       const x0 = Math.max(m, (W - widest - allow(k) * fs) / 2);
       const H = fs * k;
-      setGeo({ W, fs, k, x0, tx: x0 + allow(k) * fs, rowH: H * 1.02, top: 0, rows });
+      setGeo({ W, desktop: window.matchMedia("(min-width: 1200px)").matches, rem, fs, k, x0, tx: x0 + allow(k) * fs, rowH: H * 1.02, top: 0, rows });
     };
     measure();
     const ro = new ResizeObserver(measure);
@@ -264,14 +268,16 @@ export function StartWalk() {
       const head = document.querySelector("#warum h2");
       const W = geo.W;
       const m = Math.max(12, W * 0.03);
-      const w = Math.max(58, Math.min(130, W * 0.075));
+      // Desktop: fest in rem, also auf jedem Bildschirm gleich groß im Verhältnis zur Seite
+      const desktop = geo.desktop;
+      const w = desktop ? 7.25 * geo.rem : W >= 640 ? Math.max(76, W * 0.085) : 58;
       const h = w * SKETCH_AR;
       const lang = langRef.current;
       const langBottom = lang ? rel(lang.getBoundingClientRect()).b : lineY + 24;
       const top = langBottom + h * 0.65 + 12; // unter der Sprachenzeile
       const headTop = head ? rel(head.getBoundingClientRect()).t : top + 4 * h;
       // deutlicher Abstand zur Überschrift der Situation Rooms
-      const bottom = Math.max(top + h * 0.8, headTop - h * 0.6 - Math.max(110, W * 0.1));
+      const bottom = Math.max(top + h * 0.8, headTop - h * 0.6 - (desktop ? 8 * geo.rem : 100));
       const left = m + w / 2;
       // links vom Knopf
       const right = Math.min(W - m - w / 2, Math.max(left + 3 * w, W * 0.56 - w * 0.5));
@@ -493,7 +499,7 @@ export function StartWalk() {
       <p
         ref={langRef}
         className={`absolute font-medium uppercase leading-[1.5] tracking-[0.1em] text-[#4A2A18]/55 sm:tracking-[0.18em] transition-opacity duration-700 ${reduced || typing === "done" ? "opacity-100" : "opacity-0"}`}
-        style={{ left: geo ? (geo.W < 640 ? geo.x0 : geo.tx) : "5%", top: lineY + (geo ? Math.max(8, geo.fs * 0.16) : 8), fontSize: geo ? Math.max(11, Math.min(14, geo.fs * 0.19)) : 12, maxWidth: geo ? geo.W - (geo.W < 640 ? geo.x0 : geo.tx) - 12 : undefined }}
+        style={{ left: geo ? (geo.W < 640 ? geo.x0 : geo.tx) : "5%", top: lineY + (geo ? Math.max(8, geo.fs * 0.16) : 8), fontSize: geo ? (geo.desktop ? Math.max(14, 0.9375 * geo.rem) : geo.W >= 640 ? 13 : 11) : 12, maxWidth: geo ? geo.W - (geo.W < 640 ? geo.x0 : geo.tx) - 12 : undefined }}
       >
         {t("Deutsch · Englisch · Spanisch · Französisch", "German · English · Spanish · French")}
       </p>
