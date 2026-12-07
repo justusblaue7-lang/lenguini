@@ -194,7 +194,7 @@ export function StartWalk() {
     };
   }, []);
 
-  // Maße: Überschrift einmal in 100 px messen, daraus Schriftgröße und Zeilen
+  // Maße: Breite der Überschrift messen, daraus Schriftgröße und Lage
   useLayoutEffect(() => {
     const el = boxRef.current;
     const meas = measRef.current;
@@ -202,29 +202,23 @@ export function StartWalk() {
     let lastW = -1;
     const measure = () => {
       const W = el.getBoundingClientRect().width;
-      const node = meas.firstChild;
-      if (!node || !W || Math.abs(W - lastW) < 1) return;
+      if (!W || Math.abs(W - lastW) < 1) return;
       lastW = W;
-      const ml = meas.getBoundingClientRect().left;
       const n = sentence.length;
-      const range = document.createRange();
-      const left: number[] = [];
-      for (let i = 0; i < n; i++) {
-        range.setStart(node, i);
-        range.setEnd(node, i + 1);
-        left.push(range.getBoundingClientRect().left - ml);
-      }
-      const end = meas.getBoundingClientRect().width;
-      const R100 = left.map((_, i) => (i + 1 < n ? left[i + 1] : end));
-      const w100 = (a: number, b: number) => R100[b - 1] - left[a];
+      const widthAt = (px: number) => {
+        meas.style.fontSize = `${px}px`;
+        return meas.getBoundingClientRect().width;
+      };
       // eine Zeile auf jedem Gerät (wie auf dem Desktop) – die Schrift passt sich der Breite an
-      const m = Math.max(14, W * 0.045);
+      const m = Math.max(18, W * 0.045);
       const avail = W - 2 * m;
       const rem = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
       const k = K;
-      const fs = Math.min(MAX_FS * rem, avail / (w100(0, n) / 100 + allow(k)));
+      // In der echten Größe messen: Safaris Serifenschrift (New York) läuft klein deutlich breiter als groß
+      let fs = Math.min(MAX_FS * rem, avail / (widthAt(100) / 100 + allow(k)));
+      for (let i = 0; i < 4; i++) fs = Math.min(fs, avail / (widthAt(fs) / fs + allow(k)));
       const rows: [number, number][] = [[0, n]];
-      const widest = Math.max(...rows.map(([a, b]) => (w100(a, b) * fs) / 100));
+      const widest = widthAt(fs);
       const x0 = Math.max(m, (W - widest - allow(k) * fs) / 2);
       const H = fs * k;
       setGeo({ W, fs, k, x0, tx: x0 + allow(k) * fs, rowH: H * 1.02, top: 0, rows });
@@ -278,8 +272,8 @@ export function StartWalk() {
       // deutlicher Abstand zur Überschrift der Situation Rooms
       const bottom = Math.max(top + h * 0.8, headTop - h * 0.6 - Math.max(110, W * 0.1));
       const left = m + w / 2;
-      // Desktop: links vom Pfeil; Handy: ganze Breite, am Pfeil vorbei
-      const right = W < 640 ? W - m - w / 2 : Math.min(W - m - w / 2, Math.max(left + 3 * w, W * 0.44 - w * 0.5));
+      // links vom Pfeil
+      const right = Math.min(W - m - w / 2, Math.max(left + 3 * w, W * 0.44 - w * 0.5));
       const FX = [0.04, 0.3, 0.52, 0.77, 0.97, 0.2];
       const FY = [0.3, 0.92, 0.18, 0.7, 0.32, 0.55];
       // Knopf „Projektstunde ansehen“ im freien Gang rechts, auf der Höhe der Skizzen
@@ -293,6 +287,24 @@ export function StartWalk() {
       const by = narrow && ar ? ar.b + 14 + bh / 2 : (top + bottom) / 2;
       setBtnPos({ x: bx, y: by });
       const lang = langRef.current;
+      if (narrow && ar) {
+        // Handy: feste freie Plätze – je zwei links und rechts vom Pfeil, zwei unter dem Knopf
+        const y1 = (lang ? rel(lang.getBoundingClientRect()).b : lineY + 24) + 12 + h / 2;
+        const y2 = by - bh / 2 - 12 - h / 2;
+        const y3 = by + bh / 2 + 22 + h / 2;
+        const inner = ar.l - 14 - w / 2; // dicht am Pfeil
+        setSlots(
+          [
+            [left + (inner - left) * 0.15, y1],
+            [left + (inner - left) * 0.8, y2],
+            [W - left - (inner - left) * 0.75, y1 + 2],
+            [W * 0.69, y3 + 8],
+            [W - left - (inner - left) * 0.1, y2 - 2],
+            [W * 0.27, y3],
+          ].map(([x, y]) => ({ x, y, w })),
+        );
+        return;
+      }
       const avoid = [
         ar,
         { l: bx - bw / 2, r: bx + bw / 2, t: by - bh / 2, b: by + bh / 2 },
@@ -476,8 +488,8 @@ export function StartWalk() {
   const seatFrame = stage === "wind" ? 8 : stage === "throw" ? 9 : -1;
 
   return (
-    <div ref={boxRef} className="relative w-full select-none overflow-x-clip pb-[clamp(5rem,10vw,8.5rem)] pt-[clamp(2.75rem,5.5vw,5.5rem)]">
-      {/* Messsatz (100 px, gleiche Schrift) */}
+    <div ref={boxRef} className="relative w-full select-none overflow-x-clip pb-[clamp(7rem,10vw,8.5rem)] pt-[clamp(2.75rem,5.5vw,5.5rem)]">
+      {/* Messsatz (gleiche Schrift, Größe setzt measure) */}
       <span ref={measRef} aria-hidden="true" className="invisible absolute left-0 top-0 whitespace-pre font-serif text-[100px] font-medium tracking-[-0.025em]">
         {sentence}
       </span>
