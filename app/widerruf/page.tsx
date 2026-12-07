@@ -8,7 +8,7 @@ export const metadata: Metadata = {
 
 export default function WiderrufPage() {
   return (
-    <LegalPage title="Muster-Widerrufsformular">
+    <LegalPage title={"Muster-Widerrufs\u00ADformular"}>
       <P>
         Wenn Sie den Vertrag widerrufen wollen, können Sie dieses Formular
         ausfüllen und per E-Mail zurücksenden. Näheres zum Widerrufsrecht

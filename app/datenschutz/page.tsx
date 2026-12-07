@@ -8,7 +8,7 @@ export const metadata: Metadata = {
 
 export default function DatenschutzPage() {
   return (
-    <LegalPage title="Datenschutzerklärung" updated="Stand: Oktober 2026">
+    <LegalPage title={"Datenschutz\u00ADerklärung"} updated="Stand: Oktober 2026">
       <H2>1. Verantwortlicher</H2>
       <P>
         Verantwortlich für die Datenverarbeitung auf dieser Website ist:

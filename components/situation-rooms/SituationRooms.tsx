@@ -90,10 +90,10 @@ export function SituationRooms() {
               className={`object-cover transition-[opacity,transform] duration-700 ease-out motion-safe:group-hover:scale-[1.015] ${r.id === active ? "opacity-100" : "opacity-0"}`}
             />
           ))}
-          <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 bottom-0 h-3/4 bg-gradient-to-t sm:h-2/3 from-[#1C120C]/78 via-[#1C120C]/28 to-transparent" />
+          <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 bottom-0 h-full bg-gradient-to-t from-[#1C120C]/88 via-[#1C120C]/55 to-[#1C120C]/5 lg:h-2/3 lg:from-[#1C120C]/78 lg:via-[#1C120C]/28 lg:to-transparent" />
           <div className="absolute inset-x-0 bottom-0 flex flex-col gap-5 p-5 text-white sm:flex-row sm:items-end sm:justify-between sm:p-9">
             <div className="max-w-xl">
-              <p className="flex items-center gap-3 text-sm font-semibold uppercase tracking-[0.2em] text-[#F6A160]">
+              <p className="flex items-center gap-3 text-sm font-semibold uppercase tracking-[0.2em] text-[#FFB27A] [text-shadow:0_1px_10px_rgba(28,18,12,0.55)]">
                 <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#F26A21] text-base tracking-normal text-white">{room.letter}</span>
                 {t(room.place.de, room.place.en)}
               </p>

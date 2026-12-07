@@ -8,7 +8,7 @@ export const metadata: Metadata = {
 
 export default function AGBPage() {
   return (
-    <LegalPage title="Allgemeine Geschäftsbedingungen" updated="Stand: August 2026">
+    <LegalPage title={"Allgemeine Geschäfts\u00ADbedingungen"} updated="Stand: August 2026">
       <H2>1. Anbieter und Geltungsbereich</H2>
       <P>
         Diese Bedingungen gelten für alle Verträge über Sprachunterricht

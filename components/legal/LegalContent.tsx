@@ -29,7 +29,8 @@ export function LegalPage({
           ← Zur Startseite
         </Link>
 
-        <h1 className="mt-6 font-serif text-4xl leading-[1.05] tracking-[-0.03em] text-[#1C120C] sm:text-5xl">
+        {/* lange Wörter trennen nur an den Wortfugen (weiche Trennstriche im Titel), statt auf schmalen Handys überzustehen */}
+        <h1 lang="de" className="mt-6 break-words font-serif text-[2rem] leading-[1.05] tracking-[-0.03em] text-[#1C120C] [hyphens:manual] min-[360px]:text-4xl sm:text-5xl">
           {title}
         </h1>
 
