@@ -5,7 +5,7 @@
 // Diese Datei enthält zwei Dinge:
 //
 //   1. STAMMDATEN  – Sprach-Metadaten und Regionen (Weltkoordinaten + Panorama).
-//                    Die Regionen speisen die Mapbox-Karte in CultureSection.tsx.
+//                    Die Regionen speisen die Auswahl in CultureSection.tsx.
 //
 //   2. PLACEMENT   – Item-Bänke A1–C2 für alle vier Sprachen plus die komplette
 //                    Einstufungs-Engine als reine Funktionen (kein React).
