@@ -8,6 +8,8 @@ import Map, { Marker, AttributionControl, type MapRef } from "react-map-gl/mapbo
 import "mapbox-gl/dist/mapbox-gl.css";
 import { fluid } from "@/lib/fluid";
 
+const MAP_TOKEN = process.env.NEXT_PUBLIC_MAPBOX_TOKEN;
+
 interface CultureSectionProps {
   regions: Region[];
   accentColor: string;
@@ -217,10 +219,12 @@ export function CultureSection({ regions, accentColor, languageKey }: CultureSec
           {t("Regionen entdecken", "Discover regions")}
         </h3>
         <p className="mt-2 max-w-2xl text-sm text-[#6B3B24] sm:text-base">
-          {t(
-            "Lenguini war schon dort. Auf eine Pfote tippen und die jeweilige Region kennenlernen.",
-            "Lenguini has already been there. Tap a paw print to discover the region.",
-          )}
+          {MAP_TOKEN
+            ? t(
+                "Lenguini war schon dort. Auf eine Pfote tippen und die jeweilige Region kennenlernen.",
+                "Lenguini has already been there. Tap a paw print to discover the region.",
+              )
+            : t("Lenguini war schon dort. Eine Region wählen und sie kennenlernen.", "Lenguini has already been there. Pick a region to discover it.")}
         </p>
 
         <p className="sr-only">
@@ -230,42 +234,45 @@ export function CultureSection({ regions, accentColor, languageKey }: CultureSec
           )}
         </p>
 
-        <div className="mt-6 h-[13.75rem] w-full overflow-hidden rounded-[1.75rem] border border-white/70 bg-[#FBF3E7] shadow-[inset_0_1px_0_rgba(255,255,255,0.8)] sm:h-[17.5rem]">
-          <Map
-            ref={mapRef}
-            mapboxAccessToken={process.env.NEXT_PUBLIC_MAPBOX_TOKEN}
-            initialViewState={{ ...initialCenter, zoom: 2 }}
-            mapStyle="mapbox://styles/mapbox/light-v11"
-            style={{ width: "100%", height: "100%" }}
-            scrollZoom={false}
-            cooperativeGestures
-            onError={(e) => console.error("Mapbox error:", e.error?.message ?? e)}
-            onLoad={() => {
-              const map = mapRef.current;
-              if (!map) return;
-              map.resize();
-              map.fitBounds(bounds, { padding: MAP_PADDING, maxZoom: 11, duration: 0 });
-            }}
-          >
-            <AttributionControl compact />
-            {regions.map((region) => {
-              const isActive = region.id === selectedRegion?.id;
-              return (
-                <Marker key={region.id} longitude={region.lng} latitude={region.lat} anchor="bottom">
-                  <button
-                    type="button"
-                    onClick={() => setSelectedId(region.id)}
-                    aria-pressed={isActive}
-                    aria-label={t(region.name, region.nameEn)}
-                    className="cursor-pointer border-none bg-transparent p-0"
-                  >
-                    <PawPin active={isActive} color={isActive ? accentColor : "#8A6A4A"} />
-                  </button>
-                </Marker>
-              );
-            })}
-          </Map>
-        </div>
+        {/* Ohne Mapbox-Schlüssel (NEXT_PUBLIC_MAPBOX_TOKEN) keine kaputte Karte – die Regionen bleiben über die Knöpfe darunter erreichbar */}
+        {MAP_TOKEN && (
+          <div className="mt-6 h-[13.75rem] w-full overflow-hidden rounded-[1.75rem] border border-white/70 bg-[#FBF3E7] shadow-[inset_0_1px_0_rgba(255,255,255,0.8)] sm:h-[17.5rem]">
+            <Map
+              ref={mapRef}
+              mapboxAccessToken={MAP_TOKEN}
+              initialViewState={{ ...initialCenter, zoom: 2 }}
+              mapStyle="mapbox://styles/mapbox/light-v11"
+              style={{ width: "100%", height: "100%" }}
+              scrollZoom={false}
+              cooperativeGestures
+              onError={(e) => console.error("Mapbox error:", e.error?.message ?? e)}
+              onLoad={() => {
+                const map = mapRef.current;
+                if (!map) return;
+                map.resize();
+                map.fitBounds(bounds, { padding: MAP_PADDING, maxZoom: 11, duration: 0 });
+              }}
+            >
+              <AttributionControl compact />
+              {regions.map((region) => {
+                const isActive = region.id === selectedRegion?.id;
+                return (
+                  <Marker key={region.id} longitude={region.lng} latitude={region.lat} anchor="bottom">
+                    <button
+                      type="button"
+                      onClick={() => setSelectedId(region.id)}
+                      aria-pressed={isActive}
+                      aria-label={t(region.name, region.nameEn)}
+                      className="cursor-pointer border-none bg-transparent p-0"
+                    >
+                      <PawPin active={isActive} color={isActive ? accentColor : "#8A6A4A"} />
+                    </button>
+                  </Marker>
+                );
+              })}
+            </Map>
+          </div>
+        )}
 
         <div className="mt-4 flex flex-wrap gap-2">
           {regions.map((region) => {
