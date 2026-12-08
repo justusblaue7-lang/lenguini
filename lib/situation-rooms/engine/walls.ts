@@ -1,6 +1,6 @@
 import * as THREE from "three";
 import { B, G, M, bake, group, mat, glow, rod, type V3 } from "./kit";
-import { canvasTex, photoTexture, textBlock, wrapLines, HAND, INK, ORANGE, SANS, SERIF } from "./textures";
+import { canvasTex, photoTexture, textBlock, wrapLines, HAND, INK, SANS, SERIF } from "./textures";
 import { quality } from "./quality";
 import type { RoomCtx } from "./ctx";
 import type { TargetLang } from "../vocab";
@@ -14,6 +14,8 @@ import type { TargetLang } from "../vocab";
  * eigene Renderings von Lenguini; Fotos von Wikimedia Commons, Nachweise im Impressum.
  */
 type T = (de: string, en: string) => string;
+/** ruhiges Terrakotta, passend zu Holz, Backstein und Lenguini */
+const TERRA = "#C2623A";
 type G2 = CanvasRenderingContext2D;
 
 const url = (n: string) => `/situation-rooms/walls/${n}${quality().tier === "phone" ? "-s" : ""}.webp`;
@@ -101,7 +103,7 @@ const JOB_HEAD: Record<TargetLang, string> = { de: "Welcher Job passt zu dir?", 
 const JOBS: { id: string; color: string; tone: string; dark?: boolean; text: Record<TargetLang, JobText> }[] = [
   {
     id: "dive",
-    color: "#0077c8",
+    color: "#3f5f6e",
     tone: "#0e5e74",
     text: {
       de: { title: "Meeresbiologie", place: "Kanarische Inseln", time: "Vollzeit, viel draußen", pay: "ca. 3.600 € im Monat", task: "Korallen schützen, tauchen, Daten auswerten", need: ["Neugier", "Geduld", "Teamgeist"] },
@@ -112,7 +114,7 @@ const JOBS: { id: string; color: string; tone: string; dark?: boolean; text: Rec
   },
   {
     id: "wind",
-    color: "#00a36c",
+    color: "#667c69",
     tone: "#b9cfe6",
     text: {
       de: { title: "Windkrafttechnik", place: "Nordsee", time: "14 Tage Einsatz, 14 frei", pay: "ca. 4.100 € im Monat", task: "Rotorblätter prüfen, 120 m über dem Boden", need: ["Schwindelfrei", "Technik", "Sorgfalt"] },
@@ -123,7 +125,7 @@ const JOBS: { id: string; color: string; tone: string; dark?: boolean; text: Rec
   },
   {
     id: "sound",
-    color: "#ff5a1f",
+    color: "#b4583a",
     tone: "#4a2a18",
     text: {
       de: { title: "Sounddesign", place: "Berlin", time: "Flexibel, oft abends", pay: "ca. 3.200 € im Monat", task: "Klänge für Filme und Spiele erfinden", need: ["Gutes Gehör", "Fantasie", "Ausdauer"] },
@@ -134,7 +136,7 @@ const JOBS: { id: string; color: string; tone: string; dark?: boolean; text: Rec
   },
   {
     id: "space",
-    color: "#5a2be2",
+    color: "#4b4a57",
     tone: "#0a0a0c",
     text: {
       de: { title: "Raumfahrt", place: "Köln und im All", time: "Missionen von 6 Monaten", pay: "ca. 6.000 € im Monat", task: "Experimente in der Schwerelosigkeit", need: ["Ruhe bewahren", "Englisch", "Fitness"] },
@@ -145,7 +147,7 @@ const JOBS: { id: string; color: string; tone: string; dark?: boolean; text: Rec
   },
   {
     id: "photo",
-    color: "#e0203c",
+    color: "#8c4034",
     tone: "#8a1512",
     text: {
       de: { title: "Naturfotografie", place: "Weltweit", time: "Frei, oft vor Sonnenaufgang", pay: "je nach Auftrag", task: "Tiere und Landschaften für Magazine fotografieren", need: ["Abenteuerlust", "Auge fürs Detail", "Geduld"] },
@@ -156,7 +158,7 @@ const JOBS: { id: string; color: string; tone: string; dark?: boolean; text: Rec
   },
   {
     id: "chef",
-    color: "#ffb400",
+    color: "#d9b98c",
     tone: "#2a2c52",
     dark: true,
     text: {
@@ -232,8 +234,8 @@ export function jobWall(ctx: RoomCtx, lang: TargetLang, frame: THREE.Material) {
       tx.need.forEach((n, k) => {
         fit(c, n, 800, 35, SANS, mw - 46);
         const bw = c.measureText(n).width + 44;
-        pill(c, x0 - 4, by, bw, 52, k === 0 ? "#fff200" : j.dark ? "#2a1a08" : "#ffffff");
-        c.fillStyle = k === 0 ? "#1c120c" : j.dark ? "#ffd76a" : j.color;
+        pill(c, x0 - 4, by, bw, 52, k === 0 ? "#f3d9a4" : j.dark ? "#2a1a08" : "#ffffff");
+        c.fillStyle = k === 0 ? "#1c120c" : j.dark ? "#f3d9a4" : j.color;
         c.fillText(n, x0 + 18, by + 38);
         by += 59;
       });
@@ -294,13 +296,13 @@ export function cityBoard(ctx: RoomCtx, t: T, o: { frame: THREE.Material; glass:
   });
   // Ideen der Menschen aus Lengione
   const notes: [string, string, number, number, number][] = [
-    [t("Bäume, die nachts leuchten und Strom sammeln!", "Trees that glow at night and collect power!"), "#ffe14a", -1.1, 0.1, -0.06],
-    [t("Auf den alten Gleisen picknicken.", "Let’s have picnics on the old tracks."), "#7ef0c0", 0.0, 0.1, 0.05],
-    [t("Mit dem Rad direkt übers Wasser zur Schule.", "Cycle to school right across the water."), "#ff9a5a", 1.08, 0.1, -0.04],
-    [t("Eine Seilbahn über den Fluss!", "A cable car across the river!"), "#7ad0ff", -1.1, -0.66, 0.05],
-    [t("Holt den Bach zurück in die Stadt.", "Bring the stream back into town."), "#ffe14a", -0.3, -0.665, -0.04],
-    [t("Jedes Dach ein kleines Kraftwerk.", "Every roof a small power station."), "#ff8ab8", 0.4, -0.66, 0.05],
-    [t("Wohnen auf dem See – bei Hochwasser schwimmen wir mit.", "Living on the lake – when it floods, we float."), "#7ef0c0", 1.08, -0.665, -0.05],
+    [t("Bäume, die nachts leuchten und Strom sammeln!", "Trees that glow at night and collect power!"), "#f3e3bd", -1.1, 0.1, -0.06],
+    [t("Auf den alten Gleisen picknicken.", "Let’s have picnics on the old tracks."), "#d5e0d3", 0.0, 0.1, 0.05],
+    [t("Mit dem Rad direkt übers Wasser zur Schule.", "Cycle to school right across the water."), "#f2cdb2", 1.08, 0.1, -0.04],
+    [t("Eine Seilbahn über den Fluss!", "A cable car across the river!"), "#d3e0e8", -1.1, -0.66, 0.05],
+    [t("Holt den Bach zurück in die Stadt.", "Bring the stream back into town."), "#f3e3bd", -0.3, -0.665, -0.04],
+    [t("Jedes Dach ein kleines Kraftwerk.", "Every roof a small power station."), "#efd6cb", 0.4, -0.66, 0.05],
+    [t("Wohnen auf dem See – bei Hochwasser schwimmen wir mit.", "Living on the lake – when it floods, we float."), "#d5e0d3", 1.08, -0.665, -0.05],
   ];
   notes.forEach(([text, col, x, y, r], i) =>
     card(b, 0.34, 0.25, 1300, (k, w, h) => {
@@ -315,7 +317,7 @@ export function cityBoard(ctx: RoomCtx, t: T, o: { frame: THREE.Material; glass:
     }, x, y, { z: 0.04 + i * 0.0006, rot: r, thick: 0.001, ei }),
   );
   card(b, 1.62, 0.17, 900, (k, w, h) => {
-    k.fillStyle = ORANGE;
+    k.fillStyle = TERRA;
     k.fillRect(0, 0, w, h);
     k.fillStyle = "#ffffff";
     k.textAlign = "center";
@@ -323,7 +325,7 @@ export function cityBoard(ctx: RoomCtx, t: T, o: { frame: THREE.Material; glass:
     const s = t("Ideen der Bevölkerung", "Ideas from the people");
     fit(k, s, 900, 112, SANS, w - 70);
     k.fillText(s, w / 2, h / 2 + 5);
-  }, 0, H / 2 - 0.05, { z: 0.045, rot: -0.012, thick: 0.002, side: ORANGE, ei });
+  }, 0, H / 2 - 0.05, { z: 0.045, rot: -0.012, thick: 0.002, side: TERRA, ei });
   return g;
 }
 
@@ -419,13 +421,13 @@ export function storyWall(ctx: RoomCtx, t: T) {
   B(g, W, H, 0.006, mat("#0a0809", { surf: "paper" }), 0, 0, 0.053);
   const z = 0.057;
   // die Westwand des Studios liegt im Dunkeln
-  const ei = 0.8;
+  const ei = 0.6;
   const dark = "#0a0809";
   card(g, 3.1, 0.2, 620, (c, w, h) => {
     c.fillStyle = dark;
     c.fillRect(0, 0, w, h);
     c.textBaseline = "middle";
-    c.fillStyle = ORANGE;
+    c.fillStyle = TERRA;
     c.font = `900 38px ${SANS}`;
     c.fillText("STORYBOARD", 4, 24);
     c.fillStyle = "#ffffff";
@@ -443,7 +445,7 @@ export function storyWall(ctx: RoomCtx, t: T) {
     card(g, fw, 0.095, 900, (c, w, h) => {
       c.fillStyle = dark;
       c.fillRect(0, 0, w, h);
-      pill(c, 0, 12, 92, 62, ORANGE);
+      pill(c, 0, 12, 92, 62, TERRA);
       c.fillStyle = "#ffffff";
       c.textBaseline = "middle";
       c.textAlign = "center";
@@ -460,7 +462,7 @@ export function storyWall(ctx: RoomCtx, t: T) {
   const lx = W / 2 - 0.075 - lw / 2;
   photo(ctx, g, "location", lw, lh, lx, H - 0.14 - lh / 2, { z: z + 0.002, tone: "#8a7a4a", border: 0.016, rot: -0.015, ei });
   card(g, lw + 0.03, 0.42, 900, (c, w, h) => {
-    c.fillStyle = ORANGE;
+    c.fillStyle = TERRA;
     c.fillRect(0, 0, w, h);
     c.fillStyle = "#ffffff";
     c.font = `800 40px ${SANS}`;
@@ -470,7 +472,7 @@ export function storyWall(ctx: RoomCtx, t: T) {
     c.fillText("Mountains", 30, 286, w - 60);
     c.font = `600 34px ${SANS}`;
     c.fillText("Maroon Bells, Colorado", 34, 344, w - 60);
-  }, lx, H - 0.14 - lh - 0.275, { z, thick: 0.004, ei, side: ORANGE });
+  }, lx, H - 0.14 - lh - 0.275, { z, thick: 0.004, ei, side: TERRA });
   return bake(g);
 }
 
@@ -493,7 +495,7 @@ export function ideaGenerator(ctx: RoomCtx, t: T, frame: THREE.Material) {
     c.font = `900 158px ${SANS}`;
     let x = 4;
     // jeder Teil in der Farbe seines Schritts
-    for (const [s, col] of [[t("Ideen", "Idea"), "#2448f0"], [t("-", " "), "#1c120c"], [t("Gene", "gene"), "#f02864"], [t("ra", "ra"), "#00a597"], [t("tor", "tor"), "#ff7a00"]]) {
+    for (const [s, col] of [[t("Ideen", "Idea"), "#4c6577"], [t("-", " "), "#1c120c"], [t("Gene", "gene"), "#a6563c"], [t("ra", "ra"), "#647d69"], [t("tor", "tor"), "#b98639"]]) {
       c.fillStyle = col;
       c.fillText(s, x, h / 2 + 6);
       x += c.measureText(s).width;
@@ -503,10 +505,10 @@ export function ideaGenerator(ctx: RoomCtx, t: T, frame: THREE.Material) {
     textBlock(c, sub, x + 70, h / 2 - 18, w - x - 90, 58, `600 48px ${SANS}`, "rgba(28,18,12,0.78)");
   }, 0, H - 0.2, { z, thick: 0.001, side: "#fff8ec" });
   const steps: { title: string; color: string; qs: string[] }[] = [
-    { title: t("Was fehlt uns im Alltag?", "What’s missing in everyday life?"), color: "#2448f0", qs: [t("Was wünschst du dir jeden Tag?", "What do you wish for every day?"), t("Wem geht es auch so?", "Who else feels the same?")] },
-    { title: t("Zerlegen und neu denken", "Take apart, think anew"), color: "#f02864", qs: [t("Aus welchen Teilen besteht das Ding?", "Which parts is the thing made of?"), t("Was lässt sich neu kombinieren?", "What can be combined in a new way?")] },
-    { title: t("Prototyp und Preis", "Prototype and price"), color: "#00a597", qs: [t("Wie sieht die erste Version aus?", "What does the first version look like?"), t("Für wen ist sie gedacht?", "Who is it for?"), t("Was darf sie kosten?", "What may it cost?")] },
-    { title: t("Der erste Verkauf", "The first sale"), color: "#ff7a00", qs: [t("Welche Geschichte erzählst du?", "Which story do you tell?"), t("Warum gerade dein Produkt?", "Why your product?"), t("Was sagst du, wenn jemand zweifelt?", "What do you say to a doubter?")] },
+    { title: t("Was fehlt uns im Alltag?", "What’s missing in everyday life?"), color: "#4c6577", qs: [t("Was wünschst du dir jeden Tag?", "What do you wish for every day?"), t("Wem geht es auch so?", "Who else feels the same?")] },
+    { title: t("Zerlegen und neu denken", "Take apart, think anew"), color: "#a6563c", qs: [t("Aus welchen Teilen besteht das Ding?", "Which parts is the thing made of?"), t("Was lässt sich neu kombinieren?", "What can be combined in a new way?")] },
+    { title: t("Prototyp und Preis", "Prototype and price"), color: "#647d69", qs: [t("Wie sieht die erste Version aus?", "What does the first version look like?"), t("Für wen ist sie gedacht?", "Who is it for?"), t("Was darf sie kosten?", "What may it cost?")] },
+    { title: t("Der erste Verkauf", "The first sale"), color: "#b98639", qs: [t("Welche Geschichte erzählst du?", "Which story do you tell?"), t("Warum gerade dein Produkt?", "Why your product?"), t("Was sagst du, wenn jemand zweifelt?", "What do you say to a doubter?")] },
   ];
   const cw = 1.03;
   const gap = (W - 0.16 - cw * 4) / 3;
@@ -535,7 +537,7 @@ export function ideaGenerator(ctx: RoomCtx, t: T, frame: THREE.Material) {
       for (const q of s.qs) {
         c.font = `700 54px ${SANS}`;
         const ls = wrapLines(c, q, w - 124);
-        pill(c, 46, y - 34, 24, 24, "#fff200");
+        pill(c, 46, y - 34, 24, 24, "#f3d9a4");
         c.fillStyle = "#ffffff";
         for (const l of ls) {
           c.fillText(l, 94, y - 3);
@@ -550,7 +552,7 @@ export function ideaGenerator(ctx: RoomCtx, t: T, frame: THREE.Material) {
         const sh = new THREE.Shape([[-0.085, 0.05], [0.0, 0.05], [0.0, 0.11], [0.105, 0], [0.0, -0.11], [0.0, -0.05], [-0.085, -0.05]].map(([px, py]) => new THREE.Vector2(px, py)));
         return new THREE.ExtrudeGeometry(sh, { depth: 0.014, bevelEnabled: true, bevelSize: 0.004, bevelThickness: 0.004, bevelSegments: 2 });
       });
-      M(a, mat("#fff200", { surf: "plastic" }), [x + cw / 2 + gap / 2, top - cw * 0.5, z + 0.012], undefined, g);
+      M(a, mat("#f3d9a4", { surf: "plastic" }), [x + cw / 2 + gap / 2, top - cw * 0.5, z + 0.012], undefined, g);
     }
   });
   return bake(g);
@@ -567,13 +569,13 @@ export function printerTimeline(ctx: RoomCtx, t: T) {
   const cw = 0.655;
   const ch = 1.1;
   const items: { n: string; a: number; year: string; title: string; text: string; by: string; color: string; tone: string; dark?: boolean }[] = [
-    { n: "1450", a: 0.94, year: t("um 1450", "c. 1450"), title: t("Druckerpresse", "Printing press"), text: t("Gutenberg setzt Seiten aus beweglichen Lettern.", "Gutenberg sets pages from movable type."), by: "Foto: dronepicr, CC BY 2.0", color: "#00788c", tone: "#1c5a70" },
-    { n: "1814", a: 1.335, year: "1814", title: t("Dampfdruck", "Steam press"), text: t("Dampf treibt die Walzen: 1.100 Zeitungsbogen in der Stunde.", "Steam drives the cylinders: 1,100 newspaper sheets an hour."), by: t("Schnellpresse von Koenig & Bauer", "Koenig & Bauer press"), color: "#e0203c", tone: "#d8d8d8" },
-    { n: "1914", a: 0.94, year: t("ab 1914", "from 1914"), title: t("Automat", "Automatic press"), text: t("Der Heidelberger Tiegel legt das Papier mit Greifarmen selbst ein.", "The Heidelberg platen feeds the paper with its own gripper arms."), by: "Foto: Clemens Pfeiffer, Wien", color: "#5a2be2", tone: "#3a3c40" },
-    { n: "1980", a: 1.5, year: "1980", title: t("Nadeldrucker", "Dot matrix"), text: t("Neun Nadeln bringen das Drucken an den Heimcomputer.", "Nine pins bring printing to the home computer."), by: "Foto: DTIHCG, CC0", color: "#ffb400", tone: "#b8b09a", dark: true },
-    { n: "1984", a: 0.94, year: t("ab 1984", "from 1984"), title: t("Laserdrucker", "Laser printer"), text: t("Licht zeichnet die Seite. Das Büro druckt leise und schnell.", "Light draws the page. Offices print quietly and fast."), by: "Foto: Norsk Teknisk Museum, CC BY-SA 4.0", color: "#0077c8", tone: "#d0d2d2" },
-    { n: "2011", a: 0.94, year: "2011", title: t("3D-Drucker", "3D printer"), text: t("Aus Papier wird Kunststoff: Schicht für Schicht entsteht ein Ding.", "Paper gives way to plastic: objects grow layer by layer."), by: "Foto: Guy Sie, CC BY-SA 2.0", color: "#4aa800", tone: "#8a9a6a" },
-    { n: "now", a: 0.94, year: t("heute", "today"), title: t("Raketenteile", "Rocket parts"), text: t("Die NASA zündet Triebwerke mit Teilen aus dem 3D-Drucker.", "NASA fires engines with parts from a 3D printer."), by: "Foto: NASA/MSFC/David Olive", color: "#ff5a1f", tone: "#5a3a20" },
+    { n: "1450", a: 0.94, year: t("um 1450", "c. 1450"), title: t("Druckerpresse", "Printing press"), text: t("Gutenberg setzt Seiten aus beweglichen Lettern.", "Gutenberg sets pages from movable type."), by: "Foto: dronepicr, CC BY 2.0", color: "#3f5f6e", tone: "#1c5a70" },
+    { n: "1814", a: 1.335, year: "1814", title: t("Dampfdruck", "Steam press"), text: t("Dampf treibt die Walzen: 1.100 Zeitungsbogen in der Stunde.", "Steam drives the cylinders: 1,100 newspaper sheets an hour."), by: t("Schnellpresse von Koenig & Bauer", "Koenig & Bauer press"), color: "#a6563c", tone: "#d8d8d8" },
+    { n: "1914", a: 0.94, year: t("ab 1914", "from 1914"), title: t("Automat", "Automatic press"), text: t("Der Heidelberger Tiegel legt das Papier mit Greifarmen selbst ein.", "The Heidelberg platen feeds the paper with its own gripper arms."), by: "Foto: Clemens Pfeiffer, Wien", color: "#4b4a57", tone: "#3a3c40" },
+    { n: "1980", a: 1.5, year: "1980", title: t("Nadeldrucker", "Dot matrix"), text: t("Neun Nadeln bringen das Drucken an den Heimcomputer.", "Nine pins bring printing to the home computer."), by: "Foto: DTIHCG, CC0", color: "#d9b98c", tone: "#b8b09a", dark: true },
+    { n: "1984", a: 0.94, year: t("ab 1984", "from 1984"), title: t("Laserdrucker", "Laser printer"), text: t("Licht zeichnet die Seite. Das Büro druckt leise und schnell.", "Light draws the page. Offices print quietly and fast."), by: "Foto: Norsk Teknisk Museum, CC BY-SA 4.0", color: "#4c6577", tone: "#d0d2d2" },
+    { n: "2011", a: 0.94, year: "2011", title: t("3D-Drucker", "3D printer"), text: t("Aus Papier wird Kunststoff: Schicht für Schicht entsteht ein Ding.", "Paper gives way to plastic: objects grow layer by layer."), by: "Foto: Guy Sie, CC BY-SA 2.0", color: "#647d69", tone: "#8a9a6a" },
+    { n: "now", a: 0.94, year: t("heute", "today"), title: t("Raketenteile", "Rocket parts"), text: t("Die NASA zündet Triebwerke mit Teilen aus dem 3D-Drucker.", "NASA fires engines with parts from a 3D printer."), by: "Foto: NASA/MSFC/David Olive", color: "#b4583a", tone: "#5a3a20" },
   ];
   const last = (items.length - 1) * PRINTER_WALL.step;
   // Zeitschiene hinter den Karten
@@ -604,7 +606,7 @@ export function printerTimeline(ctx: RoomCtx, t: T) {
     photo(ctx, g, `print-${it.n}`, pw, pw / it.a, x, ch - 0.04 - ph / 2, { z: 0.0388, tone: it.tone, dim: 0.74 });
   });
   card(g, 3.3, 0.24, 620, (c, w, h) => {
-    c.fillStyle = "#fff200";
+    c.fillStyle = "#f1e4cb";
     c.fillRect(0, 0, w, h);
     c.fillStyle = INK;
     c.textAlign = "center";
@@ -612,7 +614,7 @@ export function printerTimeline(ctx: RoomCtx, t: T) {
     const s = t("Vom Buchdruck zum 3D-Druck", "From letterpress to 3D printing");
     fit(c, s, 900, 124, SANS, w - 80);
     c.fillText(s, w / 2, h / 2 + 6);
-  }, last / 2, 1.33, { z: 0.004, thick: 0.02, side: "#fff200", dim: 0.74 });
+  }, last / 2, 1.33, { z: 0.004, thick: 0.02, side: "#f1e4cb", dim: 0.74 });
   return bake(g);
 }
 
@@ -651,10 +653,10 @@ export function sketchWall(ctx: RoomCtx, t: T, frame: THREE.Material) {
       fit(c, line, 700, 56, HAND, w - 30);
       c.fillText(line, 14, h / 2);
     }, { wrap: false }), 0, 0.8), [0, -ih / 2 - 0.027, 0.0026], undefined, sh, { noShadow: true });
-    M(G.sph(0.011, 14, 10), mat(i % 2 ? "#e0203c" : "#2448f0", { surf: "plastic" }), [0, ih / 2 - 0.004, 0.009], undefined, sh);
+    M(G.sph(0.011, 14, 10), mat(i % 2 ? "#a6563c" : "#4c6577", { surf: "plastic" }), [0, ih / 2 - 0.004, 0.009], undefined, sh);
   });
   card(g, W - 0.06, 0.135, 900, (c, w, h) => {
-    c.fillStyle = "#fff200";
+    c.fillStyle = "#f1e4cb";
     c.fillRect(0, 0, w, h);
     c.fillStyle = INK;
     c.textBaseline = "middle";
@@ -663,6 +665,6 @@ export function sketchWall(ctx: RoomCtx, t: T, frame: THREE.Material) {
     const x = 34 + c.measureText(t("Skizzen", "Sketches")).width + 40;
     c.font = `700 60px ${SANS}`;
     c.fillText(t("Moderne Formen der Architektur", "Modern forms in architecture"), x, h / 2 + 6, w - x - 30);
-  }, 0, H - 0.092, { z, thick: 0.002, side: "#fff200", dim: 0.8 });
+  }, 0, H - 0.092, { z, thick: 0.002, side: "#f1e4cb", dim: 0.8 });
   return bake(g);
 }
