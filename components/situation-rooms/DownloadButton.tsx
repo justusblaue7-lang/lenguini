@@ -4,7 +4,7 @@ import { useState } from "react";
 import { downloadAnnotated } from "@/lib/situation-rooms/pdf-annotate";
 
 /** Herunterladen – mit den eigenen Markierungen und Notizen (lib/situation-rooms/pdf-annotate) */
-export function DownloadButton({ doc, t, className = "" }: { doc: { id: string; name: string }; t: (de: string, en: string) => string; className?: string }) {
+export function DownloadButton({ doc, t, className = "" }: { doc: { id: string; name: string; url: string }; t: (de: string, en: string) => string; className?: string }) {
   const [busy, setBusy] = useState(false);
   return (
     <button
@@ -15,7 +15,7 @@ export function DownloadButton({ doc, t, className = "" }: { doc: { id: string; 
         try {
           await downloadAnnotated(doc);
         } catch {
-          window.location.href = `/api/shelf/file/${doc.id}?download=1`;
+          window.location.href = doc.url;
         } finally {
           setBusy(false);
         }

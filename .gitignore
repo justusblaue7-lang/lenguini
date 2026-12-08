@@ -39,3 +39,6 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# Bücherregale: wird aus dem Ordner „Bücherregale“ erzeugt (scripts/regale.mjs)
+/public/regal/

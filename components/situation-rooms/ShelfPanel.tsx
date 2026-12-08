@@ -6,8 +6,8 @@ import { roomById, type RoomId } from "@/lib/situation-rooms/rooms";
 import { DownloadButton } from "./DownloadButton";
 
 /**
- * Das Bücherregal eines Situation Rooms: die PDFs, die der Tutor über Google Drive in den Raum
- * gestellt hat (app/api/shelf, lib/situation-rooms/drive.ts). Jeder Text lässt sich im Raum lesen
+ * Das Bücherregal eines Situation Rooms: die PDFs, die im Projektordner „Bücherregale“ für den
+ * Raum liegen (scripts/regale.mjs). Jeder Text lässt sich im Raum lesen
  * – mit Randnotizen und Markieren – oder herunterladen.
  */
 
@@ -17,7 +17,7 @@ export interface ShelfDoc {
   id: string;
   name: string;
   size: number | null;
-  modified: string | null;
+  url: string;
 }
 
 type State = { kind: "loading" } | { kind: "ok"; files: ShelfDoc[] } | { kind: "error" };
@@ -31,7 +31,7 @@ export function ShelfPanel({ roomId, onRead, onClose }: { roomId: RoomId; onRead
 
   useEffect(() => {
     let alive = true;
-    fetch(`/api/shelf/${roomId}`)
+    fetch(`/regal/${roomId}/index.json`)
       .then((r) => r.json())
       .then((j: { files?: ShelfDoc[]; error?: string }) => {
         if (!alive) return;
@@ -46,7 +46,6 @@ export function ShelfPanel({ roomId, onRead, onClose }: { roomId: RoomId; onRead
   const meta = (d: ShelfDoc) => {
     const parts: string[] = [];
     if (d.size) parts.push(d.size > 1e6 ? `${(d.size / 1e6).toFixed(1)} MB` : `${Math.max(1, Math.round(d.size / 1e3))} KB`);
-    if (d.modified) parts.push(new Date(d.modified).toLocaleDateString(t("de-DE", "en-GB"), { day: "numeric", month: "short", year: "numeric" }));
     return parts.join(" · ");
   };
 

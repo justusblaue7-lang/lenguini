@@ -76,7 +76,7 @@ export function PdfReader({ doc, t, onClose }: { doc: ShelfDoc; t: (de: string, 
       try {
         const pdfjs = await import("pdfjs-dist/legacy/build/pdf.mjs");
         pdfjs.GlobalWorkerOptions.workerSrc = "/pdf.worker.min.mjs";
-        task = pdfjs.getDocument({ url: `/api/shelf/file/${doc.id}` });
+        task = pdfjs.getDocument({ url: doc.url });
         const loaded = await task.promise;
         if (alive) setPdf(loaded);
       } catch {
@@ -87,7 +87,7 @@ export function PdfReader({ doc, t, onClose }: { doc: ShelfDoc; t: (de: string, 
       alive = false;
       void task?.destroy();
     };
-  }, [doc.id]);
+  }, [doc.url]);
 
   // Seitenbreite: Platz minus Notizrand (Desktop/Tablet) bzw. volle Breite (Handy)
   useLayoutEffect(() => {

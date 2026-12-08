@@ -57,8 +57,8 @@ function save(bytes: ArrayBuffer | Uint8Array, name: string) {
 }
 
 /** Lädt den Text herunter – mit den eigenen Markierungen und Notizen, falls es welche gibt. */
-export async function downloadAnnotated(doc: { id: string; name: string }) {
-  const res = await fetch(`/api/shelf/file/${doc.id}`);
+export async function downloadAnnotated(doc: { id: string; name: string; url: string }) {
+  const res = await fetch(doc.url);
   if (!res.ok) throw new Error(`download ${res.status}`);
   const bytes = await res.arrayBuffer();
   const ann = loadAnn(doc.id);
