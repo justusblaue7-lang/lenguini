@@ -20,7 +20,7 @@ export interface ShelfDoc {
   url: string;
 }
 
-type State = { kind: "loading" } | { kind: "ok"; files: ShelfDoc[] } | { kind: "error" };
+type State = { kind: "loading" } | { kind: "ok"; files: ShelfDoc[] } | { kind: "error" } | { kind: "locked" };
 
 const title = (name: string) => name.replace(/\.pdf$/i, "").replace(/[_]+/g, " ");
 
@@ -29,19 +29,34 @@ export function ShelfPanel({ roomId, onRead, onClose }: { roomId: RoomId; onRead
   const [state, setState] = useState<State>({ kind: "loading" });
   const room = roomById(roomId);
 
+  const [tries, setTries] = useState(0);
+  const [pw, setPw] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [wrong, setWrong] = useState(false);
+  const open = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setBusy(true);
+    const ok = await fetch("/api/regal", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ password: pw }) })
+      .then((r) => r.ok)
+      .catch(() => false);
+    setBusy(false);
+    setWrong(!ok);
+    if (ok) setTries((n) => n + 1);
+  };
+
   useEffect(() => {
     let alive = true;
-    fetch(`/regal/${roomId}/index.json`)
+    fetch(`/api/regal/${roomId}`, { cache: "no-store" })
       .then((r) => r.json())
-      .then((j: { files?: ShelfDoc[]; error?: string }) => {
+      .then((j: { files?: ShelfDoc[]; error?: string; locked?: boolean }) => {
         if (!alive) return;
-        setState(j.error ? { kind: "error" } : { kind: "ok", files: j.files ?? [] });
+        setState(j.locked ? { kind: "locked" } : j.error ? { kind: "error" } : { kind: "ok", files: j.files ?? [] });
       })
       .catch(() => alive && setState({ kind: "error" }));
     return () => {
       alive = false;
     };
-  }, [roomId]);
+  }, [roomId, tries]);
 
   const meta = (d: ShelfDoc) => {
     const parts: string[] = [];
@@ -71,6 +86,16 @@ export function ShelfPanel({ roomId, onRead, onClose }: { roomId: RoomId; onRead
               <div key={i} className="h-[4.5rem] animate-pulse rounded-xl bg-[#1C120C]/5" />
             ))}
           </div>
+        )}
+        {state.kind === "locked" && (
+          <form onSubmit={open} className="rounded-xl bg-[#1C120C]/4 p-4">
+            <label htmlFor="sr-regal-pw" className="block text-[0.92rem] font-semibold">{t("Kennwort", "Password")}</label>
+            <div className="mt-2 flex gap-2">
+              <input id="sr-regal-pw" type="password" autoComplete="current-password" autoCapitalize="none" required value={pw} onChange={(e) => { setPw(e.target.value); setWrong(false); }} aria-invalid={wrong} className="h-11 min-w-0 flex-1 rounded-xl bg-white px-3 text-base outline-none ring-1 ring-[#1C120C]/15 focus:ring-2 focus:ring-[#F26A21]" />
+              <button type="submit" disabled={busy} className="h-11 shrink-0 rounded-xl bg-[#F26A21] px-4 text-sm font-semibold text-white hover:bg-[#C65220] disabled:opacity-60">{t("Öffnen", "Open")}</button>
+            </div>
+            {wrong && <p role="alert" className="mt-2 text-[0.84rem] text-[#A3360F]">{t("Das Kennwort stimmt nicht.", "That password isn’t right.")}</p>}
+          </form>
         )}
         {state.kind === "error" && <p className="rounded-xl bg-[#C65220]/8 px-3 py-3 text-[0.86rem] leading-snug text-[#7A2E0E]">{t("Das Regal ist gerade nicht erreichbar. Versuch es gleich noch einmal.", "The shelf can’t be reached right now. Please try again shortly.")}</p>}
         {state.kind === "ok" && state.files.length === 0 && (
