@@ -6,7 +6,7 @@ import { useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, u
 import { createPortal } from "react-dom";
 import { useLocale, useT } from "@/lib/i18n";
 import { usePrefersReducedMotion } from "@/lib/motion";
-import { ROOMS, SKILLS, roomById, type RoomId, type RoomTask } from "@/lib/situation-rooms/rooms";
+import { ROOMS, roomById, type RoomId, type RoomTask } from "@/lib/situation-rooms/rooms";
 import {
   approveAll,
   cityOf,
@@ -151,7 +151,9 @@ export default function RoomViewer({ roomId, onClose, onSwitch, initialSpot }: {
   const [selected, setSelected] = useState<string | null>(null);
   const [tutorOpen, setTutorOpen] = useState(false);
   const [bubble, setBubble] = useState<{ text: string; n: number } | null>(null);
-  const [hint, setHint] = useState(true);
+  // Handy: Werkzeuge und Objekttexte öffnen sich nur auf Wunsch
+  const [menu, setMenu] = useState(false);
+  const [details, setDetails] = useState(false);
   const [plan, setPlan] = useState<PlanData | null>(null);
   const [celebrate, setCelebrate] = useState<RoomId | null>(null);
   const [citySel, setCitySel] = useState<string | null>(null);
@@ -199,6 +201,8 @@ export default function RoomViewer({ roomId, onClose, onSwitch, initialSpot }: {
             },
             onInspect: (spot) => {
               setInspecting(spot);
+              setDetails(false);
+              setMenu(false);
               setOnWall(engineRef.current?.isWall(spot) ?? false);
               if (spot) {
                 setTutorOpen(false);
@@ -217,7 +221,6 @@ export default function RoomViewer({ roomId, onClose, onSwitch, initialSpot }: {
             onSelect: (id) => setSelected(id),
             onLayout: (layout, added) => updateLook(latest.current.roomId, { layout, added }),
             onPlan: (p) => setPlan(p),
-            onActivity: () => setHint(false),
             onTutor: () => setTutorOpen(true),
             onCity: (pieces: CityPiece[]) => {
               const before = latest.current.works;
@@ -268,7 +271,6 @@ export default function RoomViewer({ roomId, onClose, onSwitch, initialSpot }: {
           latest.current.initialSpot = undefined;
           window.setTimeout(() => eng.inspect(spot), 900);
         } else window.setTimeout(() => eng.tutorGesture("wave"), 700);
-        latest.current.say(roomById(roomId).greeting[locale === "de" ? "de" : "en"]);
       })
       .catch(() => {
         if (alive) setFailed(true);
@@ -434,7 +436,7 @@ export default function RoomViewer({ roomId, onClose, onSwitch, initialSpot }: {
 
   useEffect(() => {
     if (!word) return;
-    const id = window.setTimeout(() => setWord(null), 6000);
+    const id = window.setTimeout(() => setWord(null), 3500);
     return () => window.clearTimeout(id);
   }, [word]);
 
@@ -476,15 +478,12 @@ export default function RoomViewer({ roomId, onClose, onSwitch, initialSpot }: {
   const spotIndex = inspecting ? room.spots.findIndex((s) => s.id === inspecting) : -1;
   const isModel = roomId === "zukunft" && inspecting === "modell";
 
-  const startTour = () => {
-    setMode("explore");
-    engineRef.current?.inspect(room.spots[0].id);
-  };
   const nextSpot = () => {
     const next = room.spots[(spotIndex + 1) % room.spots.length];
     engineRef.current?.inspect(next.id);
   };
-  // Leiste unten auf dem Handy
+  const panelOpen = mode !== "explore" || tutorOpen || recallOpen || shelfOpen;
+  // Menü auf dem Handy
   const phoneTool = (id: PhoneTool) => {
     if (id === "board") return openBoard();
     if (id === "recall") return recallOpen ? closeRecall() : openRecall();
@@ -524,10 +523,11 @@ export default function RoomViewer({ roomId, onClose, onSwitch, initialSpot }: {
       <div aria-hidden="true" className={`pointer-events-none absolute inset-0 transition-opacity duration-700 ${ready ? "opacity-0" : "opacity-100"}`}>
         <Image src={posterSrc(roomId, locale)} alt="" fill sizes="100vw" className="object-cover" loading="eager" />
         <div className="absolute inset-0 grid place-items-center">
-          <div className={`${PANEL} flex items-center gap-3 px-5 py-3 text-sm font-semibold`}>
-            <span className="h-2 w-2 animate-pulse rounded-full bg-[#F26A21]" />
-            {failed ? t("Dieser Browser kann den Raum nicht darstellen (WebGL fehlt).", "This browser can’t display the room (WebGL missing).") : t("Raum wird aufgebaut …", "Building the room …")}
-          </div>
+          {failed ? (
+            <div className={`${PANEL} px-5 py-3 text-sm font-semibold`}>{t("Dieser Browser kann den Raum nicht darstellen (WebGL fehlt).", "This browser can’t display the room (WebGL missing).")}</div>
+          ) : (
+            <span className="h-10 w-10 animate-spin rounded-full border-[3px] border-white/50 border-t-[#F26A21]" />
+          )}
         </div>
       </div>
 
@@ -584,7 +584,7 @@ export default function RoomViewer({ roomId, onClose, onSwitch, initialSpot }: {
 
       {/* Lenguinis Sprechblase über dem Kopf */}
       <div ref={bubbleRef} data-sr-hud data-on="0" className="group/bubble pointer-events-none absolute left-0 top-0 z-[5] transition-opacity duration-300 data-[on='0']:opacity-0">
-        {ready && (bubble || waiting > 0) && (
+        {ready && bubble && (
           <div className="absolute bottom-2 left-0 w-max max-w-[17rem] -translate-x-1/2">
             <button
               type="button"
@@ -592,7 +592,7 @@ export default function RoomViewer({ roomId, onClose, onSwitch, initialSpot }: {
               className="pointer-events-auto relative block rounded-2xl bg-white px-4 py-2.5 text-left text-[0.88rem] leading-snug text-[#1C120C] shadow-[0_12px_30px_rgba(60,30,15,0.25)] ring-1 ring-[#1C120C]/10 transition hover:ring-[#F26A21]"
             >
               <span className="block text-[0.62rem] font-bold uppercase tracking-[0.18em] text-[#C65220]">Lenguini</span>
-              {bubble ? bubble.text : t(`${waiting === 1 ? "Eine Abgabe wartet" : `${waiting} Abgaben warten`} auf mich.`, `${waiting === 1 ? "One submission is" : `${waiting} submissions are`} waiting for me.`)}
+              {bubble.text}
               <span aria-hidden="true" className="absolute -bottom-1.5 left-[calc(50%+clamp(-7rem,var(--tail,0px),7rem))] h-3 w-3 -translate-x-1/2 rotate-45 bg-white ring-0" />
             </button>
           </div>
@@ -601,7 +601,7 @@ export default function RoomViewer({ roomId, onClose, onSwitch, initialSpot }: {
 
       {/* Wort unter dem Zeiger */}
       <div ref={hoverRef} aria-hidden="true" data-sr-hud className="pointer-events-none absolute left-0 top-0 z-10">
-        {ready && (hoverWord || hoverSpot) && !word && (
+        {ready && !touch && (hoverWord || hoverSpot) && !word && (
           <div className="ml-4 mt-4 rounded-xl bg-[#1C120C]/88 px-3 py-2 text-white shadow-lg backdrop-blur">
             {hover?.tutor && <p className="text-[0.72rem] font-semibold uppercase tracking-[0.14em] text-[#F6A160]">{t("Lenguini · dein Tutor", "Lenguini · your tutor")}</p>}
             {hoverWord && (
@@ -619,33 +619,31 @@ export default function RoomViewer({ roomId, onClose, onSwitch, initialSpot }: {
         )}
       </div>
 
-      {/* Wortkarte nach Klick */}
+      {/* Wort nach Klick: kurz und klein, antippen spricht es vor */}
       {word && (
-        <div data-sr-hud className={`${PANEL} absolute z-20 w-64 p-4`} style={{ left: Math.min(word.x + 12, (typeof window !== "undefined" ? window.innerWidth : 1200) - 280), top: Math.max(12, word.y - 120) }}>
-          <p className="text-[0.7rem] font-semibold uppercase tracking-[0.18em] text-[#C65220]/80">{t("Wort im Raum", "Word in the room")}</p>
-          <p className="mt-1 text-2xl font-semibold tracking-[-0.02em]">{VOCAB[word.key][lang]}</p>
-          <p className="text-sm text-[#6B3B24]">{other(word.key)}</p>
-          <div className="mt-3 flex gap-2">
-            <button type="button" onClick={() => speak(VOCAB[word.key][lang], lang)} className={`${CHIP} bg-[#F26A21] text-white hover:bg-[#C65220]`}>
-              {t("Anhören", "Listen")}
-            </button>
-            <button type="button" onClick={() => setWord(null)} className={`${CHIP} bg-[#1C120C]/6 hover:bg-[#1C120C]/12`}>
-              {t("Schließen", "Close")}
-            </button>
-          </div>
-        </div>
+        <button
+          type="button"
+          data-sr-hud
+          onClick={() => speak(VOCAB[word.key][lang], lang)}
+          aria-label={`${VOCAB[word.key][lang]} – ${t("Anhören", "Listen")}`}
+          className={`${PANEL} absolute z-20 flex items-center gap-2.5 whitespace-nowrap px-3.5 py-2 text-left`}
+          style={{ left: Math.max(8, Math.min(word.x - 60, window.innerWidth - 240)), top: Math.max(68, word.y - 66) }}
+        >
+          <SpeakerIcon />
+          <span className="text-[1.02rem] font-semibold leading-tight">{VOCAB[word.key][lang]}</span>
+          <span className="max-w-[7rem] truncate text-xs text-[#1C120C]/55">{other(word.key)}</span>
+        </button>
       )}
 
       {/* Kopfzeile */}
       {/* Desktop und Tablet: Titel, Modus und Werkzeuge, Sprache und Schließen (bricht bei Bedarf
           um, der Schließen-Knopf bleibt sichtbar). Handy: nur Titel, Sprache und Schließen – Modus
           und Werkzeuge stehen dort in der Leiste unten (PhoneBar). */}
-      <div data-sr-hud className="pointer-events-none absolute inset-x-0 top-0 flex flex-wrap items-start justify-between gap-x-4 gap-y-2 p-4 max-md:flex-nowrap max-md:gap-2 max-md:p-2">
-        <div className={`${PANEL} pointer-events-auto flex min-w-0 items-center gap-3 py-2 pl-2 pr-4 max-md:flex-1 max-md:gap-2.5 max-md:pr-3`}>
-          <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#F26A21] text-lg font-bold text-white">{room.letter}</span>
+      <div data-sr-hud className="pointer-events-none absolute inset-x-0 top-0 flex flex-wrap items-start justify-between gap-x-4 gap-y-2 p-4 phone:flex-nowrap phone:gap-2 phone:p-2">
+        <div className={`${PANEL} pointer-events-auto flex min-w-0 items-center gap-3 py-2 pl-2 pr-4 phone:h-11 phone:gap-2 phone:bg-[#FFFBF6]/80 phone:px-3.5 phone:py-0`}>
+          <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#F26A21] text-lg font-bold text-white phone:hidden">{room.letter}</span>
           <div className="min-w-0">
-            <p className="whitespace-nowrap text-[0.68rem] font-semibold uppercase tracking-[0.2em] text-[#C65220]/80">Situation Room</p>
-            <p className="max-w-[16rem] truncate text-[0.98rem] font-semibold leading-tight max-md:max-w-none">{t(room.title.de, room.title.en)}</p>
+            <p className="max-w-[16rem] truncate text-[0.98rem] font-semibold leading-tight phone:max-w-none">{t(room.title.de, room.title.en)}</p>
           </div>
           <div className="ml-2 hidden items-center gap-1 border-l border-[#1C120C]/10 pl-3 lg:flex" role="group" aria-label={t("Raum wechseln", "Switch room")}>
             {ROOMS.map((r) => (
@@ -663,7 +661,7 @@ export default function RoomViewer({ roomId, onClose, onSwitch, initialSpot }: {
           </div>
         </div>
 
-        <div className="pointer-events-auto flex items-center gap-2 max-md:hidden">
+        <div className="pointer-events-auto flex items-center gap-2 phone:hidden">
           <div className={`${PANEL} flex items-center gap-1 p-1.5`} role="tablist" aria-label={t("Modus", "Mode")}>
             {(
               [
@@ -742,21 +740,7 @@ export default function RoomViewer({ roomId, onClose, onSwitch, initialSpot }: {
         </div>
 
         <div className="pointer-events-auto ml-auto flex shrink-0 items-center gap-2">
-          {/* Handy: Zielsprache als kompakte Auswahl */}
-          <label className={`${PANEL} relative flex h-12 items-center md:hidden`}>
-            <span className="sr-only">{t("Wörter im Raum in", "Words in the room in")}</span>
-            <select value={lang} onChange={(e) => setTargetLang(e.target.value as TargetLang)} className="h-full appearance-none rounded-2xl bg-transparent pl-3.5 pr-7 text-sm font-bold uppercase text-[#C65220] outline-none">
-              {TARGET_LANGS.map((l) => (
-                <option key={l.id} value={l.id}>
-                  {l.id.toUpperCase()}
-                </option>
-              ))}
-            </select>
-            <span aria-hidden="true" className="pointer-events-none absolute right-2.5 text-[0.6rem] text-[#C65220]">
-              ▼
-            </span>
-          </label>
-          <div className={`${PANEL} flex items-center gap-1 p-1.5 max-md:hidden`} role="group" aria-label={t("Wörter im Raum in", "Words in the room in")}>
+          <div className={`${PANEL} flex items-center gap-1 p-1.5 phone:hidden`} role="group" aria-label={t("Wörter im Raum in", "Words in the room in")}>
             <span className="hidden px-2 text-[0.7rem] font-semibold uppercase tracking-[0.16em] text-[#1C120C]/45 xl:inline">{t("Wörter", "Words")}</span>
             {TARGET_LANGS.map((l) => (
               <button
@@ -771,20 +755,38 @@ export default function RoomViewer({ roomId, onClose, onSwitch, initialSpot }: {
               </button>
             ))}
           </div>
-          <button ref={closeRef} type="button" onClick={onClose} aria-label={t("Zurück zur Seite", "Back to the page")} className={`${PANEL} flex h-12 items-center gap-2 whitespace-nowrap px-4 text-sm font-semibold hover:bg-white`}>
+          <button ref={closeRef} type="button" onClick={onClose} aria-label={t("Zurück zur Seite", "Back to the page")} className={`${PANEL} flex h-12 items-center gap-2 whitespace-nowrap px-4 text-sm font-semibold hover:bg-white phone:h-11 phone:bg-[#FFFBF6]/80`}>
             <span aria-hidden="true" className="text-lg leading-none">×</span>
             <span className="hidden xl:inline">{t("Zurück zur Seite", "Back to the page")}</span>
           </button>
         </div>
       </div>
 
-      {/* Handy: Modus und Werkzeuge als Leiste unten */}
-      <nav data-sr-hud aria-label={t("Werkzeuge", "Tools")} className={`${PANEL} absolute inset-x-2 bottom-2 z-[6] grid gap-0.5 p-1.5 md:hidden ${unlocked ? "grid-cols-7" : "grid-cols-6"}`}>
+      {/* Touch: Geh-Stick links unten */}
+      {touch && ready && !panelOpen && !inspecting && !board && !menu && <WalkStick label={t("Gehen", "Walk")} onMove={(x, y) => engineRef.current?.setStick(x, y)} />}
+
+      {/* Handy: ein Knopf rechts unten – öffnet das Menü oder führt aus einem Panel zurück in den Raum */}
+      {!inspectSpot && (
+        <button
+          type="button"
+          data-sr-hud
+          onClick={() => (panelOpen ? phoneTool("explore") : setMenu((m) => !m))}
+          aria-expanded={menu}
+          aria-label={panelOpen ? t("Zurück in den Raum", "Back to the room") : t("Menü", "Menu")}
+          className={`${PANEL} absolute bottom-[max(1rem,env(safe-area-inset-bottom))] right-4 z-[7] flex h-12 w-12 items-center justify-center !rounded-full roomy:hidden`}
+        >
+          <svg viewBox="0 0 24 24" className="h-6 w-6 text-[#C65220]" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
+            <path d={menu || panelOpen ? "M6.5 6.5l11 11M17.5 6.5l-11 11" : "M5 8h14M5 12h14M5 16h14"} />
+          </svg>
+          {waiting > 0 && !menu && !panelOpen && <span className="absolute right-0 top-0 h-3 w-3 rounded-full bg-[#F26A21] ring-2 ring-white" />}
+        </button>
+      )}
+      {menu && !panelOpen && !inspectSpot && (
+      <nav data-sr-hud aria-label={t("Werkzeuge", "Tools")} className={`${PANEL} absolute bottom-20 right-4 z-[6] grid w-[17rem] [@media(max-height:520px)]:!bottom-4 [@media(max-height:520px)]:!right-20 grid-cols-3 gap-1 p-2 roomy:hidden`}>
         {(
           [
-            ["explore", t("Erkunden", "Explore"), mode === "explore" && !recallOpen && !shelfOpen && !tutorOpen, "M12 3.5a8.5 8.5 0 1 0 0 17 8.5 8.5 0 0 0 0-17Zm3.5 5-2 5-5 2 2-5z"],
-            ["project", t("Projekt", "Project"), mode === "project", "M8 5.5h11M8 12h11M8 18.5h11M4.5 5.5h.01M4.5 12h.01M4.5 18.5h.01"],
-            ...(unlocked ? ([["design", t("Gestalten", "Design"), mode === "design", "M4.5 19.5l1-4L16 5l3 3L8.5 18.5zM14 7l3 3"]] as const) : []),
+            ["project", t("Projekt", "Project"), false, "M8 5.5h11M8 12h11M8 18.5h11M4.5 5.5h.01M4.5 12h.01M4.5 18.5h.01"],
+            ...(unlocked ? ([["design", t("Gestalten", "Design"), false, "M4.5 19.5l1-4L16 5l3 3L8.5 18.5zM14 7l3 3"]] as const) : []),
             ["board", "Whiteboard", false, "M3.5 4.5h17v11h-17zM8 19.5l4-4 4 4M7 9.5l3 2 3-3 4 2.5"],
             ["shelf", t("Regal", "Shelf"), shelfOpen, SHELF_PATH],
             ["recall", "Recall", recallOpen, "M5 4.5h10.5a1.5 1.5 0 0 1 1.5 1.5v12.5a1.5 1.5 0 0 1-1.5 1.5H5a1.5 1.5 0 0 1-1.5-1.5V6A1.5 1.5 0 0 1 5 4.5ZM7.5 9h5.5M7.5 12.5h3.5M20.5 8v9"],
@@ -794,7 +796,10 @@ export default function RoomViewer({ roomId, onClose, onSwitch, initialSpot }: {
           <button
             key={id}
             type="button"
-            onClick={() => phoneTool(id)}
+            onClick={() => {
+              setMenu(false);
+              phoneTool(id);
+            }}
             disabled={id === "board" && !ready}
             aria-pressed={on}
             className={`relative flex flex-col items-center gap-0.5 rounded-xl py-1.5 text-[0.66rem] font-semibold transition-colors disabled:opacity-40 ${on ? "bg-[#1C120C] text-white" : "text-[#1C120C]/70"}`}
@@ -813,11 +818,26 @@ export default function RoomViewer({ roomId, onClose, onSwitch, initialSpot }: {
             {id === "tutor" && waiting > 0 && <span className="absolute right-2 top-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-[#F26A21] px-1 text-[0.6rem] font-bold text-white">{waiting}</span>}
           </button>
         ))}
+        <div className="col-span-3 mt-1 grid grid-cols-6 gap-1 border-t border-[#1C120C]/10 pt-2" role="group" aria-label={t("Raum wechseln", "Switch room")}>
+          {ROOMS.map((r) => (
+            <button key={r.id} type="button" onClick={() => { setMenu(false); onSwitch(r.id); }} aria-current={r.id === roomId} aria-label={t(r.title.de, r.title.en)} className={`h-10 rounded-lg text-sm font-bold ${r.id === roomId ? "bg-[#1C120C] text-white" : "text-[#1C120C]/60"}`}>
+              {r.letter}
+            </button>
+          ))}
+        </div>
+        <div className="col-span-3 grid grid-cols-4 gap-1" role="group" aria-label={t("Wörter im Raum in", "Words in the room in")}>
+          {TARGET_LANGS.map((l) => (
+            <button key={l.id} type="button" onClick={() => setTargetLang(l.id)} aria-pressed={lang === l.id} aria-label={t(l.de, l.en)} className={`h-10 rounded-lg text-sm font-bold uppercase ${lang === l.id ? "bg-[#F26A21] text-white" : "text-[#1C120C]/60"}`}>
+              {l.id}
+            </button>
+          ))}
+        </div>
       </nav>
+      )}
 
       {/* Projekt */}
       {mode === "project" && (
-        <aside data-sr-hud data-sr-panel className={`${PANEL} absolute bottom-4 left-4 top-24 flex w-[25rem] flex-col overflow-hidden max-md:inset-x-2 max-md:bottom-[5.25rem] max-md:top-[4.75rem] max-md:w-auto`}>
+        <aside data-sr-hud data-sr-panel className={`${PANEL} absolute bottom-4 left-4 top-24 flex w-[25rem] flex-col overflow-hidden phone:inset-x-2 phone:bottom-[5.25rem] phone:top-[4.75rem] phone:w-auto [@media(max-height:520px)]:!bottom-2 [@media(max-height:520px)]:!right-20 [@media(max-height:520px)]:!top-14`}>
           <div className="overflow-y-auto p-5">
             <div className="flex items-center justify-between gap-3">
               <p className="text-[0.7rem] font-semibold uppercase tracking-[0.2em] text-[#C65220]/80">{t("Projektauftrag", "Project brief")}</p>
@@ -853,7 +873,7 @@ export default function RoomViewer({ roomId, onClose, onSwitch, initialSpot }: {
               </p>
             )}
           </div>
-          <div className="mt-auto border-t border-[#1C120C]/8 bg-[#FFF8F0]/80 p-4">
+          <div className="mt-auto border-t border-[#1C120C]/8 bg-[#FFF8F0]/80 p-4 phone:hidden">
             <button type="button" onClick={askTutor} className="flex w-full items-center gap-3 rounded-xl bg-white p-2 pr-4 text-left ring-1 ring-[#1C120C]/8 transition hover:ring-[#F26A21]">
               <span className="relative h-10 w-10 shrink-0 overflow-hidden rounded-full bg-[#F26A21]">
                 <Image src="/lenguini-face.png" width={40} height={40} alt="" className="h-full w-full object-cover" />
@@ -900,15 +920,25 @@ export default function RoomViewer({ roomId, onClose, onSwitch, initialSpot }: {
 
       {recallOpen && !inspectSpot && !tutorOpen && <RecallPanel key={`${roomId}-${lang}`} roomId={roomId} lang={lang} onClose={closeRecall} />}
 
-      {/* Inspektion */}
+      {/* Inspektion: auf dem Handy bleibt das Objekt frei, darunter nur sein Name */}
+      {inspectSpot && !details && mode !== "project" && (
+        <div data-sr-hud className={`${PANEL} absolute inset-x-3 bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-[6] mx-auto flex h-14 max-w-md items-center gap-1 pl-4 pr-1.5 roomy:hidden`}>
+          <button type="button" onClick={() => setDetails(true)} aria-expanded={false} className="flex min-w-0 flex-1 items-center gap-2 self-stretch text-left">
+            <span className="truncate text-[0.95rem] font-semibold">{t(inspectSpot.title.de, inspectSpot.title.en)}</span>
+            <svg viewBox="0 0 16 16" className="h-4 w-4 shrink-0 text-[#C65220]" aria-hidden="true"><path d="M4 10l4-4 4 4" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" /></svg>
+          </button>
+          <button type="button" onClick={nextSpot} aria-label={t("Nächstes Objekt", "Next object")} className="h-11 w-11 text-xl text-[#C65220]">→</button>
+          <button type="button" onClick={leaveInspect} aria-label={t("Zurück in den Raum", "Back to the room")} className="h-11 w-11 text-2xl leading-none text-[#1C120C]/60">×</button>
+        </div>
+      )}
       {inspectSpot && (
-        <aside data-sr-hud data-sr-panel className={`${PANEL} absolute bottom-4 right-4 top-[8.5rem] max-md:inset-x-2 max-md:bottom-[5.25rem] max-md:top-[4.75rem] max-md:w-auto flex ${isModel ? "w-[26rem]" : "w-[24rem]"} flex-col overflow-hidden`}>
+        <aside data-sr-hud data-sr-panel className={`${PANEL} absolute bottom-4 right-4 top-[8.5rem] phone:inset-x-2 phone:bottom-2 phone:top-auto phone:z-[7] phone:max-h-[58%] [@media(max-height:520px)]:!max-h-[84%] phone:w-auto ${details && mode !== "project" ? "" : "phone:hidden"} flex ${isModel ? "w-[26rem]" : "w-[24rem]"} flex-col overflow-hidden`}>
           <div className="overflow-y-auto p-5">
             <div className="flex items-start justify-between gap-3">
               <p className="text-[0.7rem] font-semibold uppercase tracking-[0.2em] text-[#C65220]/80">
                 {t("Objekt", "Object")} {spotIndex + 1} / {room.spots.length}
               </p>
-              <button type="button" onClick={leaveInspect} className="-mr-2 -mt-2 rounded-full px-2 text-xl leading-none text-[#1C120C]/50 hover:text-[#1C120C]" aria-label={t("Schließen", "Close")}>
+              <button type="button" onClick={() => (details ? setDetails(false) : leaveInspect())} className="-mr-2 -mt-2 rounded-full px-2 phone:h-11 phone:w-11 phone:text-2xl text-xl leading-none text-[#1C120C]/50 hover:text-[#1C120C]" aria-label={t("Schließen", "Close")}>
                 ×
               </button>
             </div>
@@ -942,7 +972,7 @@ export default function RoomViewer({ roomId, onClose, onSwitch, initialSpot }: {
               </div>
             )}
           </div>
-          <div className="mt-auto flex items-center justify-between gap-2 border-t border-[#1C120C]/8 bg-[#FFF8F0]/80 p-4">
+          <div className="mt-auto flex items-center justify-between gap-2 border-t border-[#1C120C]/8 bg-[#FFF8F0]/80 p-4 phone:hidden">
             <button type="button" onClick={() => setMode("project")} className={`${CHIP} bg-[#1C120C]/6 hover:bg-[#1C120C]/12`}>
               {t("Alle Aufgaben", "All tasks")}
             </button>
@@ -991,25 +1021,7 @@ export default function RoomViewer({ roomId, onClose, onSwitch, initialSpot }: {
 
       {/* Grundriss */}
       {plan && ready && (
-        <MiniMap plan={plan} playerRef={playerRef} spots={room.spots.map((s) => s.id)} approved={room.tasks.filter((x) => tasks[x.id] === "approved").map((x) => x.spot)} onTeleport={(x, z) => engineRef.current?.teleport(x, z)} onSpot={(id) => engineRef.current?.inspect(id)} hidden={mode === "project" || onWall} />
-      )}
-
-      {/* Bedienhinweis und Rundgang */}
-      {ready && !inspectSpot && !tutorOpen && !recallOpen && !shelfOpen && mode === "explore" && (
-        <div data-sr-hud className="pointer-events-none absolute inset-x-0 bottom-4 flex justify-center max-md:bottom-[5.25rem] max-md:px-2">
-          <div className={`${PANEL} pointer-events-auto flex items-center gap-4 py-2 pl-4 pr-2 transition-opacity duration-500 ${hint ? "opacity-100" : "opacity-90"}`}>
-            <p className="text-[0.82rem] text-[#1C120C]/70">
-              {hint
-                ? touch
-                  ? t("Wischen: umsehen · Tippen auf den Boden: gehen · Zwei Finger: zoomen · Lenguini antippen: Tipps", "Swipe: look around · Tap the floor: walk · Two fingers: zoom · Tap Lenguini: tips")
-                  : t("Ziehen: umsehen · Klick auf den Boden: gehen · W A S D · Mausrad: zoomen · Lenguini anklicken: Tipps", "Drag: look around · Click the floor: walk · W A S D · Wheel: zoom · Click Lenguini: tips")
-                : t("Jedes Objekt trägt sein Wort – überfahren oder anklicken.", "Every object carries its word – hover or click it.")}
-            </p>
-            <button type="button" onClick={startTour} className={`${CHIP} bg-[#F26A21] text-white hover:bg-[#C65220]`}>
-              {t("Rundgang", "Guided tour")}
-            </button>
-          </div>
-        </div>
+        <MiniMap plan={plan} playerRef={playerRef} spots={room.spots.map((s) => s.id)} approved={room.tasks.filter((x) => tasks[x.id] === "approved").map((x) => x.spot)} onTeleport={(x, z) => engineRef.current?.teleport(x, z)} onSpot={(id) => engineRef.current?.inspect(id)} hidden={mode === "project" || onWall || touch} />
       )}
 
       {/* Whiteboard des Raums */}
@@ -1017,6 +1029,48 @@ export default function RoomViewer({ roomId, onClose, onSwitch, initialSpot }: {
     </div>
     </TaskLang.Provider>,
     document.body,
+  );
+}
+
+/** Geh-Stick: Daumen ziehen geht, der andere Daumen sieht sich um. Ohne Text, fast durchsichtig. */
+function WalkStick({ label, onMove }: { label: string; onMove: (x: number, y: number) => void }) {
+  const [k, setK] = useState({ x: 0, y: 0, on: false });
+  const move = useRef(onMove);
+  useEffect(() => {
+    move.current = onMove;
+  });
+  useEffect(() => () => move.current(0, 0), []);
+  const drag = (e: React.PointerEvent<HTMLDivElement>) => {
+    const b = e.currentTarget.getBoundingClientRect();
+    const x = (e.clientX - b.left - b.width / 2) / (b.width * 0.36);
+    const y = (e.clientY - b.top - b.height / 2) / (b.height * 0.36);
+    const l = Math.max(1, Math.hypot(x, y));
+    const dead = Math.hypot(x, y) < 0.15;
+    setK({ x: x / l, y: y / l, on: true });
+    onMove(dead ? 0 : x / l, dead ? 0 : -y / l);
+  };
+  const stop = () => {
+    setK({ x: 0, y: 0, on: false });
+    onMove(0, 0);
+  };
+  return (
+    <div
+      data-sr-hud
+      aria-label={label}
+      role="application"
+      onPointerDown={(e) => {
+        e.currentTarget.setPointerCapture(e.pointerId);
+        drag(e);
+      }}
+      onPointerMove={(e) => e.currentTarget.hasPointerCapture(e.pointerId) && drag(e)}
+      onPointerUp={stop}
+      onPointerCancel={stop}
+      onLostPointerCapture={stop}
+      onContextMenu={(e) => e.preventDefault()}
+      className={`absolute bottom-[max(1rem,env(safe-area-inset-bottom))] left-4 z-[6] h-28 w-28 touch-none select-none rounded-full border-2 border-white/60 bg-[#1C120C]/15 transition-opacity ${k.on ? "opacity-100" : "opacity-75"}`}
+    >
+      <span className="absolute left-1/2 top-1/2 -ml-6 -mt-6 h-12 w-12 rounded-full bg-white/80 shadow-[0_4px_14px_rgba(28,18,12,0.35)]" style={{ transform: `translate(${k.x * 32}px, ${k.y * 32}px)` }} />
+    </div>
   );
 }
 
@@ -1046,7 +1100,7 @@ function TutorPanel({
   const tl = useContext(TaskLang);
   const [openHint, setOpenHint] = useState<string | null>(() => room.tasks.find((x) => (tasks[x.id] ?? "open") !== "approved")?.id ?? null);
   return (
-    <aside data-sr-hud data-sr-panel className={`${PANEL} absolute bottom-4 right-4 top-[8.5rem] max-md:inset-x-2 max-md:bottom-[5.25rem] max-md:top-[4.75rem] max-md:w-auto flex w-[24rem] flex-col overflow-hidden`} aria-label={t("Lenguini, dein Tutor", "Lenguini, your tutor")}>
+    <aside data-sr-hud data-sr-panel className={`${PANEL} absolute bottom-4 right-4 top-[8.5rem] phone:inset-x-2 phone:bottom-[5.25rem] phone:top-[4.75rem] phone:w-auto [@media(max-height:520px)]:!bottom-2 [@media(max-height:520px)]:!right-20 [@media(max-height:520px)]:!top-14 flex w-[24rem] flex-col overflow-hidden`} aria-label={t("Lenguini, dein Tutor", "Lenguini, your tutor")}>
       <div className="flex items-center gap-3 border-b border-[#1C120C]/8 p-4">
         <span className="relative h-12 w-12 shrink-0 overflow-hidden rounded-full bg-[#F26A21] ring-2 ring-white">
           <Image src="/lenguini-face.png" width={48} height={48} alt="" className="h-full w-full object-cover" />
@@ -1116,7 +1170,7 @@ function TutorPanel({
           })}
         </ol>
       </div>
-      <div className="mt-auto border-t border-[#1C120C]/8 bg-[#FFF8F0]/80 p-4">
+      <div className="mt-auto border-t border-[#1C120C]/8 bg-[#FFF8F0]/80 p-4 phone:hidden">
         <label className="flex cursor-pointer items-center justify-between gap-3 text-sm font-semibold">
           <span>
             {t("Tutor-Ansicht", "Tutor view")} <span className="font-normal text-[#1C120C]/50">(Demo)</span>
@@ -1293,7 +1347,6 @@ function TaskCard({ index, task, status, tutor, onGrade, onShow, onBoard, expand
   const tl = useContext(TaskLang);
   const tx = (f: "title" | "body" | "hint") => taskIn(tl.room, task, f, tl.lang, tl.german);
   const txLang = tl.german ? "de" : tl.lang;
-  const skill = SKILLS[task.skill];
   const label: Record<TaskStatus, [string, string, string]> = {
     open: ["Offen", "Open", "bg-[#1C120C]/6 text-[#1C120C]/60"],
     submitted: ["Abgegeben – Lenguini prüft", "Submitted – Lenguini is checking", "bg-[#F6A160]/25 text-[#8F3A1F]"],
@@ -1305,7 +1358,7 @@ function TaskCard({ index, task, status, tutor, onGrade, onShow, onBoard, expand
     <li className={`list-none rounded-xl border p-4 ${status === "approved" ? "border-[#1C120C]/10 bg-white/70" : "border-[#1C120C]/10 bg-white"}`}>
       <div className="flex items-start justify-between gap-3">
         <p className="text-[0.68rem] font-semibold uppercase tracking-[0.16em] text-[#C65220]/80">
-          {t("Aufgabe", "Task")} {index + 1} · {t(skill.label.de, skill.label.en)}
+          {t("Aufgabe", "Task")} {index + 1}
         </p>
         <span className={`shrink-0 rounded-full px-2 py-0.5 text-[0.68rem] font-semibold ${cls}`}>{t(de, en)}</span>
       </div>
@@ -1320,7 +1373,6 @@ function TaskCard({ index, task, status, tutor, onGrade, onShow, onBoard, expand
       </p>
       {expanded && (
         <>
-          <p className="mt-2 text-[0.8rem] leading-5 text-[#1C120C]/55">{t(skill.why.de, skill.why.en)}</p>
           <p className="mt-2 flex gap-2 rounded-lg bg-[#F26A21]/8 px-2.5 py-2 text-[0.82rem] leading-5 text-[#6B3B24]">
             <span className="relative mt-0.5 h-5 w-5 shrink-0 overflow-hidden rounded-full bg-[#F26A21]">
               <Image src="/lenguini-face.png" width={20} height={20} alt="" className="h-full w-full object-cover" />
@@ -1388,7 +1440,7 @@ function DesignPanel({ roomId, look, selected, onRotate, onRemove, onAdd }: { ro
   };
 
   return (
-    <aside data-sr-hud data-sr-panel className={`${PANEL} absolute bottom-4 right-4 top-[8.5rem] max-md:inset-x-2 max-md:bottom-[5.25rem] max-md:top-[4.75rem] max-md:w-auto flex w-[22rem] flex-col overflow-hidden`}>
+    <aside data-sr-hud data-sr-panel className={`${PANEL} absolute bottom-4 right-4 top-[8.5rem] phone:inset-x-2 phone:bottom-[5.25rem] phone:top-[4.75rem] phone:w-auto [@media(max-height:520px)]:!bottom-2 [@media(max-height:520px)]:!right-20 [@media(max-height:520px)]:!top-14 flex w-[22rem] flex-col overflow-hidden`}>
       <div className="space-y-6 overflow-y-auto p-5">
         <div>
           <p className="text-[0.7rem] font-semibold uppercase tracking-[0.2em] text-[#C65220]/80">{t("Dein Raum", "Your room")}</p>
@@ -1479,7 +1531,7 @@ function DesignPanel({ roomId, look, selected, onRotate, onRemove, onAdd }: { ro
           </div>
         </Section>
       </div>
-      <div className="mt-auto border-t border-[#1C120C]/8 bg-[#FFF8F0]/80 p-4">
+      <div className="mt-auto border-t border-[#1C120C]/8 bg-[#FFF8F0]/80 p-4 phone:hidden">
         <button type="button" onClick={() => resetLook(roomId)} className={`${CHIP} bg-[#1C120C]/6 hover:bg-[#1C120C]/12`}>
           {t("Alles zurücksetzen", "Reset everything")}
         </button>
@@ -1533,7 +1585,7 @@ function MiniMap({ plan, playerRef, spots, approved, onTeleport, onSpot, hidden 
     onTeleport(p.x, p.y);
   };
   return (
-    <div data-sr-hud className={`${PANEL} absolute bottom-4 left-4 p-3 transition-opacity duration-300 max-md:hidden [@media(max-height:620px)]:hidden ${hidden ? "pointer-events-none opacity-0" : "opacity-100"}`}>
+    <div data-sr-hud className={`${PANEL} absolute bottom-4 left-4 p-3 transition-opacity duration-300 phone:hidden [@media(max-height:620px)]:hidden ${hidden ? "pointer-events-none opacity-0" : "opacity-100"}`}>
       <p className="mb-1.5 flex items-center justify-between text-[0.66rem] font-semibold uppercase tracking-[0.2em] text-[#1C120C]/45">
         {t("Grundriss", "Floor plan")}
         <span className="normal-case tracking-normal text-[#1C120C]/35">{t("Klick: hingehen", "Click: go there")}</span>

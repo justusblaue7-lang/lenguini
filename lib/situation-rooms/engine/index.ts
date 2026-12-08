@@ -1444,7 +1444,7 @@ export class RoomViewer {
   private fitWall(eye: THREE.Vector3, look: THREE.Vector3, fit: { w: number; h: number; max: number }) {
     const vw = this.canvas.clientWidth || 1;
     const vh = this.canvas.clientHeight || 1;
-    const panel = vw >= 768 ? Math.min(0.5, (25.5 * parseFloat(getComputedStyle(document.documentElement).fontSize)) / vw) : 0;
+    const panel = vw >= 1024 && vh > 520 ? Math.min(0.5, (25.5 * parseFloat(getComputedStyle(document.documentElement).fontSize)) / vw) : 0;
     const tan = Math.tan(((this.baseFov - 10) * Math.PI) / 360);
     const half = tan * (vw / vh);
     const d = Math.min(fit.max, Math.max((fit.w * 0.53) / (half * (1 - panel)), (fit.h * 0.64) / tan));
@@ -1664,6 +1664,13 @@ export class RoomViewer {
     return true;
   }
 
+  /** Geh-Stick auf Touch-Geräten: x nach rechts, y nach vorn (je −1 … 1) */
+  private stick = { x: 0, y: 0 };
+  setStick(x: number, y: number) {
+    this.stick = { x, y };
+    this.dirty = true;
+  }
+
   private walkTo(point: THREE.Vector3) {
     const target = this.walker.resolveAny(point.x, point.z, point.y) ?? this.walker.nearestFree(point.x, point.z, point.y);
     if (!target) return;
@@ -1683,8 +1690,10 @@ export class RoomViewer {
     const fx = -Math.sin(this.yaw);
     const fz = -Math.cos(this.yaw);
     const want = new THREE.Vector2(fx * f + Math.cos(this.yaw) * s, fz * f - Math.sin(this.yaw) * s);
+    const st = this.stick;
+    if (want.lengthSq() > 0) want.normalize().multiplyScalar(speed);
+    else if (st.x || st.y) want.set(fx * st.y + Math.cos(this.yaw) * st.x, fz * st.y - Math.sin(this.yaw) * st.x).multiplyScalar(2.3);
     if (want.lengthSq() > 0) {
-      want.normalize().multiplyScalar(speed);
       if (this.tween) {
         const p = this.walker.nearestFree(this.eye.x, this.eye.z, this.pos.y);
         if (p) this.pos = p;

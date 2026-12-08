@@ -4,8 +4,8 @@ import dynamic from "next/dynamic";
 import Image from "next/image";
 import { useEffect, useRef, useState } from "react";
 import { useLocale, useT } from "@/lib/i18n";
-import { ROOMS, SKILLS, type RoomId } from "@/lib/situation-rooms/rooms";
-import { isUnlocked, tasksOf, useSituationState } from "@/lib/situation-rooms/store";
+import { ROOMS, type RoomId } from "@/lib/situation-rooms/rooms";
+import { usePrefersReducedMotion } from "@/lib/motion";
 import { posterSrc } from "./posters";
 import { fluid } from "@/lib/fluid";
 
@@ -25,7 +25,6 @@ const SLIDE_MS = 5000;
 export function SituationRooms() {
   const t = useT();
   const { locale } = useLocale();
-  const state = useSituationState();
   const [active, setActive] = useState<RoomId>(START_ROOM);
   const [open, setOpen] = useState<RoomId | null>(null);
   const rootRef = useRef<HTMLDivElement>(null);
@@ -35,6 +34,7 @@ export function SituationRooms() {
 
   // Bilderwechsel: läuft, solange die Bühne sichtbar ist; wer selbst wählt oder pausiert, hält ihn an
   const stageRef = useRef<HTMLDivElement>(null);
+  const reduced = usePrefersReducedMotion();
   const [auto, setAuto] = useState(true);
   const [inView, setInView] = useState(false);
   const [hold, setHold] = useState(false);
@@ -46,10 +46,10 @@ export function SituationRooms() {
     return () => io.disconnect();
   }, []);
   useEffect(() => {
-    if (!auto || !inView || hold || open || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    if (!auto || !inView || hold || open || reduced) return;
     const id = window.setTimeout(() => setActive((a) => ROOMS[(ROOMS.findIndex((x) => x.id === a) + 1) % ROOMS.length].id), SLIDE_MS);
     return () => window.clearTimeout(id);
-  }, [active, auto, inView, hold, open]);
+  }, [active, auto, inView, hold, open, reduced]);
   const pick = (id: RoomId) => {
     setAuto(false);
     setActive(id);
@@ -91,12 +91,6 @@ export function SituationRooms() {
     return () => io.disconnect();
   }, []);
 
-  const progress = (id: RoomId) => {
-    const r = ROOMS.find((x) => x.id === id)!;
-    const tk = tasksOf(state, id);
-    return r.tasks.filter((x) => tk[x.id] === "approved").length;
-  };
-
   return (
     <div ref={rootRef}>
       <p className="mt-7 max-w-2xl font-serif text-xl leading-[1.45] tracking-[-0.02em] text-[#4A2A18] sm:text-2xl sm:leading-[1.4]">
@@ -120,7 +114,7 @@ export function SituationRooms() {
               className={`object-cover transition-[opacity,transform] duration-700 ease-out motion-safe:group-hover:scale-[1.015] ${r.id === active ? "opacity-100" : "opacity-0"}`}
             />
           ))}
-          <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 bottom-0 h-full bg-gradient-to-t from-[#1C120C]/88 via-[#1C120C]/55 to-[#1C120C]/5 lg:h-2/3 lg:from-[#1C120C]/78 lg:via-[#1C120C]/28 lg:to-transparent" />
+          <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 bottom-0 h-1/2 bg-gradient-to-t from-[#1C120C]/70 via-[#1C120C]/25 to-transparent" />
           <button
             type="button"
             onClick={() => setAuto((a) => !a)}
@@ -133,26 +127,7 @@ export function SituationRooms() {
           </button>
           <div className="absolute inset-x-0 bottom-0 flex flex-col gap-5 p-5 text-white sm:flex-row sm:items-end sm:justify-between sm:p-9">
             <div className="max-w-xl">
-              <p className="flex items-center gap-3 text-sm font-semibold uppercase tracking-[0.2em] text-[#FFB27A] [text-shadow:0_1px_10px_rgba(28,18,12,0.55)]">
-                <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#F26A21] text-base tracking-normal text-white">{room.letter}</span>
-                {t(room.place.de, room.place.en)}
-              </p>
-              <h3 className="mt-3 text-3xl font-semibold leading-[1.05] tracking-[-0.03em] sm:text-[2.6rem]">{t(room.title.de, room.title.en)}</h3>
-              <p className="mt-2 text-[1.02rem] leading-[1.5] text-white/80">{t(room.teaser.de, room.teaser.en)}</p>
-              <p className="mt-3 flex flex-wrap gap-2 text-[0.78rem] font-semibold">
-                {Array.from(new Set(room.tasks.map((x) => x.skill))).map((s) => (
-                  <span key={s} className="rounded-full bg-white/12 px-3 py-1 backdrop-blur">
-                    {t(SKILLS[s].label.de, SKILLS[s].label.en)}
-                  </span>
-                ))}
-                {isUnlocked(state, room.id) ? (
-                  <span className="rounded-full bg-[#F26A21] px-3 py-1">{t("Freigeschaltet", "Unlocked")}</span>
-                ) : progress(room.id) > 0 ? (
-                  <span className="rounded-full bg-white/12 px-3 py-1 backdrop-blur">
-                    {progress(room.id)}/4 {t("bestanden", "passed")}
-                  </span>
-                ) : null}
-              </p>
+              <h3 className="text-3xl font-semibold leading-[1.05] tracking-[-0.03em] [text-shadow:0_1px_16px_rgba(28,18,12,0.6)] sm:text-[2.6rem]">{t(room.title.de, room.title.en)}</h3>
             </div>
             <button
               type="button"
@@ -163,7 +138,7 @@ export function SituationRooms() {
               onBlur={() => setHold(false)}
               className="inline-flex shrink-0 items-center gap-3 self-start rounded-full bg-white px-6 py-3.5 text-[1rem] font-semibold text-[#1C120C] shadow-[0_14px_34px_rgba(0,0,0,0.25)] transition hover:bg-[#FFF1E6] sm:self-auto"
             >
-              {t("Ausprobieren – Raum betreten", "Try it – enter the room")}
+              {t("Raum betreten", "Enter the room")}
               <span aria-hidden="true" className="flex h-7 w-7 items-center justify-center rounded-full bg-[#F26A21] text-white">
                 →
               </span>
@@ -203,7 +178,7 @@ export function SituationRooms() {
             ],
             [
               t("Angeleitete Bearbeitung", "Guided work"),
-              t("Kontextrelevante Projekte, die Problemlösen und Kreativität in den Mittelpunkt stellen", "Context-relevant projects that put problem solving and creativity at the centre"),
+              t("Kontextrelevante Projekte aus der Lebenswelt der Lernenden", "Context-relevant projects from the learner’s own world"),
             ],
             [
               t("Konstruktion", "Construction"),

@@ -1,5 +1,17 @@
 @import "tailwindcss";
 
+/* Situation Rooms: Handy (hoch und quer) und Tablet im Hochformat bekommen die schlanke Oberfläche */
+@custom-variant phone {
+  @media (max-width: 1023.98px), (max-height: 520px) {
+    @slot;
+  }
+}
+@custom-variant roomy {
+  @media (min-width: 1024px) and (min-height: 520.02px) {
+    @slot;
+  }
+}
+
 /* motion-safe / motion-reduce hängen an data-motion am <html> (lib/motion.ts):
    Schalter "Bewegung reduzieren" vor Systemeinstellung, und die gilt nur mit
    Maus/Trackpad – iOS/Android setzen sie im Stromsparmodus von selbst. */

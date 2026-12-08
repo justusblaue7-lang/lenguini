@@ -3,7 +3,7 @@
 import Image from "next/image";
 import { createContext, useContext, useState } from "react";
 import { useT } from "@/lib/i18n";
-import { SKILLS, roomById, type RoomId } from "@/lib/situation-rooms/rooms";
+import { roomById, type RoomId } from "@/lib/situation-rooms/rooms";
 import { taskIn } from "@/lib/situation-rooms/task-lang";
 import { tasksOf, useSituationState } from "@/lib/situation-rooms/store";
 import type { TargetLang } from "@/lib/situation-rooms/vocab";
@@ -100,8 +100,7 @@ export function WhiteboardTask({ focus }: { focus: string | null }) {
           </svg>
         </button>
       </div>
-      <p className="mt-3 text-[0.64rem] font-semibold uppercase tracking-[0.16em] text-[#1C120C]/45">{t(SKILLS[task.skill].label.de, SKILLS[task.skill].label.en)}</p>
-      <h3 lang={txLang} className="mt-0.5 text-[1.02rem] font-semibold leading-snug">
+      <h3 lang={txLang} className="mt-3 text-[1.02rem] font-semibold leading-snug">
         {tx("title")}
       </h3>
       <p lang={txLang} className="mt-1 text-[0.88rem] leading-[1.45] text-[#4A2A18]">

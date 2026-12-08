@@ -1,8 +1,7 @@
 /**
  * Situation Rooms – Inhalte. Ein Situation Room verbindet räumliches und situatives Denken mit
  * einem Projekt, das der lernenden Person etwas bedeutet. Jeder Raum hat einen Auftrag mit vier
- * Aufgaben; jede Aufgabe gehört zu einem Objekt im Raum (`spot`) und trainiert eine der drei
- * Fähigkeiten, die Schule selten abfragt: adaptives Problemlösen, Kreativität, Abstraktion.
+ * Aufgaben; jede Aufgabe gehört zu einem Objekt im Raum (`spot`).
  * In jedem Raum wartet Lenguini, der Tiger, als Tutor: Er begrüßt, gibt zu jeder Aufgabe einen
  * Tipp (`hint`) und bewertet die Abgaben – erst danach lässt sich der Raum frei gestalten.
  *
@@ -12,7 +11,6 @@
 import type { VocabKey } from "./vocab";
 
 export type RoomId = "job" | "frieden" | "zukunft" | "bestseller" | "studio" | "business";
-export type Skill = "adaptiv" | "kreativ" | "abstrakt";
 export type L = { de: string; en: string };
 
 export interface RoomSpot {
@@ -25,7 +23,6 @@ export interface RoomSpot {
 
 export interface RoomTask {
   id: string;
-  skill: Skill;
   title: L;
   body: L;
   spot: string;
@@ -46,30 +43,6 @@ export interface RoomInfo {
   spots: RoomSpot[];
   tasks: RoomTask[];
 }
-
-export const SKILLS: Record<Skill, { label: L; why: L }> = {
-  adaptiv: {
-    label: { de: "Adaptives Problemlösen", en: "Adaptive problem solving" },
-    why: {
-      de: "Mitten im Projekt ändert sich eine Bedingung. Wer umplant statt abzubrechen, trainiert genau das Denken, das Prüfungen nicht abfragen.",
-      en: "Halfway through, a condition changes. Re-planning instead of giving up trains exactly the thinking exams never ask for.",
-    },
-  },
-  kreativ: {
-    label: { de: "Kreativität", en: "Creativity" },
-    why: {
-      de: "Es gibt keine Musterlösung. Neue Optionen entstehen, wenn man Bekanntes ungewohnt verbindet.",
-      en: "There is no model answer. New options appear when familiar things are combined in unfamiliar ways.",
-    },
-  },
-  abstrakt: {
-    label: { de: "Abstraktion", en: "Abstraction" },
-    why: {
-      de: "Aus vielen Einzelheiten das Muster herauslösen – und es in einem Satz sagen können.",
-      en: "Pulling the pattern out of many details – and being able to say it in one sentence.",
-    },
-  },
-};
 
 export const ROOMS: RoomInfo[] = [
   {
@@ -130,7 +103,6 @@ export const ROOMS: RoomInfo[] = [
     tasks: [
       {
         id: "kompass",
-        skill: "abstrakt",
         spot: "werte",
         title: { de: "Werte und Stärken", en: "Values and strengths" },
         body: {
@@ -144,7 +116,6 @@ export const ROOMS: RoomInfo[] = [
       },
       {
         id: "anzeigen",
-        skill: "abstrakt",
         spot: "stellen",
         title: { de: "Die Stellenwand", en: "The job wall" },
         body: {
@@ -158,7 +129,6 @@ export const ROOMS: RoomInfo[] = [
       },
       {
         id: "geschichte",
-        skill: "kreativ",
         spot: "lebenslauf",
         title: { de: "Lebenslauf und Anschreiben", en: "CV and cover letter" },
         body: {
@@ -172,7 +142,6 @@ export const ROOMS: RoomInfo[] = [
       },
       {
         id: "interview",
-        skill: "adaptiv",
         spot: "gespraech",
         title: { de: "Das Gespräch", en: "The interview" },
         body: {
@@ -244,7 +213,6 @@ export const ROOMS: RoomInfo[] = [
     tasks: [
       {
         id: "interessen",
-        skill: "abstrakt",
         spot: "karte",
         title: { de: "Interessen statt Positionen", en: "Interests, not positions" },
         body: {
@@ -258,7 +226,6 @@ export const ROOMS: RoomInfo[] = [
       },
       {
         id: "perspektive",
-        skill: "kreativ",
         spot: "portraets",
         title: { de: "Perspektivwechsel", en: "Switching perspectives" },
         body: {
@@ -272,7 +239,6 @@ export const ROOMS: RoomInfo[] = [
       },
       {
         id: "klausel",
-        skill: "kreativ",
         spot: "vertrag",
         title: { de: "Artikel 3", en: "Article 3" },
         body: {
@@ -286,7 +252,6 @@ export const ROOMS: RoomInfo[] = [
       },
       {
         id: "runde",
-        skill: "adaptiv",
         spot: "runde",
         title: { de: "Die Verhandlungsrunde", en: "The negotiation round" },
         body: {
@@ -358,7 +323,6 @@ export const ROOMS: RoomInfo[] = [
     tasks: [
       {
         id: "muster",
-        skill: "abstrakt",
         spot: "probleme",
         title: { de: "Ideen der Bevölkerung", en: "Ideas from the people" },
         body: {
@@ -372,7 +336,6 @@ export const ROOMS: RoomInfo[] = [
       },
       {
         id: "stadt",
-        skill: "adaptiv",
         spot: "modell",
         title: { de: "Die Stadt, die funktioniert", en: "The city that works" },
         body: {
@@ -386,7 +349,6 @@ export const ROOMS: RoomInfo[] = [
       },
       {
         id: "erfindung",
-        skill: "kreativ",
         spot: "labor",
         title: { de: "Die Erfindung", en: "The invention" },
         body: {
@@ -400,7 +362,6 @@ export const ROOMS: RoomInfo[] = [
       },
       {
         id: "tag2050",
-        skill: "kreativ",
         spot: "fernrohr",
         title: { de: "Ein Tag im Jahr 2050", en: "A day in 2050" },
         body: {
@@ -472,7 +433,6 @@ export const ROOMS: RoomInfo[] = [
     tasks: [
       {
         id: "ersterSatz",
-        skill: "kreativ",
         spot: "brief",
         title: { de: "Die Welt deiner Geschichte", en: "The world of your story" },
         body: {
@@ -486,7 +446,6 @@ export const ROOMS: RoomInfo[] = [
       },
       {
         id: "spuren",
-        skill: "abstrakt",
         spot: "truhe",
         title: { de: "Geheimnisse", en: "Secrets" },
         body: {
@@ -500,7 +459,6 @@ export const ROOMS: RoomInfo[] = [
       },
       {
         id: "sinne",
-        skill: "kreativ",
         spot: "fenster",
         title: { de: "Mit allen Sinnen", en: "With all your senses" },
         body: {
@@ -514,7 +472,6 @@ export const ROOMS: RoomInfo[] = [
       },
       {
         id: "wendung",
-        skill: "adaptiv",
         spot: "karten",
         title: { de: "Die Wendung", en: "The twist" },
         body: {
@@ -586,7 +543,6 @@ export const ROOMS: RoomInfo[] = [
     tasks: [
       {
         id: "logline",
-        skill: "abstrakt",
         spot: "drehbuch",
         title: { de: "Das Konzept", en: "The concept" },
         body: {
@@ -600,7 +556,6 @@ export const ROOMS: RoomInfo[] = [
       },
       {
         id: "figur",
-        skill: "kreativ",
         spot: "kostuem",
         title: { de: "Die Hauptfigur", en: "The protagonist" },
         body: {
@@ -614,7 +569,6 @@ export const ROOMS: RoomInfo[] = [
       },
       {
         id: "drehplan",
-        skill: "adaptiv",
         spot: "storyboard",
         title: { de: "Drehbuch und Drehorte", en: "Script and locations" },
         body: {
@@ -628,7 +582,6 @@ export const ROOMS: RoomInfo[] = [
       },
       {
         id: "klappe",
-        skill: "kreativ",
         spot: "kamera",
         title: { de: "Szene 1, Take 1", en: "Scene 1, take 1" },
         body: {
@@ -700,7 +653,6 @@ export const ROOMS: RoomInfo[] = [
     tasks: [
       {
         id: "befragen",
-        skill: "abstrakt",
         spot: "interviews",
         title: { de: "Was fehlt uns im Alltag?", en: "What’s missing in everyday life?" },
         body: {
@@ -714,7 +666,6 @@ export const ROOMS: RoomInfo[] = [
       },
       {
         id: "ideen",
-        skill: "kreativ",
         spot: "zerlegt",
         title: { de: "Zerlegen und neu denken", en: "Take apart, think anew" },
         body: {
@@ -728,7 +679,6 @@ export const ROOMS: RoomInfo[] = [
       },
       {
         id: "iterieren",
-        skill: "adaptiv",
         spot: "prototypen",
         title: { de: "Prototyp und Preis", en: "Prototype and price" },
         body: {
@@ -742,7 +692,6 @@ export const ROOMS: RoomInfo[] = [
       },
       {
         id: "pitchen",
-        skill: "kreativ",
         spot: "pitch",
         title: { de: "Der erste Verkauf", en: "The first sale" },
         body: {
