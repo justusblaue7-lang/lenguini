@@ -9,14 +9,14 @@ export const BACKDROP_OF: Partial<Record<RoomId, string>> = {
   job: "berlin",
   frieden: "lake",
   zukunft: "zukunft",
-  business: "hafen",
+  business: "fleet",
 };
 
 /** Bildbreiten je Gerätestufe */
 const WIDTHS: Record<string, { high: number; mid: number; phone: number }> = {
-  berlin: { high: 4096, mid: 4096, phone: 2048 },
-  lake: { high: 4096, mid: 4096, phone: 2048 },
-  hafen: { high: 3400, mid: 3400, phone: 2048 },
+  berlin: { high: 5120, mid: 4096, phone: 2048 },
+  lake: { high: 5120, mid: 4096, phone: 2048 },
+  fleet: { high: 4096, mid: 4096, phone: 2048 },
   sky: { high: 4096, mid: 4096, phone: 2048 },
   zukunft: { high: 8192, mid: 4096, phone: 4096 },
 };

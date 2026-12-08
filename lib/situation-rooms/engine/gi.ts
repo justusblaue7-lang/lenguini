@@ -1,6 +1,7 @@
 import * as THREE from "three";
 import type { RoomId } from "../rooms";
 import type { LightId } from "../store";
+import { WIN } from "./window-light";
 
 /**
  * Gebackenes Raumlicht: ein Raster aus Lichtsonden (alle ~65 cm) je Raum und Lichtstimmung. Jede
@@ -8,9 +9,11 @@ import type { LightId } from "../store";
  * zurückgeworfenes Licht samt Farbe der Wände und Möbel (Kugelflächenfunktionen, 2. Ordnung).
  * Gebacken wird offline (bake/gi-bake.ts), geladen werden je Raum rund 200 KB.
  *
- * Datei: 12 × Float32 (nx, ny, nz, min, max, Faktor, frei, frei), danach je Sonde 27 × Float16.
+ * Datei: 12 × Float32 (nx, ny, nz, min, max, Faktor, Richtungen, frei), dann je Himmelsrichtung 6 ×
+ * Float32 (Richtung, Licht; siehe window-light.ts), dann Float16: je Sonde 27 Werte für alles Licht,
+ * je Sonde 27 für das Licht ohne direkten Himmel, je Sonde ein Anpassungsfaktor.
  */
-export const GI_VERSION = 1;
+export const GI_VERSION = 2;
 export const GI_HEAD = 12;
 
 export class ProbeGrid extends THREE.Light {
@@ -47,25 +50,23 @@ export class ProbeGrid extends THREE.Light {
     this.texture = t;
   }
 
-  /** `sh`: je Sonde 27 halbgenaue Werte (9 Koeffizienten × RGB), Reihenfolge x, y, z */
-  set(nx: number, ny: number, nz: number, box: THREE.Box3, sh: Uint16Array) {
+  /** Raster ohne direkten Himmel, für das Standbild mit Fensterlicht (im Alpha der Anpassungsfaktor) */
+  still: THREE.Data3DTexture | null = null;
+
+  private build(nx: number, ny: number, nz: number, sh: Uint16Array, k?: Uint16Array) {
     const depth = 7 * (nz + 2);
     const out = new Uint16Array(nx * ny * depth * 4);
-    const n = nx * ny * nz;
-    const lum = new Float32Array(n);
-    const half = THREE.DataUtils.fromHalfFloat;
-    for (let i = 0; i < n; i++) lum[i] = (half(sh[i * 27]) * 0.2126 + half(sh[i * 27 + 1]) * 0.7152 + half(sh[i * 27 + 2]) * 0.0722) * 0.886227;
     for (let t = 0; t < 7; t++)
       for (let s = 0; s < nz + 2; s++) {
         const iz = Math.min(nz - 1, Math.max(0, s - 1));
         const base = (t * (nz + 2) + s) * nx * ny;
-        for (let k = 0; k < nx * ny; k++) {
-          const src = (iz * nx * ny + k) * 27 + t * 4;
-          const dst = (base + k) * 4;
+        for (let j = 0; j < nx * ny; j++) {
+          const src = (iz * nx * ny + j) * 27 + t * 4;
+          const dst = (base + j) * 4;
           out[dst] = sh[src];
           out[dst + 1] = sh[src + 1];
           out[dst + 2] = sh[src + 2];
-          out[dst + 3] = t === 6 ? 0 : sh[src + 3];
+          out[dst + 3] = t === 6 ? (k ? k[iz * nx * ny + j] : 0) : sh[src + 3];
         }
       }
     const tex = new THREE.Data3DTexture(out, nx, ny, depth);
@@ -73,7 +74,19 @@ export class ProbeGrid extends THREE.Light {
     tex.type = THREE.HalfFloatType;
     tex.minFilter = tex.magFilter = THREE.LinearFilter;
     tex.needsUpdate = true;
-    this.swap(tex);
+    return tex;
+  }
+
+  /** `sh`: je Sonde 27 halbgenaue Werte (9 Koeffizienten × RGB), Reihenfolge x, y, z */
+  set(nx: number, ny: number, nz: number, box: THREE.Box3, sh: Uint16Array, still?: { sh: Uint16Array; k: Uint16Array } | null) {
+    const n = nx * ny * nz;
+    const lum = new Float32Array(n);
+    const half = THREE.DataUtils.fromHalfFloat;
+    for (let i = 0; i < n; i++) lum[i] = (half(sh[i * 27]) * 0.2126 + half(sh[i * 27 + 1]) * 0.7152 + half(sh[i * 27 + 2]) * 0.0722) * 0.886227;
+    this.swap(this.build(nx, ny, nz, sh));
+    this.still?.dispose();
+    this.still = still ? this.build(nx, ny, nz, still.sh, still.k) : null;
+    WIN.uGridB.value = this.still;
     this.resolution.set(nx, ny, nz);
     this.boundingBox.copy(box);
     this.lum = lum;
@@ -91,6 +104,8 @@ export class ProbeGrid extends THREE.Light {
   dispose() {
     this.texture?.dispose();
     this.texture = null;
+    this.still?.dispose();
+    this.still = null;
     return super.dispose();
   }
 }
@@ -101,6 +116,8 @@ export interface GiFile {
   nz: number;
   box: THREE.Box3;
   sh: Uint16Array;
+  still: { sh: Uint16Array; k: Uint16Array } | null;
+  dirs: Float32Array | null;
 }
 
 export const giUrl = (room: RoomId, mood: LightId) => `/situation-rooms/gi/${room}-${mood}.bin?v=${GI_VERSION}`;
@@ -115,8 +132,19 @@ export function loadGi(room: RoomId, mood: LightId): Promise<GiFile | null> {
       .then((buf) => {
         const h = new Float32Array(buf, 0, GI_HEAD);
         const [nx, ny, nz] = h;
-        if (!(nx > 0) || buf.byteLength !== GI_HEAD * 4 + nx * ny * nz * 54) throw new Error(url);
-        return { nx, ny, nz, box: new THREE.Box3(new THREE.Vector3(h[3], h[4], h[5]), new THREE.Vector3(h[6], h[7], h[8])), sh: new Uint16Array(buf, GI_HEAD * 4) };
+        const n = nx * ny * nz;
+        const K = h[10];
+        const at = (GI_HEAD + K * 6) * 4;
+        if (!(nx > 0) || buf.byteLength < at + n * (K ? 110 : 54)) throw new Error(url);
+        return {
+          nx,
+          ny,
+          nz,
+          box: new THREE.Box3(new THREE.Vector3(h[3], h[4], h[5]), new THREE.Vector3(h[6], h[7], h[8])),
+          sh: new Uint16Array(buf, at, n * 27),
+          still: K ? { sh: new Uint16Array(buf, at + n * 54, n * 27), k: new Uint16Array(buf, at + n * 108, n) } : null,
+          dirs: K ? new Float32Array(buf, GI_HEAD * 4, K * 6) : null,
+        };
       })
       .catch(() => {
         cache.delete(url);

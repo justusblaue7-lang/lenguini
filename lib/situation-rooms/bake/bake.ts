@@ -162,18 +162,59 @@ export async function prepareBake(viewer: unknown, mood: LightId) {
   comp.uWarm.value = 0;
   a.syncCamera = () => undefined;
 
+  // Entfernung je Bildpunkt (16 Bit, logarithmisch) – für die Wolken dazwischen
+  const depthMat = new THREE.ShaderMaterial({
+    side: THREE.DoubleSide,
+    vertexShader: "#include <common>\nvarying vec3 vV;\nvoid main() {\n#include <begin_vertex>\n#include <project_vertex>\nvV = mvPosition.xyz;\n}",
+    fragmentShader: "varying vec3 vV;\nvoid main() { float d = clamp(log2(1.0 + length(vV)) / 13.0, 0.0, 0.9999) * 255.0; gl_FragColor = vec4(floor(d) / 255.0, fract(d), 0.0, 1.0); }",
+  });
+  const aimCam = (yaw: number, pitch: number, fov: number) => {
+    const cam = a.camera as THREE.PerspectiveCamera;
+    cam.position.set(...spec.center);
+    cam.rotation.set(pitch, yaw, 0, "YXZ");
+    cam.fov = fov;
+    cam.aspect = 1;
+    cam.updateProjectionMatrix();
+    cam.updateMatrixWorld(true);
+    return cam;
+  };
+
   return {
     spec,
+    /** Entfernungskachel zum selben Blick */
+    depth(yaw: number, pitch: number, fov: number) {
+      hide();
+      const cam = aimCam(yaw, pitch, fov);
+      const ren = a.pipe.renderer as THREE.WebGLRenderer;
+      // der eigene Turm unter dem Labor zählt nicht
+      cam.near = 30;
+      cam.updateProjectionMatrix();
+      cam.layers.set(0);
+      cam.layers.enable(2);
+      a.scene.overrideMaterial = depthMat;
+      ren.setClearColor(0xffffff, 1);
+      const rt = new THREE.WebGLRenderTarget(2048, 2048, { minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter });
+      ren.setRenderTarget(rt);
+      ren.render(a.scene, cam);
+      const px = new Uint8Array(2048 * 2048 * 4);
+      ren.readRenderTargetPixels(rt, 0, 0, 2048, 2048, px);
+      ren.setRenderTarget(null);
+      rt.dispose();
+      a.scene.overrideMaterial = null;
+      cam.near = 0.05;
+      cam.updateProjectionMatrix();
+      const c = document.createElement("canvas");
+      c.width = c.height = 2048;
+      const g = c.getContext("2d")!;
+      const img = g.createImageData(2048, 2048);
+      for (let y = 0; y < 2048; y++) img.data.set(px.subarray((2047 - y) * 8192, (2048 - y) * 8192), y * 8192);
+      g.putImageData(img, 0, 0);
+      return c.toDataURL("image/png");
+    },
     /** Eine Kachel: Blick (yaw, pitch nach three.js, YXZ), senkrechtes Sichtfeld in Grad. */
     tile(yaw: number, pitch: number, fov: number, samples: number) {
       hide();
-      const cam = a.camera as THREE.PerspectiveCamera;
-      cam.position.set(...spec.center);
-      cam.rotation.set(pitch, yaw, 0, "YXZ");
-      cam.fov = fov;
-      cam.aspect = 1;
-      cam.updateProjectionMatrix();
-      cam.updateMatrixWorld(true);
+      aimCam(yaw, pitch, fov);
       a.pipe.renderer.shadowMap.needsUpdate = true;
       a.renderNow(1);
       for (let i = 1; i < samples; i++) a.renderNow(1, true, false, 4096);

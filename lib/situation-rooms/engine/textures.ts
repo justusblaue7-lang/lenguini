@@ -762,3 +762,27 @@ export function imageTexture(img: HTMLImageElement, aspect: number) {
     { wrap: false },
   );
 }
+
+/** Foto als Textur (lädt nach; bis dahin ein ruhiger Farbton) */
+export function photoTexture(url: string, tone: string, done?: () => void) {
+  const c = document.createElement("canvas");
+  c.width = c.height = 2;
+  const g = c.getContext("2d")!;
+  g.fillStyle = tone;
+  g.fillRect(0, 0, 2, 2);
+  const t = new THREE.Texture<HTMLCanvasElement | HTMLImageElement>(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  t.needsUpdate = true;
+  const img = new Image();
+  img.onload = () => {
+    t.dispose();
+    t.image = img;
+    t.generateMipmaps = true;
+    t.minFilter = THREE.LinearMipmapLinearFilter;
+    t.anisotropy = 8;
+    t.needsUpdate = true;
+    done?.();
+  };
+  img.src = url;
+  return t;
+}

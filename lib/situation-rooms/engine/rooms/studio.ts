@@ -1,9 +1,11 @@
 import * as THREE from "three";
 import { B, C, G, M, bake, group, item, mat, glow, rod, tube, trackMat, LAYER_SOFT, type V3 } from "../kit";
 import { shell, door, mount, type Opening } from "../architecture";
-import { sofa, coffeeTable, arcLamp, tableLamp, pendantDome, plantFig, plantSnake, shelving, desk, officeChair, barStool, table } from "../furniture";
+import { arcLamp, tableLamp, pendantDome, plantSnake, shelving, desk, officeChair, table } from "../furniture";
+import { model } from "../models";
+import { piece, potted, prop } from "./common";
 import { kitchenIsland, laptop, picture, wallClock, wallBoard, softbox, cup, sheet } from "../props";
-import { documentTex, planks, wovenRug, canvasTex, SANS } from "../textures";
+import { documentTex, photoTexture, planks, wovenRug, canvasTex, SANS } from "../textures";
 import {
   lightingGrid,
   standLight,
@@ -17,7 +19,6 @@ import {
   cameraDolly,
   jibCrane,
   boomMic,
-  megaphone,
   monitorCart,
   directorsChair,
   chairLabelTex,
@@ -25,7 +26,6 @@ import {
   costumeRack,
   foldingScreen,
   flightCase,
-  stepLadder,
   onAirSign,
   cableDrum,
   setFlat,
@@ -33,7 +33,6 @@ import {
   greenTexture,
   studioWallTexture,
   wallpaperTexture,
-  nightBackdropTexture,
   storyboardTexture,
   scriptCoverTexture,
   slateTexture,
@@ -133,9 +132,12 @@ export const buildStudio: RoomBuilder = (ctx) => {
   for (const y of [0.85, 1.9, 2.95]) B(wf, 3.0, 0.06, 0.08, cream, 0, y, -0.04);
   B(wf, 3.2, 0.05, 0.22, cream, 0, 0.8, 0.06);
   ctx.place(item(back, { vocab: "set", block: true }), backX, pz0 + 0.2, 0, { y: PY });
-  // Nachtkulisse hinter dem Fenster
+  // Nachtkulisse hinter dem Fenster: bedruckter Prospekt, wie im echten Studio (Shanghai, Poly Haven, CC0)
   const tl = group();
-  M(G.plane(8.5, 4.8), glow("#ffffff", { map: nightBackdropTexture(), hdr: 0.9 }), [0, 0, 0], undefined, tl, { soft: true, noShadow: true });
+  const city = photoTexture("/situation-rooms/bg/set-night.webp", "#2c2848", ctx.invalidate);
+  city.repeat.set(0.7, 0.76);
+  city.offset.set(0.005, 0.03);
+  M(G.plane(8.5, 4.8), glow("#ffffff", { map: city, hdr: 0.95 }), [0, 0, 0], undefined, tl, { soft: true, noShadow: true });
   tl.position.set(winX, PY + 2.1, pz0 - 0.85);
   ctx.root.add(item(tl, { vocab: "set", block: false, noBlob: true }));
   const tlFrame = group();
@@ -163,8 +165,12 @@ export const buildStudio: RoomBuilder = (ctx) => {
   M(G.plane(3.6, 2.5), mat("#ffffff", { map: wovenRug("#b4532a", "#e9d8bd", 6), surf: "rug" }), [0, 0.004, 0], [-Math.PI / 2, 0, 0], rug, { noShadow: true });
   ctx.place(item(rug, { vocab: "rug", block: false, noBlob: true }), -3.6, -4.6, 0, { y: PY });
   const velvet = mat("#6f2f22");
-  ctx.place(item(sofa(2.3, { fabric: velvet, legs: mat("#3b2a1f"), cushion: mat("#7c3828"), pillows: [mat("#d9a441"), mat("#e9d8bd")] }), { vocab: "sofa", movable: true, id: "set-sofa" }), -3.6, -6.05, 0, { y: PY });
-  ctx.place(item(coffeeTable(0.55, 0.42, { top: mat("#5a3d29"), base: mat("#3b2a1f") }), { vocab: "coffeeTable", movable: true, id: "set-tisch" }), -3.6, -4.75, 0, { y: PY });
+  const couch = model("sofa_02", { tint: velvet, scale: [1.25, 1.14, 1.12] });
+  couch.add(model("throw_pillows_01", { part: 0, tint: mat("#d9a441"), x: -0.72, y: 0.47, z: 0, rot: [-0.32, 0.4, 0.06], scale: 0.9 }));
+  couch.add(model("throw_pillows_01", { part: 1, tint: mat("#efe0c6"), x: 0.74, y: 0.47, z: 0, rot: [-0.32, -0.35, -0.08], scale: 0.9 }));
+  ctx.place(item(couch, { vocab: "sofa", movable: true, id: "set-sofa" }), -3.6, -6.05, 0, { y: PY });
+  ctx.place(item(model("small_wooden_table_01", { scale: [1.2, 0.8, 1.2] }), { vocab: "coffeeTable", movable: true, id: "set-tisch" }), -3.6, -4.8, 0, { y: PY });
+  prop(ctx, "wooden_bowl_01", "bowl", [-3.75, PY + 0.425, -4.8], 0.5, { scale: 0.9 });
   const setLamp = { body: mat("#c9a35a"), bulb: ctx.bulb, cord: black };
   ctx.place(item(arcLamp({ ...setLamp, base: mat("#3b2a1f") }, 1.3, 2.2), { vocab: "floorLamp", movable: true, id: "set-lampe" }), -5.7, -5.9, 0.6, { y: PY });
   ctx.lampLight([-4.9, PY + 2.0, -5.4]);
@@ -210,17 +216,18 @@ export const buildStudio: RoomBuilder = (ctx) => {
   ctx.place(item(deskG, { vocab: "desk", movable: true, id: "set-schreibtisch" }), winX, pz0 + 0.62, Math.PI, { y: PY });
   ctx.lampLight([winX - 0.6, PY + 1.25, pz0 + 0.82]);
   ctx.place(item(officeChair({ seat: mat("#2b2624"), frame: alu }), { vocab: "officeChair", movable: true, id: "set-stuhl" }), winX + 0.1, pz0 + 1.35, Math.PI + 0.25, { y: PY });
-  ctx.place(item(plantFig(1.9, { pot: mat("#e9e2d6"), leaf: mat("#5f7f4f", { side: THREE.DoubleSide }), stem: mat("#6b4e3d"), seed: 4 }), { vocab: "plant", movable: true, id: "set-pflanze" }), 1.0, pz0 + 0.45, 0, { y: PY });
+  ctx.place(item(potted("pachira_aquatica_01", 1, { pot: mat("#e9e2d6", { surf: "ceramic" }), w: 0.44, h: 0.4, scale: 0.95 }), { vocab: "plant", movable: true, id: "set-pflanze" }), 1.0, pz0 + 0.5, 0, { y: PY });
   // Küchenzeile mit Hängelampen
   ctx.place(item(kitchenIsland(2.0, { body: mat("#2f5459"), top: mat("#e9e2d6") }), { vocab: "kitchenIsland" }), 2.3, -4.6, 0, { y: PY });
-  for (const x of [1.8, 2.8]) ctx.place(item(barStool({ shell: mat("#c9a35a"), frame: black, h: 0.66 }), { vocab: "stool", movable: true, id: `set-hocker-${x}` }), x, -3.75, 0, { y: PY });
+  for (const x of [1.8, 2.8]) ctx.place(item(model("metal_stool_01", { scale: 0.78 }), { vocab: "stool", movable: true, id: `set-hocker-${x}` }), x, -3.75, x, { y: PY });
   for (const x of [1.8, 2.8]) ctx.place(item(pendantDome(0.22, H - 7.2 + 3.0, { body: mat("#2f5459"), bulb: ctx.bulb, cord: black }), { vocab: "pendantLamp", block: false, noBlob: true }), x, -4.6, 0, { y: 7.2 });
   const kit = group();
   C(kit, 0.07, 0.08, 0.2, steel, -0.5, 0, 0, 18);
   cup(kit, -0.2, 0, 0.1, cream);
   cup(kit, -0.05, 0, 0.18, orange);
-  C(kit, 0.16, 0.1, 0.07, cream, 0.45, 0, 0, 24);
-  for (let k = 0; k < 4; k++) M(G.sph(0.04, 12, 10), [orange, mat("#d9a441"), mat("#9cb35a")][k % 3], [0.4 + (k % 2) * 0.08, 0.09, -0.04 + Math.floor(k / 2) * 0.08], undefined, kit);
+  const bowl = model("wooden_bowl_01", { x: 0.45 });
+  for (const [x, z, k] of [[0.4, 0.01, 0], [0.5, 0.03, 1], [0.45, -0.05, 2]]) bowl.add(model("food_apple_01", { x, y: 0.035, z, ry: k * 2 }));
+  kit.add(bowl);
   ctx.place(item(kit, { vocab: "cup", block: false, noBlob: true }), 2.3, -4.6, 0, { y: PY + 0.92 });
   // Kühlschrank
   const fridge = group();
@@ -297,7 +304,7 @@ export const buildStudio: RoomBuilder = (ctx) => {
   for (let k = 0; k < 4; k++) M(G.circle(0.03, 16), mat("#d9a441"), [-0.15 + k * 0.1, 0.32, 0.176], undefined, distro);
   ctx.place(item(distro, { vocab: "cable" }), -10.4, 4.9, Math.PI / 2);
   ctx.place(item(cableDrum({ drum: orange, cable }), { vocab: "cable" }), 6.6, 4.4, 0.4);
-  ctx.place(item(stepLadder(2.2, { rail: alu, step: mat("#9a9690") }), { vocab: "ladder" }), 4.5, -3.9, 0.3);
+  piece(ctx, "wooden_ladder_02", { vocab: "ladder" }, 4.55, -3.9, 1.9, { scale: 1.2 });
 
   // Lichtgitter mit Scheinwerfern
   const lamps: { x: number; z: number; yaw: number; tilt: number; s?: number }[] = [];
@@ -374,10 +381,7 @@ export const buildStudio: RoomBuilder = (ctx) => {
   sl.position.set(0.22, 0.72, 0.02);
   sl.rotation.y = -0.35;
   st.add(sl);
-  const mg = megaphone({ body: mat("#e9e2d6"), bell: orange, grip: black });
-  mg.position.set(0.28, 0.72, -0.2);
-  mg.rotation.y = 0.5;
-  st.add(mg);
+  st.add(model("Megaphone_01", { x: 0.26, y: 0.72, z: -0.17, ry: 0.5, rot: [0, 0, 0], scale: 0.8 }));
   cup(st, -0.38, 0.72, -0.18, cream);
   ctx.place(item(st, { vocab: "script" }), 5.55, 2.35, -0.2);
   ctx.spot("drehbuch", st, { eye: [4.95, 1.6, 3.55], look: [5.55, 0.74, 2.35] });
@@ -468,6 +472,8 @@ export const buildStudio: RoomBuilder = (ctx) => {
   c3.rotation.y = -0.12;
   cases.add(c3);
   ctx.place(item(cases, { vocab: "flightCase" }), 8.6, D / 2 - 0.8, Math.PI);
+  prop(ctx, "filmstrip_projector_8mm", "projector", [8.55, 1.26, D / 2 - 0.8], 2.2);
+  piece(ctx, "CoffeeCart_01", { vocab: "coffeeCart" }, 6.55, D / 2 - 0.68, Math.PI, { scale: 0.86 });
   ctx.place(item(flightCase(0.8, 0.5, 0.55, { ...caseM, label: caseLabel("SOUND") }), { vocab: "flightCase" }), 9.8, 5.4, -Math.PI / 2 + 0.2);
   ctx.place(item(plantSnake(1.0, { pot: black, leaf: mat("#5f7f4f"), seed: 3 }), { vocab: "plant", movable: true, id: "studio-pflanze" }), 2.8, D / 2 - 0.45, 0);
   const sign = group();
@@ -506,6 +512,8 @@ export const buildStudio: RoomBuilder = (ctx) => {
   crate2.rotation.y = 0.2;
   crates.add(crate2);
   ctx.place(item(crates, { vocab: "set" }), -5.7, 2.9, -0.4);
+  piece(ctx, "wooden_crate_02", { vocab: "crate" }, -5.0, 2.2, 0.5, { scale: 0.75, ry: Math.PI / 2 });
+  prop(ctx, "vintage_video_camera", "camera", [-5.05, 0.345, 2.2], 0.9, { scale: 1.5 });
   // Markierungen für die Schauspieler auf dem Set
   for (const [x, z, c] of [
     [-3.0, -4.1, orange],

@@ -1,12 +1,13 @@
 import * as THREE from "three";
 import { quality } from "./quality";
 import { ROOM_ENV } from "./surfaces";
+import type { WindowLight } from "./window-light";
 import { LAYER_DOUBLE, LAYER_MARK, LAYER_SOFT, LAYER_SOLID } from "./kit";
 
 /**
  * Bild-Pipeline (fotorealistisch):
- *  1. Farbe   – physikalische Materialien in ein HDR-Ziel (4× MSAA); Alpha trägt die Rauheit
- *  2. Normal/Tiefe – nur feste Körper; daraus Kontaktschatten und Spiegelungen im Bildraum
+ *  1. Normal/Tiefe – nur feste Körper; daraus Fensterlicht, Kontaktschatten, Spiegelungen im Bildraum
+ *  2. Farbe   – physikalische Materialien in ein HDR-Ziel (4× MSAA); Alpha trägt die Rauheit
  *  3. Markierung – das überfahrene Objekt, tiefengeprüft (nur sichtbare Teile)
  *  4. Überstrahlen heller Flächen (drei Stufen, klein gerechnet)
  *  5. Komposition – Verdeckung, Spiegelungen, Überstrahlen, Belichtung, Farbkurve, Vignette
@@ -244,7 +245,7 @@ void main() {
   vec3 c = 1.0 - exp(-hdr * uExposure);
   c = toSRGB(c);
   c = mix(c, c * c * (3.0 - 2.0 * c), uContrast);
-  c = mix(vec3(lum(c)), c, 1.0 + 0.12 * uContrast * 4.0);
+  c = mix(vec3(lum(c)), c, 1.0 + 0.2 * uContrast);
 
   // Markierung (überfahrenes Objekt): weicher Umriss außen, Hauch innen
   if (uMark > 0.5) {
@@ -315,9 +316,18 @@ export interface FrameOpts {
   /** Gewicht des neuen Bilds im Zeichenpuffer (1 = ersetzen) */
   blend?: number;
   /** Ausschnitt (0…1, unten links) mit eigenem Gewicht – folgt Lenguinis Bewegung */
-  region?: { rect: [number, number, number, number]; blend: number };
+  region?: {
+    rect: [number, number, number, number];
+    blend: number;
+    /** sonst ist alles fertig: nur diesen Ausschnitt zeichnen */
+    only?: boolean;
+    /** so oft mit anderem Probenmuster übereinander (weniger Körnung in einem einzelnen Bild) */
+    sub?: number;
+  };
   /** ohne Mittelungspuffer zeichnen (Bewegung) */
   direct?: boolean;
+  /** Fensterlicht (Standbild): rechnet zwischen Tiefe und Farbe */
+  window?: WindowLight;
   /** Bildnummer (dreht das Probenmuster der Verdeckung) */
   frame?: number;
 }
@@ -424,7 +434,7 @@ export class SketchPipeline {
         uVignette: { value: 1 },
         uGrain: { value: 0.012 },
         uBloom: { value: 0.35 },
-        uContrast: { value: 0.3 },
+        uContrast: { value: 0.5 },
         uSsr: { value: 0 },
         uCam: { value: new THREE.Matrix4() },
         uBoxMin: ROOM_ENV.uBoxMin,
@@ -527,17 +537,14 @@ export class SketchPipeline {
       rt.scissor.set(0, 0, vw, vh);
       rt.scissorTest = true;
     }
+    if (o.region?.only) {
+      // außerhalb bleibt das letzte Bild stehen (Spiegelungen und Kontaktschatten greifen darauf zu)
+      const [x, y, w, h] = o.region.rect;
+      for (const rt of [this.rtColor, this.rtND]) rt.scissor.set(Math.floor(x * vw), Math.floor(y * vh), Math.ceil(w * vw) + 1, Math.ceil(h * vh) + 1);
+    }
     scene.background = null;
 
-    // 1 Farbe
-    camera.layers.set(LAYER_SOLID);
-    camera.layers.enable(LAYER_SOFT);
-    camera.layers.enable(LAYER_DOUBLE);
-    r.setClearColor(this.clear, 1);
-    r.setRenderTarget(this.rtColor);
-    r.render(scene, camera);
-
-    // 2 Normalen + Tiefe (nur feste Körper): erst einseitige, dann beidseitige Flächen
+    // 1 Normalen + Tiefe (nur feste Körper): erst einseitige, dann beidseitige Flächen
     camera.layers.set(LAYER_SOLID);
     scene.overrideMaterial = this.ndMat;
     r.setClearColor(0x000000, 1);
@@ -548,6 +555,16 @@ export class SketchPipeline {
     r.autoClear = false;
     r.render(scene, camera);
     r.autoClear = true;
+    scene.overrideMaterial = null;
+    if (o.window) o.window.shade(r, camera, this.rtND.texture, this.comp.uniforms.uFar.value, vw, vh, o.frame ?? 0, o.region?.only ? o.region.rect : undefined);
+
+    // 2 Farbe
+    camera.layers.set(LAYER_SOLID);
+    camera.layers.enable(LAYER_SOFT);
+    camera.layers.enable(LAYER_DOUBLE);
+    r.setClearColor(this.clear, 1);
+    r.setRenderTarget(this.rtColor);
+    r.render(scene, camera);
 
     // 3 Markierung
     if (o.mark) {
@@ -593,9 +610,13 @@ export class SketchPipeline {
         const [x, y, w, h] = o.region.rect;
         this.rtAcc.scissorTest = true;
         this.rtAcc.scissor.set(Math.floor(x * this.fullW), Math.floor(y * this.fullH), Math.ceil(w * this.fullW) + 1, Math.ceil(h * this.fullH) + 1);
-        this.comp.blendAlpha = o.region.blend;
+        const sub = o.region.sub ?? 1;
+        this.comp.blendAlpha = 1 - Math.pow(1 - o.region.blend, 1 / sub);
         r.setRenderTarget(this.rtAcc);
-        r.render(this.quadScene, this.quadCam);
+        for (let i = 0; i < sub; i++) {
+          u.uFrame.value = ((o.frame ?? 0) + i * 7) % 1024;
+          r.render(this.quadScene, this.quadCam);
+        }
         this.rtAcc.scissorTest = false;
       }
       r.setRenderTarget(null);

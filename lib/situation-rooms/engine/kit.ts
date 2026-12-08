@@ -336,7 +336,7 @@ export class MatBank {
   dispose() {
     this.all.forEach((m) => {
       const anyM = m as THREE.Material & { map?: THREE.Texture | null };
-      anyM.map?.dispose();
+      if (!m.userData.shared) anyM.map?.dispose();
       m.dispose();
     });
     this.all.clear();
@@ -348,6 +348,8 @@ let bank = new MatBank();
 export function setBank(b: MatBank) {
   bank = b;
 }
+/** Bank des gerade gebauten Raums (Schlüssel für je Raum geteilte Materialien) */
+export const bankRef = () => bank;
 export const mat = (hex: string, o?: MatOpts) => bank.lambert(hex, o);
 export const glow = (hex: string, o?: MatOpts) => bank.basic(hex, o);
 /** Material mit bestimmter Oberfläche (Stoff, Leder, Messing …), Farbe bleibt gekoppelt */

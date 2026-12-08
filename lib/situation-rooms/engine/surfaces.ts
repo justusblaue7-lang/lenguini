@@ -1,5 +1,6 @@
 import * as THREE from "three";
 import { quality } from "./quality";
+import { WIN, windowLightOn } from "./window-light";
 
 /**
  * Oberflächen: macht aus den Farben der Baupläne physikalische Materialien. Jede Farbe bekommt eine
@@ -35,7 +36,9 @@ export type Surf =
   | "mirror"
   | "rubber"
   | "floor"
-  | "matte";
+  | "matte"
+  /** fertiges Modell mit eigenen Bildern (models.ts) */
+  | "model";
 
 type Detail = "wood" | "walnut" | "beam" | "linen" | "velvet" | "teddy" | "leather" | "plaster" | "stone" | "hessian";
 
@@ -80,6 +83,7 @@ const SPEC: Record<Surf, Spec> = {
   rubber: { rough: 0.7 },
   floor: { rough: 0.3, ssr: true },
   matte: { rough: 0.7 },
+  model: { rough: 0.6 },
 };
 
 const GOLDS = new Set(["#d6a64c", "#b8862f", "#c9a35a", "#d9a441", "#d9a445", "#c9a46a"]);
@@ -220,6 +224,10 @@ uniform vec3 uDetK;
 uniform sampler2D uScan;
 uniform vec2 uScanK;
 #endif
+#if defined( SR_METAL ) || defined( SR_TINT ) || defined( SR_MASK )
+#define SR_AUX
+uniform sampler2D uAux;
+#endif
 vec3 srWorld() { return ((vec4(-vViewPosition, 1.0) - viewMatrix[3]) * viewMatrix).xyz; }
 // Spiegelrichtung auf die Raumkiste zurückprojizieren: Fenster und Wände spiegeln sich am richtigen Ort
 vec3 srBox(vec3 d) {
@@ -254,6 +262,15 @@ float srL;
 #if defined( SR_SCAN ) && defined( USE_MAP )
 vec3 srScan = texture2D(uScan, vMapUv).xyz;
 #endif
+#ifdef SR_AUX
+float srAux = texture2D(uAux, vMapUv).r;
+#ifdef SR_TINT
+diffuseColor.rgb = sampledDiffuseColor.rgb * mix(vec3(1.0), diffuse, srAux);
+#endif
+#ifdef SR_MASK
+diffuseColor.a = srAux;
+#endif
+#endif
 `;
 
 const ROUGH = /* glsl */ `
@@ -261,7 +278,17 @@ const ROUGH = /* glsl */ `
 roughnessFactor = clamp(roughnessFactor * (1.0 + (1.0 - srL) * uDetK.z), 0.04, 1.0);
 #endif
 #if defined( SR_SCAN ) && defined( USE_MAP )
+#ifdef SR_MODEL
+roughnessFactor = clamp(srScan.b * uScanK.y, 0.06, 1.0);
+#else
 roughnessFactor = clamp(mix(roughnessFactor, srScan.b * uScanK.y, 0.75), 0.06, 1.0);
+#endif
+#endif
+`;
+
+const METAL = /* glsl */ `
+#ifdef SR_METAL
+metalnessFactor = srAux;
 #endif
 `;
 
@@ -288,7 +315,7 @@ const MAPS = /* glsl */ `
 #if defined( USE_ENVMAP ) && defined( RE_IndirectSpecular )
 {
   float srSo = clamp(dot(irradiance, vec3(0.2126, 0.7152, 0.0722)) / max(uEnvE, 1e-3), 0.06, 1.35);
-  float srOn = (1.0 - uBaking) * (1.0 - uSsr * uSsrOn * step(material.roughness, 0.62));
+  float srOn = (1.0 - uBaking) * (1.0 - uSsr * uSsrOn * step(material.roughness, 0.62) * step(metalnessFactor, 0.5));
   radiance += getIBLRadiance( geometryViewDir, geometryNormal, material.roughness ) * srSo * srOn;
 }
 #endif
@@ -300,7 +327,7 @@ const MAPS = /* glsl */ `
 const ALPHA = /* glsl */ `
 #ifdef OPAQUE
 // Alpha trägt die Rauheit für die Spiegelungen im Bildraum (1 = keine)
-gl_FragColor.a = uSsrOn * step(roughnessFactor, 0.62) > 0.5 ? roughnessFactor * 0.8 : 1.0;
+gl_FragColor.a = uSsrOn * step(roughnessFactor, 0.62) * step(metalnessFactor, 0.5) > 0.5 ? roughnessFactor * 0.8 : 1.0;
 #endif
 `;
 
@@ -322,8 +349,10 @@ export function dress(m: THREE.MeshStandardMaterial, kind: Surf, extra?: (sh: TH
   };
   m.userData.sr = own;
   if (det) m.defines = { ...(m.defines ?? {}), SR_DETAIL: "" };
+  const win = windowLightOn();
+  if (win) m.defines = { ...(m.defines ?? {}), SR_WIN: "" };
   m.onBeforeCompile = (sh) => {
-    Object.assign(sh.uniforms, ROOM_ENV, own, m.userData.srScan ?? {});
+    Object.assign(sh.uniforms, ROOM_ENV, own, m.userData.srScan ?? {}, win ? WIN : {});
     sh.vertexShader = sh.vertexShader
       .replace("#include <common>", "#include <common>\nattribute vec4 aG;\nvarying vec3 vSrP;\nvarying vec3 vSrN;\nvarying vec4 vSrG;")
       .replace("#include <begin_vertex>", "#include <begin_vertex>\nvSrP = position;\nvSrN = normal;\nvSrG = aG;");
@@ -331,6 +360,7 @@ export function dress(m: THREE.MeshStandardMaterial, kind: Surf, extra?: (sh: TH
       .replace("#include <common>", `#include <common>\n${PARS}`)
       .replace("#include <map_fragment>", `#include <map_fragment>\n${DETAIL}`)
       .replace("#include <roughnessmap_fragment>", `#include <roughnessmap_fragment>\n${ROUGH}`)
+      .replace("#include <metalnessmap_fragment>", `#include <metalnessmap_fragment>\n${METAL}`)
       .replace("#include <normal_fragment_maps>", `#include <normal_fragment_maps>\n${NORMAL}`)
       .replace("#include <envmap_physical_pars_fragment>", THREE.ShaderChunk.envmap_physical_pars_fragment.replace("envMapRotation * reflectVec, roughnessToMip", "srBox( reflectVec ), roughnessToMip"))
       .replace("#include <lights_fragment_maps>", MAPS)
@@ -369,20 +399,4 @@ export function scanSurface(mat: THREE.Material, name: string, repeat: number, n
 
 export function surfOf(hex: string, o: { map?: unknown; side?: THREE.Side; transparent?: boolean; surf?: Surf }): Surf {
   return o.surf ?? guess(hex, o);
-}
-
-// ---------------------------------------------------------------------------
-// Innen zählt das gebackene Licht, außen der Himmel
-// ---------------------------------------------------------------------------
-
-let chunkDone = false;
-/**
- * Das Sondenraster ersetzt im Raum das gleichmäßige Himmelslicht (statt es draufzulegen). Nur
- * Programme mit Sondenraster sind betroffen.
- */
-export function patchProbeChunk() {
-  if (chunkDone) return;
-  chunkDone = true;
-  const c = THREE.ShaderChunk as unknown as Record<string, string>;
-  c.lights_fragment_begin = c.lights_fragment_begin.replace("if ( probeGrid == UNROLLED_LOOP_INDEX ) irradiance += getLightProbeGridIrradiance", "if ( probeGrid == UNROLLED_LOOP_INDEX ) irradiance = getLightProbeGridIrradiance");
 }

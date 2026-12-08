@@ -1,10 +1,11 @@
 import * as THREE from "three";
 import { B, G, M, bake, group, item, mat, glow } from "../kit";
 import { shell, gridWindow, door, mount, stair, curtain, slatWall, type Opening } from "../architecture";
-import { sofa, loungeChair, coffeeTable, barStool, pendantPetal, plantFig, plantSmall, desk, officeChair, shelving, vase, books } from "../furniture";
+import { coffeeTable, barStool, pendantPetal, desk, officeChair, shelving, vase, books } from "../furniture";
+import { model } from "../models";
 import { wallBoard, bookOpen, laptop, sheet, kitchenIsland, picture, cup } from "../props";
 import { canvasTex, documentTex, wovenRug, textBlock, HAND, INK, ORANGE, SANS } from "../textures";
-import { handTex, gallery } from "./common";
+import { handTex, gallery, piece, potted, prop } from "./common";
 import { skyDome, clearGlass, BERLIN_VIEW, OUTSIDE_DEF } from "./outside";
 import { backdrop } from "../backdrop";
 import type { RoomBuilder } from "../ctx";
@@ -82,8 +83,13 @@ export const buildJob: RoomBuilder = (ctx) => {
   const islandCups = group();
   cup(islandCups, 0, 0, 0, cream);
   cup(islandCups, 0.5, 0, 0.1, cream);
-  ctx.place(item(islandCups, { vocab: "cup", block: false, noBlob: true }), 2.0, -4.0, 0, { y: 0.92 });
-  ctx.place(item(plantSmall({ pot: cream, leaf: mat("#5f7a4f", { side: THREE.DoubleSide }), seed: 3, s: 1.5 }), { vocab: "plant", block: false, noBlob: true }), 3.4, -4.2, 0, { y: 0.92 });
+  ctx.place(item(islandCups, { vocab: "cup", block: false, noBlob: true }), 1.6, -4.0, 0, { y: 0.92 });
+  const bowl = model("wooden_bowl_01");
+  for (const [x, z, k] of [[-0.05, 0.01, 0], [0.05, 0.03, 1], [0, -0.05, 2]]) bowl.add(model("food_apple_01", { x, y: 0.035, z, ry: k * 2 }));
+  ctx.place(item(bowl, { vocab: "fruit", block: false, noBlob: true }), 2.75, -4.15, 0, { y: 0.945 });
+  prop(ctx, "croissant", "croissant", [2.4, 0.945, -3.95], 0.5);
+  prop(ctx, "croissant", "croissant", [2.38, 0.945, -4.08], 1.0);
+  prop(ctx, "potted_plant_04", "plant", [3.45, 0.945, -4.2], 0.4, { scale: 1.25 });
 
   // Lamellenwand hinter der Kücheninsel mit Lichtband und Bord
   const felt = mat("#2a2522", { surf: "rubber" });
@@ -106,20 +112,22 @@ export const buildJob: RoomBuilder = (ctx) => {
   const rug = group();
   M(G.plane(4.6, 3.4), mat("#ffffff", { map: wovenRug("#e7dccb", "#b59272", 8), surf: "rug" }), [0, 0.004, 0], [-Math.PI / 2, 0, 0], rug, { noShadow: true });
   ctx.place(item(rug, { vocab: "rug", block: false, noBlob: true }), 0.4, 2.0, 0);
-  ctx.place(item(sofa(3.0, { fabric: mat("#ece6dc"), legs: black, pillows: [ctx.accent, mat("#c9b8a6")] }), { vocab: "sofa", movable: true, id: "sofa" }), 0.4, 3.65, Math.PI);
-  ctx.place(item(loungeChair({ fabric: ctx.accent, legs: oak }), { vocab: "armchair" }), -1.7, 1.2, 0.9);
+  const couch = model("sofa_02", { tint: mat("#b06a3c"), scale: [1.42, 1.18, 1.2] });
+  couch.add(model("throw_pillows_01", { part: 0, tint: mat("#efe4d2"), x: -0.82, y: 0.5, z: 0.02, rot: [-0.32, 0.4, 0.06], scale: 0.95 }));
+  couch.add(model("throw_pillows_01", { part: 1, tint: ctx.accent, x: 0.86, y: 0.5, z: 0.02, rot: [-0.32, -0.35, -0.08], scale: 0.95 }));
+  ctx.place(item(couch, { vocab: "sofa", movable: true, id: "sofa" }), 0.4, 3.7, Math.PI);
+  piece(ctx, "modern_arm_chair_01", { vocab: "armchair" }, -1.7, 1.2, 0.9, { tint: ctx.accent, scale: [1.06, 1, 1] });
   ctx.tutor({ x: -1.7 + Math.sin(0.9) * 0.12, z: 1.2 + Math.cos(0.9) * 0.12, ry: 0.9, pose: "sit", seat: 0.44 });
-  ctx.place(item(loungeChair({ fabric: ctx.accent, legs: oak }), { vocab: "armchair", movable: true, id: "sessel-2" }), 2.5, 1.1, -0.9);
-  ctx.place(item(coffeeTable(0.62, 0.4, { top: oak, base: black }), { vocab: "coffeeTable", movable: true, id: "couchtisch" }), 0.5, 2.15, 0);
+  piece(ctx, "modern_arm_chair_01", { vocab: "armchair", movable: true, id: "sessel-2" }, 2.5, 1.1, -0.9, { tint: ctx.accent, scale: [1.06, 1, 1] });
+  piece(ctx, "modern_coffee_table_01", { vocab: "coffeeTable", movable: true, id: "couchtisch" }, 0.5, 2.15, 0, { ry: Math.PI / 2, scale: [1.15, 1.02, 1.15], ssr: true });
   const book = item(
     bookOpen({ cover: mat("#1C120C"), pages: mat("#fbf8f2"), tex: handTex([t("# Mein Element", "# My element"), "1. ~", "2. ~", "3. ~", t("Meine Stärken:", "My strengths:")], { w: 1400, h: 900, seed: 27 }) }),
     { vocab: "book", block: false, noBlob: true },
   );
   ctx.place(book, 0.45, 2.15, 0.2, { y: 0.4 });
   ctx.spot("werte", book, { eye: [1.15, 1.45, 3.55], look: [0.45, 0.42, 2.15] });
-  const vaseG = group();
-  vase(vaseG, 0, 0, 0, cream, 1.6);
-  ctx.place(item(vaseG, { vocab: "vase", block: false, noBlob: true }), 0.85, 2.0, 0, { y: 0.4 });
+  prop(ctx, "ceramic_vase_01", "vase", [1.0, 0.4, 2.02], 0.4, { scale: 0.8 });
+  prop(ctx, "wooden_bowl_01", "bowl", [0.02, 0.4, 2.28], 0.8, { scale: 0.85 });
   for (const [x, z, drop, seed] of [
     [-0.4, 2.2, 3.2, 1],
     [0.6, 1.6, 3.6, 2],
@@ -131,18 +139,22 @@ export const buildJob: RoomBuilder = (ctx) => {
   ctx.lampLight([0.7, 3.4, 2.2]);
 
   // Gesprächsecke an der Fassade
-  ctx.place(item(loungeChair({ fabric: mat("#d8cbb8"), legs: oak }), { vocab: "armchair", movable: true, id: "gespraech-1" }), -5.0, 4.1, Math.PI);
-  ctx.place(item(loungeChair({ fabric: mat("#d8cbb8"), legs: oak }), { vocab: "armchair", movable: true, id: "gespraech-2" }), -5.0, 1.9, 0);
+  piece(ctx, "mid_century_lounge_chair", { vocab: "armchair", movable: true, id: "gespraech-1" }, -5.0, 4.15, Math.PI - 0.15, { scale: 0.92 });
+  piece(ctx, "mid_century_lounge_chair", { vocab: "armchair", movable: true, id: "gespraech-2" }, -5.0, 1.85, 0.2, { scale: 0.92 });
   ctx.place(item(coffeeTable(0.3, 0.5, { top: oak, base: black, drum: true }), { vocab: "sideTable", movable: true, id: "gespraech-tisch" }), -5.95, 3.0, 0);
   // Notizzettel mit der Strategie fürs Gespräch
   const card = group();
   sheet(card, 0.148, 0.21, handTex([t("# Meine Strategie", "# My strategy"), t("1. Stärke", "1. Strength"), "~", t("2. Interesse", "2. Interest"), "~", t("3. Beispiel", "3. Example")], { w: 740, h: 1050, seed: 29 }), 0, 0, 0, 0);
   ctx.place(item(card, { vocab: "notebook", block: false, noBlob: true }), -5.95, 3.0, 0.3, { y: 0.5 });
   ctx.spot("gespraech", card, { eye: [-2.9, 1.5, 3.0], look: [-5.2, 0.62, 3.0] });
-  ctx.place(item(plantFig(2.6, { pot: cream, leaf: mat("#5f7a4f", { side: THREE.DoubleSide }), stem: mat("#6b4e3d"), seed: 21 }), { vocab: "plant", movable: true, id: "feige" }), -6.1, -0.9, 0);
-
-  ctx.place(item(plantFig(3.3, { pot: mat("#3a3532", { surf: "stone" }), leaf: mat("#4f6b41", { side: THREE.DoubleSide }), stem: mat("#6b4e3d"), seed: 24 }), { vocab: "plant", movable: true, id: "feige-gross" }), -6.1, 5.3, 0);
-  ctx.place(item(plantFig(1.9, { pot: cream, leaf: mat("#5f7a4f", { side: THREE.DoubleSide }), stem: mat("#6b4e3d"), seed: 27 }), { vocab: "plant", movable: true, id: "feige-ost" }), 5.2, 5.35, 0);
+  const stonePot = mat("#4a4541", { surf: "stone" });
+  ctx.place(item(potted("pachira_aquatica_01", 1, { w: 0.5, h: 0.46, scale: 1.3 }), { vocab: "plant", movable: true, id: "feige" }), -6.1, -0.9, 0);
+  ctx.place(item(potted("pachira_aquatica_01", 1, { pot: stonePot, w: 0.66, h: 0.6, scale: 1.62 }), { vocab: "plant", movable: true, id: "feige-gross" }), -6.1, 5.3, 1.9);
+  ctx.place(item(potted("pachira_aquatica_01", 0, { w: 0.44, h: 0.4, scale: 1.25 }), { vocab: "plant", movable: true, id: "feige-ost" }), 5.2, 5.35, 0);
+  piece(ctx, "modern_wooden_cabinet", { vocab: "sideboard" }, W / 2 - 0.3, 3.6, -Math.PI / 2, { ssr: true });
+  prop(ctx, "ceramic_vase_04", "vase", [W / 2 - 0.3, 0.68, 4.55], 0.6);
+  prop(ctx, "ceramic_vase_02", "vase", [W / 2 - 0.32, 0.68, 4.3], 0.2, { scale: 0.7 });
+  prop(ctx, "brass_vase_01", "vase", [W / 2 - 0.3, 0.68, 2.55], 0, { scale: 0.55 });
 
   // Stellenwand (Ost) und Bild
   const jobs = item(wallBoard(2.8, 1.5, jobsTex(t), { frame: black }), { vocab: "pinboard", block: false, noBlob: true });
@@ -170,7 +182,8 @@ export const buildJob: RoomBuilder = (ctx) => {
   ctx.place(item(cvG, { vocab: "cv", block: false, noBlob: true }), -2.15, -4.5, 0, { level: 1, y: GY + 0.757 });
   ctx.spot("lebenslauf", cvG, { eye: [-1.25, GY + 1.75, -3.55], look: [-2.05, GY + 0.76, -4.5] });
   ctx.place(item(shelving(2.2, 2.6, 0.38, { frame: black, rows: 6, seed: 61, decor: cream }), { vocab: "bookshelf" }), 3.6, -D / 2 + 0.22, 0, lv);
-  ctx.place(item(plantFig(1.8, { pot: cream, leaf: mat("#5f7a4f", { side: THREE.DoubleSide }), stem: mat("#6b4e3d"), seed: 22 }), { vocab: "plant", movable: true, id: "galerie-feige" }), -6.2, -4.9, 0, lv);
+  ctx.place(item(potted("pachira_aquatica_01", 0, { w: 0.42, h: 0.38, scale: 1.2 }), { vocab: "plant", movable: true, id: "galerie-feige" }), -6.2, -4.9, 0, lv);
+  for (const x of [-4.6, 0.6]) ctx.place(item(model("desk_lamp_arm_01", { rot: [0, 0, 0] }), { vocab: "deskLamp", block: false, noBlob: true }), x + 0.62, -4.82, -0.6, { level: 1, y: GY + 0.755 });
   ctx.lampLight([-2.0, GY + 2.4, -4.2]);
   ctx.lampLight([2.4, 2.6, -4.1]);
 
@@ -189,6 +202,10 @@ export const buildJob: RoomBuilder = (ctx) => {
 
   // Aussicht: Berlin, die Spree im Regierungsviertel
   skyDome(ctx);
+  const kai = group();
+  B(kai, 1.5, 0.22, 26, mat("#8b867d", { surf: "stone" }), -W / 2 - 1.05, -0.3, 0);
+  B(kai, 0.3, 1.6, 26, mat("#6f6a62", { surf: "stone" }), -W / 2 - 1.9, -1.7, 0);
+  ctx.root.add(item(bake(kai), { vocab: "floor", block: false, noBlob: true }));
   backdrop(ctx, BERLIN_VIEW);
   clearGlass(ctx);
 

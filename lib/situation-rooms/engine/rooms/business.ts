@@ -1,14 +1,15 @@
 import * as THREE from "three";
-import { B, C, G, M, RB, bake, group, item, mat, rod, worldUV, type V3 } from "../kit";
+import { B, G, M, bake, group, item, mat, rod, worldUV, type V3 } from "../kit";
+import { model, type ModelOpts } from "../models";
+import type { VocabKey } from "../../vocab";
 import { shell, gridWindow, door, mount, type Opening } from "../architecture";
-import { barStool, coffeeTable, arcLamp, pendantDome, plantFig, plantSnake, table } from "../furniture";
-import { workbench, pegboard, printer3d, protoBottle, laptop, sheet, cup, nameTent, piggyBank } from "../props";
+import { arcLamp, table } from "../furniture";
+import { workbench, pegboard, printer3d, protoBottle, laptop, sheet, cup, nameTent } from "../props";
 import {
   neonSign,
   chalkTex,
   ideaWallTex,
   cuttingMatTex,
-  knolledKettle,
   materialLibrary,
   palletSofa,
   crate,
@@ -16,20 +17,18 @@ import {
   marketStall,
   laserCutter,
   cargoBike,
-  parcels,
   cardboardProtos,
   extinguisher,
   slidingGate,
-  corrugatedTex,
   pallet,
   inventionTex,
 } from "../props-workshop";
 import { wallBoard } from "../props";
 import { scanSurface } from "../surfaces";
 import { canvasTex, documentTex, wovenRug, HAND, ORANGE } from "../textures";
-import { tentTex, handTex } from "./common";
-import { skyDome, clearGlass, HAFEN_VIEW, OUTSIDE_DEF } from "./outside";
-import { backdrop } from "../backdrop";
+import { tentTex, handTex, piece, potted, prop } from "./common";
+import { OUTSIDE_DEF } from "./outside";
+import { canalView } from "./canal";
 import type { RoomBuilder } from "../ctx";
 import { mobileWhiteboard, boardView, BOARD_ASPECT } from "../props-board";
 import { roomShelf, shelfView } from "../props-shelf";
@@ -55,7 +54,7 @@ export const buildBusiness: RoomBuilder = (ctx) => {
     { side: "w", at: gate.at, w: gate.w, y0: 0, y1: gate.h },
     { side: "e", at: 4.0, w: 1.0, y0: 0, y1: 2.2 },
   ];
-  scanSurface(ctx.wall, "brick", 1, 0.9, 1, ctx.invalidate);
+  scanSurface(ctx.wall, "redbrick", 1.4, 0.9, 1, ctx.invalidate);
   const sh = shell({ w: W, d: D, h: H, openings, wall: ctx.wall, floor: ctx.floor, ceiling: mat("#f2eee8"), wallTile: 2 });
   sh.group.remove(sh.ceiling);
   ctx.root.add(sh.group);
@@ -68,8 +67,8 @@ export const buildBusiness: RoomBuilder = (ctx) => {
   const pineDark = mat("#a7835a");
   const cream = mat("#efe7da");
   const card = mat("#c4a27a");
-  const roofUnder = mat("#f1ece4");
-  const lamp = { body: mat("#2f4a3f"), bulb: ctx.bulb, cord: dark };
+  const roofUnder = mat("#ffffff", { unique: true, surf: "paint" });
+  scanSurface(roofUnder, "planks", 1, 0.9, 1, ctx.invalidate);
 
   // ---- Sägezahndach: drei Sheds à 4 m, Oberlichter nach Norden ----------------------------
   const roof = group();
@@ -80,6 +79,11 @@ export const buildBusiness: RoomBuilder = (ctx) => {
     const zB = zA + TD;
     const panel = M(G.box(W + 0.6, 0.14, L + 0.1), roofUnder, [0, H + HG / 2 + 0.07, (zA + zB) / 2], [slope, 0, 0], roof);
     panel.castShadow = true;
+    panel.userData.keep = true;
+    panel.geometry = panel.geometry.clone();
+    const pu = panel.geometry.attributes.uv;
+    const pp = panel.geometry.attributes.position;
+    for (let i = 0; i < pu.count; i++) pu.setXY(i, pp.getZ(i) / 1.9, pp.getX(i) / 1.9);
     // Pfetten
     for (const f of [0.08, 0.5, 0.92]) {
       const y = H + HG * (1 - f);
@@ -137,7 +141,8 @@ export const buildBusiness: RoomBuilder = (ctx) => {
   ctx.place(item(truss, { vocab: "beam", block: false, noBlob: true }), 0, 0, 0);
 
   // ---- Tor zum Hof ---------------------------------------------------------------------
-  const sheet2 = mat("#ffffff", { map: corrugatedTex("#6f7d78") });
+  const sheet2 = mat("#ffffff", { unique: true, surf: "metal" });
+  scanSurface(sheet2, "iron", 1, 1, 1, ctx.invalidate);
   for (const [zc, s] of [
     [gate.at - gate.w / 2 - 1.17, 1],
     [gate.at + gate.w / 2 + 1.17, -1],
@@ -169,23 +174,30 @@ export const buildBusiness: RoomBuilder = (ctx) => {
   const tdZ = -1.0;
   ctx.place(item(table(2.4, 1.2, 0.92, { top: oak, legs: steel, style: "steel", thick: 0.06 }), { vocab: "table" }), tdX, tdZ, 0);
   const tear = group();
-  M(G.plane(1.6, 0.9), mat("#ffffff", { map: cuttingMatTex() }), [0, 0.003, 0], [-Math.PI / 2, 0, 0], tear, { noShadow: true });
-  const parts = knolledKettle({ shell: mat("#e7e2d8"), dark, metal: mat("#b9bec0"), copper: mat("#b87333"), pcb: mat("#2f6d4a"), accent: ctx.accent });
-  parts.position.y = 0.005;
-  tear.add(parts);
+  M(G.plane(1.6, 0.9), mat("#ffffff", { map: cuttingMatTex(), surf: "rubber" }), [0, 0.003, 0], [-Math.PI / 2, 0, 0], tear, { noShadow: true });
   ctx.place(item(tear, { vocab: "parts", block: false, noBlob: true }), tdX - 0.15, tdZ, 0, { y: 0.92 });
+  // alles säuberlich ausgelegt: Kessel, Innenleben, Werkzeug
+  const my = 0.925;
+  const FLAT: V3 = [-Math.PI / 2, 0, 0];
+  prop(ctx, "vintage_electric_kettle", "kettle", [tdX - 0.72, my, tdZ - 0.12], 0.5);
+  prop(ctx, "circuit_board", "circuitBoard", [tdX - 0.24, my, tdZ - 0.16], 0, { scale: 0.72 });
+  prop(ctx, "retro_multimeter", "tools", [tdX + 0.2, my, tdZ - 0.18], -0.25, { scale: 0.9 });
+  prop(ctx, "screwdrivers_02", "tools", [tdX - 0.5, my, tdZ + 0.28], Math.PI / 2, { part: 0 });
+  prop(ctx, "screwdrivers_02", "tools", [tdX - 0.2, my, tdZ + 0.28], Math.PI / 2, { part: 1 });
+  prop(ctx, "pliers", "tools", [tdX + 0.06, my, tdZ + 0.2], 0.2, { rot: FLAT });
+  prop(ctx, "lightbulb_01", "lightBulb", [tdX + 0.26, my, tdZ + 0.16], 0.4, { rot: [0, 0, Math.PI / 2] });
+  prop(ctx, "measuring_tape_01", "tapeMeasure", [tdX + 0.44, my, tdZ + 0.12], 0.6);
   ctx.spot("zerlegt", tear, { eye: [tdX + 0.2, 1.95, tdZ + 1.55], look: [tdX - 0.15, 0.95, tdZ - 0.05] });
   ctx.place(item(nameTent(tentTex(t("Was wäre, wenn …?", "What if …?")), { card: mat("#fbf8f2") }), { vocab: "indexCard", block: false, noBlob: true }), tdX + 0.86, tdZ - 0.3, -0.3, { y: 0.92 });
-  const tools = group();
-  for (let k = 0; k < 3; k++) rod(tools, [k * 0.04, 0.008, 0], [k * 0.04 + 0.02, 0.008, 0.18], 0.006, [dark, ctx.accent, steelLight][k], 6);
-  ctx.place(item(tools, { vocab: "tools", block: false, noBlob: true }), tdX + 0.75, tdZ + 0.38, 0.3, { y: 0.92 });
+  prop(ctx, "adjustable_wrench", "tools", [tdX + 0.85, 0.92, tdZ + 0.36], 0.5, { rot: FLAT });
+  prop(ctx, "round_spectacles", "spectacles", [tdX + 0.7, 0.92, tdZ + 0.02], 2.6);
   for (const [x, z, r] of [
     [tdX - 0.7, tdZ + 0.85, 0.1],
     [tdX + 0.4, tdZ + 0.85, -0.2],
     [tdX - 0.3, tdZ - 0.85, Math.PI],
     [tdX + 1.5, tdZ + 0.1, -Math.PI / 2],
   ] as [number, number, number][])
-    ctx.place(item(barStool({ shell: pine, frame: steel, h: 0.66 }), { vocab: "stool", movable: true, id: `hocker-${x.toFixed(1)}-${z.toFixed(1)}` }), x, z, r);
+    piece(ctx, r === 0.1 || r === Math.PI ? "metal_stool_03" : "metal_stool_01", { vocab: "stool", movable: true, id: `hocker-${x.toFixed(1)}-${z.toFixed(1)}` }, x, z, r + Math.PI, { scale: r === 0.1 || r === Math.PI ? 0.92 : 0.78 });
 
   // Kreativ-Whiteboard: angeklickt öffnet sich das digitale Whiteboard des Raums
   const wb = item(mobileWhiteboard(ctx.boardSlot(BOARD_ASPECT), { frame: steelLight, dark }), { vocab: "whiteboard" });
@@ -204,7 +216,21 @@ export const buildBusiness: RoomBuilder = (ctx) => {
   // ---- Prototypen-Werkbank (Ostwand) --------------------------------------------------------
   const bx = W / 2 - 0.45;
   ctx.place(item(workbench(2.6, { top: oak, steel, extra: ctx.accent }), { vocab: "workbench" }), bx, -1.8, -Math.PI / 2);
-  mount(ctx.root, item(pegboard(2.6, 1.15, { board: oak, tool: steelLight, handle: dark }), { vocab: "tools", block: false, noBlob: true }), S, "e", -1.8, 1.25, 0.0);
+  mount(ctx.root, item(pegboard(2.6, 1.15, { board: oak, tool: steelLight, handle: dark, empty: true }), { vocab: "tools", block: false, noBlob: true }), S, "e", -1.8, 1.25, 0.0);
+  // Werkzeug an der Lochwand
+  const onPeg = (name: string, vocab: VocabKey, z: number, y: number, o: ModelOpts = {}) => prop(ctx, name, vocab, [W / 2 - 0.045, y, z], -Math.PI / 2, o);
+  onPeg("cross_pein_hammer", "hammer", -2.85, 1.75);
+  onPeg("adjustable_wrench", "tools", -2.6, 1.78);
+  onPeg("pliers", "tools", -2.38, 1.84);
+  onPeg("handsaw_wood", "saw", -1.85, 1.95, { ry: Math.PI / 2 });
+  onPeg("cross_pein_hammer", "hammer", -1.35, 1.74, { scale: 1.2 });
+  onPeg("pliers", "tools", -1.15, 1.86, { scale: 1.1 });
+  prop(ctx, "wall_clock", "clock", [W / 2 - 0.03, 2.75, -1.8], -Math.PI / 2, { scale: 1.3 });
+  // Maschinenecke: Standbohrmaschine, Schraubstock, Hobel
+  piece(ctx, "wooden_table_02", { vocab: "workbench" }, W / 2 - 0.45, -4.18, Math.PI / 2, { ssr: true });
+  prop(ctx, "drill_press_01", "drillPress", [W / 2 - 0.42, 0.8, -4.45], -Math.PI / 2);
+  prop(ctx, "bench_vice_01", "vice", [W / 2 - 0.62, 0.8, -3.85], -Math.PI / 2);
+  prop(ctx, "Drill_01", "drill", [bx + 0.12, 0.91, -0.62], -2.2, { scale: 1.15 });
   const protos = group();
   ([0, 1, 2, 3] as const).forEach((k) => {
     const b = protoBottle(k);
@@ -222,39 +248,33 @@ export const buildBusiness: RoomBuilder = (ctx) => {
   sheet(papers, 0.21, 0.297, documentTex(t("Test 2", "Test 2"), ["~", "~"], { seed: 22 }), 0.25, 0.001, 0.05, -0.3);
   ctx.place(item(papers, { vocab: "document", block: false, noBlob: true }), bx - 0.15, -1.15, -Math.PI / 2, { y: 0.91 });
   ctx.place(item(laserCutter({ body: mat("#e9e6df"), dark: mat("#2f3432"), lid: glow2("#ff8a3d"), accent: ctx.accent }), { vocab: "laserCutter" }), W / 2 - 0.5, 0.9, -Math.PI / 2);
-  ctx.place(item(plantSnake(0.9, { pot: steelLight, leaf: mat("#52704a", { side: THREE.DoubleSide }), seed: 3 }), { vocab: "plant", movable: true, id: "bogenhanf" }), W / 2 - 0.45, -4.4, 0);
 
-  // Schwerlastregal mit Kisten und Behältern (Ostwand Süd), Skizzenbahn über dem Lasercutter
-  const rack = group();
-  for (const x of [-0.8, 0.8]) for (const z of [-0.25, 0.25]) B(rack, 0.06, 2.4, 0.06, ctx.accent, x, 0, z);
-  const binCols = [mat("#3A6EA5"), mat("#e7c85a"), mat("#c8372d"), mat("#2f5d4f")];
-  for (let j = 0; j < 4; j++) {
-    const y = 0.15 + j * 0.62;
-    B(rack, 1.7, 0.04, 0.56, pine, 0, y, 0);
-    B(rack, 1.7, 0.06, 0.04, ctx.accent, 0, y - 0.03, 0.27);
-    for (let k = 0; k < 4; k++) {
-      if ((j + k) % 3 === 0) B(rack, 0.36, 0.3, 0.44, card, -0.6 + k * 0.4, y + 0.04, 0);
-      else {
-        B(rack, 0.34, 0.2, 0.42, binCols[(j * 2 + k) % 4], -0.6 + k * 0.4, y + 0.04, 0);
-        B(rack, 0.14, 0.05, 0.005, cream, -0.6 + k * 0.4, y + 0.12, 0.212);
-      }
-    }
-  }
-  ctx.place(item(rack, { vocab: "shelf" }), W / 2 - 0.35, 2.45, -Math.PI / 2);
+
+  // Zwei Stahlregale mit Kisten (Ostwand Süd), Skizzenbahn über dem Lasercutter
+  for (const z of [1.98, 2.94]) piece(ctx, "steel_frame_shelves_01", { vocab: "shelf" }, W / 2 - 0.32, z, -Math.PI / 2, { scale: [0.86, 1, 1] });
+  const board = [0.1, 0.6, 1.1, 1.6];
+  const store: [string, VocabKey, number, number, number, ModelOpts][] = [
+    ["cardboard_box_01", "cardboard", 1.76, 0, 1.6, { scale: 0.85 }],
+    ["plastic_crate_03", "crate", 2.18, 0, 1.55, { scale: 0.95 }],
+    ["metal_toolbox", "toolbox", 1.8, 1, -1.5, {}],
+    ["spray_paint_bottles", "bottle", 2.18, 1, -1.4, {}],
+    ["plastic_crate_01", "crate", 1.82, 2, 1.6, { scale: 0.95 }],
+    ["cardboard_box_01", "cardboard", 2.22, 2, 1.5, { scale: 0.7 }],
+    ["wooden_crate_01", "crate", 2.0, 3, -1.57, { scale: 0.8 }],
+    ["plastic_crate_03", "crate", 2.78, 0, 1.6, { scale: 0.95, color: "#8fb0c9" }],
+    ["cardboard_box_01", "cardboard", 3.18, 0, 1.5, { scale: 0.8 }],
+    ["cardboard_box_01", "cardboard", 2.76, 1, 1.65, { scale: 0.8 }],
+    ["classic_laptop", "laptop", 3.12, 1, -1.4, { scale: 0.62 }],
+    ["wicker_basket_01", "basket", 2.8, 2, -1.57, {}],
+    ["boombox", "boombox", 3.0, 3, -1.5, { scale: 0.8 }],
+  ];
+  store.forEach(([n, v, z, k, r, o]) => prop(ctx, n, v, [W / 2 - 0.34, board[k] + 0.02, z], r, o));
   const roll = wallBoard(2.2, 1.1, handTex([t("# Skizzen", "# Sketches"), t("Lampe aus Karton?", "Cardboard lamp?"), "~", t("Ladekabel-Ordner", "Charger organiser"), "~", t("Brotdose, die nicht ausläuft", "Lunchbox that doesn’t leak"), "~"], { w: 1400, h: 700, bg: "#d9b58a", seed: 33, scale: 0.62 }), { frame: dark, depth: 0.01 });
   mount(ctx.root, item(roll, { vocab: "document", block: false, noBlob: true }), S, "e", 0.9, 1.45, 0.0);
-  // Werkzeugwagen
-  const cart = group();
-  RB(cart, 0.75, 0.82, 0.45, 0.03, mat("#c8372d"), 0, 0.08, 0);
-  for (let k = 0; k < 4; k++) B(cart, 0.7, 0.012, 0.005, dark, 0, 0.25 + k * 0.17, 0.226);
-  for (const [x, z] of [
-    [-0.3, -0.18],
-    [0.3, -0.18],
-    [-0.3, 0.18],
-    [0.3, 0.18],
-  ])
-    C(cart, 0.04, 0.04, 0.03, dark, x, 0.02, z, 12).rotation.z = Math.PI / 2;
-  ctx.place(item(cart, { vocab: "tools", movable: true, id: "werkzeugwagen" }), 5.3, 0.1, -Math.PI / 2 + 0.2);
+  // Werkstattwagen mit rotem Werkzeugkasten
+  const cart = model("tool_cart");
+  cart.add(model("metal_tool_chest", { y: 0.955, x: -0.12, scale: 0.92 }));
+  ctx.place(item(cart, { vocab: "toolbox", movable: true, id: "werkzeugwagen" }), 3.05, 1.15, 0.5);
   // Lampen-Prototypen aus Karton über der Werkbank
   for (const [z, d, s2] of [
     [-2.6, 1.3, 0.22],
@@ -278,25 +298,19 @@ export const buildBusiness: RoomBuilder = (ctx) => {
     frame: steel,
     awning: stripeTex("#F26A21", "#f6efe2", 10),
     products,
-    till: mat("#4a6f8a"),
     accent: ctx.accent,
   });
   ctx.place(item(stall.group, { vocab: "marketStall", movable: false }), -4.5, -4.3, 0.1);
   ctx.spot("pitch", stall.group, { eye: [-4.1, 1.62, -1.6], look: [-4.4, 1.15, -4.1] });
-  for (const [x, z, r] of [
-    [-6.2, -2.2, 0.4],
-    [-2.9, -3.0, -0.3],
-  ] as [number, number, number][]) {
-    const cr = group();
-    const c1 = crate({ wood: pineDark }, 0.5, 0.36, 0.3);
-    cr.add(c1);
-    const c2 = crate({ wood: pine }, 0.5, 0.36, 0.3);
-    c2.position.set(0.04, 0.3, 0);
-    c2.rotation.y = 0.2;
-    cr.add(c2);
-    ctx.place(item(cr, { vocab: "crate", movable: true, id: `kisten-${x}` }), x, z, r);
-  }
-  ctx.place(item(piggyBank({ body: ctx.accent, dark }), { vocab: "piggyBank", block: false, noBlob: true }), -3.75, -4.2, -0.5, { y: 0.88 });
+  prop(ctx, "CashRegister_01", "till", [-5.1, 0.88, -4.22], 0.18, { scale: 0.72 });
+  const fruit = model("wicker_basket_01");
+  for (const [x, z, k] of [[-0.09, 0.02, 0], [0.0, -0.05, 1], [0.08, 0.05, 2], [-0.02, 0.07, 3], [0.1, -0.04, 4]]) fruit.add(model("food_apple_01", { x, y: 0.03 + (k % 2) * 0.015, z, ry: k * 1.3 }));
+  ctx.place(item(fruit, { vocab: "fruit", block: false, noBlob: true }), -4.35, -4.02, 0.2, { y: 0.88 });
+  const c1 = model("wooden_crate_02", { scale: 0.62, ry: Math.PI / 2 });
+  c1.add(model("plastic_crate_01", { y: 0.29, ry: 0.3 }));
+  ctx.place(item(c1, { vocab: "crate", movable: true, id: "kisten-1" }), -6.2, -2.95, 0.2);
+  ctx.place(item(model("wooden_crate_01", { scale: 0.9 }), { vocab: "crate", movable: true, id: "kisten-2" }), -2.75, -3.6, -0.35);
+  piece(ctx, "standing_chalkboard_01", { vocab: "chalkboard", movable: true, id: "kundenstopper" }, -3.0, -2.5, 0.5, { scale: 0.72 });
 
   // ---- Paletten-Sofa (Lenguini) -------------------------------------------------------------
   const sofaX = -6.35;
@@ -320,9 +334,11 @@ export const buildBusiness: RoomBuilder = (ctx) => {
   cup(ct, 0.36, 0.37, -0.08, cream);
   ctx.place(item(ct, { vocab: "coffeeTable", movable: true, id: "kistentisch" }), -5.05, 3.0, Math.PI / 2);
   ctx.place(item(laptop(null, { body: mat("#c9c4bc") }), { vocab: "laptop", block: false, noBlob: true }), -5.03, 3.45, Math.PI / 2 + 0.3, { y: 0.37 });
+  prop(ctx, "throw_pillows_01", "cushion", [-6.62, 0.47, 3.75], 1.35, { part: 0, tint: ctx.accent, rot: [-0.25, 0, 0] });
   ctx.place(item(arcLamp({ body: steel, bulb: ctx.bulb, cord: steel, base: mat("#f2ede4") }, 1.5, 2.1), { vocab: "floorLamp", movable: true, id: "bogenlampe" }), -6.6, 4.75, Math.PI);
-  ctx.place(item(plantFig(2.1, { pot: cream, leaf: mat("#5f7a4f", { side: THREE.DoubleSide }), stem: mat("#6b4e3d"), seed: 6 }), { vocab: "plant", movable: true, id: "feige" }), -4.1, 4.8, 0);
-  ctx.place(item(coffeeTable(0.3, 0.45, { top: oak, base: steel, drum: true }), { vocab: "sideTable", movable: true, id: "beistell" }), -5.4, 4.85, 0);
+  ctx.place(item(potted("pachira_aquatica_01", 1, { clay: true, w: 0.52, h: 0.44, scale: 1.02 }), { vocab: "plant", movable: true, id: "feige" }), -4.15, 4.7, 0);
+  piece(ctx, "wine_barrel_01", { vocab: "barrel", movable: true, id: "beistell" }, -5.35, 4.72, 0.4, { scale: 0.82, ssr: true });
+  prop(ctx, "industrial_pipe_lamp", "deskLamp", [-5.35, 0.715, 4.72], 2.6);
 
   // ---- Ideen-Galerie: vom Problem zur Erfindung (Südwand) ------------------------------------
   const A = t("Problem|", "Problem|");
@@ -359,16 +375,17 @@ export const buildBusiness: RoomBuilder = (ctx) => {
     { wrap: false },
   );
   ctx.place(item(cargoBike({ frame: mat("#2f5d7a"), tyre: dark, box: pine, seat: dark, label: mat("#ffffff", { map: lab }) }), { vocab: "cargoBike", movable: true, id: "lastenrad" }), 2.2, D / 2 - 0.55, 0);
-  ctx.place(item(parcels({ card, tape: mat("#d9c8a8") }, 5), { vocab: "parcel", movable: true, id: "pakete" }), 4.3, D / 2 - 0.5, 0.1);
+  const stack = group();
+  for (const [x, y, z, r, k] of [[0, 0, 0, 0.1, 1.15], [0.02, 0.39, 0.01, -0.2, 0.95], [0.5, 0, 0.04, 1.4, 0.9], [0.48, 0.3, 0.02, 1.75, 0.72]]) stack.add(model("cardboard_box_01", { x, y, z, ry: r, scale: k }));
+  ctx.place(item(stack, { vocab: "parcel", movable: true, id: "pakete" }), 4.05, D / 2 - 0.5, 0.1);
+  piece(ctx, "hand_truck", { vocab: "handTruck", movable: true, id: "sackkarre" }, 3.35, D / 2 - 0.45, Math.PI + 0.15);
   const pp = group();
   for (let k = 0; k < 3; k++) {
     const p = pallet({ wood: pine, dark: pineDark });
     p.position.y = k * 0.144;
     pp.add(p);
   }
-  const pk = parcels({ card, tape: mat("#d9c8a8") }, 9);
-  pk.position.y = 0.432;
-  pp.add(pk);
+  for (const [x, y, z, r, k] of [[-0.36, 0.432, 0.02, 0.05, 1.1], [0.1, 0.432, 0, 1.6, 1.05], [0.46, 0.432, 0.06, 0.1, 0.8], [-0.3, 0.8, 0, 1.5, 0.85], [0.12, 0.8, 0.02, 0.2, 0.9]]) pp.add(model("cardboard_box_01", { x, y, z, ry: r, scale: k }));
   ctx.place(item(pp, { vocab: "pallet" }), 5.9, D / 2 - 0.55, 0);
 
   // ---- Licht ----------------------------------------------------------------------------------
@@ -381,7 +398,7 @@ export const buildBusiness: RoomBuilder = (ctx) => {
     [4.3, -4.2],
     [2.6, 2.6],
   ] as [number, number][])
-    ctx.place(item(pendantDome(0.26, H - 2.95, lamp), { vocab: "pendantLamp", block: false, noBlob: true }), x, z, 0, { y: H - 0.18 });
+    ctx.place(item(model("hanging_industrial_lamp", { hang: true, scale: 1.02, swap: { glass: ctx.bulb } }), { vocab: "pendantLamp", block: false, noBlob: true }), x, z, x, { y: H - 0.18 });
   ctx.lampLight([tdX, 2.6, tdZ]);
   ctx.lampLight([bx - 0.6, 2.5, -1.8]);
   ctx.lampLight([-4.6, 2.5, -3.6]);
@@ -390,16 +407,14 @@ export const buildBusiness: RoomBuilder = (ctx) => {
   ctx.zone({ x0: -W / 2 + 0.3, z0: -D / 2 + 0.35, x1: W / 2 - 0.35, z1: D / 2 - 0.35, level: 0, y: 0 });
 
   // ---- Aussicht: Hamburg, die Speicherstadt ----------------------------------------------------
-  skyDome(ctx);
-  backdrop(ctx, HAFEN_VIEW);
-  clearGlass(ctx);
+  canalView(ctx, gate, -W / 2);
 
   return {
     size: { w: W, d: D, h: H + HG },
     spawn: { x: 4.6, z: 3.5, yaw: 1.0, pitch: 0.02 },
     sunAz: Math.PI - 0.35,
     ...OUTSIDE_DEF,
-    defaults: { wall: "#f3eee6", floor: "beton", accent: "#F26A21" },
+    defaults: { wall: "#f7f3ee", floor: "beton", accent: "#F26A21" },
   };
 };
 

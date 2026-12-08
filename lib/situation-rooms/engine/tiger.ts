@@ -1,5 +1,6 @@
 import * as THREE from "three";
 import { EYE, EYE_R, PAD, PENCIL_DIR, padBase, pencilTip, headData, poseData, type PartData, type PoseData, type TigerPose } from "./tiger-geo";
+import { windowLit } from "./window-light";
 import { quality } from "./quality";
 import { dress } from "./surfaces";
 import { LAYER_SOFT, trackMat } from "./kit";
@@ -159,7 +160,7 @@ const furShells = () => ({ phone: 0, mid: 9, high: 16 })[quality().tier];
  * Fells; jede Schale liegt etwas weiter außen und lässt nur die Haarquerschnitte stehen.
  */
 function furMaterial(print?: { tex: THREE.Texture; rect: [number, number, number, number] }, shell = false) {
-  const m = new THREE.MeshStandardMaterial({ color: "#ffffff", roughness: 0.82 });
+  const m: THREE.MeshStandardMaterial = new THREE.MeshStandardMaterial({ color: "#ffffff", roughness: 0.82 });
   const shells = furShells();
   const c = (hex: string) => ({ value: new THREE.Color(hex) });
   m.onBeforeCompile = (sh) => {
@@ -251,10 +252,12 @@ ${
       : ""
 }
 vec4 diffuseColor = vec4( baseC, opacity );`,
-      );
+      )
+      // Gegenlicht: das helle Plüschfell streut Licht nach vorn
+      .replace("#include <opaque_fragment>", "outgoingLight = outgoingLight * 1.16 + diffuseColor.rgb * 0.035;\n#include <opaque_fragment>");
   };
   m.customProgramCacheKey = () => `lenguini-tiger${print ? "-print" : ""}${shell ? "-shell" : ""}${shells}`;
-  return m;
+  return windowLit(m);
 }
 
 /**
@@ -541,11 +544,11 @@ export class Tiger {
     const furPrint = furMaterial({ tex: printTex, rect: geo.meta.print });
     this.mats.push(furPrint);
     this.texs.push(printTex);
-    const lidMat = new THREE.MeshLambertMaterial({ color: COLORS.fur });
+    const lidMat = windowLit(new THREE.MeshLambertMaterial({ color: COLORS.fur }));
     const eyeTex = eyeTexture();
     const eyeMat = trackMat(dress(new THREE.MeshStandardMaterial({ map: eyeTex, emissive: new THREE.Color("#ffffff"), emissiveMap: eyeTex, emissiveIntensity: 0.1 }), "ceramic"));
     eyeMat.roughness = 0.07;
-    const dark = new THREE.MeshLambertMaterial({ color: "#2a1f1a" });
+    const dark = windowLit(new THREE.MeshLambertMaterial({ color: "#2a1f1a" }));
     this.mats.push(fur, lidMat, eyeMat, dark);
     this.texs.push(eyeTex);
     const sk = geo.meta;
@@ -643,7 +646,7 @@ export class Tiger {
     const prop = propOverride ?? sk.prop;
     if (prop === "spoon") {
       // Holzkochlöffel in der linken Hand, schräg vor der Brust
-      const wood = new THREE.MeshLambertMaterial({ color: "#c08a55" });
+      const wood = windowLit(new THREE.MeshLambertMaterial({ color: "#c08a55" }));
       this.mats.push(wood);
       const spoon = new THREE.Group();
       const handle = new THREE.Mesh(new THREE.CylinderGeometry(0.011, 0.013, 0.36, 10), wood);
@@ -662,10 +665,10 @@ export class Tiger {
       this.root.add(spoon);
     } else if (prop === "clipboard") {
       const board = new THREE.Group();
-      const wood = new THREE.MeshLambertMaterial({ color: "#b98a5e" });
-      const metal = new THREE.MeshLambertMaterial({ color: "#8f8a85" });
+      const wood = windowLit(new THREE.MeshLambertMaterial({ color: "#b98a5e" }));
+      const metal = windowLit(new THREE.MeshLambertMaterial({ color: "#8f8a85" }));
       const paperTex = clipboardTexture(t);
-      const paper = new THREE.MeshLambertMaterial({ map: paperTex });
+      const paper = windowLit(new THREE.MeshLambertMaterial({ map: paperTex }));
       this.mats.push(wood, metal, paper);
       this.texs.push(paperTex);
       const b = new THREE.Mesh(new THREE.BoxGeometry(0.23, 0.31, 0.01), wood);
@@ -687,13 +690,13 @@ export class Tiger {
       // Zeichenblock mit Spiralbindung in der linken Pfote, der Bleistift in der rechten zeichnet auf
       // dem obersten Blatt (Bild des Blatts: Mesh „sketchpage“, die Seite setzt es selbst)
       const pad = new THREE.Group();
-      const board = new THREE.MeshLambertMaterial({ color: "#a8916f" });
-      const paper = new THREE.MeshLambertMaterial({ color: "#f4efe4" });
-      const sheet = new THREE.MeshLambertMaterial({ color: "#fdfbf6" });
-      const wire = new THREE.MeshLambertMaterial({ color: "#2f2a27" });
-      const wood = new THREE.MeshLambertMaterial({ color: "#F26A21" });
-      const cut = new THREE.MeshLambertMaterial({ color: "#e7c9a1" });
-      const lead = new THREE.MeshLambertMaterial({ color: "#2b2522" });
+      const board = windowLit(new THREE.MeshLambertMaterial({ color: "#a8916f" }));
+      const paper = windowLit(new THREE.MeshLambertMaterial({ color: "#f4efe4" }));
+      const sheet = windowLit(new THREE.MeshLambertMaterial({ color: "#fdfbf6" }));
+      const wire = windowLit(new THREE.MeshLambertMaterial({ color: "#2f2a27" }));
+      const wood = windowLit(new THREE.MeshLambertMaterial({ color: "#F26A21" }));
+      const cut = windowLit(new THREE.MeshLambertMaterial({ color: "#e7c9a1" }));
+      const lead = windowLit(new THREE.MeshLambertMaterial({ color: "#2b2522" }));
       this.mats.push(board, paper, sheet, wire, wood, cut, lead);
       const W = PAD.w;
       const D = PAD.d;
@@ -746,8 +749,8 @@ export class Tiger {
         });
     } else if (prop === "book") {
       const book = new THREE.Group();
-      const cover = new THREE.MeshLambertMaterial({ color: "#7a2e1c" });
-      const pages = new THREE.MeshLambertMaterial({ color: "#f6efe2" });
+      const cover = windowLit(new THREE.MeshLambertMaterial({ color: "#7a2e1c" }));
+      const pages = windowLit(new THREE.MeshLambertMaterial({ color: "#f6efe2" }));
       this.mats.push(cover, pages);
       for (const s of [1, -1]) {
         const c = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.006, 0.22), cover);

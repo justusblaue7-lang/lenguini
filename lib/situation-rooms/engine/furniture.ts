@@ -49,22 +49,6 @@ export function chair(o: { frame: Mat; seat?: Mat }) {
   return g;
 }
 
-/** Vergoldeter Salonstuhl mit ovalem Medaillon. */
-export function giltChair(o: { gold: Mat; fabric: Mat }) {
-  o = { ...o, gold: as(o.gold, "gold"), fabric: as(o.fabric, "velvet") };
-  const g = group();
-  for (const [x, z] of corners(0.2, 0.19)) C(g, 0.022, 0.013, 0.42, o.gold, x, 0, z, 12);
-  B(g, 0.5, 0.07, 0.47, o.gold, 0, 0.38, 0);
-  RB(g, 0.48, 0.09, 0.45, 0.04, o.fabric, 0, 0.44, 0.005);
-  const back = group(g, [0, 0.84, -0.215]);
-  M(G.torus(0.17, 0.02, 8, 40), o.gold, [0, 0, 0], undefined, back, { scale: [1, 1.3, 1.2] });
-  M(G.circle(0.168, 40), o.fabric, [0, 0, 0.006], undefined, back, { scale: [1, 1.3, 1] });
-  M(G.circle(0.168, 40), o.fabric, [0, 0, -0.006], [0, Math.PI, 0], back, { scale: [1, 1.3, 1] });
-  for (const x of [-0.16, 0.16]) M(G.cyl(0.016, 0.018, 0.2, 10), o.gold, [x, 0.6, -0.215], undefined, g);
-  M(G.sph(0.03, 12, 8), o.gold, [0, 1.07, -0.215], undefined, g);
-  return g;
-}
-
 export function barStool(o: { shell: Mat; frame: Mat; h?: number }) {
   const g = group();
   const h = o.h ?? 0.66;
@@ -86,32 +70,6 @@ export function barStool(o: { shell: Mat; frame: Mat; h?: number }) {
     undefined,
     g,
   );
-  return g;
-}
-
-/** Chesterfield-Sessel wie in der Eventhallen-Skizze. */
-export function clubChair(o: { fabric: Mat; legs: Mat; buttons?: Mat }) {
-  o = { ...o, fabric: as(o.fabric, "leather"), buttons: o.buttons && as(o.buttons, "leather") };
-  const g = group();
-  const W = 0.92;
-  const D = 0.88;
-  for (const [x, z] of corners(W / 2 - 0.09, D / 2 - 0.09)) C(g, 0.026, 0.018, 0.1, o.legs, x, 0, z, 10);
-  RB(g, W, 0.36, D, 0.06, o.fabric, 0, 0.1, 0);
-  RB(g, W - 0.34, 0.14, D - 0.24, 0.05, o.fabric, 0, 0.44, 0.09);
-  for (const s of [-1, 1]) {
-    RB(g, 0.17, 0.3, D, 0.06, o.fabric, s * (W / 2 - 0.085), 0.42, 0);
-    M(G.cyl(0.1, 0.1, D, 22), o.fabric, [s * (W / 2 - 0.07), 0.73, 0], [Math.PI / 2, 0, 0], g);
-  }
-  RB(g, W, 0.52, 0.2, 0.07, o.fabric, 0, 0.42, -D / 2 + 0.1);
-  M(G.cyl(0.11, 0.11, W, 22), o.fabric, [0, 0.93, -D / 2 + 0.12], [0, 0, Math.PI / 2], g);
-  if (o.buttons) {
-    for (let row = 0; row < 2; row++)
-      for (let col = 0; col < 5; col++) {
-        const x = -0.26 + col * 0.13 + (row % 2 ? 0.065 : 0);
-        if (Math.abs(x) > 0.3) continue;
-        M(G.sph(0.012, 8, 6), o.buttons, [x, 0.66 + row * 0.12, -D / 2 + 0.201], undefined, g, { noShadow: true });
-      }
-  }
   return g;
 }
 
@@ -148,30 +106,6 @@ export function sofa(w: number, o: { fabric: Mat; legs: Mat; cushion?: Mat; d?: 
     const s = i % 2 ? 1 : -1;
     RB(g, 0.42, 0.42, 0.13, 0.06, pm, s * (w / 2 - arm - 0.3), 0.5, -D / 2 + 0.36, [-0.25, s * 0.25, s * 0.06]);
   });
-  return g;
-}
-
-/** Chesterfield-Sofa (Salon, Writers' Room). */
-export function chesterSofa(w: number, o: { fabric: Mat; legs: Mat; buttons?: Mat }) {
-  o = { ...o, fabric: as(o.fabric, "leather"), buttons: o.buttons && as(o.buttons, "leather") };
-  const g = group();
-  const D = 0.9;
-  for (const [x, z] of corners(w / 2 - 0.1, D / 2 - 0.1)) C(g, 0.026, 0.018, 0.1, o.legs, x, 0, z, 10);
-  RB(g, w, 0.34, D, 0.06, o.fabric, 0, 0.1, 0);
-  const n = Math.max(2, Math.round((w - 0.4) / 0.7));
-  const cw = (w - 0.4) / n;
-  for (let i = 0; i < n; i++) RB(g, cw - 0.01, 0.13, D - 0.26, 0.05, o.fabric, -w / 2 + 0.2 + cw * (i + 0.5), 0.43, 0.08);
-  for (const s of [-1, 1]) {
-    RB(g, 0.2, 0.3, D, 0.06, o.fabric, s * (w / 2 - 0.1), 0.42, 0);
-    M(G.cyl(0.11, 0.11, D, 22), o.fabric, [s * (w / 2 - 0.08), 0.73, 0], [Math.PI / 2, 0, 0], g);
-  }
-  RB(g, w, 0.5, 0.2, 0.07, o.fabric, 0, 0.42, -D / 2 + 0.1);
-  M(G.cyl(0.11, 0.11, w, 24), o.fabric, [0, 0.92, -D / 2 + 0.12], [0, 0, Math.PI / 2], g);
-  if (o.buttons) {
-    for (let row = 0; row < 2; row++)
-      for (let x = -w / 2 + 0.32 + (row % 2 ? 0.07 : 0); x < w / 2 - 0.3; x += 0.14)
-        M(G.sph(0.012, 8, 6), o.buttons, [x, 0.64 + row * 0.12, -D / 2 + 0.201], undefined, g, { noShadow: true });
-  }
   return g;
 }
 
@@ -316,6 +250,27 @@ export function sideboard(w: number, h: number, d: number, o: { body: Mat; top?:
 
 const BOOK_COLORS = ["#C65220", "#F26A21", "#1C120C", "#E9DED0", "#8F3A1F", "#D9B58A", "#FBF6EE", "#6B4E3D", "#A89A8B", "#3A2A20", "#F6A160"];
 
+const SPINE = () => G.custom("buchruecken", () => new THREE.CylinderGeometry(1, 1, 1, 8, 1, true, -Math.PI / 2, Math.PI));
+
+/** Ein Buch, Rücken nach +z, Unterkante bei y: Buchdeckel, runder Rücken, Seitenblock, Zierstreifen */
+export function bookBox(p: THREE.Object3D, w: number, h: number, d: number, hex: string, x: number, y: number, z: number, r: () => number) {
+  const cover = mat(hex, { surf: r() < 0.5 ? "linen" : "leather" });
+  const pages = mat("#efe6d3", { surf: "paper" });
+  const t = 0.0028;
+  const zf = z + d / 2 - w * 0.2;
+  const db = d - w * 0.2;
+  for (const s of [-1, 1]) M(G.box(t, h, db), cover, [x + s * (w / 2 - t / 2), y + h / 2, zf - db / 2], undefined, p);
+  M(SPINE(), cover, [x, y + h / 2, zf - 0.0005], undefined, p, { scale: [w / 2, h, w * 0.2] });
+  M(G.box(w - t * 2, h - 0.008, db - 0.006), pages, [x, y + h / 2, zf - db / 2 + 0.002], undefined, p, { noShadow: true });
+  const band = (yy: number, bh: number, m: Mat) => M(SPINE(), m, [x, y + yy, zf], undefined, p, { scale: [w / 2 + 0.0002, bh, w * 0.2 + 0.0004], noShadow: true });
+  const k = r();
+  if (k < 0.4) {
+    const gold = mat("#c9a35a");
+    for (const f of [0.1, 0.86, 0.9]) band(h * f, 0.0022, gold);
+    if (w > 0.03) band(h * 0.68, 0.032, mat(r() < 0.5 ? "#2a1c14" : "#7a2a18", { surf: "leather" }));
+  } else if (k < 0.75) band(h * (0.6 + r() * 0.16), 0.03 + r() * 0.05, mat(r() < 0.6 ? "#f3ead9" : "#1C120C", { surf: "paper" }));
+}
+
 /** Bücherreihe zwischen x0 und x1 auf Höhe y (Rückseite bei z = -d/2). */
 export function books(p: THREE.Object3D, x0: number, x1: number, y: number, d: number, maxH: number, seed: number, decor?: (x: number) => number) {
   const r = rng(seed);
@@ -332,23 +287,26 @@ export function books(p: THREE.Object3D, x0: number, x1: number, y: number, d: n
       x += 0.08 + r() * 0.12;
       continue;
     }
-    const bw = 0.022 + r() * 0.04;
-    const bh = Math.min(maxH - 0.02, 0.17 + r() * 0.13);
-    const bd = d * (0.72 + r() * 0.2);
-    const m = mat(BOOK_COLORS[Math.floor(r() * BOOK_COLORS.length)]);
+    const bw = 0.02 + r() * 0.034;
+    const bh = Math.min(maxH - 0.02, 0.17 + r() * 0.11);
+    const bd = Math.min(d * 0.95, bh * (0.64 + r() * 0.12));
+    const zc = d / 2 - 0.035 - bd / 2 - r() * 0.012;
     if (r() < 0.08 && x + bh < x1) {
       // liegender Stapel
       let yy = y;
       for (let k = 0; k < 2 + Math.floor(r() * 3); k++) {
-        const th = 0.03 + r() * 0.02;
-        B(p, bh, th, bd, mat(BOOK_COLORS[Math.floor(r() * BOOK_COLORS.length)]), x + bh / 2, yy, -d / 2 + bd / 2 + 0.01);
+        const th = 0.024 + r() * 0.02;
+        const lie = group(p, [x + bh / 2, yy + th / 2, zc], (r() - 0.5) * 0.16);
+        const b = group(lie);
+        b.rotation.z = Math.PI / 2;
+        bookBox(b, th, bh, bd, BOOK_COLORS[Math.floor(r() * BOOK_COLORS.length)], 0, -bh / 2, 0, r);
         yy += th;
       }
       x += bh + 0.02;
       continue;
     }
-    B(p, bw, bh, bd, m, x + bw / 2, y, -d / 2 + bd / 2 + 0.01);
-    x += bw + 0.002;
+    bookBox(p, bw, bh, bd, BOOK_COLORS[Math.floor(r() * BOOK_COLORS.length)], x + bw / 2, y, zc, r);
+    x += bw + 0.0015;
   }
 }
 
@@ -645,53 +603,6 @@ export function ringChandelier(R: number, drop: number, o: LampMats) {
   for (let i = 0; i < 18; i++) {
     const a = (i / 18) * Math.PI * 2;
     M(G.sph(0.022, 10, 8), o.bulb, [Math.cos(a) * R, -drop - 0.03, Math.sin(a) * R], undefined, g, { soft: true, noPick: true });
-  }
-  return g;
-}
-
-/** Kristallleuchter mit Kerzen und Behang (Salon). */
-export function crystalChandelier(R: number, drop: number, o: LampMats & { crystal: Mat }) {
-  o = { ...o, crystal: as(o.crystal, "glass") };
-  const g = group();
-  rod(g, [0, 0, 0], [0, -drop + 0.9, 0], 0.012, o.body, 8);
-  M(
-    G.lathe("chstem", [
-      [0, 0],
-      [0.05, 0.02],
-      [0.08, 0.15],
-      [0.04, 0.3],
-      [0.07, 0.42],
-      [0.03, 0.62],
-      [0.05, 0.8],
-      [0.02, 0.9],
-      [0, 0.9],
-    ], 24),
-    o.body,
-    [0, -drop, 0],
-    undefined,
-    g,
-  );
-  const tiers: [number, number, number][] = [
-    [R, 0.18, 10],
-    [R * 0.62, 0.5, 6],
-  ];
-  const drop1 = G.custom("crystal", () => new THREE.OctahedronGeometry(0.028, 0));
-  for (const [rr, y, n] of tiers) {
-    M(G.torus(rr, 0.012, 8, 64), o.body, [0, -drop + y, 0], [Math.PI / 2, 0, 0], g);
-    for (let i = 0; i < n; i++) {
-      const a = (i / n) * Math.PI * 2;
-      const x = Math.cos(a) * rr;
-      const z = Math.sin(a) * rr;
-      rod(g, [0, -drop + y + 0.25, 0], [x, -drop + y, z], 0.008, o.body, 6);
-      C(g, 0.035, 0.03, 0.03, o.body, x, -drop + y, z, 12);
-      C(g, 0.012, 0.012, 0.11, o.crystal, x, -drop + y + 0.03, z, 10);
-      M(G.sph(0.018, 10, 8), o.bulb, [x, -drop + y + 0.16, z], undefined, g, { soft: true, noPick: true, scale: [1, 1.5, 1] });
-      M(drop1, o.crystal, [x, -drop + y - 0.06, z], undefined, g, { scale: [1, 1.8, 1] });
-    }
-    for (let i = 0; i < n * 3; i++) {
-      const a = ((i + 0.5) / (n * 3)) * Math.PI * 2;
-      M(drop1, o.crystal, [Math.cos(a) * rr, -drop + y - 0.05 - (i % 2) * 0.04, Math.sin(a) * rr], undefined, g, { scale: [0.7, 1.4, 0.7], noShadow: true });
-    }
   }
   return g;
 }

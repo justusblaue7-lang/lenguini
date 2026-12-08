@@ -50,32 +50,6 @@ export function antiqueDesk(w: number, d: number, o: { wood: Mat; top?: Mat; bra
   return g;
 }
 
-/** Ohrensessel (Sitzhöhe 0,46 m, innen 0,58 m breit). */
-export function wingChair(o: { fabric: Mat; legs: Mat; cushion?: Mat }) {
-  o = { ...o, fabric: as(o.fabric, "velvet"), cushion: o.cushion && as(o.cushion, "velvet") };
-  const g = group();
-  const W = 0.9;
-  const D = 0.86;
-  for (const [x, z] of [
-    [-0.34, -0.32],
-    [0.34, -0.32],
-    [-0.34, 0.32],
-    [0.34, 0.32],
-  ])
-    M(turned("wing", 0.14, 0.03), o.legs, [x, 0, z], undefined, g);
-  RB(g, W, 0.24, D, 0.06, o.fabric, 0, 0.13, 0);
-  RB(g, W - 0.3, 0.1, D - 0.2, 0.05, o.cushion ?? o.fabric, 0, 0.36, 0.07);
-  for (const s of [-1, 1]) {
-    RB(g, 0.15, 0.3, D - 0.06, 0.06, o.fabric, s * (W / 2 - 0.075), 0.34, 0.02);
-    M(G.cyl(0.085, 0.085, D - 0.06, 20), o.fabric, [s * (W / 2 - 0.08), 0.64, 0.02], [Math.PI / 2, 0, 0], g);
-    // Ohren
-    RB(g, 0.1, 0.5, 0.36, 0.05, o.fabric, s * (W / 2 - 0.08), 0.68, -D / 2 + 0.22, [0, s * 0.25, 0]);
-  }
-  RB(g, W - 0.1, 0.86, 0.18, 0.08, o.fabric, 0, 0.36, -D / 2 + 0.09, [-0.1, 0, 0]);
-  if (o.cushion) RB(g, 0.42, 0.34, 0.12, 0.06, o.cushion, 0.05, 0.5, -D / 2 + 0.26, [-0.3, 0.2, 0.08]);
-  return g;
-}
-
 /** Tischlampe mit Stoffschirm (leuchtet von innen). */
 export function shadeLamp(o: { base: Mat; shade: Mat; bulb: Mat }) {
   const g = group();
@@ -189,36 +163,6 @@ export function letterTexture(t: (de: string, en: string) => string) {
   );
 }
 
-/** Truhe mit gewölbtem Deckel, Eisenbändern und Schloss. */
-export function chest(o: { wood: Mat; iron: Mat; brass: Mat }, w = 0.95, d = 0.52) {
-  o = { ...o, iron: as(o.iron, "metal"), brass: as(o.brass, "gold") };
-  const g = group();
-  const h = 0.42;
-  RB(g, w, h, d, 0.012, o.wood, 0, 0.02, 0);
-  const lid = G.custom(`chest-lid-${w}-${d}`, () => {
-    const geo = new THREE.CylinderGeometry(d / 2, d / 2, w, 28, 1, false, 0, Math.PI);
-    geo.rotateZ(Math.PI / 2);
-    geo.rotateX(Math.PI / 2);
-    geo.scale(1, 0.42, 1);
-    return geo;
-  });
-  M(lid, o.wood, [0, h + 0.02, 0], undefined, g);
-  for (const x of [-w / 2 + 0.12, w / 2 - 0.12]) {
-    B(g, 0.05, h + 0.005, d + 0.01, o.iron, x, 0.02, 0);
-    M(G.custom(`chest-band-${d}`, () => {
-      const geo = new THREE.CylinderGeometry(d / 2 + 0.006, d / 2 + 0.006, 0.05, 28, 1, true, 0, Math.PI);
-      geo.rotateZ(Math.PI / 2);
-      geo.rotateX(Math.PI / 2);
-      geo.scale(1, 0.42, 1);
-      return geo;
-    }), o.iron, [x, h + 0.02, 0], undefined, g);
-  }
-  B(g, 0.1, 0.12, 0.012, o.brass, 0, h - 0.1, d / 2 + 0.004);
-  M(G.cyl(0.012, 0.012, 0.014, 12), mat("#1C120C"), [0, h - 0.045, d / 2 + 0.012], [Math.PI / 2, 0, 0], g);
-  for (const x of [-w / 2 + 0.05, w / 2 - 0.05]) for (const z of [-d / 2 + 0.05, d / 2 - 0.05]) C(g, 0.03, 0.03, 0.02, o.iron, x, 0, z, 10);
-  return g;
-}
-
 /** Gusseiserner Ofen mit Feuerfenster und Ofenrohr (Rohr bis `pipe` m hoch). */
 export function stove(o: { iron: Mat; fire: Mat; brass: Mat }, pipe = 3.4) {
   o = { ...o, iron: as(o.iron, "metal"), brass: as(o.brass, "gold") };
@@ -241,34 +185,6 @@ export function stove(o: { iron: Mat; fire: Mat; brass: Mat }, pipe = 3.4) {
   M(G.plane(0.4, 0.06), o.fire, [0, 0.2, 0.202], undefined, g, { soft: true });
   M(G.cyl(0.075, 0.075, pipe - 0.99, 18), o.iron, [0, 0.99 + (pipe - 0.99) / 2, -0.02], undefined, g);
   M(G.torus(0.08, 0.012, 6, 24), o.brass, [0, 1.3, -0.02], [Math.PI / 2, 0, 0], g);
-  return g;
-}
-
-/** Büste auf einer Säule. */
-export function bust(o: { stone: Mat }) {
-  o = { ...o, stone: as(o.stone, "stone") };
-  const g = group();
-  M(
-    G.lathe("bust-pedestal", [
-      [0.0001, 0],
-      [0.2, 0],
-      [0.2, 0.06],
-      [0.14, 0.1],
-      [0.12, 0.95],
-      [0.17, 1.0],
-      [0.17, 1.05],
-      [0.0001, 1.05],
-    ], 28),
-    o.stone,
-    [0, 0, 0],
-    undefined,
-    g,
-  );
-  M(G.sph(0.14, 24, 16), o.stone, [0, 1.12, 0], undefined, g, { scale: [1.4, 0.6, 0.85] });
-  M(G.cyl(0.05, 0.06, 0.1, 16), o.stone, [0, 1.22, 0], undefined, g);
-  M(G.sph(0.1, 24, 18), o.stone, [0, 1.34, 0.005], undefined, g, { scale: [0.85, 1.1, 0.95] });
-  M(G.sph(0.035, 12, 8), o.stone, [0, 1.33, 0.09], undefined, g, { scale: [0.6, 1, 0.8] });
-  M(G.sph(0.1, 20, 14), o.stone, [0, 1.39, -0.02], undefined, g, { scale: [0.92, 0.7, 0.98] });
   return g;
 }
 
@@ -316,17 +232,6 @@ export function typewriter(o: { body: Mat; keys: Mat; metal: Mat; paper: Mat }) 
     for (let k = 0; k < 10 - row; k++) C(g, 0.011, 0.011, 0.012, o.keys, -0.14 + k * 0.03 + row * 0.015, 0.1 - row * 0.012, 0.11 - row * 0.035, 10);
   M(G.cyl(0.028, 0.028, 0.44, 16), o.metal, [0, 0.17, -0.11], [0, 0, Math.PI / 2], g);
   M(G.plane(0.2, 0.22), o.paper, [0, 0.27, -0.13], [-0.25, 0, 0], g, { noShadow: true });
-  return g;
-}
-
-/** Kerze im Halter (Flamme leuchtet). */
-export function candle(o: { holder: Mat; wax: Mat; flame: Mat }, h = 0.14) {
-  o = { ...o, wax: as(o.wax, "ceramic") };
-  const g = group();
-  C(g, 0.05, 0.055, 0.012, o.holder, 0, 0, 0, 18);
-  C(g, 0.012, 0.012, 0.03, o.holder, 0, 0.012, 0, 10);
-  C(g, 0.02, 0.02, h, o.wax, 0, 0.042, 0, 14);
-  M(G.sph(0.012, 10, 8), o.flame, [0, 0.042 + h + 0.016, 0], undefined, g, { soft: true, scale: [0.7, 1.6, 0.7] });
   return g;
 }
 

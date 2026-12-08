@@ -278,10 +278,19 @@ export function mount(parent: THREE.Object3D, obj: THREE.Object3D, s: { w: numbe
 
 /** Rechteckiger Profilrahmen auf der Wand (Kassetten, Boiserie). Lokal: XY-Ebene, Innenseite +z. */
 export function panelFrame(w: number, h: number, m: Mat, bar = 0.035) {
+  // Leiste mit Profil: flacher Grund, darauf ein Rundstab und eine feine Innenkante
   const g = group();
-  B(g, w, bar, bar, m, 0, 0, bar / 2);
-  B(g, w, bar, bar, m, 0, h - bar, bar / 2);
-  for (const s of [-1, 1]) B(g, bar, h - bar * 2, bar, m, s * (w / 2 - bar / 2), bar, bar / 2);
+  const run = (len: number, x: number, y: number, up: boolean, inn: number) => {
+    const b = group(g, [x, y, 0]);
+    if (up) b.rotation.z = Math.PI / 2;
+    M(G.box(len, bar, bar * 0.3), m, [0, 0, bar * 0.15], undefined, b);
+    M(G.cyl(bar * 0.3, bar * 0.3, len, 12), m, [0, 0, bar * 0.32], [0, 0, Math.PI / 2], b);
+    M(G.box(len, bar * 0.16, bar * 0.62), m, [0, inn * bar * 0.4, bar * 0.31], undefined, b);
+  };
+  run(w, 0, bar / 2, false, 1);
+  run(w, 0, h - bar / 2, false, -1);
+  run(h - bar * 2, -w / 2 + bar / 2, h / 2, true, -1);
+  run(h - bar * 2, w / 2 - bar / 2, h / 2, true, 1);
   return g;
 }
 

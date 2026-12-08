@@ -96,13 +96,13 @@ export function glassTable(r: number, h: number, o: { glass: Mat; metal: Mat; ba
 }
 
 /** Hängende Glaskugel mit Pflanze. */
-export function terrarium(r: number, drop: number, o: { glass: Mat; cable: Mat; leaf: Mat; soil: Mat }) {
+export function terrarium(r: number, drop: number, o: { glass: Mat; cable: Mat; leaf: Mat; soil: Mat }, plant?: THREE.Object3D) {
   o = { ...o, leaf: as(o.leaf, "leaf"), soil: as(o.soil, "rubber") };
   const g = group();
   rod(g, [0, 0, 0], [0, -drop + r, 0], 0.004, o.cable, 6);
   M(G.sph(r, 32, 22), o.glass, [0, -drop, 0], undefined, g, { soft: true, noShadow: true });
   M(G.cyl(r * 0.7, r * 0.6, r * 0.25, 24), o.soil, [0, -drop - r * 0.55, 0], undefined, g);
-  const plant = plantSmall({ pot: o.soil, leaf: o.leaf, seed: Math.round(r * 100), s: r * 3.2 });
+  plant ??= plantSmall({ pot: o.soil, leaf: o.leaf, seed: Math.round(r * 100), s: r * 3.2 });
   plant.position.set(0, -drop - r * 0.45, 0);
   g.add(plant);
   M(G.torus(r * 0.22, 0.008, 6, 20), o.cable, [0, -drop + r * 0.98, 0], [Math.PI / 2, 0, 0], g);
@@ -110,7 +110,7 @@ export function terrarium(r: number, drop: number, o: { glass: Mat; cable: Mat; 
 }
 
 /** Schwebende Pflanzinsel: Scheibe mit Erde, kleinem Baum und leuchtendem Ring darunter. */
-export function floatingPlanter(r: number, o: { body: Mat; soil: Mat; leaf: Mat; stem: Mat; glow: Mat }, seed = 1) {
+export function floatingPlanter(r: number, o: { body: Mat; soil: Mat; leaf: Mat; stem: Mat; glow: Mat }, seed = 1, tree?: THREE.Object3D) {
   o = { ...o, soil: as(o.soil, "rubber"), leaf: as(o.leaf, "leaf") };
   const g = group();
   M(
@@ -129,9 +129,11 @@ export function floatingPlanter(r: number, o: { body: Mat; soil: Mat; leaf: Mat;
   );
   M(G.circle(r * 0.9, 40), o.soil, [0, 0.062, 0], [-Math.PI / 2, 0, 0], g, { noShadow: true });
   M(G.torus(r * 0.5, 0.02, 8, 48), o.glow, [0, -0.15, 0], [Math.PI / 2, 0, 0], g, { soft: true });
-  const tree = plantFig(r * 2.1, { pot: o.soil, leaf: o.leaf, stem: o.stem, seed });
+  if (!tree) {
+    tree = plantFig(r * 2.1, { pot: o.soil, leaf: o.leaf, stem: o.stem, seed });
+    tree.scale.setScalar(0.9);
+  }
   tree.position.y = 0.02;
-  tree.scale.setScalar(0.9);
   g.add(tree);
   return g;
 }

@@ -1,8 +1,10 @@
 import * as THREE from "three";
 import { canvasTex, documentTex, rng, scribble, textBlock, wrapLines, HAND, INK, ORANGE, SANS, SERIF } from "../textures";
-import { B, bakeStatic, group, item } from "../kit";
+import { B, G, M, bakeStatic, group, item, mat, type ItemMeta, type V3 } from "../kit";
 import { railing } from "../architecture";
-import type { RoomCtx } from "../ctx";
+import { model, type ModelOpts } from "../models";
+import type { PlaceOpts, RoomCtx } from "../ctx";
+import type { VocabKey } from "../../vocab";
 
 /** Texturen mit Inhalt, die mehrere Räume brauchen: Folien, Handschrift-Tafeln, Tischkarten. */
 
@@ -237,3 +239,31 @@ export function gallery(ctx: RoomCtx, o: GalleryOpts) {
   return { top, beam };
 }
 
+// ---------------------------------------------------------------------------
+// Modelle stellen (siehe ../models.ts)
+// ---------------------------------------------------------------------------
+
+/** Möbelstück auf den Boden stellen (Hindernis, anklickbar) */
+export function piece(ctx: RoomCtx, name: string, meta: ItemMeta, x: number, z: number, ry = 0, o: ModelOpts = {}, p: PlaceOpts = {}) {
+  return ctx.place(item(model(name, o), meta), x, z, ry, p);
+}
+
+/** Kleines Ding auf Tisch, Regal oder Wand: kein Hindernis, kein gemalter Schatten */
+export function prop(ctx: RoomCtx, name: string, vocab: VocabKey, at: V3, ry = 0, o: ModelOpts = {}) {
+  return ctx.place(item(model(name, o), { vocab, block: false, noBlob: true }), at[0], at[2], ry, { y: at[1] });
+}
+
+/** Pflanze im Topf: gescannte Pflanze (Set-Teil), Topf aus Keramik oder Terrakotta */
+export function potted(name: string, part: number, o: { scale?: number; pot?: THREE.Material; clay?: boolean; w?: number; h?: number; lift?: number } = {}) {
+  const g = group();
+  const w = o.w ?? 0.4;
+  const h = o.h ?? 0.36;
+  if (o.clay) g.add(model("planter_pot_clay", { scale: [w / 0.27, h / 0.22, w / 0.26] }));
+  else {
+    const r = w / 2;
+    M(G.lathe(`topf${w},${h}`, [[0, 0], [r * 0.74, 0], [r * 0.8, 0.02], [r, h - 0.02], [r, h], [r * 0.92, h], [r * 0.9, h - 0.05], [0, h - 0.05]], 40), o.pot ?? mat("#f1ece3", { surf: "ceramic" }), [0, 0, 0], undefined, g);
+  }
+  M(G.cyl(w * 0.44, w * 0.44, 0.02, 24), mat("#3b2c22", { surf: "teddy" }), [0, h - 0.05, 0], undefined, g);
+  g.add(model(name, { part, scale: o.scale ?? 1, y: h - 0.07 + (o.lift ?? 0) }));
+  return g;
+}

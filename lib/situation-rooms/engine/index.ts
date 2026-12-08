@@ -1,10 +1,13 @@
 import * as THREE from "three";
-import { SketchPipeline, FAR } from "./pipeline";
+import { SketchPipeline, FAR, type FrameOpts } from "./pipeline";
 import { Walker, type Pos, type WalkZone } from "./nav";
 import { MatBank, setBank, setBevel, setSegmentScale, bake, G, LAYER_DOUBLE, LAYER_MARK, LAYER_SOFT, LAYER_SOLID, disposeGeometryCache, sortDoubleSided, type ItemMeta, type V3 } from "./kit";
 import { quality } from "./quality";
-import { floorScan, patchProbeChunk, setScan, setSurfaceAnisotropy, surfacesReady, ROOM_ENV } from "./surfaces";
+import { floorScan, setScan, setSurfaceAnisotropy, surfacesReady, ROOM_ENV } from "./surfaces";
 import { loadGi, ProbeGrid } from "./gi";
+import { patchLightChunks, WIN, WindowLight } from "./window-light";
+import { loadModels, model, releaseModels } from "./models";
+import { CATALOG_MODELS, ROOM_MODELS } from "./rooms/models";
 import { setTextureScale, blobTexture, artwork, imageTexture, canvasTex, setMaxAnisotropy, rng, SANS, SERIF, ART_STYLES } from "./textures";
 import { arcLamp, loungeChair, plantFig, shelving, coffeeTable } from "./furniture";
 import { studioFloorTexture } from "./props-studio";
@@ -13,6 +16,7 @@ import { Tiger, tigerGeometry, prewarmTiger, type TigerGesture } from "./tiger";
 import { cityPiece, CELL } from "./city-pieces";
 import { COLS, ROWS, PIECES, cellFree, evaluate, freeCell, type CityPiece, type PieceKind, type Scenario } from "../city";
 import { BUILDERS } from "./rooms";
+import { prefetchBackdropFor } from "./backdrop-urls";
 import type { RoomId } from "../rooms";
 import type { AddedItem, CatalogKind, FloorId, LightId, Placement, RoomLook } from "../store";
 import type { VocabKey } from "../vocab";
@@ -75,8 +79,11 @@ const FLOOR_SCANS: Partial<Record<FloorId, { name: string; repeat: number; rough
   eiche: { name: "oak", repeat: 0.95, rough: 0.34, normal: 0.6, roughK: 0.72 },
   nuss: { name: "walnutfloor", repeat: 1.0, rough: 0.45, normal: 0.8, roughK: 0.75 },
   fischgrat: { name: "herringbone", repeat: 1.05, rough: 0.3, normal: 0.6, roughK: 0.62 },
-  beton: { name: "concrete", repeat: 0.8, rough: 0.5, normal: 0.6, roughK: 0.8 },
+  beton: { name: "concrete", repeat: 0.8, rough: 0.42, normal: 0.7, roughK: 0.78 },
 };
+
+/** Grundstimmung je Raum (nur zum Vorausladen; gültig ist `defaults.light` im Bauplan) */
+const DEFAULT_LIGHT: Partial<Record<RoomId, LightId>> = { bestseller: "nacht", studio: "nacht" };
 
 interface Spot {
   obj: THREE.Object3D;
@@ -241,7 +248,7 @@ export class RoomViewer {
     setTextureScale(q.tex);
     setBevel(q.tier !== "phone");
     setSegmentScale(q.tier === "high" ? 1.6 : q.tier === "mid" ? 1.25 : 1);
-    patchProbeChunk();
+    patchLightChunks();
     this.pipe = new SketchPipeline(canvas);
     setMaxAnisotropy(this.pipe.renderer.capabilities.getMaxAnisotropy());
     setSurfaceAnisotropy(this.pipe.renderer.capabilities.getMaxAnisotropy());
@@ -284,6 +291,9 @@ export class RoomViewer {
     window.addEventListener("keyup", this.onKeyUp);
     window.addEventListener("blur", this.onBlur);
 
+    canvas.addEventListener("webglcontextlost", this.onContextLost);
+    canvas.addEventListener("webglcontextrestored", this.onContextBack);
+
     this.ro = new ResizeObserver(() => this.resize());
     this.ro.observe(canvas);
     this.resize();
@@ -298,8 +308,13 @@ export class RoomViewer {
     this.unloadRoom();
     this.initEnv();
     this.bank.setEnv(this.pmremRT?.texture ?? null);
-    await new Promise((r) => setTimeout(r, 0));
-    if (this.disposed) return;
+    // Möbel und Dinge holen, bevor gebaut wird; Raumlicht und Aussicht laden schon nebenher
+    const seq = ++this.loadSeq;
+    void loadGi(id, look.light ?? DEFAULT_LIGHT[id] ?? "mittag");
+    prefetchBackdropFor(id);
+    releaseModels(ROOM_MODELS[id]);
+    await Promise.race([loadModels([...ROOM_MODELS[id], ...(look.added.length ? CATALOG_MODELS : [])]), new Promise((r) => setTimeout(r, 20000))]);
+    if (this.disposed || seq !== this.loadSeq) return;
     this.ev.onInspect?.(null);
     this.ev.onSelect?.(null);
     this.lastHoverKey = "x";
@@ -514,8 +529,10 @@ export class RoomViewer {
       else void tigerGeo.then(attach).catch(() => undefined);
       prewarmTiger(TUTOR_POSES);
     }
+    this.win.draw(this.pipe.renderer, this.scene, 64);
     this.captureEnv();
     this.pipe.renderer.compile(this.scene, this.camera);
+    if (!look.added.length) setTimeout(() => void loadModels(CATALOG_MODELS), 4000);
     this.dirty = true;
     this.feedsDirty = true;
     this.syncCamera();
@@ -525,9 +542,29 @@ export class RoomViewer {
 
   /** Schatten neu rechnen (Möbel, Lampen oder Sonne haben sich geändert) */
   private shadowsDirty() {
+    this.win.stale();
     this.pipe.renderer.shadowMap.needsUpdate = true;
     this.room?.lamps.forEach((l) => (l.shadow.needsUpdate = true));
   }
+
+  /** Der Browser hat die Grafik weggenommen (Speicher knapp, Treiber neu gestartet): warten und neu aufbauen */
+  private lost = false;
+  private onContextLost = (e: Event) => {
+    e.preventDefault();
+    this.lost = true;
+  };
+  private onContextBack = () => {
+    this.lost = false;
+    this.envRT = null;
+    this.pmremRT = null;
+    this.initEnv();
+    this.bank.setEnv((this.pmremRT as THREE.WebGLRenderTarget | null)?.texture ?? null);
+    this.shadowsDirty();
+    this.dirtyAll();
+  };
+
+  /** Fensterlicht aus vielen Richtungen (nur im Stand) */
+  private win = new WindowLight();
 
   /** Sonne als Fläche: im Stand steht sie in jedem Bild ein wenig anders – gemittelt weiche Schatten */
   private sunDir = new THREE.Vector3(0, 1, 0);
@@ -608,6 +645,7 @@ export class RoomViewer {
     this.cursor.visible = false;
     const ssr = ROOM_ENV.uSsr.value;
     ROOM_ENV.uSsr.value = 0;
+    WIN.uWinOn.value = 0;
     const cam = this.envCam;
     cam.position.copy(ROOM_ENV.uBoxPos.value);
     cam.updateMatrixWorld(true);
@@ -633,6 +671,7 @@ export class RoomViewer {
     const ren = this.pipe.renderer;
     const prevBg = this.scene.background;
     this.scene.background = null;
+    WIN.uWinOn.value = 0;
     ren.setClearColor(this.scene.fog ? (this.scene.fog as THREE.Fog).color : new THREE.Color("#1a1512"), 1);
     for (const f of r.feeds) {
       f.hide.forEach((o) => (o.visible = false));
@@ -787,7 +826,13 @@ export class RoomViewer {
         return;
       }
       if (!v.ring) {
-        const ring = new THREE.Mesh(G.ring(0.128, 0.142, 40), city.ringOk);
+        // schmaler Rahmen um den Baustein
+        const frame = G.custom("modellrahmen", () => {
+          const s = new THREE.Shape([[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([x, y]) => new THREE.Vector2(x * 0.1425, y * 0.1425)));
+          s.holes.push(new THREE.Path([[-1, -1], [-1, 1], [1, 1], [1, -1]].map(([x, y]) => new THREE.Vector2(x * 0.1365, y * 0.1365))));
+          return new THREE.ShapeGeometry(s);
+        });
+        const ring = new THREE.Mesh(frame, city.ringOk);
         ring.rotation.x = -Math.PI / 2;
         ring.position.y = 0.002;
         ring.layers.set(LAYER_SOFT);
@@ -957,24 +1002,47 @@ export class RoomViewer {
         break;
       case "terrazzo":
       default:
-        t = canvasTex(1024, 1024, (g, w, h) => {
+        // Venezianischer Terrazzo: feiner Splitt, darin gebrochene Marmorstücke in vielen Größen
+        t = canvasTex(2048, 2048, (g, w, h) => {
           const r = rng(31);
-          g.fillStyle = "#ebe4d9";
+          g.fillStyle = "#d9d1c4";
           g.fillRect(0, 0, w, h);
-          const cols = ["#C65220", "#F26A21", "#1C120C", "#a89a8b", "#ffffff", "#d9b58a"];
-          for (let i = 0; i < 2600; i++) {
-            g.fillStyle = cols[Math.floor(r() * cols.length)];
-            g.globalAlpha = 0.55 + r() * 0.45;
-            const s = 2 + r() * (r() < 0.1 ? 16 : 6);
-            g.beginPath();
-            const x = r() * w;
-            const y = r() * h;
-            for (let k = 0; k < 5; k++) {
-              const a = (k / 5) * Math.PI * 2 + r();
-              g.lineTo(x + Math.cos(a) * s, y + Math.sin(a) * s * (0.6 + r() * 0.6));
-            }
-            g.fill();
+          const fine = ["#c9bfb0", "#e9e3d8", "#b9ad9c", "#f1ece3", "#a5998a", "#d8b59a"];
+          for (let i = 0; i < 26000; i++) {
+            g.fillStyle = fine[Math.floor(r() * fine.length)];
+            g.globalAlpha = 0.35 + r() * 0.4;
+            const s = 1.2 + r() * 3.4;
+            g.fillRect(r() * w, r() * h, s, s * (0.6 + r() * 0.8));
           }
+          const cols = ["#b5654a", "#c98a63", "#3a332e", "#8f8577", "#f6f2ea", "#efe8db", "#b8a994", "#7b6c5d", "#d3c6b2", "#9a4f36"];
+          const chip = (x: number, y: number, s: number, hex: string) => {
+            const n = 5 + Math.floor(r() * 4);
+            const a0 = r() * 6.28;
+            const pts = Array.from({ length: n }, (_, k) => {
+              const a = a0 + (k / n) * Math.PI * 2 + (r() - 0.5) * 0.5;
+              const q = s * (0.62 + r() * 0.5);
+              return [Math.cos(a) * q, Math.sin(a) * q * 0.82];
+            });
+            // über den Rand hinaus wiederholen: nahtlos kachelbar
+            for (const ox of [0, x < 60 ? w : x > w - 60 ? -w : 0]) for (const oy of [0, y < 60 ? h : y > h - 60 ? -h : 0]) {
+              g.globalAlpha = 0.86 + r() * 0.14;
+              g.fillStyle = hex;
+              g.beginPath();
+              pts.forEach(([px, py], k) => (k ? g.lineTo(x + ox + px, y + oy + py) : g.moveTo(x + ox + px, y + oy + py)));
+              g.closePath();
+              g.fill();
+              g.globalAlpha = 0.22;
+              g.strokeStyle = r() < 0.5 ? "#ffffff" : "#4a4038";
+              g.lineWidth = Math.max(1, s * 0.05);
+              g.beginPath();
+              g.moveTo(x + ox + pts[0][0] * 0.7, y + oy + pts[0][1] * 0.7);
+              g.lineTo(x + ox + pts[2][0] * 0.6, y + oy + pts[2][1] * 0.6);
+              g.stroke();
+            }
+          };
+          for (let i = 0; i < 5200; i++) chip(r() * w, r() * h, 3 + r() * 7, cols[Math.floor(r() * cols.length)]);
+          for (let i = 0; i < 900; i++) chip(r() * w, r() * h, 9 + r() * 15, cols[Math.floor(r() * cols.length)]);
+          for (let i = 0; i < 90; i++) chip(r() * w, r() * h, 22 + r() * 18, cols[Math.floor(r() * cols.length)]);
           g.globalAlpha = 1;
         });
     }
@@ -1179,8 +1247,9 @@ export class RoomViewer {
     const seq = ++this.giSeq;
     this.giWait = loadGi(r.id, id).then((gi) => {
       if (this.room !== r || seq !== this.giSeq) return;
-      if (gi) this.grid.set(gi.nx, gi.ny, gi.nz, gi.box, gi.sh);
+      if (gi) this.grid.set(gi.nx, gi.ny, gi.nz, gi.box, gi.sh, gi.still);
       else this.grid.setEmpty();
+      this.win.set(gi?.dirs ?? null, this.grid.boundingBox);
       this.dirtyAll();
     });
     this.envDirty = true;
@@ -1190,6 +1259,7 @@ export class RoomViewer {
     this.dirty = true;
   }
 
+  private loadSeq = 0;
   private giSeq = 0;
   private giWait: Promise<void> | null = null;
 
@@ -1202,6 +1272,20 @@ export class RoomViewer {
     const leaf = this.bank.lambert("#6f8a5c", { side: THREE.DoubleSide });
     let g: THREE.Object3D;
     let vocab: VocabKey;
+    const real: Partial<Record<CatalogKind, [string, VocabKey, Parameters<typeof model>[1]?]>> = {
+      pflanze: ["potted_plant_02", "plant", { scale: 1.25 }],
+      sessel: ["ArmChair_01", "armchair", { tint: r.accent }],
+      tisch: ["round_wooden_table_02", "coffeeTable", { scale: [0.9, 0.62, 0.9] }],
+      skulptur: ["horse_statue_01", "sculpture", { scale: 3.2 }],
+    };
+    const want = real[kind];
+    if (want) {
+      const m = model(want[0], want[2]);
+      if (m.children.length) {
+        m.userData.item = { vocab: want[1] };
+        return m;
+      }
+    }
     switch (kind) {
       case "pflanze":
         g = plantFig(1.7, { pot: cream, leaf, stem: this.bank.lambert("#6b4e3d"), seed: Math.floor(Math.random() * 99) });
@@ -1479,9 +1563,13 @@ export class RoomViewer {
     window.removeEventListener("keydown", this.onKey);
     window.removeEventListener("keyup", this.onKeyUp);
     window.removeEventListener("blur", this.onBlur);
+    c.removeEventListener("webglcontextlost", this.onContextLost);
+    c.removeEventListener("webglcontextrestored", this.onContextBack);
     this.unloadRoom();
+    releaseModels([]);
     this.floorTex.forEach((t) => t.dispose());
     this.grid.dispose();
+    this.win.dispose();
     this.envRT?.dispose();
     this.pmremRT?.dispose();
     this.pmrem?.dispose();
@@ -1665,7 +1753,7 @@ export class RoomViewer {
     const dt = Math.min(0.05, this.lastT ? (now - this.lastT) / 1000 : 0.016);
     const interval = now - this.lastT;
     this.lastT = now;
-    if (!this.room || this.suspended) return;
+    if (!this.room || this.suspended || this.lost) return;
     if (this.envDirty && !this.tween && this.vel.lengthSq() < 0.01) this.captureEnv();
     if (this.feedsDirty) this.renderFeeds();
     const active = this.update(dt, now);
@@ -1693,6 +1781,10 @@ export class RoomViewer {
         else if (avg < 15) this.pipe.scale = Math.min(1, this.pipe.scale + 0.03);
       }
       this.renderNow(this.pipe.scale, false, false, this.maxAccum, true);
+    } else if (this.win.pending) {
+      // Möbel verschoben oder Stimmung gewechselt: Schattenkarten des Fensterlichts nachziehen
+      this.win.draw(this.pipe.renderer, this.scene, 8);
+      this.renderNow(1);
     } else if (this.dirty) {
       this.renderNow(1);
     } else if (this.renderedScale < 1 && now - this.lastActive > 160) {
@@ -1717,7 +1809,7 @@ export class RoomViewer {
     const mark = !!(this.hovered || this.selected || this.inspecting || this.citySel);
     let blend = 1;
     let jitter: [number, number] | undefined;
-    let region: { rect: [number, number, number, number]; blend: number } | undefined;
+    let region: FrameOpts["region"];
     if (accumulate && this.accumN > 0 && scale === 1) {
       const n = this.accumN;
       const k = this.frameNo;
@@ -1728,7 +1820,7 @@ export class RoomViewer {
       if (anim) this.regN = 1;
       if (this.regN < cap) {
         const rect = this.tigerRect();
-        if (rect) region = { rect, blend: anim ? 0.34 : 1 / (this.regN + 2) };
+        if (rect) region = { rect, blend: anim ? 0.34 : 1 / (this.regN + 2), only: blend === 0, sub: anim ? 6 : 1 };
         if (!anim) this.regN++;
       }
       this.jitterSun(anim ? null : (k % 256) + 1);
@@ -1743,8 +1835,11 @@ export class RoomViewer {
     // gemalte Kontaktschatten nur, solange die gerechneten fehlen
     this.blobMat.opacity = still ? 0.04 : 0.26;
     this.pipe.comp.uniforms.uAO.value = still ? 1 : 0;
+    const win = still && this.win.ready && !!this.grid.still;
+    WIN.uWinOn.value = win ? 1 : 0;
+    if (win) this.pipe.comp.uniforms.uAO.value = 0.7;
     ROOM_ENV.uSsr.value = still && this.envRT && quality().tier !== "phone" ? 1 : 0;
-    this.pipe.render(this.scene, this.camera, { mark, fade: this.fade, jitter, blend, region, direct: motion || scale !== 1, frame: this.frameNo++ % 1024 });
+    this.pipe.render(this.scene, this.camera, { mark, fade: this.fade, jitter, blend, region, direct: motion || scale !== 1, frame: this.frameNo++ % 1024, window: win ? this.win : undefined });
     this.pipe.scale = prev;
     this.renderedScale = scale;
     this.lastMatrix.copy(this.camera.matrixWorld);

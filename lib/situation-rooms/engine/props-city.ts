@@ -838,7 +838,11 @@ export function futureCity(o: CityOpts): FutureCity {
   for (const k of KINDS) {
     day[k] = facadeTex(k, false, fsz);
     night[k] = facadeTex(k, true, fsz / 2);
-    facades[k] = trackMat(new THREE.MeshLambertMaterial({ color: "#ffffff", map: day[k], emissive: new THREE.Color("#ffffff"), emissiveMap: night[k], emissiveIntensity: 0 }));
+    // beim Backen: fotografierte Fassaden (Poly Haven, CC0) statt der gezeichneten
+    const photo = (globalThis as { __SR_FACADES?: Partial<Record<Kind, THREE.Texture>> }).__SR_FACADES?.[k];
+    const dark = (globalThis as { __SR_FACADES?: Record<string, THREE.Texture> }).__SR_FACADES?.[`n-${k}`];
+    if (dark) night[k] = dark;
+    facades[k] = trackMat(new THREE.MeshLambertMaterial({ color: "#ffffff", map: photo ?? day[k], emissive: new THREE.Color("#ffffff"), emissiveMap: night[k], emissiveIntensity: 0 }));
     // Nachttextur beim Verlassen des Raums mit freigeben
     trackMat(new THREE.MeshBasicMaterial({ map: night[k] }));
   }

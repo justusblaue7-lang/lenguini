@@ -23,11 +23,12 @@ export const OUTSIDE_DEF = {
 export const BERLIN_VIEW: BackdropSpec = {
   name: "berlin",
   center: [-2.5, 1.62, 0],
-  az: [80 * deg, 200 * deg],
-  el: [-32 * deg, 88 * deg],
-  ground: -0.1,
-  groundRect: [-70, -80, -7.25, 80],
-  radius: 75,
+  az: [95 * deg, 170 * deg],
+  el: [-6 * deg, 62 * deg],
+  ground: -1.55,
+  groundRect: [-78, -110, -7.3, 110],
+  radius: 74,
+  water: { amp: 0.05, deep: { day: "#34434a", dusk: "#33303a", night: "#0b1018" } },
   vocab: "river",
   words: [
     { vocab: "bridge", az: 151 * deg, el: 6 * deg, w: 46 * deg, h: 14 * deg },
@@ -36,30 +37,13 @@ export const BERLIN_VIEW: BackdropSpec = {
   ],
 };
 
-/** F – Ideenwerkstatt: Hamburg, Speicherstadt (Tor nach Westen) */
-export const HAFEN_VIEW: BackdropSpec = {
-  name: "hafen",
-  center: [-1, 1.62, -0.6],
-  az: [105 * deg, 150 * deg],
-  el: [-32 * deg, 88 * deg],
-  ground: -0.1,
-  groundRect: [-60, -60, -7.35, 60],
-  radius: 70,
-  vocab: "canal",
-  words: [
-    { vocab: "warehouse", az: 144 * deg, el: 9 * deg, w: 54 * deg, h: 26 * deg },
-    { vocab: "warehouse", az: 204 * deg, el: 9 * deg, w: 34 * deg, h: 26 * deg },
-    { vocab: "tree", az: 222 * deg, el: 6 * deg, w: 22 * deg, h: 20 * deg },
-  ],
-};
-
 /** B – Salon: Seeblick vom Steg (Ostfenster), davor die Terrasse mit Balustrade */
 export function lakeTerrace(ctx: RoomCtx, x0: number) {
   skyDome(ctx);
   clearGlass(ctx);
-  const stone = mat("#ddd5c6", { surf: "stone" });
-  const stoneDark = mat("#c6bcaa", { surf: "stone" });
-  const hedge = mat("#4a6a3a", { surf: "teddy" });
+  const stone = mat("#8f887b", { surf: "stone" });
+  const stoneDark = mat("#7b7468", { surf: "stone" });
+  const hedge = mat("#33502a", { surf: "teddy" });
   const GY = -0.7;
   const tx1 = x0 + 4.4;
   // Terrasse mit Balustrade und Treppe
@@ -99,13 +83,14 @@ export function lakeTerrace(ctx: RoomCtx, x0: number) {
   backdrop(ctx, {
     name: "lake",
     center: [0, 1.62, 0],
-    az: [-100 * deg, 200 * deg],
-    el: [-32 * deg, 88 * deg],
-    ground: GY - 0.4,
-    groundRect: [x0, -90, 80, 90],
-    radius: 110,
+    az: [-85 * deg, 170 * deg],
+    el: [-6 * deg, 62 * deg],
+    ground: GY - 0.9,
+    groundRect: [x0, -640, 660, 640],
+    radius: 640,
+    water: { amp: 0.045, deep: { day: "#2d4a4e", dusk: "#2c3038", night: "#0a1018" } },
     vocab: "lake",
-    words: [{ vocab: "pier", az: -52 * deg, el: -4 * deg, w: 34 * deg, h: 16 * deg }],
+    words: [{ vocab: "tree", az: -42 * deg, el: 2 * deg, w: 50 * deg, h: 6 * deg }],
   });
 }
 

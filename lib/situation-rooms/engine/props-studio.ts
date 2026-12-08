@@ -374,18 +374,6 @@ export function boomMic(o: { metal: Mat; black: Mat; fur: Mat }, reach = 3.2, he
   return g;
 }
 
-/** Megafon zum Hinlegen. */
-export function megaphone(o: { body: Mat; bell: Mat; grip: Mat }) {
-  const g = group();
-  const m = group(g, [0, 0.11, 0]);
-  m.rotation.z = Math.PI / 2;
-  M(G.cyl(0.11, 0.04, 0.26, 28, true), o.bell, [0, 0.07, 0], undefined, m);
-  M(G.cyl(0.04, 0.04, 0.12, 20), o.body, [0, -0.12, 0], undefined, m);
-  M(G.ring(0.0, 0.105, 28), o.body, [0, 0.199, 0], [-Math.PI / 2, 0, 0], m);
-  B(m, 0.03, 0.09, 0.03, o.grip, 0.05, -0.17, 0);
-  return g;
-}
-
 // ---------------------------------------------------------------------------
 // Video Village, Maske, Kostüm
 // ---------------------------------------------------------------------------
@@ -591,25 +579,6 @@ export function flightCase(w: number, h: number, d: number, o: { body: Mat; meta
     B(g, 0.016, 0.03, 0.14, o.metal, s * (w / 2 + 0.008), h * 0.75, 0);
   }
   if (o.label) M(G.plane(w * 0.6, h * 0.3), o.label, [0, h * 0.25, d / 2 + 0.002], undefined, g);
-  return g;
-}
-
-/** Stehleiter (A-Form). */
-export function stepLadder(h: number, o: { rail: Mat; step: Mat }) {
-  const g = group();
-  const spread = h * 0.3;
-  const w0 = 0.5;
-  const w1 = 0.34;
-  for (const side of [-1, 1]) {
-    for (const s of [-1, 1]) rod(g, [s * w0 / 2, 0, side * spread], [s * w1 / 2, h, side * 0.02], 0.018, o.rail, 8);
-  }
-  const n = Math.round(h / 0.28);
-  for (let i = 1; i < n; i++) {
-    const t = i / n;
-    const w = w0 + (w1 - w0) * t;
-    B(g, w, 0.025, 0.09, o.step, 0, t * h - 0.012, spread * (1 - t));
-  }
-  B(g, w1 + 0.04, 0.03, 0.24, o.step, 0, h, 0.0);
   return g;
 }
 
@@ -888,96 +857,6 @@ export function wallpaperTexture() {
         c.fill();
       }
   });
-}
-
-/**
- * Nachtkulisse hinter dem Setfenster (Translight): Stadt bei Nacht mit erleuchteten Fenstern,
- * Brücke, Mond. Wird als Leuchtfläche gezeigt.
- */
-export function nightBackdropTexture() {
-  return canvasTex(
-    3072,
-    1536,
-    (c, w, h) => {
-      const r = rng(91);
-      const sky = c.createLinearGradient(0, 0, 0, h);
-      sky.addColorStop(0, "#0c1426");
-      sky.addColorStop(0.55, "#1f2d4c");
-      sky.addColorStop(0.78, "#3d4766");
-      sky.addColorStop(1, "#202638");
-      c.fillStyle = sky;
-      c.fillRect(0, 0, w, h);
-      for (let i = 0; i < 260; i++) {
-        c.fillStyle = `rgba(255,255,240,${0.2 + r() * 0.6})`;
-        c.fillRect(r() * w, r() * h * 0.45, 2, 2);
-      }
-      // Mond
-      const mx = w * 0.78;
-      const my = h * 0.2;
-      const halo = c.createRadialGradient(mx, my, 20, mx, my, 220);
-      halo.addColorStop(0, "rgba(255,246,220,0.55)");
-      halo.addColorStop(1, "rgba(255,246,220,0)");
-      c.fillStyle = halo;
-      c.fillRect(mx - 240, my - 240, 480, 480);
-      c.fillStyle = "#fff6dc";
-      c.beginPath();
-      c.arc(mx, my, 54, 0, Math.PI * 2);
-      c.fill();
-      // Häuserreihen in drei Tiefen
-      const rows = [
-        { base: 0.72, hmin: 0.12, hmax: 0.36, col: "#28324a", lit: 0.25, ww: 9, scale: 0.6 },
-        { base: 0.84, hmin: 0.16, hmax: 0.5, col: "#1a2236", lit: 0.35, ww: 14, scale: 0.85 },
-        { base: 1.0, hmin: 0.2, hmax: 0.55, col: "#0f1524", lit: 0.42, ww: 20, scale: 1.2 },
-      ];
-      for (const row of rows) {
-        let x = -20;
-        while (x < w) {
-          const bw = (90 + r() * 220) * row.scale;
-          const bh = (row.hmin + r() * (row.hmax - row.hmin)) * h;
-          const top = row.base * h - bh;
-          c.fillStyle = row.col;
-          c.fillRect(x, top, bw, h - top);
-          // Dachaufbauten
-          if (r() < 0.4) c.fillRect(x + bw * 0.3, top - 30 * row.scale, bw * 0.2, 30 * row.scale);
-          if (r() < 0.2) {
-            c.fillRect(x + bw * 0.6, top - 90 * row.scale, 6 * row.scale, 90 * row.scale);
-            c.fillStyle = "#ff5a4a";
-            c.fillRect(x + bw * 0.6 - 2, top - 94 * row.scale, 10 * row.scale, 8 * row.scale);
-          }
-          const ww = row.ww;
-          const wh = ww * 1.4;
-          for (let yy = top + 16 * row.scale; yy < h - wh; yy += wh * 1.9)
-            for (let xx = x + 10 * row.scale; xx < x + bw - ww; xx += ww * 1.9) {
-              if (r() > row.lit) continue;
-              const warm = r() < 0.75;
-              c.fillStyle = warm ? `rgba(255,${190 + r() * 50},${110 + r() * 60},${0.7 + r() * 0.3})` : `rgba(170,210,255,${0.6 + r() * 0.3})`;
-              c.fillRect(xx, yy, ww, wh);
-            }
-          x += bw + r() * 12;
-        }
-      }
-      // Brücke mit Lichterkette
-      c.strokeStyle = "#0a0f1b";
-      c.lineWidth = 16;
-      c.beginPath();
-      c.moveTo(0, h * 0.79);
-      c.lineTo(w, h * 0.76);
-      c.stroke();
-      for (let k = 0; k < 2; k++) {
-        c.lineWidth = 5;
-        c.beginPath();
-        const x0 = w * (0.2 + k * 0.42);
-        c.moveTo(x0 - 320, h * 0.785);
-        c.quadraticCurveTo(x0, h * 0.58, x0 + 320, h * 0.77);
-        c.stroke();
-      }
-      for (let x = 0; x < w; x += 28) {
-        c.fillStyle = "rgba(255,214,150,0.9)";
-        c.fillRect(x, h * 0.79 - (x / w) * h * 0.03 - 10, 5, 5);
-      }
-    },
-    { wrap: false },
-  );
 }
 
 /** Storyboard: sechs Bildfelder mit Bleistiftskizzen, Notizen, Zettel des Aufnahmeleiters. */

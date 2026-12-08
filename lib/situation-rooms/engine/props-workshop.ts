@@ -308,52 +308,6 @@ export function cuttingMatTex() {
   );
 }
 
-/** Ein Wasserkocher in seinen Teilen, sauber auf der Matte ausgelegt (Mitte, Matte 1,6 × 0,9 m). */
-export function knolledKettle(o: { shell: Mat; dark: Mat; metal: Mat; copper: Mat; pcb: Mat; accent: Mat }) {
-  o = { ...o, shell: as(o.shell, "plastic") };
-  const g = group();
-  const col = (i: number) => -0.66 + i * 0.28;
-  const row = (j: number) => -0.2 + j * 0.42;
-  // 1 Gehäuse (auf der Seite liegend, aufgeschnitten)
-  const shellG = G.lathe(
-    "kettleShell",
-    [
-      [0.0, 0],
-      [0.085, 0],
-      [0.095, 0.03],
-      [0.09, 0.2],
-      [0.07, 0.24],
-      [0.0, 0.24],
-    ],
-    32,
-  );
-  M(shellG, o.shell, [col(0), 0.096, row(0) - 0.12], [Math.PI / 2, 0, 0], g);
-  // 2 Deckel
-  C(g, 0.075, 0.08, 0.025, o.shell, col(1), 0, row(0), 28);
-  C(g, 0.02, 0.02, 0.03, o.dark, col(1), 0.025, row(0), 12);
-  // 3 Griff (Halbbogen)
-  M(G.torus(0.09, 0.016, 8, 28, Math.PI), o.dark, [col(2), 0.016, row(0)], [Math.PI / 2, 0, 0], g);
-  // 4 Heizspirale
-  M(G.torus(0.065, 0.007, 8, 40, Math.PI * 1.85), o.copper, [col(3), 0.008, row(0)], [Math.PI / 2, 0, 0], g);
-  M(G.torus(0.045, 0.007, 8, 40, Math.PI * 1.85), o.copper, [col(3), 0.008, row(0)], [Math.PI / 2, 0, 0.4], g);
-  // 5 Bodenplatte + Sockel mit Kabel
-  C(g, 0.1, 0.1, 0.012, o.metal, col(4), 0, row(0), 32);
-  C(g, 0.1, 0.11, 0.035, o.dark, col(4), 0, row(0) + 0.21, 32);
-  // 6 Schalter, 7 Thermostat, 8 Platine
-  B(g, 0.05, 0.025, 0.03, o.accent, col(0), 0, row(1));
-  C(g, 0.022, 0.022, 0.012, o.metal, col(1), 0, row(1), 16);
-  B(g, 0.12, 0.006, 0.08, o.pcb, col(2), 0, row(1));
-  for (let k = 0; k < 4; k++) B(g, 0.012, 0.01, 0.018, o.dark, col(2) - 0.04 + k * 0.026, 0.006, row(1) - 0.015);
-  // 9 Kalkfilter
-  RB(g, 0.06, 0.01, 0.05, 0.004, o.shell, col(3), 0, row(1));
-  // 10 Kabel aufgerollt, Dichtring
-  for (let k = 0; k < 3; k++) M(G.torus(0.06 - k * 0.004, 0.0045, 6, 36), o.dark, [col(4), 0.005 + k * 0.009, row(1)], [Math.PI / 2, 0, 0], g);
-  M(G.torus(0.05, 0.005, 6, 32), o.dark, [col(4) + 0.15, 0.005, row(1)], [Math.PI / 2, 0, 0], g);
-  // Schrauben in einer Reihe
-  for (let k = 0; k < 9; k++) C(g, 0.004, 0.004, 0.018, o.metal, -0.7 + k * 0.03, 0, 0.42, 8);
-  return g;
-}
-
 // ---------------------------------------------------------------------------
 // Materialbibliothek
 // ---------------------------------------------------------------------------
@@ -502,7 +456,7 @@ export function stripeTex(a: string, b: string, n = 8) {
  * Marktstand aus Obstkisten mit gestreifter Markise, Kreidetafel (Preis/Pitch) und Ware.
  * Breite 2,0 m, Verkaufsseite nach +z. Gibt auch die Tafel zurück (für den Hotspot).
  */
-export function marketStall(board: THREE.Texture, o: { wood: Mat; frame: Mat; awning: THREE.Texture; products: THREE.Object3D[]; till: Mat; accent: Mat }) {
+export function marketStall(board: THREE.Texture, o: { wood: Mat; frame: Mat; awning: THREE.Texture; products: THREE.Object3D[]; accent: Mat }) {
   const g = group();
   // Kisten als Theke (2 Lagen à 4)
   for (let k = 0; k < 4; k++)
@@ -534,8 +488,7 @@ export function marketStall(board: THREE.Texture, o: { wood: Mat; frame: Mat; aw
     p.position.set(-0.85 + i * 0.16, 0.86, 0.1 + (i % 2) * 0.12);
     g.add(p);
   });
-  // Kasse (Geldkassette) und Kartenleser
-  B(g, 0.3, 0.09, 0.2, o.till, -0.35, 0.86, -0.12);
+  // Kartenleser (die Kasse steht als Modell daneben)
   B(g, 0.07, 0.025, 0.13, mat("#1C120C"), -0.12, 0.86, -0.1);
   B(g, 0.05, 0.004, 0.035, o.accent, -0.12, 0.886, -0.13);
   return { group: g, board: tafel };
@@ -606,26 +559,6 @@ export function cargoBike(o: { frame: Mat; tyre: Mat; box: Mat; seat: Mat; label
   return g;
 }
 
-/** Paketstapel mit Klebeband. */
-export function parcels(o: { card: Mat; tape: Mat }, seed = 5) {
-  o = { ...o, card: as(o.card, "paper") };
-  const g = group();
-  const r = rng(seed);
-  let y = 0;
-  for (let k = 0; k < 4; k++) {
-    const w = 0.35 + r() * 0.25;
-    const d = 0.3 + r() * 0.2;
-    const h = 0.18 + r() * 0.16;
-    const box = group(g, [(r() - 0.5) * 0.08, y, (r() - 0.5) * 0.08]);
-    box.rotation.y = (r() - 0.5) * 0.3;
-    B(box, w, h, d, o.card, 0, 0, 0);
-    B(box, 0.05, 0.004, d + 0.004, o.tape, 0, h, 0);
-    B(box, 0.05, h * 0.5, 0.004, o.tape, 0, h * 0.5, d / 2);
-    y += h;
-  }
-  return g;
-}
-
 /** Karton-Prototypen: Lampe, Handyständer, Fahrradlicht-Klotz. */
 export function cardboardProtos(o: { card: Mat; dark: Mat; foam: Mat; accent: Mat }) {
   o = { ...o, card: as(o.card, "paper") };
@@ -679,26 +612,6 @@ export function slidingGate(w: number, h: number, o: { frame: Mat; sheet: Mat })
   for (const y of [0, h / 2 - 0.04, h - 0.08]) B(g, w, 0.08, 0.06, o.frame, 0, y, 0);
   rod(g, [-w / 2 + 0.1, 0.1, 0.035], [w / 2 - 0.1, h - 0.1, 0.035], 0.02, o.frame, 6);
   return g;
-}
-
-export function corrugatedTex(base = "#7d8a8c") {
-  return canvasTex(
-    512,
-    512,
-    (g, w, h) => {
-      g.fillStyle = base;
-      g.fillRect(0, 0, w, h);
-      for (let x = 0; x < w; x += 16) {
-        const gr = g.createLinearGradient(x, 0, x + 16, 0);
-        gr.addColorStop(0, "rgba(255,255,255,0.18)");
-        gr.addColorStop(0.5, "rgba(0,0,0,0.12)");
-        gr.addColorStop(1, "rgba(255,255,255,0.18)");
-        g.fillStyle = gr;
-        g.fillRect(x, 0, 16, h);
-      }
-    },
-    { repeat: [3, 2] },
-  );
 }
 
 export type { V3 };

@@ -1,12 +1,14 @@
 import * as THREE from "three";
 import { B, G, M, group, item, mat, glow, tube, bakeStatic, trackMat, type V3 } from "../kit";
 import { shell, door, mount, type Opening } from "../architecture";
-import { plantFig, barStool } from "../furniture";
+import { barStool } from "../furniture";
+import { model } from "../models";
+import { potted, prop } from "./common";
 import { picture } from "../props";
 import { curvedSofa, glassTable, terrarium, floatingPlanter, ideaPedestal, telescope, glassBoard, glassNotesTexture, livingWall, modelTable, airTaxi } from "../props-future";
 import { skyDome } from "./outside";
 import { backdrop, type BackdropSpec } from "../backdrop";
-import { cityMapTexture, CELL } from "../city-pieces";
+import { cityMapTexture, riverResin, CELL } from "../city-pieces";
 import { COLS, ROWS } from "../../city";
 import { quality } from "../quality";
 import type { RoomBuilder } from "../ctx";
@@ -62,6 +64,11 @@ export const buildZukunft: RoomBuilder = (ctx) => {
   const orangeGlow = glow("#ffb27a", { hdr: 1.6 });
   const glassM = trackMat(new THREE.MeshBasicMaterial({ color: "#e9f1f3", transparent: true, opacity: 0.05, depthWrite: false, side: THREE.DoubleSide }));
   const glassTint = trackMat(new THREE.MeshBasicMaterial({ color: "#dfe9ec", transparent: true, opacity: 0.18, depthWrite: false }));
+  // die Scheiben tönen nur: nachts dunkel, sonst läge ein grauer Schleier vor der Stadt
+  ctx.onMood((id) => {
+    glassTint.color.set(id === "nacht" ? "#12171f" : id === "abend" ? "#a8968f" : "#dfe9ec");
+    glassM.color.set(id === "nacht" ? "#0c1016" : id === "abend" ? "#c9b3a8" : "#e9f1f3");
+  });
 
   // Flache Decke nur über dem hinteren Teil, mit Lichtringen
   const ceil = group();
@@ -151,6 +158,9 @@ export const buildZukunft: RoomBuilder = (ctx) => {
   const mapW = COLS * CELL + 0.4;
   const mapD = ROWS * CELL + 0.4;
   const table = item(modelTable(3.1, 2.2, tableH, { top: white, base: white, led: orangeGlow, map: mat("#ffffff", { map: cityMapTexture(t) }) }, mapW, mapD), { vocab: "cityModel" });
+  const river = riverResin();
+  river.position.y = tableH + 0.001;
+  table.add(river);
   ctx.place(table, 0, 0.3, 0);
   ctx.city({ x: 0, z: 0.3, y: tableH + 0.002, ry: 0 });
   ctx.spot("modell", table, { eye: [0.0, 2.35, 2.6], look: [0, tableH, 0.2] });
@@ -179,23 +189,35 @@ export const buildZukunft: RoomBuilder = (ctx) => {
   ctx.place(item(curvedSofa(1.2, 2.2, { fabric: white, base: chrome }, -Math.PI / 2 - 1.1), { vocab: "sofa", movable: true, id: "sofa-west" }), lx, lz, 0);
   ctx.place(item(curvedSofa(1.2, 1.3, { fabric: white, base: chrome }, Math.PI / 2 - 0.65), { vocab: "sofa", movable: true, id: "sofa-ost" }), lx, lz, 0);
   ctx.place(item(glassTable(0.55, 0.4, { glass: glassTint, metal: chrome, base: white }), { vocab: "coffeeTable", movable: true, id: "glastisch" }), lx, lz, 0);
+  prop(ctx, "potted_plant_04", "plant", [lx + 0.16, 0.4, lz - 0.1], 0.5, { scale: 0.85 });
+  prop(ctx, "binder_notebook", "notebook", [lx - 0.18, 0.4, lz + 0.14], 0.7, { part: 1 });
   const rug = group();
   M(G.circle(2.3, 64), mat("#e6e0d6", { surf: "rug" }), [0, 0.004, 0], [-Math.PI / 2, 0, 0], rug, { noShadow: true });
   ctx.place(item(rug, { vocab: "rug", block: false, noBlob: true }), lx, lz, 0);
 
   // Schwebende Pflanzinseln und hängende Terrarien
+  // kleiner Garten: Bäumchen, Farne und Blattpflanzen
+  const garden = (r: number, seed: number) => {
+    const g = group();
+    g.add(model("pachira_aquatica_01", { part: seed % 2 ? 0 : 1, scale: r * (seed % 2 ? 1.15 : 0.82), y: 0.02, ry: seed }));
+    for (let k = 0; k < 5; k++) {
+      const a = (k / 5) * Math.PI * 2 + seed;
+      g.add(model(k % 2 ? "fern_02" : "calathea_orbifolia_01", { part: k % 2 ? 1 : 2, scale: r * (k % 2 ? 0.75 : 0.95), x: Math.cos(a) * r * 0.55, z: Math.sin(a) * r * 0.55, y: 0.02, ry: a * 2 }));
+    }
+    return g;
+  };
   for (const [x, y, z, r, seed] of [
     [-5.6, 3.3, -4.4, 0.85, 3],
     [3.6, 3.9, -4.7, 0.7, 4],
     [6.3, 2.8, -3.4, 0.6, 5],
   ] as [number, number, number, number, number][])
-    ctx.place(item(floatingPlanter(r, { body: white, soil, leaf, stem, glow: orangeGlow }, seed), { vocab: "plant", block: false, noBlob: true }), x, z, seed, { y });
+    ctx.place(item(floatingPlanter(r, { body: white, soil, leaf, stem, glow: orangeGlow }, seed, garden(r, seed)), { vocab: "plant", block: false, noBlob: true }), x, z, seed, { y });
   for (const [x, z, drop, r] of [
     [-2.4, -2.3, 2.5, 0.22],
     [-1.5, -2.0, 3.0, 0.17],
     [2.3, -2.4, 2.7, 0.2],
   ] as [number, number, number, number][])
-    ctx.place(item(terrarium(r, drop, { glass: glassTint, cable: dark, leaf, soil }), { vocab: "terrarium", block: false, noBlob: true }), x, z, 0, { y: H - 0.02 });
+    ctx.place(item(terrarium(r, drop, { glass: glassTint, cable: dark, leaf, soil }, model("fern_02", { part: 0, scale: r * 2.3 })), { vocab: "terrarium", block: false, noBlob: true }), x, z, 0, { y: H - 0.02 });
 
   // Fernrohr an der Glasfront
   const scope = item(telescope({ body: white, brass: mat("#c9a35a"), legs: chrome }), { vocab: "telescope" });
@@ -226,7 +248,7 @@ export const buildZukunft: RoomBuilder = (ctx) => {
     [7.0, 5.0, 2.8, 13],
     [-7.0, -0.2, 2.6, 14],
   ] as [number, number, number, number][])
-    ctx.place(item(plantFig(h, { pot: white, leaf, stem, seed }), { vocab: "plant", movable: true, id: `baum-${seed}` }), x, z, 0);
+    ctx.place(item(potted("pachira_aquatica_01", seed % 2 ? 1 : 0, { pot: white, w: 0.62, h: 0.56, scale: ((h - 0.5) / 1.9) * (seed % 2 ? 1 : 1.35) }), { vocab: "plant", movable: true, id: `baum-${seed}` }), x, z, seed);
   const art = picture(1.6, 1.1, { frame: steel, art: ctx.artSlot(1.6 / 1.1, 8) });
   mount(ctx.root, item(art, { vocab: "painting", block: false, noBlob: true }), S, "s", -2.0, 1.55, 0.0);
   const sign = group();
@@ -235,7 +257,7 @@ export const buildZukunft: RoomBuilder = (ctx) => {
   mount(ctx.root, item(sign, { vocab: "sign", block: false, noBlob: true }), S, "s", 1.7, 1.75, 0.0);
 
   // Whiteboard: angeklickt öffnet sich das digitale Whiteboard des Raums
-  const wb = item(mobileWhiteboard(ctx.boardSlot(BOARD_ASPECT), { frame: mat("#e8eaec"), dark: mat("#9aa3a8") }), { vocab: "whiteboard" });
+  const wb = item(mobileWhiteboard(ctx.boardSlot(BOARD_ASPECT, { glow: 0.34 }), { frame: mat("#e8eaec"), dark: mat("#9aa3a8") }), { vocab: "whiteboard" });
   ctx.place(wb, 2.2, -3.4, -0.21);
   ctx.spot("whiteboard", wb, boardView(2.2, -3.4, -0.21));
 
@@ -253,6 +275,7 @@ export const buildZukunft: RoomBuilder = (ctx) => {
     sunAz: SUN_AZ,
     defaults: { wall: "#f4f1ec", floor: "eiche", accent: "#F26A21", light: "mittag" },
     exposure: 1.0,
+    moods: { nacht: { exp: 1.15, lamp: 9 } },
     fog: { color: "#c3d0de", near: 220, far: 2600, byMood: { abend: "#b58d93", nacht: "#0f1730" } },
     far: 1900,
   };

@@ -1,5 +1,6 @@
 import * as THREE from "three";
 import { GI_HEAD, ProbeGrid } from "../engine/gi";
+import { WIN, WIN_K } from "../engine/window-light";
 import { ROOM_ENV } from "../engine/surfaces";
 import { LAYER_DOUBLE, LAYER_SOFT, LAYER_SOLID } from "../engine/kit";
 
@@ -28,6 +29,19 @@ void main() {
   gl_FragColor = vec4(acc * 12.5663706 / tot, 1.0);
 }`;
 
+/** Würfelseiten nebeneinander aufaddieren: welche Richtung zeigt wie oft Himmel, und wie hell? */
+const ATLAS_FRAG = /* glsl */ `
+uniform samplerCube tCube;
+const int N = CUBE;
+void main() {
+  int f = int(gl_FragCoord.x) / N;
+  float px = 2.0 / float(N);
+  float c = (mod(floor(gl_FragCoord.x), float(N)) + 0.5) * px - 1.0, r = 1.0 - (floor(gl_FragCoord.y) + 0.5) * px;
+  vec3 v = f == 0 ? vec3(1.0, r, -c) : f == 1 ? vec3(-1.0, r, c) : f == 2 ? vec3(c, 1.0, -r) : f == 3 ? vec3(c, -1.0, r) : f == 4 ? vec3(c, r, 1.0) : vec3(-c, r, -1.0);
+  vec3 l = min(textureLod(tCube, v, 0.0).rgb, vec3(30.0));
+  gl_FragColor = vec4(l, l.r + l.g + l.b > 0.02 ? 1.0 : 0.0);
+}`;
+
 export interface GiOpts {
   spacing?: number;
   size?: number;
@@ -41,6 +55,8 @@ export interface GiOpts {
   squeeze?: number;
   /** Farbstich des Mittels herausnehmen (0…1) */
   balance?: number;
+  /** kein Fensterlicht im Stand (winzige Fenster: zu wenige Richtungen, das Licht würde fleckig) */
+  noWin?: boolean;
   /** schon gebackenes Rohlicht (Base64, Float16): nur neu abstimmen */
   raw?: string;
 }
@@ -93,6 +109,10 @@ export async function bakeGi(viewer: unknown, o: GiOpts = {}) {
     restore.push(() => (tiger.visible = true));
   }
   a.cursor.visible = false;
+  // Der Raum darf zwischendurch nicht weiterzeichnen (sonst mischt sich sein Standbildlicht hinein)
+  const wasSuspended = a.suspended;
+  a.suspended = true;
+  restore.push(() => (a.suspended = wasSuspended));
   ROOM_ENV.uBaking.value = 1;
   restore.push(() => (ROOM_ENV.uBaking.value = 0));
 
@@ -127,15 +147,33 @@ export async function bakeGi(viewer: unknown, o: GiOpts = {}) {
   const ok = new Uint8Array(total);
   for (let i = 0; i < total; i++) ok[i] = !o.inside || o.inside(...pos(i)) ? 1 : 0;
   const sh = new Float32Array(total * 27);
+  const sk = new Float32Array(total * 27);
+  const dirs = new Float32Array(WIN_K * 6);
   const buf = new Float32Array(total * 9 * 4);
   const bounces = o.bounces ?? 3;
   const t0 = performance.now();
+  WIN.uWinOn.value = 0;
   if (o.raw) {
     const bytes = Uint8Array.from(atob(o.raw), (c) => c.charCodeAt(0));
-    const half = new Uint16Array(bytes.buffer);
-    for (let i = 0; i < sh.length; i++) sh[i] = THREE.DataUtils.fromHalfFloat(half[i]);
+    const half = new Uint16Array(bytes.buffer, WIN_K * 24);
+    dirs.set(new Float32Array(bytes.buffer, 0, WIN_K * 6));
+    for (let i = 0; i < sh.length; i++) {
+      sh[i] = THREE.DataUtils.fromHalfFloat(half[i]);
+      sk[i] = THREE.DataUtils.fromHalfFloat(half[i + sh.length]);
+    }
   }
-  for (let pass = o.raw ? bounces + 1 : 0; pass <= bounces; pass++) {
+  const atlas = new THREE.WebGLRenderTarget(N * 6, N, { type: THREE.FloatType, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter, depthBuffer: false });
+  const atlasMat = new THREE.ShaderMaterial({ defines: { CUBE: N }, uniforms: { tCube: { value: cubeRT.texture } }, vertexShader: "void main() { gl_Position = vec4(position.xy, 0.0, 1.0); }", fragmentShader: ATLAS_FRAG, depthTest: false, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor, blendSrcAlpha: THREE.OneFactor, blendDstAlpha: THREE.OneFactor, transparent: true });
+  /** alle Sonden einmal durchgehen; `add`: zusätzlich die Himmelsrichtungen sammeln */
+  const sweep = async (into: Float32Array, add = false) => {
+    WIN.uWinOn.value = 0;
+    ren.setClearColor(0x000000, 1);
+    if (add) {
+      ren.setRenderTarget(atlas);
+      ren.setClearColor(0x000000, 0);
+      ren.clear();
+      ren.setClearColor(0x000000, 1);
+    }
     for (let i = 0; i < total; i++) {
       if (!ok[i]) continue;
       cube.position.set(...pos(i));
@@ -143,20 +181,67 @@ export async function bakeGi(viewer: unknown, o: GiOpts = {}) {
       ren.autoClear = true;
       cube.update(ren, scene);
       ren.autoClear = false;
+      quad.material = mat;
       batch.viewport.set(0, i, 9, 1);
       ren.setRenderTarget(batch);
       ren.render(qs, qc);
+      if (add) {
+        quad.material = atlasMat;
+        ren.setRenderTarget(atlas);
+        ren.render(qs, qc);
+      }
       if (i % 256 === 255) await new Promise((r) => setTimeout(r, 0));
     }
     ren.autoClear = true;
     ren.readRenderTargetPixels(batch, 0, 0, 9, total, buf);
-    for (let i = 0; i < total; i++) for (let k = 0; k < 9; k++) for (let c = 0; c < 3; c++) sh[i * 27 + k * 3 + c] = buf[(i * 9 + k) * 4 + c];
-    spread(sh, ok, nx, ny, nz);
-    grid.set(nx, ny, nz, box, toHalf(sh));
-  }
+    for (let i = 0; i < total; i++) for (let k = 0; k < 9; k++) for (let c = 0; c < 3; c++) into[i * 27 + k * 3 + c] = buf[(i * 9 + k) * 4 + c];
+    spread(into, ok, nx, ny, nz);
+  };
+  if (!o.raw) {
+    // nur der Himmel: alle Lichter aus, Leuchtflächen schwarz
+    const undo: (() => void)[] = [];
+    const lights: THREE.Light[] = [];
+    scene.traverse((l) => {
+      if ((l as THREE.Light).isLight && l !== (grid as unknown)) lights.push(l as THREE.Light);
+    });
+    for (const l of lights) {
+      const v = l.intensity;
+      l.intensity = 0;
+      undo.push(() => (l.intensity = v));
+    }
+    const seen = new Set<THREE.Material>();
+    root.traverse((obj) => {
+      const m = (obj as THREE.Mesh).material as (THREE.MeshBasicMaterial & THREE.MeshStandardMaterial) | undefined;
+      if (!m || Array.isArray(m) || seen.has(m) || m.userData?.sky) return;
+      seen.add(m);
+      if (m.isMeshBasicMaterial) {
+        const c = m.color.clone();
+        m.color.setRGB(0, 0, 0);
+        undo.push(() => m.color.copy(c));
+      } else if (m.emissive) {
+        const v = m.emissiveIntensity;
+        m.emissiveIntensity = 0;
+        undo.push(() => (m.emissiveIntensity = v));
+      }
+    });
+    await sweep(sk, true);
+    undo.forEach((f) => f());
+    const at = new Float32Array(N * 6 * N * 4);
+    ren.readRenderTargetPixels(atlas, 0, 0, N * 6, N, at);
+    pickDirections(at, N, ok.reduce((a, v) => a + v, 0), dirs);
+    for (let pass = 0; pass <= bounces; pass++) {
+      await sweep(sh);
+      grid.set(nx, ny, nz, box, toHalf(sh));
+    }
+  } else grid.set(nx, ny, nz, box, toHalf(sh));
   ren.setRenderTarget(null);
 
-  const raw = toHalf(sh);
+  const raw = new Uint8Array(WIN_K * 24 + total * 108);
+  new Float32Array(raw.buffer, 0, WIN_K * 6).set(dirs);
+  new Uint16Array(raw.buffer, WIN_K * 24, total * 27).set(toHalf(sh));
+  new Uint16Array(raw.buffer, WIN_K * 24 + total * 54, total * 27).set(toHalf(sk));
+  const kf = new Float32Array(total).fill(1);
+  let wb = [1, 1, 1];
   // Abstimmung: Umfang stauchen, Farbstich mildern
   {
     const L = (i: number) => Math.max(1e-5, sh[i * 27] * 0.2126 + sh[i * 27 + 1] * 0.7152 + sh[i * 27 + 2] * 0.0722);
@@ -170,10 +255,11 @@ export async function bakeGi(viewer: unknown, o: GiOpts = {}) {
     ls.sort((x, y) => x - y);
     const med = ls[Math.floor(ls.length / 2)] || 1;
     const m = (avg[0] * 0.2126 + avg[1] * 0.7152 + avg[2] * 0.0722) || 1;
-    const wb = avg.map((v) => Math.pow(m / Math.max(1e-6, v), o.balance ?? 0));
+    wb = avg.map((v) => Math.pow(m / Math.max(1e-6, v), o.balance ?? 0));
     const sq = o.squeeze ?? 0;
     for (let i = 0; i < total; i++) {
       const k = Math.pow(med / L(i), sq);
+      kf[i] = k;
       for (let j = 0; j < 27; j++) sh[i * 27 + j] *= k * wb[j % 3];
     }
     grid.set(nx, ny, nz, box, toHalf(sh));
@@ -220,9 +306,28 @@ export async function bakeGi(viewer: unknown, o: GiOpts = {}) {
   cubeRT.dispose();
   batch.dispose();
   mat.dispose();
-  const out = new Uint8Array(GI_HEAD * 4 + total * 54);
-  new Float32Array(out.buffer, 0, GI_HEAD).set([nx, ny, nz, ...box.min.toArray(), ...box.max.toArray(), gain, 0, 0]);
-  new Uint16Array(out.buffer, GI_HEAD * 4).set(toHalf(sh));
+  // Licht ohne direkten Himmel: Differenz, mindestens ein Rest
+  const ind = new Float32Array(total * 27);
+  for (let i = 0; i < total; i++) {
+    let keep = 1;
+    for (let c = 0; c < 3; c++) {
+      const a0 = sh[i * 27 + c];
+      const b0 = sk[i * 27 + c] * kf[i] * wb[c] * gain;
+      if (b0 > 1e-6) keep = Math.min(keep, Math.max(0, (a0 * 0.97) / b0));
+    }
+    for (let j = 0; j < 27; j++) ind[i * 27 + j] = sh[i * 27 + j] - sk[i * 27 + j] * kf[i] * wb[j % 3] * gain * keep;
+  }
+  const win = dirs.slice();
+  for (let k = 0; k < WIN_K; k++) for (let c = 0; c < 3; c++) win[k * 6 + 3 + c] *= o.noWin ? 0 : wb[c] * gain;
+  const at0 = (GI_HEAD + WIN_K * 6) * 4;
+  const out = new Uint8Array(at0 + total * 110);
+  new Float32Array(out.buffer, 0, GI_HEAD).set([nx, ny, nz, ...box.min.toArray(), ...box.max.toArray(), gain, WIN_K, 0]);
+  new Float32Array(out.buffer, GI_HEAD * 4, WIN_K * 6).set(win);
+  new Uint16Array(out.buffer, at0, total * 27).set(toHalf(sh));
+  new Uint16Array(out.buffer, at0 + total * 54, total * 27).set(toHalf(ind));
+  new Uint16Array(out.buffer, at0 + total * 108, total).set(toHalf(kf));
+  atlas.dispose();
+  atlasMat.dispose();
   const b64 = (u: Uint8Array) => {
     let bin = "";
     for (let i = 0; i < u.length; i += 8192) bin += String.fromCharCode(...u.subarray(i, i + 8192));
@@ -230,13 +335,62 @@ export async function bakeGi(viewer: unknown, o: GiOpts = {}) {
   };
   a.captureEnv();
   a.dirty = true;
-  return { data: b64(out), raw: b64(new Uint8Array(raw.buffer)), info: { grid: [nx, ny, nz], total, s: ((performance.now() - t0) / 1000).toFixed(1), before: before.toFixed(3), after: after.toFixed(3), gain: gain.toFixed(2) } };
+  return { data: b64(out), raw: b64(raw), info: { grid: [nx, ny, nz], total, s: ((performance.now() - t0) / 1000).toFixed(1), before: before.toFixed(3), after: after.toFixed(3), gain: gain.toFixed(2) } };
 }
 
 function toHalf(f: Float32Array) {
   const o = new Uint16Array(f.length);
   for (let i = 0; i < f.length; i++) o[i] = THREE.DataUtils.toHalfFloat(Math.min(60000, Math.max(-60000, f[i] || 0)));
   return o;
+}
+
+/**
+ * 64 Himmelsrichtungen ziehen: wahrscheinlicher, je heller und je weiter sie in den Raum reicht. Das
+ * Gewicht gleicht die Auswahl aus, so stimmt die Lichtmenge.
+ */
+function pickDirections(at: Float32Array, N: number, probes: number, out: Float32Array) {
+  const cells: { d: [number, number, number]; l: [number, number, number]; om: number; p: number }[] = [];
+  const px = 2 / N;
+  let solid = 0;
+  const face = (f: number, c: number, r: number): [number, number, number] => (f === 0 ? [1, r, -c] : f === 1 ? [-1, r, c] : f === 2 ? [c, 1, -r] : f === 3 ? [c, -1, r] : f === 4 ? [c, r, 1] : [-c, r, -1]);
+  let seed = 7;
+  const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  for (let f = 0; f < 6; f++)
+    for (let m = 0; m < 32 * 32; m++) {
+      // Morton-Reihenfolge hält Nachbarn zusammen (gleichmäßige Streuung beim Ziehen)
+      let ix = 0;
+      let iy = 0;
+      for (let b = 0; b < 5; b++) {
+        ix |= ((m >> (2 * b)) & 1) << b;
+        iy |= ((m >> (2 * b + 1)) & 1) << b;
+      }
+      if (ix >= N || iy >= N) continue;
+      const v0 = face(f, (ix + 0.5) * px - 1, 1 - (iy + 0.5) * px);
+      const l2 = v0[0] ** 2 + v0[1] ** 2 + v0[2] ** 2;
+      const om = 1 / (l2 * Math.sqrt(l2));
+      solid += om;
+      const i = (iy * N * 6 + f * N + ix) * 4;
+      const n = at[i + 3];
+      if (n < 0.5) continue;
+      const l: [number, number, number] = [at[i] / n, at[i + 1] / n, at[i + 2] / n];
+      const lum = l[0] * 0.2126 + l[1] * 0.7152 + l[2] * 0.0722;
+      const v = face(f, (ix + rnd()) * px - 1, 1 - (iy + rnd()) * px);
+      const len = Math.hypot(...v);
+      cells.push({ d: [v[0] / len, v[1] / len, v[2] / len], l, om, p: lum * om * Math.pow(n / probes, 0.6) });
+    }
+  out.fill(0);
+  const sum = cells.reduce((a, c) => a + c.p, 0);
+  if (!(sum > 0)) return;
+  let acc = 0;
+  let k = 0;
+  for (const c of cells) {
+    acc += c.p;
+    while (k < WIN_K && acc >= ((k + 0.5) / WIN_K) * sum) {
+      const w = ((c.om / solid) * 4 * Math.PI * sum) / (WIN_K * c.p);
+      out.set([...c.d, c.l[0] * w, c.l[1] * w, c.l[2] * w], k * 6);
+      k++;
+    }
+  }
 }
 
 /** Punkte außerhalb des Raums (über dem Dach) übernehmen das Licht ihrer Nachbarn im Raum */

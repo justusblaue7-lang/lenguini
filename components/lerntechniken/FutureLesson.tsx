@@ -239,7 +239,7 @@ export function FutureLesson() {
         <div ref={boxRef} className="relative aspect-[4/3] overflow-hidden md:aspect-[16/9] lg:aspect-[3840/1646]" style={MASK_STYLE}>
           <div className="absolute" style={stage}>
             <Image
-              src="/lerntechniken/city-room.webp"
+              src="/lerntechniken/city2-room.webp"
               alt={t(
                 "Der Situation Room „Stadt der Zukunft“: links das Whiteboard, in der Mitte das Stadtmodell von Lengione, dahinter die Skyline, rechts Lenguini",
                 "The Situation Room “City of the future”: the whiteboard on the left, the city model of Lengione in the middle, the skyline behind it, Lenguini on the right",
@@ -254,7 +254,7 @@ export function FutureLesson() {
               {CHANGE_ORDER.map((id, i) => (
                 <Image
                   key={id}
-                  src={`/lerntechniken/city-model-${i + 1}.webp`}
+                  src={`/lerntechniken/city2-model-${i + 1}.webp`}
                   alt=""
                   fill
                   sizes={`(max-width: 1199px) 70vw, ${fluid(320)}`}

@@ -1,8 +1,10 @@
 import * as THREE from "three";
-import { B, G, M, group, item, mat, glow } from "../kit";
+import { B, C, G, M, RB, group, item, mat, glow } from "../kit";
+import { model } from "../models";
+import { piece, potted, prop } from "./common";
 import { shell, trims, gridWindow, door, mount, curtain, panelFrame, pilaster, coffers, rosette, onWall, type Opening, type Side } from "../architecture";
-import { giltChair, clothTable, clubChair, chesterSofa, crystalChandelier, coffeeTable, table, plantFig } from "../furniture";
-import { fireplace, picture, candelabra, globe, globeTexture, doveStatue, tableFlag, consoleTable, sheet, pen, hourglass } from "../props";
+import { clothTable, coffeeTable, table } from "../furniture";
+import { fireplace, picture, globe, globeTexture, doveStatue, tableFlag, sheet, pen, hourglass } from "../props";
 import { documentTex, marble, ornamentCarpet } from "../textures";
 import { parties, partyFlagTex, partyPosterTex, lengioneMapTex, MAP_SITES } from "../props-politics";
 import { lakeTerrace, OUTSIDE_DEF } from "./outside";
@@ -34,7 +36,6 @@ export const buildFrieden: RoomBuilder = (ctx) => {
   const cream = mat("#f6f0e4");
   const velvet = mat("#A8431A", { side: THREE.DoubleSide });
   const marbleM = mat("#ffffff", { map: marble(3) });
-  const lampM = { body: gold, bulb: ctx.bulb, cord: goldDark, crystal: mat("#eef3f5", { transparent: true, opacity: 0.75 }) };
 
   ctx.root.add(trims(shellSpec, { base: cream, baseH: 0.22, crown: cream, crownH: 0.3 }));
   boiserie(ctx, W, D, H, openings, gold, cream);
@@ -60,8 +61,8 @@ export const buildFrieden: RoomBuilder = (ctx) => {
     r.position.set(x, H - 0.24, 0.2);
     ctx.root.add(item(r, { vocab: "ceiling", block: false, noBlob: true }));
   }
-  ctx.place(item(crystalChandelier(0.85, 2.3, lampM), { vocab: "chandelier", block: false, noBlob: true }), 0, 0.2, 0, { y: H - 0.24 });
-  ctx.place(item(crystalChandelier(0.6, 2.0, lampM), { vocab: "chandelier", block: false, noBlob: true }), -4.5, 0.2, 0.4, { y: H - 0.24 });
+  for (const [x, k, r] of [[0, 2.3, 0], [-4.5, 1.75, 0.4]])
+    ctx.place(item(model("Chandelier_03", { hang: true, scale: k, swap: { glass: ctx.bulb } }), { vocab: "chandelier", block: false, noBlob: true }), x, 0.2, r, { y: H - 0.26 });
   ctx.lampLight([0, 3.5, 0.2]);
   ctx.lampLight([-4.5, 3.8, 0.2]);
 
@@ -74,12 +75,9 @@ export const buildFrieden: RoomBuilder = (ctx) => {
   const tx = 0;
   const tz = 0.2;
   ctx.place(item(clothTable(0.9, { cloth: mat("#fbf8f2") }), { vocab: "roundTable" }), tx, tz, 0);
-  const chairProto = item(giltChair({ gold, fabric: ctx.accent }), { vocab: "chair", movable: true, id: "stuhl-0" });
   [0, 1, 2, 3, 4].forEach((i) => {
     const a = (i / 5) * Math.PI * 2 + Math.PI / 2;
-    const c = i === 0 ? chairProto : chairProto.clone();
-    if (i > 0) c.userData.item = { ...c.userData.item, id: `stuhl-${i}` };
-    ctx.place(c, tx + Math.cos(a) * 1.35, tz + Math.sin(a) * 1.35, -a - Math.PI / 2, { bake: i === 0 });
+    piece(ctx, "GreenChair_01", { vocab: "chair", movable: true, id: `stuhl-${i}` }, tx + Math.cos(a) * 1.42, tz + Math.sin(a) * 1.42, -a - Math.PI / 2, { tint: ctx.accent });
   });
   const ty = 0.762;
   const treaty = documentTex(
@@ -95,13 +93,15 @@ export const buildFrieden: RoomBuilder = (ctx) => {
     { seed: 61, serif: true, accent: "#b8862f" },
   );
   const docs = group();
+  // Ledermappe als Unterlage: der Vertrag hebt sich vom weißen Tuch ab
+  RB(docs, 0.74, 0.006, 0.46, 0.003, mat("#5a1f16", { surf: "leather" }), 0.1, -0.007, -0.02);
   sheet(docs, 0.23, 0.32, treaty, 0, 0, 0, 0.08);
   sheet(docs, 0.21, 0.297, documentTex(t("Anlage A – Kosten der drei Projekte", "Annex A – Cost of the three projects"), ["~", "~"], { seed: 62, serif: true }), 0.3, 0.0006, -0.1, -0.35);
   const p = pen({ body: mat("#1C120C"), cap: gold });
   p.position.set(0.16, 0.003, 0.12);
   p.rotation.y = 0.7;
   docs.add(p);
-  ctx.place(item(docs, { vocab: "treaty", block: false, noBlob: true }), tx - 0.05, tz + 0.12, 0, { y: ty });
+  ctx.place(item(docs, { vocab: "treaty", block: false, noBlob: true }), tx - 0.05, tz + 0.12, 0, { y: ty + 0.008 });
   ctx.spot("vertrag", docs, { eye: [tx + 0.45, 1.5, tz + 1.55], look: [tx - 0.05, ty, tz + 0.12] });
   // je Partei eine Tischfahne
   const P = parties(t);
@@ -115,22 +115,25 @@ export const buildFrieden: RoomBuilder = (ctx) => {
   const fp = item(fireplace({ marble: marbleM, dark: mat("#2b2522"), gold, mirror: mat("#eef2f3", { surf: "mirror" }), fire: glow("#ffb36b", { hdr: 2.2 }) }), { vocab: "fireplace", block: true });
   mount(ctx.root, fp, { w: W, d: D }, "w", 0, 0, 0.0);
   ctx.block(-W / 2, -1.0, -W / 2 + 0.66, 1.0, 0);
-  ctx.place(item(candelabra({ gold, candle: cream, flame: glow("#ffd9a0", { hdr: 2.4 }) }), { vocab: "candlestick", block: false, noBlob: true }), -W / 2 + 0.25, -0.7, Math.PI / 2, { y: 1.24 });
-  ctx.place(item(candelabra({ gold, candle: cream, flame: glow("#ffd9a0", { hdr: 2.4 }) }), { vocab: "candlestick", block: false, noBlob: true }), -W / 2 + 0.25, 0.7, Math.PI / 2, { y: 1.24 });
+  const flame = glow("#ffd9a0", { hdr: 2.4 });
+  for (const z of [-0.72, 0.72]) prop(ctx, "brass_candleholders", "candlestick", [-W / 2 + 0.25, 1.24, z], Math.PI / 2, { part: 1, swap: { flame } });
+  prop(ctx, "mantel_clock_01", "clock", [-W / 2 + 0.24, 1.24, 0], Math.PI / 2, { scale: 1.25 });
   ctx.lampLight([-6.2, 1.3, 0]);
-  const club = item(clubChair({ fabric: ctx.accent, legs: goldDark, buttons: mat("#6a2a10") }), { vocab: "armchair", movable: true, id: "kamin-0" });
   [
-    [-5.3, -1.45, 0.25],
-    [-5.3, 1.45, Math.PI - 0.25],
-    [-3.9, 0, -Math.PI / 2],
-  ].forEach(([x, z, r], i) => {
-    const c = i === 0 ? club : club.clone();
-    if (i > 0) c.userData.item = { ...c.userData.item, id: `kamin-${i}` };
-    ctx.place(c, x, z, r, { bake: i === 0 });
-  });
+    [-5.3, -1.5, 0.25],
+    [-5.3, 1.5, Math.PI - 0.25],
+    [-3.75, 0, -Math.PI / 2],
+  ].forEach(([x, z, r], i) => piece(ctx, "ArmChair_01", { vocab: "armchair", movable: true, id: `kamin-${i}` }, x, z, r, { tint: ctx.accent }));
   ctx.place(item(coffeeTable(0.42, 0.45, { top: marbleM, base: gold }), { vocab: "coffeeTable" }), -5.0, 0, 0);
   const sand = item(hourglass({ wood: mat("#7a4b2e"), glass: mat("#eef3f5", { transparent: true, opacity: 0.45 }), sand: mat("#d9b58a") }), { vocab: "hourglass", block: false, noBlob: true });
   ctx.place(sand, -5.0, 0.05, 0.3, { y: 0.45 });
+  const tray = group();
+  tray.add(model("tea_set_01", { part: [8, 9], x: -0.12, z: -0.2 }));
+  for (const [x, z, p] of [[0.2, -0.14, 0], [0.12, 0.24, 1]]) {
+    tray.add(model("tea_set_01", { part: 4 + p, x, z }));
+    tray.add(model("tea_set_01", { part: p, x, y: 0.012, z, ry: x * 9 }));
+  }
+  ctx.place(item(tray, { vocab: "teaSet", block: false, noBlob: true }), -5.0, 0, 0.5, { y: 0.45 });
   ctx.spot("runde", sand, { eye: [-3.55, 1.38, 0.95], look: [-5.0, 0.58, 0.05] });
 
   // Nordwand: die drei Wahlplakate (Tiger, Leopard, Löwe), darunter Sofa und Konsole;
@@ -146,9 +149,23 @@ export const buildFrieden: RoomBuilder = (ctx) => {
   });
   mount(ctx.root, item(posters, { vocab: "poster", block: false, noBlob: true }), { w: W, d: D }, "n", 0, 2.6, 0.0);
   ctx.spot("portraets", posters, { eye: [0, 1.75, -0.2], look: [0, 2.45, -D / 2] });
-  ctx.place(item(chesterSofa(2.3, { fabric: mat("#e9dcc4"), legs: goldDark, buttons: mat("#b8a27e") }), { vocab: "sofa", movable: true, id: "sofa" }), 0, -D / 2 + 0.6, 0);
-  ctx.place(item(consoleTable(1.3, { gold, top: marbleM }), { vocab: "sideTable" }), -5.6, -D / 2 + 0.3, 0);
-  ctx.place(item(candelabra({ gold, candle: cream, flame: glow("#ffd9a0", { hdr: 2.4 }) }), { vocab: "candlestick", block: false, noBlob: true }), -5.6, -D / 2 + 0.3, 0, { y: 0.87 });
+  piece(ctx, "Sofa_01", { vocab: "sofa", movable: true, id: "sofa" }, 0, -D / 2 + 0.62, 0, { tint: mat("#ece2cd"), scale: 1.28 });
+  piece(ctx, "ClassicConsole_01", { vocab: "sideTable" }, -2.75, -D / 2 + 0.36, 0, { scale: [0.95, 0.95, 0.95], ssr: true });
+  prop(ctx, "antique_ceramic_vase_01", "vase", [-2.75, 0.9, -D / 2 + 0.36], 0.4, { scale: 1.15 });
+  prop(ctx, "brass_candleholders", "candlestick", [-3.2, 0.9, -D / 2 + 0.36], 0, { part: 0, swap: { flame } });
+  prop(ctx, "brass_candleholders", "candlestick", [-2.3, 0.9, -D / 2 + 0.36], 0, { part: 0, swap: { flame } });
+  piece(ctx, "vintage_grandfather_clock_01", { vocab: "grandfatherClock" }, 5.15, -D / 2 + 0.28, 0, { scale: 1.12 });
+  // Gemälde in den Feldern neben dem Kamin, der Löwe auf dem Sockel
+  prop(ctx, "fancy_picture_frame_01", "painting", [-W / 2 + 0.05, 2.02, -2.0], Math.PI / 2, { scale: 2.05 });
+  prop(ctx, "fancy_picture_frame_02", "painting", [-W / 2 + 0.1, 1.82, 2.0], Math.PI / 2, { scale: 1.75 });
+  for (const [n, x, z, r, k] of [["lion_head", -6.25, 4.35, 2.2, 1.35], ["marble_bust_01", 6.3, 1.5, -Math.PI / 2 - 0.4, 1.25]] as [string, number, number, number, number][]) {
+    const col = group();
+    RB(col, 0.46, 0.1, 0.46, 0.01, marbleM, 0, 0, 0);
+    C(col, 0.15, 0.17, 0.88, marbleM, 0, 0.1, 0, 40);
+    RB(col, 0.42, 0.08, 0.42, 0.01, marbleM, 0, 0.98, 0);
+    col.add(model(n, { y: 1.06, scale: k }));
+    ctx.place(item(col, { vocab: n === "lion_head" ? "statue" : "bust" }), x, z, r);
+  }
 
   // Kartentisch, Globus, Taube
   ctx.place(item(table(2.2, 1.3, 0.82, { top: mat("#7a4b2e"), legs: goldDark, style: "four", thick: 0.06 }), { vocab: "table" }), 4.6, -2.7, 0.15);
@@ -164,7 +181,7 @@ export const buildFrieden: RoomBuilder = (ctx) => {
   ctx.spot("karte", mapG, { eye: [3.7, 1.75, -1.05], look: [4.6, 0.82, -2.7] });
   ctx.place(item(globe({ wood: mat("#7a4b2e"), metal: gold, tex: globeTexture() }), { vocab: "globe", movable: true, id: "globus" }), 6.2, -4.2, 0.3);
   ctx.place(item(doveStatue({ stone: mat("#f4f0ea") }), { vocab: "statue", movable: true, id: "taube" }), 6.2, 4.3, -0.6);
-  ctx.place(item(plantFig(2.3, { pot: cream, leaf: mat("#5f7a4f", { side: THREE.DoubleSide }), stem: mat("#6b4e3d"), seed: 31 }), { vocab: "plant", movable: true, id: "feige" }), -6.3, -4.3, 0);
+  ctx.place(item(potted("pachira_aquatica_01", 1, { pot: marbleM, w: 0.56, h: 0.52, scale: 1.12 }), { vocab: "plant", movable: true, id: "feige" }), -6.2, -4.25, 0);
   const sign = group();
   B(sign, 1.2, 0.36, 0.02, mat("#1C120C"), 0, 0, 0.01);
   M(G.plane(1.16, 0.32), ctx.signSlot(1.16 / 0.32), [0, 0.18, 0.021], undefined, sign);

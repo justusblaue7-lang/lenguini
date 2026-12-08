@@ -466,7 +466,7 @@ export function workbench(w: number, o: { top: Mat; steel: Mat; extra: Mat }) {
 }
 
 /** Lochwand mit Werkzeug; Unterkante y = 0. */
-export function pegboard(w: number, h: number, o: { board: Mat; tool: Mat; handle: Mat }) {
+export function pegboard(w: number, h: number, o: { board: Mat; tool: Mat; handle: Mat; empty?: boolean }) {
   const g = group();
   const tex = canvasTex(1024, Math.round((1024 * h) / w), (c, cw, ch) => {
     c.fillStyle = "#d9b58a";
@@ -476,6 +476,7 @@ export function pegboard(w: number, h: number, o: { board: Mat; tool: Mat; handl
   });
   B(g, w, h, 0.02, o.board, 0, 0, 0.01);
   M(G.plane(w, h), mat("#ffffff", { map: tex }), [0, h / 2, 0.021], undefined, g, { noShadow: true });
+  if (o.empty) return g;
   const z = 0.05;
   // Hammer, Schraubenschlüssel, Säge, Zange, Maßband
   M(G.cyl(0.014, 0.014, 0.3, 10), o.handle, [-w * 0.35, h * 0.55, z], undefined, g);
@@ -677,12 +678,30 @@ export function fireplace(o: { marble: Mat; dark: Mat; gold: Mat; mirror: Mat; f
     B(g, 0.38, 0.06, 0.38, o.marble, s * 0.68, 0.08, 0.19);
   }
   B(g, 1.04, 0.28, 0.34, o.marble, 0, 0.85, 0.17);
-  B(g, 1.04, 0.79, 0.3, o.dark, 0, 0.06, 0.15);
+  // Feuerraum: Rückwand, Wangen, Glutrost mit Birkenscheiten
+  B(g, 1.04, 0.79, 0.02, o.dark, 0, 0.06, 0.01);
+  for (const s of [-1, 1]) B(g, 0.03, 0.79, 0.3, o.dark, s * 0.505, 0.06, 0.16);
+  B(g, 1.04, 0.02, 0.32, o.dark, 0, 0.07, 0.17);
+  const iron = mat("#1d1a18", { surf: "metal" });
+  for (const s of [-1, 1]) {
+    B(g, 0.03, 0.05, 0.3, iron, s * 0.26, 0.12, 0.18);
+    C(g, 0.014, 0.018, 0.3, o.gold, s * 0.26, 0.09, 0.33, 12);
+    M(G.sph(0.026, 14, 10), o.gold, [s * 0.26, 0.4, 0.33], undefined, g);
+  }
+  const bark = mat("#cfc6b8", { surf: "beam" });
+  const cutM = mat("#d8b483", { surf: "wood" });
+  for (const [x, y, z, rr, q] of [[0, 0.21, 0.12, 0.05, 0.05], [0.02, 0.21, 0.24, -0.06, 0.047], [-0.02, 0.295, 0.18, 0.1, 0.05]]) {
+    M(G.cyl(q, q, 0.66, 18), bark, [x, y, z], [0, rr, Math.PI / 2], g);
+    for (const s of [-1, 1]) M(G.cyl(q * 0.94, q * 0.94, 0.004, 18), cutM, [x + s * 0.331 * Math.cos(rr), y, z - s * 0.331 * Math.sin(rr)], [0, rr, Math.PI / 2], g);
+  }
+  // Profile: Kannelüren an den Pfeilern, Zahnschnitt unterm Sims, Muschel in der Mitte
+  for (const s of [-1, 1]) for (let k = -2; k <= 2; k++) M(G.cyl(0.018, 0.018, 0.72, 12), o.marble, [s * 0.68 + k * 0.05, 0.54, 0.336], undefined, g);
+  for (let k = 0; k < 34; k++) B(g, 0.028, 0.034, 0.03, o.marble, -0.86 + k * 0.0521, 1.094, 0.35);
+  M(G.sph(0.1, 24, 14), o.marble, [0, 0.985, 0.335], undefined, g, { scale: [1.5, 0.75, 0.28] });
   B(g, 1.86, 0.07, 0.44, o.marble, 0, 1.13, 0.22);
   B(g, 1.92, 0.04, 0.46, o.marble, 0, 1.2, 0.23);
   // Feuer
-  for (let i = 0; i < 3; i++) M(G.cyl(0.05, 0.05, 0.6, 12), mat("#5a3a22"), [0, 0.13 + i * 0.05, 0.2 - i * 0.03], [0, 0.2 * i, Math.PI / 2], g);
-  for (let i = 0; i < 5; i++) M(G.cone(0.06 + (i % 2) * 0.02, 0.22 + (i % 3) * 0.06), o.fire, [-0.24 + i * 0.12, 0.3, 0.18], undefined, g, { soft: true, noPick: true });
+  void o.fire;
   // Spiegel mit Goldrahmen
   const mirror = group(g, [0, 1.3, 0.02]);
   const fr = G.custom("mirrorframe", () => {
@@ -740,36 +759,6 @@ export function picture(w: number, h: number, o: { frame: Mat; art: Mat; ornate?
   }
   const art = M(G.plane(w, h), o.art, [0, 0, d * 0.25], undefined, g, { noShadow: true });
   art.userData.art = true;
-  return g;
-}
-
-export function candelabra(o: { gold: Mat; candle: Mat; flame: Mat }) {
-  o = { ...o, gold: as(o.gold, "gold"), candle: as(o.candle, "ceramic") };
-  const g = group();
-  M(
-    G.lathe("candelabra", [
-      [0, 0],
-      [0.09, 0],
-      [0.09, 0.02],
-      [0.03, 0.06],
-      [0.04, 0.12],
-      [0.015, 0.2],
-      [0.03, 0.34],
-      [0, 0.36],
-    ], 24),
-    o.gold,
-    [0, 0, 0],
-    undefined,
-    g,
-  );
-  for (let i = -1; i <= 1; i++) {
-    const x = i * 0.18;
-    if (i !== 0) rod(g, [0, 0.28, 0], [x, i === 0 ? 0.46 : 0.36, 0], 0.008, o.gold, 6);
-    const y = i === 0 ? 0.46 : 0.36;
-    C(g, 0.03, 0.025, 0.03, o.gold, x, y, 0, 14);
-    C(g, 0.012, 0.012, 0.14, o.candle, x, y + 0.03, 0, 10);
-    M(G.sph(0.012, 8, 6), o.flame, [x, y + 0.19, 0], undefined, g, { soft: true, noPick: true, scale: [1, 1.8, 1] });
-  }
   return g;
 }
 
@@ -890,17 +879,6 @@ export function tableFlag(tex: THREE.Texture, o: { pole: Mat }) {
     return gg;
   });
   M(geo, mat("#ffffff", { map: tex, side: THREE.DoubleSide }), [0.005, 0.355, 0], undefined, g);
-  return g;
-}
-
-export function consoleTable(w: number, o: { gold: Mat; top: Mat }) {
-  o = { ...o, gold: as(o.gold, "gold") };
-  const g = group();
-  RB(g, w, 0.05, 0.45, 0.01, o.top, 0, 0.82, 0);
-  B(g, w - 0.06, 0.12, 0.4, o.gold, 0, 0.7, 0);
-  for (const [x, z] of corners(w / 2 - 0.08, 0.15)) {
-    M(tube(`cab${Math.sign(x)}${Math.sign(z)}`, [[x, 0.7, z], [x * 1.02, 0.45, z * 1.15], [x * 0.98, 0.15, z], [x * 0.96, 0, z * 1.05]], 0.022, 16), o.gold, [0, 0, 0], undefined, g);
-  }
   return g;
 }
 

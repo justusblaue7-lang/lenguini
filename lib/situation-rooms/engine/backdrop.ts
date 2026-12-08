@@ -2,6 +2,7 @@ import * as THREE from "three";
 import { LAYER_SOFT, item, trackMat, type V3 } from "./kit";
 import type { VocabKey } from "../vocab";
 import { backdropFile } from "./backdrop-urls";
+import { WATER_LIGHT, WAVES } from "./water";
 import type { RoomCtx } from "./ctx";
 import type { LightId } from "../store";
 
@@ -31,6 +32,8 @@ export interface BackdropSpec {
   walls?: { a: [number, number]; b: [number, number]; y: [number, number] }[];
   /** Kuppel für alles Übrige (Himmel, Ferne) */
   radius?: number;
+  /** statt Foto-Boden gerechnetes Wasser: Wellenstärke, Farbe der Tiefe je Stimmung (siehe water.ts) */
+  water?: { amp: number; deep: Record<BackdropMood, string> };
   /** Wort beim Überfahren der Aussicht */
   vocab?: VocabKey;
   /** Himmel: liegt hinter allem, ohne Boden */
@@ -66,8 +69,39 @@ void main() {
   float v = (uRange.w - el) / (uRange.w - uRange.z);
   // außerhalb des Ausschnitts: die Himmelskuppel dahinter zeigt sich
   if (u > 1.0 || v < 0.0 || v > 1.0) discard;
-  vec3 L = texture2D(map, vec2(u, v)).rgb;
+  // an der Naht der Rundumsicht springt u: Ableitungen glätten, sonst steht dort eine feine Linie
+  vec2 uv = vec2(u, v), gx = dFdx(uv), gy = dFdy(uv);
+  float per = TAU / uRange.y;
+  gx.x -= per * floor(gx.x / per + 0.5);
+  gy.x -= per * floor(gy.x / per + 0.5);
+  vec3 L = textureGrad(map, uv, gx, gy).rgb;
   // Das Bild ist schon fertig getont: Tonkurve der Komposition hier umkehren
+  vec3 hdr = -log(max(1.0 - min(L, vec3(0.997)), vec3(1e-4))) / max(uExposure, 1e-3);
+  gl_FragColor = vec4(hdr * uGain, 1.0);
+}`;
+
+const WATER_FRAG = /* glsl */ `
+uniform sampler2D map;
+uniform vec3 uC, uDeep;
+uniform vec4 uRange;
+uniform float uExposure, uGain, uRad, uAmp;
+varying vec3 vW;
+const float TAU = 6.28318530718;
+${WAVES}
+vec3 mirror(vec3 p, vec3 r) {
+  // Strahl trifft den Zylinder, auf dem das Rundbild steht
+  vec2 o = p.xz - uC.xz;
+  float a = dot(r.xz, r.xz), b = dot(o, r.xz), c = dot(o, o) - uRad * uRad;
+  float t = a > 1e-6 ? (-b + sqrt(max(b * b - a * c, 0.0))) / a : 0.0;
+  vec3 d = normalize(p + r * t - uC);
+  float u = clamp(mod(atan(d.z, d.x) - uRange.x + 2.0 * TAU, TAU) / uRange.y, 0.002, 0.998);
+  float v = clamp((uRange.w - max(asin(clamp(d.y, -1.0, 1.0)), 0.002)) / (uRange.w - uRange.z), 0.0, 1.0);
+  return texture2D(map, vec2(u, v)).rgb;
+}
+${WATER_LIGHT}
+void main() {
+  float dist = length(vW - cameraPosition);
+  vec3 L = waterLight(vW, (vW - cameraPosition) / dist, dist, uAmp, uDeep);
   vec3 hdr = -log(max(1.0 - min(L, vec3(0.997)), vec3(1e-4))) / max(uExposure, 1e-3);
   gl_FragColor = vec4(hdr * uGain, 1.0);
 }`;
@@ -110,8 +144,29 @@ function makeTexture(bmp: ImageBitmap | HTMLImageElement | null, anisotropy: num
   return t;
 }
 
-export function backdropUrl(spec: Pick<BackdropSpec, "name">, mood: BackdropMood) {
-  return backdropFile(spec.name, mood);
+/** Bilder einer Aussicht je Stimmung, einmal geladen, mit dem Raum wieder freigegeben */
+export function loadBackdropTexture(ctx: RoomCtx, name: string) {
+  const cache = new Map<BackdropMood, Promise<THREE.Texture | null>>();
+  return (mood: BackdropMood) => {
+    let p = cache.get(mood);
+    if (!p) {
+      p = loadBitmap(backdropFile(name, mood))
+        .then((bmp) => {
+          if (!ctx.alive()) {
+            if ("close" in bmp) bmp.close();
+            return null;
+          }
+          const t = makeTexture(bmp, 8);
+          if ("close" in bmp) t.addEventListener("dispose", () => bmp.close());
+          // mit dem Raum freigeben
+          trackMat(new THREE.MeshBasicMaterial({ map: t }));
+          return t;
+        })
+        .catch(() => null);
+      cache.set(mood, p);
+    }
+    return p;
+  };
 }
 
 /**
@@ -127,7 +182,6 @@ export function backdrop(ctx: RoomCtx, spec: BackdropSpec) {
     bake.__SR_BACKDROP = spec;
     return g;
   }
-  const aniso = 8;
   const uniforms = {
     map: { value: makeTexture(null, 1) as THREE.Texture },
     uC: { value: new THREE.Vector3(...spec.center) },
@@ -138,8 +192,11 @@ export function backdrop(ctx: RoomCtx, spec: BackdropSpec) {
   };
   const m = trackMat(new THREE.ShaderMaterial({ vertexShader: VERT, fragmentShader: FRAG, uniforms, side: THREE.DoubleSide, depthWrite: !spec.sky, fog: false }));
   m.userData.sky = true;
-  const add = (geo: THREE.BufferGeometry, order = 0) => {
-    const mesh = new THREE.Mesh(geo, m);
+  const deep = { value: new THREE.Color() };
+  const wet = spec.water && trackMat(new THREE.ShaderMaterial({ vertexShader: VERT, fragmentShader: WATER_FRAG, uniforms: { ...uniforms, uDeep: deep, uRad: { value: spec.radius ?? 100 }, uAmp: { value: spec.water.amp } }, side: THREE.DoubleSide, fog: false }));
+  if (wet) wet.userData.sky = true;
+  const add = (geo: THREE.BufferGeometry, order = 0, mat: THREE.Material = m) => {
+    const mesh = new THREE.Mesh(geo, mat);
     mesh.layers.set(LAYER_SOFT);
     if (!spec.vocab) {
       mesh.userData.noPick = true;
@@ -158,7 +215,7 @@ export function backdrop(ctx: RoomCtx, spec: BackdropSpec) {
   if (spec.sky) g.userData.keepInBake = true;
   if (spec.ground !== undefined) {
     const [x0, z0, x1, z1] = spec.groundRect ?? [cx - 600, cz - 600, cx + 600, cz + 600];
-    const p = add(new THREE.PlaneGeometry(x1 - x0, z1 - z0));
+    const p = add(new THREE.PlaneGeometry(x1 - x0, z1 - z0), 0, wet || m);
     p.rotation.x = -Math.PI / 2;
     p.position.set((x0 + x1) / 2, spec.ground, (z0 + z1) / 2);
   }
@@ -179,31 +236,11 @@ export function backdrop(ctx: RoomCtx, spec: BackdropSpec) {
   }
   ctx.root.add(spec.vocab ? item(g, { vocab: spec.vocab, block: false, noBlob: true }) : g);
 
-  // Bilder je Stimmung, einmal geladen
-  const cache = new Map<BackdropMood, Promise<THREE.Texture | null>>();
-  const get = (mood: BackdropMood) => {
-    let p = cache.get(mood);
-    if (!p) {
-      p = loadBitmap(backdropUrl(spec, mood))
-        .then((bmp) => {
-          if (!ctx.alive()) {
-            if ("close" in bmp) bmp.close();
-            return null;
-          }
-          const t = makeTexture(bmp, aniso);
-          if ("close" in bmp) t.addEventListener("dispose", () => bmp.close());
-          // mit dem Raum freigeben
-          trackMat(new THREE.MeshBasicMaterial({ map: t }));
-          return t;
-        })
-        .catch(() => null);
-      cache.set(mood, p);
-    }
-    return p;
-  };
+  const get = loadBackdropTexture(ctx, spec.name);
   let want: BackdropMood = "day";
   const show = (mood: BackdropMood) => {
     want = mood;
+    if (spec.water) deep.value.set(spec.water.deep[mood]);
     return get(mood).then((t) => {
       if (!t || want !== mood || !ctx.alive()) return;
       uniforms.map.value = t;
