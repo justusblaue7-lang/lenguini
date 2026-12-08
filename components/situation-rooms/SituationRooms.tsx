@@ -19,6 +19,8 @@ const RoomViewer = dynamic(() => import("./RoomViewer"), { ssr: false });
 
 /** Raum, den die Seite zuerst zeigt: die politische Verhandlung */
 const START_ROOM: RoomId = "frieden";
+/** So lange steht jedes große Bild, bis das nächste kommt (sechs Räume in 30 Sekunden) */
+const SLIDE_MS = 5000;
 
 export function SituationRooms() {
   const t = useT();
@@ -31,11 +33,37 @@ export function SituationRooms() {
   const warm = useRef(false);
   const room = ROOMS.find((r) => r.id === active) ?? ROOMS[0];
 
-  // Fernsicht des gewählten Raums vorab laden (nachdem die Sektion in Sicht war)
+  // Bilderwechsel: läuft, solange die Bühne sichtbar ist; wer selbst wählt oder pausiert, hält ihn an
+  const stageRef = useRef<HTMLDivElement>(null);
+  const [auto, setAuto] = useState(true);
+  const [inView, setInView] = useState(false);
+  const [hold, setHold] = useState(false);
+  useEffect(() => {
+    const el = stageRef.current;
+    if (!el) return;
+    const io = new IntersectionObserver(([e]) => setInView(e.isIntersecting), { threshold: 0.35 });
+    io.observe(el);
+    return () => io.disconnect();
+  }, []);
+  useEffect(() => {
+    if (!auto || !inView || hold || open || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const id = window.setTimeout(() => setActive((a) => ROOMS[(ROOMS.findIndex((x) => x.id === a) + 1) % ROOMS.length].id), SLIDE_MS);
+    return () => window.clearTimeout(id);
+  }, [active, auto, inView, hold, open]);
+  const pick = (id: RoomId) => {
+    setAuto(false);
+    setActive(id);
+  };
+  const enter = (id: RoomId) => {
+    pick(id);
+    setOpen(id);
+  };
+
+  // Fernsicht des selbst gewählten Raums vorab laden – nicht bei jedem Bilderwechsel
   useEffect(() => {
     activeRef.current = active;
-    if (warm.current) void import("@/lib/situation-rooms/engine/backdrop-urls").then((m) => m.prefetchBackdropFor(active));
-  }, [active]);
+    if (warm.current && (!auto || hold)) void import("@/lib/situation-rooms/engine/backdrop-urls").then((m) => m.prefetchBackdropFor(active));
+  }, [active, auto, hold]);
 
   // Engine und Oberfläche im Leerlauf vorladen, sobald die Sektion naht
   useEffect(() => {
@@ -80,7 +108,7 @@ export function SituationRooms() {
 
       <div className="mt-10 sm:mt-12">
         {/* Bühne */}
-        <div className="group relative aspect-[4/5] w-full overflow-hidden rounded-[1.75rem] sm:aspect-[16/10] md:aspect-[16/9] bg-[#EFE6D8] shadow-[0_30px_80px_rgba(86,34,18,0.18)] ring-1 ring-[#1C120C]/8">
+        <div ref={stageRef} className="group relative aspect-[4/5] w-full overflow-hidden rounded-[1.75rem] sm:aspect-[16/10] md:aspect-[16/9] bg-[#EFE6D8] shadow-[0_30px_80px_rgba(86,34,18,0.18)] ring-1 ring-[#1C120C]/8">
           {ROOMS.map((r) => (
             <Image
               key={r.id}
@@ -93,6 +121,16 @@ export function SituationRooms() {
             />
           ))}
           <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 bottom-0 h-full bg-gradient-to-t from-[#1C120C]/88 via-[#1C120C]/55 to-[#1C120C]/5 lg:h-2/3 lg:from-[#1C120C]/78 lg:via-[#1C120C]/28 lg:to-transparent" />
+          <button
+            type="button"
+            onClick={() => setAuto((a) => !a)}
+            aria-label={auto ? t("Bilderwechsel anhalten", "Pause slideshow") : t("Bilderwechsel starten", "Play slideshow")}
+            className="absolute right-3 top-3 z-10 flex h-11 w-11 items-center justify-center rounded-full bg-[#1C120C]/35 text-white backdrop-blur transition hover:bg-[#1C120C]/55 motion-reduce:hidden sm:right-5 sm:top-5"
+          >
+            <svg aria-hidden="true" viewBox="0 0 16 16" className="h-4 w-4 fill-current">
+              {auto ? <path d="M4 3h3v10H4zM9 3h3v10H9z" /> : <path d="M5 2.5v11l8-5.5z" />}
+            </svg>
+          </button>
           <div className="absolute inset-x-0 bottom-0 flex flex-col gap-5 p-5 text-white sm:flex-row sm:items-end sm:justify-between sm:p-9">
             <div className="max-w-xl">
               <p className="flex items-center gap-3 text-sm font-semibold uppercase tracking-[0.2em] text-[#FFB27A] [text-shadow:0_1px_10px_rgba(28,18,12,0.55)]">
@@ -118,7 +156,11 @@ export function SituationRooms() {
             </div>
             <button
               type="button"
-              onClick={() => setOpen(room.id)}
+              onClick={() => enter(room.id)}
+              onPointerEnter={() => setHold(true)}
+              onPointerLeave={() => setHold(false)}
+              onFocus={() => setHold(true)}
+              onBlur={() => setHold(false)}
               className="inline-flex shrink-0 items-center gap-3 self-start rounded-full bg-white px-6 py-3.5 text-[1rem] font-semibold text-[#1C120C] shadow-[0_14px_34px_rgba(0,0,0,0.25)] transition hover:bg-[#FFF1E6] sm:self-auto"
             >
               {t("Ausprobieren – Raum betreten", "Try it – enter the room")}
@@ -137,8 +179,8 @@ export function SituationRooms() {
               type="button"
               role="tab"
               aria-selected={r.id === active}
-              onClick={() => setActive(r.id)}
-              onDoubleClick={() => setOpen(r.id)}
+              onClick={() => pick(r.id)}
+              onDoubleClick={() => enter(r.id)}
               className={`group relative overflow-hidden rounded-2xl text-left ring-1 transition ${r.id === active ? "ring-2 ring-[#F26A21]" : "ring-[#1C120C]/10 hover:ring-[#1C120C]/25"}`}
             >
               <span className="relative block aspect-[16/10] w-full bg-[#EFE6D8]">
