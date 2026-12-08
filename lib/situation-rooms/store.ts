@@ -147,6 +147,9 @@ function snapshot() {
 }
 
 /** Aktueller Stand außerhalb von React (in Ereignis-Handlern). */
+/** Änderungen beobachten (3D-Engine); liefert die Abmeldung. */
+export const subscribeSituation = (cb: () => void) => subscribe(cb);
+
 export function getSituationState(): State {
   return snapshot();
 }

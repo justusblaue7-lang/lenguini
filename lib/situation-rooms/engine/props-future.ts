@@ -1,6 +1,6 @@
 import * as THREE from "three";
 import { as, B, G, M, RB, group, mat, rod, type V3 } from "./kit";
-import { canvasTex, rng, HAND, INK, SANS } from "./textures";
+import { rng } from "./textures";
 import { plantSmall, plantFig } from "./furniture";
 
 /**
@@ -185,71 +185,6 @@ export function telescope(o: { body: Mat; brass: Mat; legs: Mat }) {
   return g;
 }
 
-/** Freistehende Glastafel mit Notizen (Notizen als Textur mit freiem Hintergrund). */
-export function glassBoard(w: number, h: number, notes: THREE.Texture, o: { frame: Mat; glass: Mat }) {
-  const g = group();
-  for (const s of [-1, 1]) {
-    B(g, 0.05, h + 0.55, 0.05, o.frame, s * (w / 2 + 0.03), 0, 0);
-    RB(g, 0.08, 0.03, 0.5, 0.012, o.frame, s * (w / 2 + 0.03), 0, 0);
-  }
-  M(G.plane(w, h), o.glass, [0, 0.5 + h / 2, 0], undefined, g, { soft: true, noShadow: true });
-  const m = mat("#ffffff", { map: notes });
-  m.alphaTest = 0.5;
-  M(G.plane(w * 0.96, h * 0.94), m, [0, 0.5 + h / 2, 0.006], undefined, g, { noShadow: true });
-  return g;
-}
-
-/** Klebezettel auf Glas (transparenter Grund). */
-export function glassNotesTexture(t: (de: string, en: string) => string) {
-  return canvasTex(
-    1600,
-    1000,
-    (g, w, h) => {
-      g.clearRect(0, 0, w, h);
-      const r = rng(41);
-      g.font = `700 64px ${SANS}`;
-      g.fillStyle = INK;
-      g.fillText(t("Was die Stadt sagt", "What the city says"), 60, 90);
-      const notes = [
-        t("Im Sommer kann ich nachts nicht schlafen.", "In summer I can’t sleep at night."),
-        t("Zwei Stunden Bus am Tag.", "Two hours on the bus every day."),
-        t("Ich kenne meine Nachbarn nicht.", "I don’t know my neighbours."),
-        t("Nirgends Schatten auf dem Schulweg.", "No shade on the way to school."),
-        t("Die Miete frisst alles.", "Rent eats everything."),
-        t("Nach dem Regen steht die Straße unter Wasser.", "After rain the street floods."),
-        t("Wo sollen Kinder spielen?", "Where are children supposed to play?"),
-        t("Strom wird jedes Jahr teurer.", "Power gets pricier every year."),
-      ];
-      notes.forEach((text, i) => {
-        const cx = 230 + (i % 4) * 380 + (r() - 0.5) * 30;
-        const cy = 320 + Math.floor(i / 4) * 360 + (r() - 0.5) * 30;
-        g.save();
-        g.translate(cx, cy);
-        g.rotate((r() - 0.5) * 0.12);
-        g.fillStyle = i % 3 === 0 ? "#F6A160" : i % 3 === 1 ? "#FFF3B8" : "#FDFBF6";
-        g.fillRect(-160, -140, 320, 280);
-        g.font = `500 40px ${HAND}`;
-        g.fillStyle = "#22160f";
-        const words = text.split(" ");
-        let line = "";
-        let y = -80;
-        for (const wd of words) {
-          const test = line ? `${line} ${wd}` : wd;
-          if (g.measureText(test).width > 270) {
-            g.fillText(line, -135, y);
-            line = wd;
-            y += 48;
-          } else line = test;
-        }
-        g.fillText(line, -135, y);
-        g.restore();
-      });
-    },
-    { wrap: false },
-  );
-}
-
-/** Lebende Wand: Blätter in vielen Grüntönen. */
 /** Lebende Wand: tausende echte Blätter in mehreren Grüntönen vor dunklem Grund (lokal: XY, nach +z) */
 export function livingWall(w: number, h: number, o: { frame: Mat; soil: Mat }, dense = 1) {
   const g = group();

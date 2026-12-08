@@ -146,6 +146,8 @@ export default function RoomViewer({ roomId, onClose, onSwitch, initialSpot }: {
   const [hover, setHover] = useState<PickInfo | null>(null);
   const [word, setWord] = useState<{ key: VocabKey; x: number; y: number } | null>(null);
   const [inspecting, setInspecting] = useState<string | null>(null);
+  // Blick auf eine Bildwand: der Grundriss würde eine Ecke verdecken
+  const [onWall, setOnWall] = useState(false);
   const [selected, setSelected] = useState<string | null>(null);
   const [tutorOpen, setTutorOpen] = useState(false);
   const [bubble, setBubble] = useState<{ text: string; n: number } | null>(null);
@@ -197,6 +199,7 @@ export default function RoomViewer({ roomId, onClose, onSwitch, initialSpot }: {
             },
             onInspect: (spot) => {
               setInspecting(spot);
+              setOnWall(engineRef.current?.isWall(spot) ?? false);
               if (spot) {
                 setTutorOpen(false);
                 if (spot !== "recall") setRecallOpen(false);
@@ -988,7 +991,7 @@ export default function RoomViewer({ roomId, onClose, onSwitch, initialSpot }: {
 
       {/* Grundriss */}
       {plan && ready && (
-        <MiniMap plan={plan} playerRef={playerRef} spots={room.spots.map((s) => s.id)} approved={room.tasks.filter((x) => tasks[x.id] === "approved").map((x) => x.spot)} onTeleport={(x, z) => engineRef.current?.teleport(x, z)} onSpot={(id) => engineRef.current?.inspect(id)} hidden={mode === "project"} />
+        <MiniMap plan={plan} playerRef={playerRef} spots={room.spots.map((s) => s.id)} approved={room.tasks.filter((x) => tasks[x.id] === "approved").map((x) => x.spot)} onTeleport={(x, z) => engineRef.current?.teleport(x, z)} onSpot={(id) => engineRef.current?.inspect(id)} hidden={mode === "project" || onWall} />
       )}
 
       {/* Bedienhinweis und Rundgang */}

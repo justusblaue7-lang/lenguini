@@ -8,6 +8,8 @@ import type { TigerPose } from "./tiger-geo";
 export interface SpotView {
   eye: V3;
   look: V3;
+  /** Bildwand (Breite, Höhe in m): neben dem Objekt-Panel ganz ins Bild holen, Abstand höchstens `max` */
+  fit?: { w: number; h: number; max: number };
 }
 
 export interface PlaceOpts {

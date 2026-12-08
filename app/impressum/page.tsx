@@ -72,6 +72,29 @@ export default function ImpressumPage() {
         Für die Inhalte der verlinkten Seiten ist stets der jeweilige Anbieter
         oder Betreiber der Seiten verantwortlich.
       </P>
+      <H2>Bildnachweise Situation Rooms</H2>
+      <P>
+        Fotos von Wikimedia Commons, zugeschnitten und farblich angepasst:
+        Gutenberg-Presse – dronepicr,{" "}
+        <LegalLink href="https://creativecommons.org/licenses/by/2.0/">CC BY 2.0</LegalLink>;
+        Heidelberger Tiegel – Clemens Pfeiffer, Wien; HP LaserJet 1100 – Norsk
+        Teknisk Museum,{" "}
+        <LegalLink href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</LegalLink>;
+        Ultimaker Protobox – Guy Sie,{" "}
+        <LegalLink href="https://creativecommons.org/licenses/by-sa/2.0/">CC BY-SA 2.0</LegalLink>;
+        Kopenhagen – News Oresund, Medellín – Jorge Láscar, Seoul – Sharon Hahn
+        Darlin, jeweils{" "}
+        <LegalLink href="https://creativecommons.org/licenses/by/2.0/">CC BY 2.0</LegalLink>;
+        Freiburg – Arnold Plesse, Amsterdam – Gabriele Giuseppini, jeweils{" "}
+        <LegalLink href="https://creativecommons.org/licenses/by/3.0/">CC BY 3.0</LegalLink>.
+        Bearbeitete Fassungen der CC-BY-SA-Fotos stehen unter derselben Lizenz.
+      </P>
+      <P>
+        Gemeinfrei oder CC0: NASA, National Park Service, NOAA National Marine
+        Sanctuaries, U.S. Department of Agriculture, U.S. Department of Energy,
+        Poly Haven sowie weitere Fotos und die historischen Buchumschläge von
+        Wikimedia Commons.
+      </P>
     </LegalPage>
   );
 }

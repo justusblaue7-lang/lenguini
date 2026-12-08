@@ -121,14 +121,14 @@ const T: Record<RoomId, { brief: ES_FR; tasks: Record<string, TaskES_FR> }> = {
     },
     tasks: {
       muster: {
-        title: { es: "¿Qué falta?", fr: "Qu’est-ce qui manque ?" },
+        title: { es: "Ideas de la gente", fr: "Les idées des habitants" },
         body: {
-          es: "Reúne tres cosas de tu propia ciudad que te molesten. Escribe con ellas un texto breve.",
-          fr: "Rassemble trois choses de ta propre ville qui te dérangent. Écris un court texte à partir de celles-ci.",
+          es: "Reúne tres ideas con las que la gente haría más bonita la vida en tu propia ciudad. Escribe con ellas un texto breve.",
+          fr: "Rassemble trois idées avec lesquelles les gens rendraient la vie plus belle dans ta propre ville. Écris un court texte à partir de celles-ci.",
         },
         hint: {
-          es: "Ve de lo que te molesta un poco a lo que te molesta mucho.",
-          fr: "Va de ce qui te dérange un peu à ce qui te dérange beaucoup.",
+          es: "Ve de una idea pequeña que mañana ya funcione a una grande que cambie toda la ciudad.",
+          fr: "Va d’une petite idée qui marcherait dès demain à une grande idée qui change toute la ville.",
         },
       },
       stadt: {

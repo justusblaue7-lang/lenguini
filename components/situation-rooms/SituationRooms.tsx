@@ -17,15 +17,17 @@ import { fluid } from "@/lib/fluid";
  */
 const RoomViewer = dynamic(() => import("./RoomViewer"), { ssr: false });
 
+/** Raum, den die Seite zuerst zeigt: die politische Verhandlung */
+const START_ROOM: RoomId = "frieden";
 
 export function SituationRooms() {
   const t = useT();
   const { locale } = useLocale();
   const state = useSituationState();
-  const [active, setActive] = useState<RoomId>("job");
+  const [active, setActive] = useState<RoomId>(START_ROOM);
   const [open, setOpen] = useState<RoomId | null>(null);
   const rootRef = useRef<HTMLDivElement>(null);
-  const activeRef = useRef<RoomId>("job");
+  const activeRef = useRef<RoomId>(START_ROOM);
   const warm = useRef(false);
   const room = ROOMS.find((r) => r.id === active) ?? ROOMS[0];
 
@@ -50,7 +52,7 @@ export function SituationRooms() {
           void import("@/lib/situation-rooms/engine/backdrop-urls").then((m) => m.prefetchBackdropFor(activeRef.current));
           void import("@/lib/situation-rooms/engine");
           void import("./RoomViewer");
-          void import("@/lib/situation-rooms/engine/tiger").then((m) => m.prewarmTiger([{ pose: "sit", seat: 0.44 }]));
+          void import("@/lib/situation-rooms/engine/tiger").then((m) => m.prewarmTiger([{ pose: "stand" }]));
         };
         if (window.requestIdleCallback) window.requestIdleCallback(load, { timeout: 3000 });
         else window.setTimeout(load, 1200);

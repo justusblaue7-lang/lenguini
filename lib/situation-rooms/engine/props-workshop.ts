@@ -1,15 +1,14 @@
 import * as THREE from "three";
 import { as, B, C, G, M, RB, group, mat, glow, rod, type V3 } from "./kit";
-import { canvasTex, rng, pencil, wrapLines, SANS, HAND, INK, ORANGE } from "./textures";
+import { canvasTex, rng, pencil, wrapLines, SANS, HAND } from "./textures";
 
 /**
- * Requisiten der Ideenwerkstatt (F – Mein erstes Business): Neonschrift, Wand der Ideen,
+ * Requisiten der Ideenwerkstatt (F – Mein erstes Business): Neonschrift,
  * zerlegter Wasserkocher auf der Schneidematte, Materialbibliothek,
  * Paletten-Sofa, Marktstand aus Obstkisten, Kreidetafeln, Lasercutter, Lastenrad, Pakete.
  * Ursprung unten mittig, Vorderseite nach +z; Wandobjekte stehen in der XY-Ebene.
  */
 type Mat = THREE.Material;
-type T = (de: string, en: string) => string;
 
 // ---------------------------------------------------------------------------
 // Neon und Tafeln
@@ -109,137 +108,6 @@ export function chalkTex(lines: string[], o: { w?: number; h?: number; seed?: nu
           y += 20;
         }
       }
-    },
-    { wrap: false },
-  );
-}
-
-/**
- * Die Wand der Ideen in Raum F – ein Arbeitsboard entlang der vier Aufgaben des Raums (Was fehlt
- * uns im Alltag? → Zerlegen und neu denken → Prototyp und Preis → Der erste Verkauf): je Schritt
- * eine Karteikarte mit gezielten Leitfragen, verbunden durch Pfeile, auf Kork.
- */
-export function ideaWallTex(t: T) {
-  return canvasTex(
-    2600,
-    1300,
-    (g, w, h) => {
-      const r = rng(14);
-      g.fillStyle = "#c79c6c";
-      g.fillRect(0, 0, w, h);
-      for (let i = 0; i < 16000; i++) {
-        g.fillStyle = `rgba(${r() < 0.5 ? "92,56,26" : "238,204,154"},${0.1 + r() * 0.2})`;
-        g.fillRect(r() * w, r() * h, 1 + r() * 4, 1 + r() * 3);
-      }
-      // Titel auf Papierstreifen
-      g.save();
-      g.translate(70, 56);
-      g.rotate(-0.012);
-      g.fillStyle = "#fbf8f2";
-      g.fillRect(0, 0, 1340, 140);
-      g.font = `700 88px ${HAND}`;
-      g.fillStyle = INK;
-      g.fillText(t("Vom Problem zum ersten Verkauf", "From a problem to the first sale"), 34, 102);
-      g.restore();
-
-      const steps: { title: string; qs: string[] }[] = [
-        {
-          title: t("Was fehlt uns im Alltag?", "What’s missing in everyday life?"),
-          qs: [t("Wo verlierst du jeden Tag Zeit oder Nerven?", "Where do you lose time or nerves every day?"), t("Wen betrifft das noch?", "Who else does it affect?"), t("Was würde ihnen wirklich helfen?", "What would really help them?")],
-        },
-        {
-          title: t("Zerlegen und neu denken", "Take apart, think anew"),
-          qs: [t("Welcher Alltagsgegenstand?", "Which everyday object?"), t("Aus welchen Teilen besteht er?", "Which parts is it made of?"), t("Was lässt sich neu kombinieren?", "What could be combined in a new way?")],
-        },
-        {
-          title: t("Prototyp und Preis", "Prototype and price"),
-          qs: [t("Wie sieht die erste Version aus?", "What does the first version look like?"), t("Für wen ist sie gedacht?", "Who is it for?"), t("Was darf sie kosten – und warum?", "What may it cost – and why?")],
-        },
-        {
-          title: t("Der erste Verkauf", "The first sale"),
-          qs: [t("Welche Geschichte erzählst du?", "Which story do you tell?"), t("Warum gerade dein Produkt?", "Why your product of all things?"), t("Was antwortest du dem skeptischen Kunden?", "What do you tell the sceptical customer?")],
-        },
-      ];
-      const cw = 540;
-      const ch = 900;
-      const gap = (w - 140 - cw * 4) / 3;
-      const top = 280;
-      steps.forEach((st, i) => {
-        const x = 70 + i * (cw + gap);
-        const tilt = [-0.012, 0.008, -0.006, 0.01][i];
-        g.save();
-        g.translate(x + cw / 2, top + ch / 2);
-        g.rotate(tilt);
-        g.translate(-cw / 2, -ch / 2);
-        g.fillStyle = "rgba(0,0,0,0.22)";
-        g.fillRect(10, 14, cw, ch);
-        g.fillStyle = "#fbf8f2";
-        g.fillRect(0, 0, cw, ch);
-        // feine Linien wie auf einer Karteikarte
-        g.strokeStyle = "rgba(90,140,190,0.18)";
-        g.lineWidth = 2;
-        for (let y = 250; y < ch - 30; y += 56) {
-          g.beginPath();
-          g.moveTo(30, y);
-          g.lineTo(cw - 30, y);
-          g.stroke();
-        }
-        g.fillStyle = ORANGE;
-        g.fillRect(0, 0, cw, 16);
-        // Nummer
-        g.fillStyle = ORANGE;
-        g.beginPath();
-        g.arc(66, 86, 40, 0, Math.PI * 2);
-        g.fill();
-        g.fillStyle = "#fff";
-        g.font = `700 52px ${SANS}`;
-        g.textAlign = "center";
-        g.fillText(String(i + 1), 66, 104);
-        g.textAlign = "left";
-        // Titel
-        g.fillStyle = INK;
-        g.font = `700 52px ${HAND}`;
-        wrapLines(g, st.title, cw - 150).forEach((l, k) => g.fillText(l, 124, 80 + k * 56));
-        // Leitfragen
-        g.font = `500 40px ${HAND}`;
-        let y = 300;
-        for (const q of st.qs) {
-          g.fillStyle = ORANGE;
-          g.beginPath();
-          g.arc(46, y - 12, 8, 0, Math.PI * 2);
-          g.fill();
-          g.fillStyle = "rgba(28,18,12,0.88)";
-          for (const l of wrapLines(g, q, cw - 100)) {
-            g.fillText(l, 70, y);
-            y += 52;
-          }
-          y += 60;
-        }
-        g.restore();
-        // Pinnnadel
-        g.fillStyle = "rgba(0,0,0,0.25)";
-        g.beginPath();
-        g.arc(x + cw / 2 + 4, top + 12, 13, 0, Math.PI * 2);
-        g.fill();
-        g.fillStyle = "#d9553e";
-        g.beginPath();
-        g.arc(x + cw / 2, top + 6, 13, 0, Math.PI * 2);
-        g.fill();
-        // Pfeil zum nächsten Schritt
-        if (i < 3) {
-          const ax = x + cw + 14;
-          const ay = top + ch * 0.42;
-          g.strokeStyle = INK;
-          g.lineWidth = 8;
-          g.lineCap = "round";
-          pencil(g, ax, ay, ax + gap - 28, ay, r, 3);
-          g.beginPath();
-          g.moveTo(ax + gap - 50, ay - 20);
-          g.lineTo(ax + gap - 26, ay);
-          g.lineTo(ax + gap - 50, ay + 20);
-          g.stroke();
-        }
-      });
     },
     { wrap: false },
   );
@@ -615,93 +483,3 @@ export function slidingGate(w: number, h: number, o: { frame: Mat; sheet: Mat })
 }
 
 export type { V3 };
-
-/** Karte „Ärger → Erfindung“ für die Ideen-Galerie (Hochformat). */
-export function inventionTex(o: { year: string; title: string; annoy: string; idea: string; who: string; icon: number; seed: number }) {
-  return canvasTex(
-    720,
-    960,
-    (g, w, h) => {
-      const r = rng(o.seed);
-      g.fillStyle = "#fbf8f2";
-      g.fillRect(0, 0, w, h);
-      g.fillStyle = "rgba(242,106,33,0.12)";
-      g.fillRect(0, 0, w, 300);
-      g.font = `800 150px ${SANS}`;
-      g.fillStyle = ORANGE;
-      g.fillText(o.year, 44, 190);
-      g.strokeStyle = INK;
-      g.lineWidth = 7;
-      g.lineCap = "round";
-      g.lineJoin = "round";
-      const cx = w - 150;
-      const cy = 150;
-      g.beginPath();
-      if (o.icon === 0) {
-        // Klette
-        for (let k = 0; k < 14; k++) {
-          const a = (k / 14) * Math.PI * 2;
-          g.moveTo(cx + Math.cos(a) * 30, cy + Math.sin(a) * 30);
-          g.lineTo(cx + Math.cos(a) * 70, cy + Math.sin(a) * 70);
-          g.arc(cx + Math.cos(a) * 76, cy + Math.sin(a) * 76, 6, a + Math.PI, a + Math.PI * 2);
-        }
-      } else if (o.icon === 1) {
-        // Filtertüte
-        g.moveTo(cx - 70, cy - 60);
-        g.lineTo(cx + 70, cy - 60);
-        g.lineTo(cx + 30, cy + 70);
-        g.lineTo(cx - 30, cy + 70);
-        g.closePath();
-      } else if (o.icon === 2) {
-        // Scheibe mit Wischer
-        g.arc(cx, cy + 60, 100, Math.PI * 1.15, Math.PI * 1.85);
-        g.moveTo(cx, cy + 60);
-        g.lineTo(cx - 60, cy - 20);
-      } else if (o.icon === 3) {
-        // Teller im Gestell
-        for (let k = 0; k < 4; k++) {
-          g.moveTo(cx - 60 + k * 36 + 60, cy);
-          g.ellipse(cx - 60 + k * 36, cy, 14, 60, 0, 0, Math.PI * 2);
-        }
-        g.moveTo(cx - 90, cy + 70);
-        g.lineTo(cx + 80, cy + 70);
-      } else {
-        // Zettel
-        g.rect(cx - 60, cy - 60, 120, 120);
-        g.moveTo(cx - 40, cy - 20);
-        g.lineTo(cx + 40, cy - 20);
-        g.moveTo(cx - 40, cy + 10);
-        g.lineTo(cx + 20, cy + 10);
-      }
-      g.stroke();
-      g.font = `700 54px ${HAND}`;
-      g.fillStyle = INK;
-      let y = 380;
-      for (const l of wrapLines(g, o.title, w - 88)) {
-        g.fillText(l, 44, y);
-        y += 62;
-      }
-      y += 14;
-      const block = (label: string, text: string, col: string) => {
-        g.font = `700 30px ${SANS}`;
-        g.fillStyle = col;
-        g.fillText(label.toUpperCase(), 44, y);
-        y += 46;
-        g.font = `500 38px ${HAND}`;
-        g.fillStyle = "rgba(28,18,12,0.85)";
-        for (const l of wrapLines(g, text, w - 88)) {
-          g.fillText(l, 44, y);
-          y += 46;
-        }
-        y += 18;
-      };
-      block(o.annoy.split("|")[0], o.annoy.split("|")[1], "#c8372d");
-      block(o.idea.split("|")[0], o.idea.split("|")[1], "#2f5d4f");
-      g.font = `italic 500 28px ${SANS}`;
-      g.fillStyle = "rgba(28,18,12,0.55)";
-      g.fillText(o.who, 44, h - 44);
-      void r;
-    },
-    { wrap: false },
-  );
-}

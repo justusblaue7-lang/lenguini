@@ -8,7 +8,6 @@ import { workbench, pegboard, printer3d, protoBottle, laptop, sheet, cup, nameTe
 import {
   neonSign,
   chalkTex,
-  ideaWallTex,
   cuttingMatTex,
   materialLibrary,
   palletSofa,
@@ -21,15 +20,14 @@ import {
   extinguisher,
   slidingGate,
   pallet,
-  inventionTex,
 } from "../props-workshop";
-import { wallBoard } from "../props";
 import { scanSurface } from "../surfaces";
 import { canvasTex, documentTex, wovenRug, HAND, ORANGE } from "../textures";
-import { tentTex, handTex, piece, potted, prop } from "./common";
+import { tentTex, piece, potted, prop } from "./common";
 import { OUTSIDE_DEF } from "./outside";
 import { canalView } from "./canal";
 import type { RoomBuilder } from "../ctx";
+import { IDEA_WALL, ideaGenerator, printerTimeline, sketchWall } from "../walls";
 import { mobileWhiteboard, boardView, BOARD_ASPECT } from "../props-board";
 import { roomShelf, shelfView } from "../props-shelf";
 
@@ -37,7 +35,7 @@ import { roomShelf, shelfView } from "../props-shelf";
  * F – Mein erstes Business: die Ideenwerkstatt. Eine eingeschossige Shedhalle im Fabrikhof –
  * Sägezahndach mit Oberlichtern nach Norden, Stahlfachwerk, geweißter Backstein, Betonboden,
  * ein großes Schiebetor steht offen zum Hof. Alles hier soll auf Produktideen bringen:
- * die Wand der Ideen unter der Neonschrift „Was fehlt dir?“, ein zerlegter Wasserkocher, das
+ * der Ideen-Generator unter der Neonschrift „step-by-step“, die Geschichte des Druckers, ein zerlegter Wasserkocher, das
  * Kreativ-Whiteboard, die Materialbibliothek, die Prototypen-Werkbank mit Lasercutter und
  * 3D-Drucker, der Marktstand aus Obstkisten am Tor. Lenguini sitzt auf dem Paletten-Sofa.
  */
@@ -162,12 +160,12 @@ export const buildBusiness: RoomBuilder = (ctx) => {
   mount(ctx.root, door(1.0, 2.2, { frame: steel, leaf: mat("#3d4a45"), handle: steelLight }), S, "e", 4.0, 0);
   mount(ctx.root, item(extinguisher({ red: mat("#c8372d"), dark }), { vocab: "extinguisher", block: false, noBlob: true }), S, "e", 4.85, 0.55, 0);
 
-  // ---- Nordwand: „Was fehlt dir?“ über der Wand der Ideen -----------------------------------
-  const neon = neonSign(t("Was fehlt dir?", "What’s missing?"), 3.4, { color: "#ff7a2e", mount: steelLight, hdr: 1.7 });
+  // ---- Nordwand: „step-by-step“ über dem Ideen-Generator -----------------------------------
+  const neon = neonSign("step-by-step", 3.4, { color: "#ff7a2e", mount: steelLight, hdr: 1.7 });
   mount(ctx.root, item(neon, { vocab: "neonSign", block: false, noBlob: true }), S, "n", -0.6, 3.15, 0.0);
-  const wall = item(wallBoard(4.4, 2.2, ideaWallTex(t), { frame: oak, depth: 0.04 }), { vocab: "stickyNote", block: false, noBlob: true });
+  const wall = item(ideaGenerator(ctx, t, oak), { vocab: "idea", block: false, noBlob: true });
   mount(ctx.root, wall, S, "n", -0.6, 0.85, 0.0);
-  ctx.spot("interviews", wall, { eye: [-0.6, 1.66, -1.8], look: [-0.6, 1.92, -D / 2] });
+  ctx.spot("interviews", wall, { eye: [-0.6, 1.7, -1.5], look: [-0.6, 2.02, -D / 2], fit: { ...IDEA_WALL, max: 4.7 } });
 
   // ---- Zerlegt-Tisch in der Mitte ---------------------------------------------------------
   const tdX = -0.6;
@@ -250,7 +248,7 @@ export const buildBusiness: RoomBuilder = (ctx) => {
   ctx.place(item(laserCutter({ body: mat("#e9e6df"), dark: mat("#2f3432"), lid: glow2("#ff8a3d"), accent: ctx.accent }), { vocab: "laserCutter" }), W / 2 - 0.5, 0.9, -Math.PI / 2);
 
 
-  // Zwei Stahlregale mit Kisten (Ostwand Süd), Skizzenbahn über dem Lasercutter
+  // Zwei Stahlregale mit Kisten (Ostwand Süd), Architekturskizzen über dem Lasercutter
   for (const z of [1.98, 2.94]) piece(ctx, "steel_frame_shelves_01", { vocab: "shelf" }, W / 2 - 0.32, z, -Math.PI / 2, { scale: [0.86, 1, 1] });
   const board = [0.1, 0.6, 1.1, 1.6];
   const store: [string, VocabKey, number, number, number, ModelOpts][] = [
@@ -269,8 +267,7 @@ export const buildBusiness: RoomBuilder = (ctx) => {
     ["boombox", "boombox", 3.0, 3, -1.5, { scale: 0.8 }],
   ];
   store.forEach(([n, v, z, k, r, o]) => prop(ctx, n, v, [W / 2 - 0.34, board[k] + 0.02, z], r, o));
-  const roll = wallBoard(2.2, 1.1, handTex([t("# Skizzen", "# Sketches"), t("Lampe aus Karton?", "Cardboard lamp?"), "~", t("Ladekabel-Ordner", "Charger organiser"), "~", t("Brotdose, die nicht ausläuft", "Lunchbox that doesn’t leak"), "~"], { w: 1400, h: 700, bg: "#d9b58a", seed: 33, scale: 0.62 }), { frame: dark, depth: 0.01 });
-  mount(ctx.root, item(roll, { vocab: "document", block: false, noBlob: true }), S, "e", 0.9, 1.45, 0.0);
+  mount(ctx.root, item(sketchWall(ctx, t, dark), { vocab: "sketch", block: false, noBlob: true }), S, "e", 0.54, 1.2, 0.0);
   // Werkstattwagen mit rotem Werkzeugkasten
   const cart = model("tool_cart");
   cart.add(model("metal_tool_chest", { y: 0.955, x: -0.12, scale: 0.92 }));
@@ -340,25 +337,10 @@ export const buildBusiness: RoomBuilder = (ctx) => {
   piece(ctx, "wine_barrel_01", { vocab: "barrel", movable: true, id: "beistell" }, -5.35, 4.72, 0.4, { scale: 0.82, ssr: true });
   prop(ctx, "industrial_pipe_lamp", "deskLamp", [-5.35, 0.715, 4.72], 2.6);
 
-  // ---- Ideen-Galerie: vom Problem zur Erfindung (Südwand) ------------------------------------
-  const A = t("Problem|", "Problem|");
-  const I = t("Idee|", "Idea|");
-  const cards = [
-    { year: "1955", title: t("Klettverschluss", "Hook-and-loop fastener"), annoy: A + t("Kletten im Hundefell, nach jedem Spaziergang.", "Burrs stuck in the dog’s fur after every walk."), idea: I + t("Unters Mikroskop damit – winzige Haken. Das kann man nachbauen.", "Under the microscope – tiny hooks. That can be copied."), who: "George de Mestral", icon: 0 },
-    { year: "1908", title: t("Kaffeefilter aus Papier", "Paper coffee filter"), annoy: A + t("Kaffeesatz zwischen den Zähnen.", "Coffee grounds between your teeth."), idea: I + t("Löschpapier aus dem Schulheft des Sohnes in eine gelochte Dose.", "Blotting paper from her son’s exercise book in a pierced tin."), who: "Melitta Bentz", icon: 1 },
-    { year: "1903", title: t("Scheibenwischer", "Windscreen wiper"), annoy: A + t("Im Schneetreiben muss der Straßenbahnfahrer ständig das Fenster öffnen.", "In the snow the tram driver keeps having to open the window to see."), idea: I + t("Ein Hebel innen, ein Gummiarm außen.", "A lever inside, a rubber arm outside."), who: "Mary Anderson", icon: 2 },
-    { year: "1886", title: t("Spülmaschine", "Dishwasher"), annoy: A + t("Das Personal zerbricht beim Spülen das gute Porzellan.", "The staff keep chipping the good china while washing up."), idea: I + t("Teller in ein Drahtgestell, Wasser kommt von unten.", "Plates in a wire rack, water sprays from below."), who: "Josephine Cochrane", icon: 3 },
-    { year: "1980", title: t("Haftnotizen", "Sticky notes"), annoy: A + t("Lesezeichen fallen im Chor aus dem Liederbuch.", "Bookmarks keep falling out of the choir hymnbook."), idea: I + t("Ein Kleber, der eigentlich zu schwach war.", "A glue that was actually too weak."), who: "Spencer Silver & Art Fry", icon: 4 },
-  ];
-  const gal = group();
-  cards.forEach((c, i) => {
-    const fr = group(gal, [i * 0.98, 0, 0]);
-    B(fr, 0.8, 1.06, 0.03, oak, 0, 0, 0);
-    M(G.plane(0.72, 0.96), mat("#ffffff", { map: inventionTex({ ...c, seed: 40 + i }) }), [0, 0.53, 0.017], undefined, fr, { noShadow: true });
-  });
-  const galTitle = group(gal, [1.96, 1.2, 0]);
-  M(G.plane(2.4, 0.3), mat("#ffffff", { map: tentTex(t("Problem → Erfindung", "Problem → invention")) }), [0, 0.15, 0.01], undefined, galTitle, { noShadow: true });
-  mount(ctx.root, item(bake(gal), { vocab: "painting", block: false, noBlob: true }), S, "s", 0.9, 1.1, 0.0);
+  // ---- Vom Buchdruck zum 3D-Druck (Südwand) --------------------------------------------------
+  const printers = item(printerTimeline(ctx, t), { vocab: "invention", block: false, noBlob: true });
+  printers.scale.setScalar(1.16);
+  mount(ctx.root, printers, S, "s", 1.68, 1.02, 0.0);
 
   // ---- Versand: Lastenrad, Pakete, Palette (Südwand Ost) ------------------------------------
   const lab = canvasTex(

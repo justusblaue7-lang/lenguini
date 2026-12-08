@@ -104,8 +104,8 @@ export const ROOMS: RoomInfo[] = [
         vocab: "pinboard",
         title: { de: "Die Stellenwand", en: "The job wall" },
         text: {
-          de: "Echte Anzeigen in der Zielsprache. Unterstrichen: was einen Job spannend macht.",
-          en: "Real job ads in the target language. Underlined: what makes a job exciting.",
+          de: "Sechs Jobs in der Zielsprache – mit Ort, Zeit, Gehalt, Aufgabe und Stärken. Gelb markiert: was man dafür am meisten braucht.",
+          en: "Six jobs in the target language – with place, hours, salary, task and strengths. Marked in yellow: what you need most.",
         },
       },
       {
@@ -321,10 +321,10 @@ export const ROOMS: RoomInfo[] = [
       {
         id: "probleme",
         vocab: "glassBoard",
-        title: { de: "Die Problemwand", en: "The problem wall" },
+        title: { de: "Ideen der Bevölkerung", en: "Ideas from the people" },
         text: {
-          de: "Notizen von Menschen aus der Stadt: „Im Sommer kann ich nachts nicht schlafen.“ „Zwei Stunden Bus am Tag.“ „Ich kenne meine Nachbarn nicht.“",
-          en: "Notes from people in the city: “In summer I can’t sleep at night.” “Two hours on the bus every day.” “I don’t know my neighbours.”",
+          de: "Sieben Städte, die etwas Neues gewagt haben – und was sich die Menschen in Lengione davon abschauen: „Eine Seilbahn über den Fluss!“ „Jedes Dach ein kleines Kraftwerk.“",
+          en: "Seven cities that dared to try something new – and what the people of Lengione would borrow from them: “A cable car across the river!” “Every roof a small power station.”",
         },
       },
       {
@@ -360,14 +360,14 @@ export const ROOMS: RoomInfo[] = [
         id: "muster",
         skill: "abstrakt",
         spot: "probleme",
-        title: { de: "Was fehlt?", en: "What is missing?" },
+        title: { de: "Ideen der Bevölkerung", en: "Ideas from the people" },
         body: {
-          de: "Sammle drei Dinge aus deiner eigenen Stadt, die dich stören. Formuliere daraus einen kurzen Text.",
-          en: "Collect three things in your own town that bother you. Turn them into a short text.",
+          de: "Sammle drei Ideen, mit denen die Menschen das Leben in deiner eigenen Stadt schöner machen würden. Formuliere daraus einen kurzen Text.",
+          en: "Collect three ideas with which people would make life in your own town better. Turn them into a short text.",
         },
         hint: {
-          de: "Steigere dich von ein wenig störenden zu stark störenden Faktoren.",
-          en: "Build up from things that bother you a little to things that bother you a lot.",
+          de: "Steigere dich von einer kleinen Idee, die morgen schon klappt, zu einer großen, die die ganze Stadt verändert.",
+          en: "Build up from a small idea that could work tomorrow to a big one that changes the whole town.",
         },
       },
       {
@@ -569,8 +569,8 @@ export const ROOMS: RoomInfo[] = [
         vocab: "storyboard",
         title: { de: "Die Storyboard-Wand", en: "The storyboard wall" },
         text: {
-          de: "Sechs leere Bildfelder für die Szenen der ersten Folge, darunter Notizen zu Einstellung und Ton. Ganz rechts ein Zettel vom Aufnahmeleiter: „Drehort noch nicht bestätigt.“",
-          en: "Six empty frames for the scenes of the first episode, with notes on shot size and sound below. On the far right a note from the assistant director: “Location not confirmed yet.”",
+          de: "Lenguinis Abenteuer in sechs Szenen: von der Schatzkarte in der Dachstube bis auf den Gipfel. Ganz rechts der Drehort: die Rocky Mountains.",
+          en: "Lenguini’s adventure in six scenes: from the treasure map in the attic to the summit. On the far right the location: the Rocky Mountains.",
         },
       },
       {
@@ -662,11 +662,11 @@ export const ROOMS: RoomInfo[] = [
     spots: [
       {
         id: "interviews",
-        vocab: "stickyNote",
-        title: { de: "Die Wand der Ideen", en: "The wall of ideas" },
+        vocab: "idea",
+        title: { de: "Der Ideen-Generator", en: "The idea generator" },
         text: {
-          de: "Ein Netz aus den verschiedensten Dingen, die uns im Alltag stören oder fehlen. Es liefert Inspiration, um Lösungen zu entwickeln.",
-          en: "A web of all kinds of things that bother us or are missing in everyday life – inspiration for developing solutions.",
+          de: "In vier Schritten von der Idee bis zum ersten Verkauf: Lenguini macht aus einem alten Wasserkocher eine Lampe.",
+          en: "Four steps from the idea to the first sale: Lenguini turns an old kettle into a lamp.",
         },
       },
       {

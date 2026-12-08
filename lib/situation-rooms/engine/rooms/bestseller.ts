@@ -5,9 +5,10 @@ import { shelving, books } from "../furniture";
 import { model } from "../models";
 import { piece, prop } from "./common";
 import { picture, bookOpen, globe, globeTexture } from "../props";
-import { antiqueDesk, shadeLamp, quillAndInk, sealedLetter, letterTexture, stove, cardBox, cardBackTexture, typewriter, raven, roundWindow, bestsellerTexture } from "../props-attic";
+import { antiqueDesk, shadeLamp, quillAndInk, sealedLetter, letterTexture, stove, cardBox, cardBackTexture, typewriter, raven, roundWindow } from "../props-attic";
 import { canvasTex, photoTexture, rng, HAND, INK } from "../textures";
 import type { RoomBuilder } from "../ctx";
+import { novelShelf } from "../walls";
 import { easelWhiteboard, boardView, BOARD_ASPECT } from "../props-board";
 import { shelfView } from "../props-shelf";
 
@@ -165,14 +166,16 @@ export const buildBestseller: RoomBuilder = (ctx) => {
   M(G.cyl(0.025, 0.025, 3.4, 10), brass, [-0.3, WIN_Y + WIN_R + 0.45, -D / 2 + 0.2], [0, 0, Math.PI / 2], swag);
   ctx.root.add(item(swag, { vocab: "curtain", block: false, noBlob: true }));
 
-  // Tür, Schild, Bestsellerliste, Hauptbild (Südgiebel)
+  // Tür, Schild, Bestseller, Hauptbild (Südgiebel)
   mount(ctx.root, door(1.1, 2.25, { frame: woodDark, leaf: wood, handle: brass, panels: true }), S, "s", -2.6, 0);
   const sign = group();
   B(sign, 0.62, 0.2, 0.015, brass, 0, 0, 0.008);
   M(G.plane(0.58, 0.16), ctx.signSlot(0.58 / 0.16), [0, 0.1, 0.017], undefined, sign);
   mount(ctx.root, item(sign, { vocab: "sign", block: false, noBlob: true }), S, "s", -1.4, 1.55, 0.0);
-  const list = picture(0.6, 0.78, { frame: woodDark, art: mat("#ffffff", { map: bestsellerTexture(t) }) });
-  mount(ctx.root, item(list, { vocab: "bestsellerList", block: false, noBlob: true }), S, "s", 0.9, 1.35, 0.0);
+  // Bestseller: berühmte Romane in ihren Originaleinbänden, dazwischen der Platz für den eigenen
+  const novels = novelShelf(ctx, t, { wood, brass });
+  mount(ctx.root, item(novels.group, { vocab: "bestsellerList", block: false, noBlob: true }), S, "s", 0.42, 1.0, 0.0);
+  ctx.lampLight([0.42 - novels.light[0], 1.0 + novels.light[1], D / 2 - novels.light[2]]);
   const art = picture(1.0, 1.25, { frame: brass, art: ctx.artSlot(1.0 / 1.25, 9), ornate: true });
   mount(ctx.root, item(art, { vocab: "painting", block: false, noBlob: true }), S, "s", 2.6, 1.3, 0.0);
 

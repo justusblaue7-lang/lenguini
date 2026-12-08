@@ -3,8 +3,11 @@ import { B, G, M, bake, group, item, mat, glow } from "../kit";
 import { shell, gridWindow, door, mount, stair, curtain, slatWall, type Opening } from "../architecture";
 import { coffeeTable, barStool, pendantPetal, desk, officeChair, shelving, vase, books } from "../furniture";
 import { model } from "../models";
-import { wallBoard, bookOpen, laptop, sheet, kitchenIsland, picture, cup } from "../props";
-import { canvasTex, documentTex, wovenRug, textBlock, HAND, INK, ORANGE, SANS } from "../textures";
+import { bookOpen, laptop, sheet, kitchenIsland, picture, cup } from "../props";
+import { documentTex, wovenRug } from "../textures";
+import { JOB_WALL, jobWall } from "../walls";
+import { getSituationState, subscribeSituation } from "../../store";
+import type { TargetLang } from "../../vocab";
 import { handTex, gallery, piece, potted, prop } from "./common";
 import { skyDome, clearGlass, BERLIN_VIEW, OUTSIDE_DEF } from "./outside";
 import { backdrop } from "../backdrop";
@@ -157,9 +160,21 @@ export const buildJob: RoomBuilder = (ctx) => {
   prop(ctx, "brass_vase_01", "vase", [W / 2 - 0.3, 0.68, 2.55], 0, { scale: 0.55 });
 
   // Stellenwand (Ost) und Bild
-  const jobs = item(wallBoard(2.8, 1.5, jobsTex(t), { frame: black }), { vocab: "pinboard", block: false, noBlob: true });
-  mount(ctx.root, jobs, { w: W, d: D }, "e", 3.6, 0.95, 0.0);
-  ctx.spot("stellen", jobs, { eye: [4.35, 1.62, 3.6], look: [W / 2, 1.72, 3.6] });
+  // Die Anzeigen hängen in der Zielsprache; wird sie im Raum gewechselt, wechseln sie mit
+  const adLang = (): TargetLang => getSituationState().lang ?? (t("de", "en") === "de" ? "en" : "de");
+  let shown = adLang();
+  const jobs = item(group(), { vocab: "pinboard", block: false, noBlob: true });
+  jobs.add(jobWall(ctx, shown, black));
+  mount(ctx.root, jobs, { w: W, d: D }, "e", 3.6, 0.92, 0.0);
+  ctx.spot("stellen", jobs, { eye: [4.45, 1.62, 3.6], look: [W / 2, 1.85, 3.6], fit: { ...JOB_WALL, max: 4.4 } });
+  const off = subscribeSituation(() => {
+    if (!ctx.alive()) return off();
+    if (adLang() === shown) return;
+    shown = adLang();
+    jobs.clear();
+    jobs.add(jobWall(ctx, shown, black));
+    ctx.invalidate();
+  });
   const art = picture(1.5, 1.9, { frame: oak, art: ctx.artSlot(1.5 / 1.9, 6) });
   mount(ctx.root, item(art, { vocab: "painting", block: false, noBlob: true }), { w: W, d: D }, "s", -2.2, 1.85, 0.0);
   const sign = group();
@@ -214,57 +229,6 @@ export const buildJob: RoomBuilder = (ctx) => {
     spawn: { x: 3.4, z: 5.1, yaw: 0.42, pitch: 0.05 },
     sunAz: Math.PI,
     ...OUTSIDE_DEF,
-    defaults: { wall: "#f6f1ea", floor: "terrazzo", accent: "#C65220" },
+    defaults: { wall: "#f6f1ea", floor: "fischgrat", accent: "#C65220" },
   };
 };
-
-function jobsTex(t: (de: string, en: string) => string) {
-  return canvasTex(
-    1866,
-    1000,
-    (g, w, h) => {
-      g.fillStyle = "#e9e1d5";
-      g.fillRect(0, 0, w, h);
-      const ads = [
-        { title: "Junior UX Designer", lines: ["Team player", "Fluent English", "Portfolio", "Self-starter"] },
-        { title: "Sustainability Project Assistant", lines: ["Fluent English", "Excel", "Team player", "Self-starter"] },
-        { title: "Social Media Editor", lines: ["Storytelling", "Fluent English", "Team player", "Self-starter"] },
-      ];
-      ads.forEach((ad, i) => {
-        const x = 60 + i * 600;
-        g.save();
-        g.translate(x + 270, 500);
-        g.rotate((i - 1) * 0.03);
-        g.fillStyle = "rgba(40,25,15,0.14)";
-        g.fillRect(-262, -402, 540, 820);
-        g.fillStyle = "#fdfbf7";
-        g.fillRect(-270, -410, 540, 820);
-        g.fillStyle = ORANGE;
-        g.fillRect(-230, -370, 80, 8);
-        textBlock(g, ad.title, -230, -300, 460, 56, `800 48px ${SANS}`, INK);
-        g.font = `600 30px ${SANS}`;
-        g.fillStyle = "rgba(28,18,12,0.55)";
-        g.fillText(t("Anforderungen", "Requirements"), -230, -120);
-        ad.lines.forEach((l, k) => {
-          g.font = `500 38px ${SANS}`;
-          g.fillStyle = INK;
-          g.fillText(`• ${l}`, -230, -50 + k * 70);
-          if ((i === 0 && l === "Portfolio") || (i === 2 && l === "Storytelling")) {
-            g.strokeStyle = ORANGE;
-            g.lineWidth = 6;
-            g.beginPath();
-            g.moveTo(-200, -36 + k * 70);
-            g.lineTo(-200 + g.measureText(l).width + 20, -38 + k * 70);
-            g.stroke();
-          }
-        });
-        g.font = `500 34px ${HAND}`;
-        g.fillStyle = ORANGE;
-        if (i !== 1) g.fillText(t("gefällt mir!", "love this!"), -230, 360);
-        g.restore();
-      });
-      void h;
-    },
-    { wrap: false },
-  );
-}

@@ -5,7 +5,7 @@ import { barStool } from "../furniture";
 import { model } from "../models";
 import { potted, prop } from "./common";
 import { picture } from "../props";
-import { curvedSofa, glassTable, terrarium, floatingPlanter, ideaPedestal, telescope, glassBoard, glassNotesTexture, livingWall, modelTable, airTaxi } from "../props-future";
+import { curvedSofa, glassTable, terrarium, floatingPlanter, ideaPedestal, telescope, livingWall, modelTable, airTaxi } from "../props-future";
 import { skyDome } from "./outside";
 import { backdrop, type BackdropSpec } from "../backdrop";
 import { cityMapTexture, riverResin, CELL } from "../city-pieces";
@@ -14,6 +14,7 @@ import { quality } from "../quality";
 import type { RoomBuilder } from "../ctx";
 import { mobileWhiteboard, boardView, BOARD_ASPECT, besideBoard } from "../props-board";
 import { roomShelf, shelfView } from "../props-shelf";
+import { CITY_BOARD, cityBoard } from "../walls";
 
 /**
  * D – Stadt der Zukunft: Labor-Pavillon hoch über der Stadt nach den Vorlagen – gläsernes Gewölbe
@@ -224,10 +225,10 @@ export const buildZukunft: RoomBuilder = (ctx) => {
   ctx.place(scope, 4.6, -4.75, 0.35);
   ctx.spot("fernrohr", scope, { eye: [3.75, 1.62, -2.75], look: [4.9, 1.25, -5.6] });
 
-  // Problemwand aus Glas
-  const board = item(glassBoard(2.2, 1.35, glassNotesTexture(t), { frame: chrome, glass: glassTint }), { vocab: "glassBoard" });
+  // Glastafel mit den Ideen der Bevölkerung: Collage innovativer Städte
+  const board = item(cityBoard(ctx, t, { frame: chrome, glass: glassTint }), { vocab: "glassBoard" });
   ctx.place(board, -4.7, -3.3, 0.95);
-  ctx.spot("probleme", board, { eye: [-2.95, 1.62, -2.05], look: [-4.7, 1.2, -3.3] });
+  ctx.spot("probleme", board, { eye: [-2.72, 1.5, -1.88], look: [-4.7, 1.24, -3.3], fit: { ...CITY_BOARD, max: 3.1 } });
 
   // Ideenlabor
   const lab = item(ideaPedestal({ body: white, glow: orangeGlow, ring: chrome, beam: trackMat(new THREE.MeshBasicMaterial({ color: "#ffcf9e", transparent: true, opacity: 0.16, depthWrite: false })) }), { vocab: "invention" });

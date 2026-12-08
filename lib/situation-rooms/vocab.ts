@@ -160,6 +160,8 @@ export const VOCAB = {
   verticalFarm: { de: "die vertikale Farm", en: "vertical farm", es: "la granja vertical", fr: "la ferme verticale" },
   powerPlant: { de: "das Kraftwerk", en: "power plant", es: "la central eléctrica", fr: "la centrale électrique" },
   carPark: { de: "das Parkhaus", en: "car park", es: "el aparcamiento", fr: "le parking" },
+  idea: { de: "die Idee", en: "idea", es: "la idea", fr: "l’idée" },
+  sketch: { de: "die Skizze", en: "sketch", es: "el boceto", fr: "le croquis" },
   invention: { de: "die Erfindung", en: "invention", es: "el invento", fr: "l’invention" },
   telescope: { de: "das Fernrohr", en: "telescope", es: "el telescopio", fr: "le télescope" },
   hologram: { de: "das Hologramm", en: "hologram", es: "el holograma", fr: "l’hologramme" },

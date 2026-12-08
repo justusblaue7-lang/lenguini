@@ -4,7 +4,7 @@ import { shell, door, mount, type Opening } from "../architecture";
 import { arcLamp, tableLamp, pendantDome, plantSnake, shelving, desk, officeChair, table } from "../furniture";
 import { model } from "../models";
 import { piece, potted, prop } from "./common";
-import { kitchenIsland, laptop, picture, wallClock, wallBoard, softbox, cup, sheet } from "../props";
+import { kitchenIsland, laptop, picture, wallClock, softbox, cup, sheet } from "../props";
 import { documentTex, photoTexture, planks, wovenRug, canvasTex, SANS } from "../textures";
 import {
   lightingGrid,
@@ -33,7 +33,6 @@ import {
   greenTexture,
   studioWallTexture,
   wallpaperTexture,
-  storyboardTexture,
   scriptCoverTexture,
   slateTexture,
   slate,
@@ -42,6 +41,7 @@ import {
   craftTable,
 } from "../props-studio";
 import type { RoomBuilder } from "../ctx";
+import { STORY_WALL, storyWall } from "../walls";
 import { mobileWhiteboard, boardView, BOARD_ASPECT, besideBoard } from "../props-board";
 import { roomShelf, shelfView } from "../props-shelf";
 
@@ -389,10 +389,9 @@ export const buildStudio: RoomBuilder = (ctx) => {
   // -------------------------------------------------------------------------
   // Storyboard-Wand, Maske und Kostüm (West)
   // -------------------------------------------------------------------------
-  const board = wallBoard(3.9, 1.62, storyboardTexture(t), { frame: mat("#3b3634"), depth: 0.05 });
-  bake(board);
-  mount(ctx.root, item(board, { vocab: "storyboard", block: false, noBlob: true }), S, "w", 2.45, 0.95, 0.0);
-  ctx.spot("storyboard", board, { eye: [-7.5, 1.68, 2.45], look: [-11, 1.75, 2.45] });
+  const board = storyWall(ctx, t);
+  mount(ctx.root, item(board, { vocab: "storyboard", block: false, noBlob: true }), S, "w", 2.45, 0.9, 0.0);
+  ctx.spot("storyboard", board, { eye: [-7.95, 1.68, 2.45], look: [-11, 1.76, 2.45], fit: { ...STORY_WALL, max: 4.6 } });
   const makeup = makeupStation({ top: mat("#e9e2d6"), body: mat("#3b3634"), frame: mat("#2b2624"), mirror: mat("#c5d0d4"), bulb: glow("#fff2d8", { hdr: 2.2 }), extra: [mat("#c9a35a"), mat("#b4532a"), mat("#2b2624"), mat("#e7c9b0")] });
   ctx.place(item(makeup, { vocab: "makeupMirror" }), -7.9, D / 2 - 0.3, Math.PI);
   ctx.lampLight([-7.9, 1.9, D / 2 - 0.6]);

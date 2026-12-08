@@ -1426,9 +1426,11 @@ export class RoomViewer {
     this.inspecting = id;
     this.setHover(null);
     this.emitHover(null);
-    this.markObj(s.obj, true);
+    // Bildwände bleiben unmarkiert: die Markierung würde ihre Farben tönen
+    if (!s.view.fit) this.markObj(s.obj, true);
     const eye = new THREE.Vector3(...s.view.eye);
     const look = new THREE.Vector3(...s.view.look);
+    if (s.view.fit) this.fitWall(eye, look, s.view.fit);
     const dir = look.clone().sub(eye);
     const yaw = Math.atan2(-dir.x, -dir.z);
     const pitch = Math.atan2(dir.y, Math.hypot(dir.x, dir.z));
@@ -1436,6 +1438,26 @@ export class RoomViewer {
     const feet = this.walker.nearestFree(eye.x, eye.z, r.levels[guessLevel] ?? 0) ?? this.pos;
     this.flyOrFade(eye, yaw, pitch, this.baseFov - 10, feet);
     this.ev.onInspect?.(id);
+  }
+
+  /** Bildwand in die freie Fläche links vom Objekt-Panel (25 rem, auf Handys bildfüllend) einpassen */
+  private fitWall(eye: THREE.Vector3, look: THREE.Vector3, fit: { w: number; h: number; max: number }) {
+    const vw = this.canvas.clientWidth || 1;
+    const vh = this.canvas.clientHeight || 1;
+    const panel = vw >= 768 ? Math.min(0.5, (25.5 * parseFloat(getComputedStyle(document.documentElement).fontSize)) / vw) : 0;
+    const tan = Math.tan(((this.baseFov - 10) * Math.PI) / 360);
+    const half = tan * (vw / vh);
+    const d = Math.min(fit.max, Math.max((fit.w * 0.53) / (half * (1 - panel)), (fit.h * 0.64) / tan));
+    const f = look.clone().sub(eye).setY(0).normalize();
+    const side = d * half * panel;
+    const y = eye.y;
+    eye.copy(look).addScaledVector(f, -d).setY(y);
+    for (const v of [eye, look]) v.add(new THREE.Vector3(-f.z * side, 0, f.x * side));
+  }
+
+  /** Zeigt der Blick gerade eine Bildwand? (die Seite blendet dann den Grundriss aus) */
+  isWall(id: string | null) {
+    return !!(id && this.room?.spots.get(id)?.view.fit);
   }
 
   leaveInspect() {

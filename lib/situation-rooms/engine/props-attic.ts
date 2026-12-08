@@ -1,6 +1,6 @@
 import * as THREE from "three";
 import { as, B, C, G, M, RB, group, mat, glow, rod, tube, type V3 } from "./kit";
-import { canvasTex, rng, HAND, INK, SERIF } from "./textures";
+import { canvasTex, rng, HAND, SERIF } from "./textures";
 
 /**
  * Requisiten der Dachstube (Der Bestseller): Schreibtisch mit gedrechselten Beinen, Feder und
@@ -278,34 +278,6 @@ export function roundWindow(R: number, o: { frame: Mat; glass: Mat }) {
   }
   M(G.circle(R, 72), o.glass, [0, 0, -0.03], undefined, g, { soft: true, noPick: true });
   return g;
-}
-
-/** Gerahmte Bestsellerliste (Zeitungsausschnitt) mit freiem Platz 1. */
-export function bestsellerTexture(t: (de: string, en: string) => string) {
-  return canvasTex(
-    700,
-    900,
-    (g, w, h) => {
-      g.fillStyle = "#efe6d4";
-      g.fillRect(0, 0, w, h);
-      g.fillStyle = INK;
-      g.font = `700 64px ${SERIF}`;
-      g.textAlign = "center";
-      g.fillText(t("BESTSELLER", "BESTSELLERS"), w / 2, 110);
-      g.fillRect(60, 140, w - 120, 4);
-      const rows = [t("1.  ________________", "1.  ________________"), "2.  ~~~~~~~~~~", "3.  ~~~~~~~~", "4.  ~~~~~~~~~~~", "5.  ~~~~~~~"];
-      g.textAlign = "left";
-      rows.forEach((row, i) => {
-        g.font = i === 0 ? `700 48px ${SERIF}` : `400 40px ${SERIF}`;
-        g.fillStyle = i === 0 ? "#B4471C" : "rgba(28,18,12,0.7)";
-        g.fillText(row, 70, 240 + i * 120);
-      });
-      g.font = `500 44px ${HAND}`;
-      g.fillStyle = "#B4471C";
-      g.fillText(t("← dein Titel?", "← your title?"), 300, 300);
-    },
-    { wrap: false },
-  );
 }
 
 export { glow };
