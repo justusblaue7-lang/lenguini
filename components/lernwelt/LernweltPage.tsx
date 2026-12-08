@@ -12,6 +12,20 @@ import { TennisTypingGame } from "./TennisTypingGame";
 import { WorldNav } from "./WorldNav";
 import { fluid } from "@/lib/fluid";
 
+/** Großer Weg zurück zur Hauptseite: oben in der Lernwelt und noch einmal am Ende */
+function HomeButton({ className = "" }: { className?: string }) {
+  const t = useT();
+  return (
+    <Link
+      href="/"
+      className={`inline-flex min-h-14 items-center justify-center gap-3 rounded-full bg-[#1C120C] px-8 py-4 text-lg font-semibold text-white shadow-[0_14px_34px_rgba(58,30,18,0.28)] transition hover:bg-[#3A2216] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#1C120C] max-sm:w-full sm:text-xl ${className}`}
+    >
+      <span aria-hidden="true">←</span>
+      {t("Zur Hauptseite", "Back to the main page")}
+    </Link>
+  );
+}
+
 interface LernweltPageProps {
   lang: LangKey;
 }
@@ -32,7 +46,7 @@ export function LernweltPage({ lang }: LernweltPageProps) {
   return (
     <main className="relative overflow-hidden bg-[#FFFCF7]">
       {/* Hero */}
-      <section className="relative overflow-hidden px-6 pb-16 pt-28 sm:pt-32">
+      <section className="relative overflow-hidden px-6 pb-16 pt-8 sm:pt-10">
         <div
           className="absolute inset-0"
           style={{
@@ -41,6 +55,9 @@ export function LernweltPage({ lang }: LernweltPageProps) {
         />
         <GrainOverlay opacity={0.05} />
         <div className="relative mx-auto max-w-4xl">
+          <div className="mb-10 sm:mb-12">
+            <HomeButton />
+          </div>
           <span
             className="inline-block rounded-full px-4 py-1.5 text-xs font-semibold uppercase tracking-[0.22em] text-white shadow-md"
             style={{ backgroundImage: `linear-gradient(120deg, ${meta.accent.from}, ${meta.accent.via}, ${meta.accent.to})` }}
@@ -167,6 +184,9 @@ export function LernweltPage({ lang }: LernweltPageProps) {
           >
             {t("Kostenloses Erstgespräch buchen", "Book your free intro call")}
           </Link>
+        </div>
+        <div className="relative mt-10 text-center">
+          <HomeButton />
         </div>
       </section>
 
