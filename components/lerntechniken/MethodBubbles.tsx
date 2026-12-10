@@ -6,11 +6,11 @@ import { useT } from "@/lib/i18n";
 import { fluid } from "@/lib/fluid";
 
 /**
- * Die drei Lerntechniken als Kreise über der Stunde: B Situation Rooms groß in der Mitte, A und C
- * ergänzen. Der Ring um jeden Kreis zeigt, wie weit die Stunde in dieser Technik ist (ein Bogen je
- * Aufgabe; ein Klick auf einen Bogen springt zur Aufgabe). Der kleine Knopf am Kreis hält die
- * Stunde an und setzt sie fort – bei den anderen Kreisen startet er deren Schritt.
- * Ein Klick auf den Kreis selbst dreht ihn um: hinten steht, was die Technik ist.
+ * Die drei Lerntechniken als Bildtafeln über der Stunde: B Situation Rooms groß in der Mitte, A und C
+ * ergänzen. Die Leiste unter jeder Tafel zeigt, wie weit die Stunde in dieser Technik ist (ein
+ * Abschnitt je Aufgabe; ein Klick auf einen Abschnitt springt zur Aufgabe). Der kleine Knopf an der
+ * Tafel hält die Stunde an und setzt sie fort – bei den anderen Tafeln startet er deren Schritt.
+ * Ein Klick auf die Tafel selbst dreht sie um: hinten steht, was die Technik ist.
  */
 
 type Idx = 0 | 1 | 2;
@@ -37,14 +37,6 @@ const TECH: { key: string; name: [string, string]; img: string; text: [string, s
     big: false,
   },
 ];
-
-/** Bogen auf dem Ring (Grad, 0 = oben, im Uhrzeigersinn) */
-function arc(a0: number, a1: number, r = 48) {
-  const p = (a: number) => [50 + r * Math.sin((a * Math.PI) / 180), 50 - r * Math.cos((a * Math.PI) / 180)];
-  const [x0, y0] = p(a0);
-  const [x1, y1] = p(a1);
-  return `M ${x0} ${y0} A ${r} ${r} 0 ${a1 - a0 > 180 ? 1 : 0} 1 ${x1} ${y1}`;
-}
 
 export function MethodBubbles({
   active,
@@ -80,8 +72,6 @@ export function MethodBubbles({
     const on = active === i;
     const flip = flipped === i;
     const parts = progress[i];
-    const gap = parts.length > 1 ? 7 : 0;
-    const span = 360 / parts.length;
     const name = t(...m.name);
     return (
       <li className="relative flex shrink-0 flex-col items-center">
@@ -95,61 +85,45 @@ export function MethodBubbles({
             onClick={() => toggle(i)}
             aria-pressed={flip}
             aria-label={flip ? t(`${name}: Erklärung schließen`, `${name}: close explanation`) : t(`${name}: Erklärung zeigen`, `${name}: show explanation`)}
-            className="group absolute inset-0 rounded-full [perspective:60rem] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-[0.9rem] focus-visible:outline-[#1C120C]"
+            className="group absolute inset-0 rounded-[2px] [perspective:60rem] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-[0.9rem] focus-visible:outline-[#1C120C]"
           >
             <span
-              className={`mb-flip relative block h-full w-full rounded-full transition-transform duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] [transform-style:preserve-3d] ${flip ? "[transform:rotateY(180deg)]" : "group-hover:[transform:rotateY(14deg)]"}`}
+              className={`mb-flip relative block h-full w-full rounded-[2px] transition-transform duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] [transform-style:preserve-3d] ${flip ? "[transform:rotateY(180deg)]" : "group-hover:[transform:rotateY(14deg)]"}`}
             >
               <span
-                className={`absolute inset-0 overflow-hidden rounded-full bg-[#FFFBF4] [backface-visibility:hidden] ${m.big ? "border-2 border-[#F26A21]/35" : "border border-[#8F3A1F]/16"} ${on ? "shadow-[0_20px_48px_rgba(242,106,33,0.3)]" : "shadow-[0_12px_30px_rgba(143,58,31,0.12)]"}`}
+                className={`absolute inset-0 overflow-hidden rounded-[2px] bg-[#FFFBF4] [backface-visibility:hidden] ${m.big ? "border-2 border-[#F26A21]/35" : "border border-[#8F3A1F]/16"} ${on ? "" : ""}`}
               >
                 <Image src={m.img} alt="" fill sizes={fluid(m.big ? 384 : 304)} quality={90} className="object-cover" />
               </span>
-              <span className="absolute inset-0 flex flex-col items-center justify-center rounded-full bg-[linear-gradient(155deg,#FFFFFF_0%,#FFF4EA_46%,#FFD3B0_100%)] px-[12%] text-center shadow-[0_20px_48px_rgba(242,106,33,0.22)] ring-1 ring-[#F26A21]/25 [backface-visibility:hidden] [container-type:inline-size] [transform:rotateY(180deg)]">
+              <span className="absolute inset-0 flex flex-col items-center justify-center rounded-[2px] bg-[#FFF4EA] px-[12%] text-center  ring-1 ring-[#F26A21]/25 [backface-visibility:hidden] [container-type:inline-size] [transform:rotateY(180deg)]">
                 <span className="text-[5.4cqw] font-semibold uppercase tracking-[0.16em] text-[#C2301A]">{name}</span>
-                <span lang={t("de", "en")} className="mt-[3.2cqw] text-balance bg-[linear-gradient(165deg,#1C0805_0%,#4E1008_50%,#B3261A_100%)] bg-clip-text font-serif text-[8.2cqw] font-medium leading-[1.2] tracking-[-0.01em] text-transparent [hyphens:manual]">
+                <span lang={t("de", "en")} className="mt-[3.2cqw] text-balance font-serif text-[8.2cqw] font-medium leading-[1.2] tracking-[-0.01em] text-[#4E1008] [hyphens:manual]">
                   {t(...m.text)}
                 </span>
               </span>
             </span>
           </button>
 
-          {/* Fortschritt: ein Bogen je Aufgabe (über dem Kreis, klickbar nur auf dem Ring) */}
-          <svg viewBox="0 0 100 100" className={`pointer-events-none absolute -inset-[8%] h-[116%] w-[116%] overflow-visible transition-opacity duration-300 ${flip ? "opacity-0" : "opacity-100"}`}>
-            {parts.map((f, k) => {
-              const a0 = k * span + gap / 2;
-              const a1 = (k + 1) * span - gap / 2;
-              return (
-                <g key={k}>
-                  <path d={arc(a0, a1 - 0.01)} fill="none" stroke="#1C120C" strokeOpacity="0.1" strokeWidth="2.6" strokeLinecap="round" />
-                  {f > 0.004 && <path d={arc(a0, a0 + (a1 - a0) * Math.min(1, f) - 0.01)} fill="none" stroke="#F26A21" strokeWidth="2.6" strokeLinecap="round" />}
-                  <path
-                    d={arc(a0, a1 - 0.01)}
-                    fill="none"
-                    stroke="transparent"
-                    strokeWidth="8"
-                    pointerEvents={flip ? "none" : "stroke"}
-                    className="cursor-pointer outline-none"
-                    role="button"
-                    tabIndex={flip ? -1 : 0}
-                    aria-label={t(`${name}: Aufgabe ${k + 1} ansehen`, `${name}: watch task ${k + 1}`)}
-                    onClick={() => onSeek(i, k)}
-                    onKeyDown={(e) => {
-                      if (e.key === "Enter" || e.key === " ") {
-                        e.preventDefault();
-                        onSeek(i, k);
-                      }
-                    }}
-                  />
-                </g>
-              );
-            })}
-          </svg>
+          {/* Fortschritt: ein Abschnitt je Aufgabe, gerade Leiste unter der Tafel (klickbar) */}
+          <div className={`absolute inset-x-0 top-[calc(100%+0.35rem)] flex h-[0.3rem] gap-[0.3rem] transition-opacity duration-300 ${flip ? "pointer-events-none opacity-0" : "opacity-100"}`}>
+            {parts.map((f, k) => (
+              <button
+                key={k}
+                type="button"
+                tabIndex={flip ? -1 : 0}
+                onClick={() => onSeek(i, k)}
+                aria-label={t(`${name}: Aufgabe ${k + 1} ansehen`, `${name}: watch task ${k + 1}`)}
+                className="relative h-full flex-1 bg-[#1C120C]/10 before:absolute before:-inset-y-2 before:inset-x-0 before:content-[''] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1C120C]"
+              >
+                <span className="absolute inset-y-0 left-0 bg-[#F26A21] transition-[width] duration-300" style={{ width: `${Math.min(1, Math.max(0, f)) * 100}%` }} />
+              </button>
+            ))}
+          </div>
 
           {/* Buchstabe */}
           <span
             aria-hidden="true"
-            className={`pointer-events-none absolute -left-[3%] top-[3%] flex items-center justify-center rounded-full border-2 border-[#FFFBF4] bg-[#F26A21] font-mono font-bold leading-none text-white transition-opacity duration-300 ${m.big ? "h-[22%] w-[22%] text-[clamp(0.8rem,1.7vw,1.15rem)]" : "h-[24%] w-[24%] text-[clamp(0.62rem,1.2vw,0.85rem)]"} ${flip ? "opacity-0" : "opacity-100"}`}
+            className={`pointer-events-none absolute -left-[3%] top-[3%] flex items-center justify-center rounded-[2px] border-2 border-[#FFFBF4] bg-[#F26A21] font-mono font-bold leading-none text-white transition-opacity duration-300 ${m.big ? "h-[22%] w-[22%] text-[clamp(0.8rem,1.7vw,1.15rem)]" : "h-[24%] w-[24%] text-[clamp(0.62rem,1.2vw,0.85rem)]"} ${flip ? "opacity-0" : "opacity-100"}`}
           >
             {m.key}
           </span>
@@ -160,7 +134,7 @@ export function MethodBubbles({
               type="button"
               onClick={() => onControl(i)}
               aria-label={on ? (paused ? t("Fortsetzen", "Continue") : t("Anhalten", "Pause")) : t(`${name} starten`, `Start ${name}`)}
-              className={`absolute bottom-[1%] right-[1%] flex h-[clamp(1.7rem,3.4vw,2.3rem)] w-[clamp(1.7rem,3.4vw,2.3rem)] items-center justify-center rounded-full border-2 border-[#FFFBF4] shadow-[0_6px_16px_rgba(60,30,15,0.25)] transition duration-300 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1C120C] ${
+              className={`absolute bottom-[1%] right-[1%] flex h-[clamp(1.7rem,3.4vw,2.3rem)] w-[clamp(1.7rem,3.4vw,2.3rem)] items-center justify-center rounded-[2px] border-2 border-[#FFFBF4]  transition duration-300 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1C120C] ${
                 on ? "bg-[#1C120C] text-white hover:bg-[#3A1D12]" : "bg-white text-[#F26A21] hover:bg-[#FFF1E6]"
               } ${flip ? "pointer-events-none opacity-0" : "opacity-100"}`}
             >
@@ -171,7 +145,7 @@ export function MethodBubbles({
           )}
         </div>
 
-        <p className={`pointer-events-none absolute left-1/2 top-full mt-[clamp(0.55rem,1.3vw,0.9rem)] flex w-max -translate-x-1/2 items-center gap-1 font-serif font-semibold leading-none tracking-[-0.02em] transition-[color,opacity] duration-500 ${m.big ? "text-[clamp(0.82rem,1.7vw,1.15rem)]" : "text-[clamp(0.7rem,1.35vw,0.95rem)]"} ${on ? "text-[#1C120C]" : "text-[#1C120C]/55"} ${flip ? "opacity-0" : "opacity-100"}`}>
+        <p className={`pointer-events-none absolute left-1/2 top-full mt-[clamp(1.05rem,1.8vw,1.35rem)] flex w-max -translate-x-1/2 items-center gap-1 font-serif font-semibold leading-none tracking-[-0.02em] transition-[color,opacity] duration-500 ${m.big ? "text-[clamp(0.82rem,1.7vw,1.15rem)]" : "text-[clamp(0.7rem,1.35vw,0.95rem)]"} ${on ? "text-[#1C120C]" : "text-[#1C120C]/55"} ${flip ? "opacity-0" : "opacity-100"}`}>
           {name}
           <svg viewBox="0 0 16 16" className="h-[0.85em] w-[0.85em] text-[#C65220]" aria-hidden="true">
             <path d="M12.5 6.2A5 5 0 1 0 13 10" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" />

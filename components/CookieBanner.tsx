@@ -22,7 +22,7 @@ export function CookieBanner() {
     <div
       role="region"
       aria-label={t("Hinweis zur Reichweitenmessung", "Notice on analytics")}
-      className="fixed inset-x-3 bottom-3 z-40 rounded-xl border border-[#8F3A1F]/14 bg-[#FFFBF4]/96 px-4 py-3 text-xs leading-5 text-[#3A1D12]/75 shadow-[0_8px_24px_rgba(86,34,18,0.10)] backdrop-blur sm:inset-x-auto sm:bottom-4 sm:left-4 sm:max-w-sm"
+      className="fixed inset-x-3 bottom-3 z-40 rounded-xl border border-[#8F3A1F]/14 bg-[#FFFBF4]/96 px-4 py-3 text-xs leading-5 text-[#3A1D12]/75  sm:inset-x-auto sm:bottom-4 sm:left-4 sm:max-w-sm"
     >
       <p>
         {t("Mit Ihrer Einwilligung messen wir die Nutzung dieser Website mit Google Analytics.", "With your consent, we measure the use of this website with Google Analytics.")}{" "}

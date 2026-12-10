@@ -13,12 +13,22 @@ import { WorldNav } from "./WorldNav";
 import { fluid } from "@/lib/fluid";
 
 /** Großer Weg zurück zur Hauptseite: oben in der Lernwelt und noch einmal am Ende */
+/** relative Helligkeit einer Hex-Farbe (0 … 1) */
+function luminance(hex: string) {
+  const n = parseInt(hex.replace("#", ""), 16);
+  const c = [(n >> 16) & 255, (n >> 8) & 255, n & 255].map((v) => {
+    const x = v / 255;
+    return x <= 0.03928 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4;
+  });
+  return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
+}
+
 function HomeButton({ className = "" }: { className?: string }) {
   const t = useT();
   return (
     <Link
       href="/"
-      className={`inline-flex min-h-14 items-center justify-center gap-3 rounded-full bg-[#1C120C] px-8 py-4 text-lg font-semibold text-white shadow-[0_14px_34px_rgba(58,30,18,0.28)] transition hover:bg-[#3A2216] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#1C120C] max-sm:w-full sm:text-xl ${className}`}
+      className={`inline-flex min-h-14 items-center justify-center gap-3 rounded-[2px] bg-[#1C120C] px-8 py-4 text-lg font-semibold text-white  transition hover:bg-[#3A2216] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#1C120C] max-sm:w-full sm:text-xl ${className}`}
     >
       <span aria-hidden="true">←</span>
       {t("Zur Hauptseite", "Back to the main page")}
@@ -35,7 +45,9 @@ export function LernweltPage({ lang }: LernweltPageProps) {
   const content = getLernwelt(lang);
   const { meta } = content;
   const metaEn = LERNWELT_META_EN[lang];
-  const accentColor = meta.accent.via;
+  // Knöpfe tragen weiße Schrift: ist die mittlere Flaggenfarbe zu hell (Frankreich: Weiß, Spanien: Gelb),
+  // nimmt die Seite die kräftige erste Farbe
+  const accentColor = luminance(meta.accent.via) > 0.5 ? meta.accent.from : meta.accent.via;
 
   const SECTIONS = [
     { id: "kultur", label: t("Kultur", "Culture") },
@@ -49,9 +61,7 @@ export function LernweltPage({ lang }: LernweltPageProps) {
       <section className="relative overflow-hidden px-6 pb-16 pt-8 sm:pt-10">
         <div
           className="absolute inset-0"
-          style={{
-            backgroundImage: `linear-gradient(180deg, #FFFCF7 0%, #FDF0DE 22%, #FBE0C2 42%, #F8CBA0 62%, #F5A05C 80%, #F26A21 100%)`,
-          }}
+          style={{ backgroundColor: "#F4ECE0" }}
         />
         <GrainOverlay opacity={0.05} />
         <div className="relative mx-auto max-w-4xl">
@@ -59,8 +69,8 @@ export function LernweltPage({ lang }: LernweltPageProps) {
             <HomeButton />
           </div>
           <span
-            className="inline-block rounded-full px-4 py-1.5 text-xs font-semibold uppercase tracking-[0.22em] text-white shadow-md"
-            style={{ backgroundImage: `linear-gradient(120deg, ${meta.accent.from}, ${meta.accent.via}, ${meta.accent.to})` }}
+            className="inline-block rounded-[2px] px-4 py-1.5 text-xs font-semibold uppercase tracking-[0.22em] text-white"
+            style={{ backgroundColor: accentColor }}
           >
             {t(meta.heroKicker, metaEn.heroKicker)}
           </span>
@@ -74,14 +84,14 @@ export function LernweltPage({ lang }: LernweltPageProps) {
           <div className="mt-8 flex flex-wrap items-center gap-3">
             <a
               href="#kultur"
-              className="rounded-full px-5 py-2.5 text-sm font-semibold text-white shadow-md transition hover:brightness-110 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2"
+              className="rounded-[2px] px-5 py-2.5 text-sm font-semibold text-white transition hover:brightness-110 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2"
               style={{ backgroundColor: accentColor }}
             >
               {t("Lernwelt erkunden", "Explore learning world")}
             </a>
             <Link
               href="/#kontakt"
-              className="rounded-full border border-black/10 bg-white/70 px-5 py-2.5 text-sm font-semibold text-[#1C120C] backdrop-blur-xl transition hover:border-black/20 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2"
+              className="rounded-[2px] border border-black/10 bg-white/70 px-5 py-2.5 text-sm font-semibold text-[#1C120C] transition hover:border-black/20 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2"
             >
               {t("Kostenloses Erstgespräch", "Free intro call")}
             </Link>
@@ -109,7 +119,7 @@ export function LernweltPage({ lang }: LernweltPageProps) {
       {/* Inhalt */}
       <section
         className="relative px-6 py-16 sm:py-20"
-        style={{ backgroundImage: `linear-gradient(180deg, #F26A21 0%, #F7EFE2 18%, #FFFCF7 40%)` }}
+        style={{ backgroundColor: "#FBF7F0", borderTop: "1px solid rgba(28,18,12,0.1)" }}
       >
         <div className="relative mx-auto grid max-w-5xl gap-16">
           <div id="kultur" className="scroll-mt-28">
@@ -155,14 +165,14 @@ export function LernweltPage({ lang }: LernweltPageProps) {
 
       {/* Abschluss-CTA */}
       <section className="relative overflow-hidden bg-[#FFFCF7] px-6 py-20">
-        <div className="relative mx-auto max-w-3xl overflow-visible rounded-[2.5rem] border border-white/70 bg-white/60 p-8 text-center shadow-[inset_0_1px_0_rgba(255,255,255,0.85)] backdrop-blur-xl sm:p-12">
+        <div className="relative mx-auto max-w-3xl overflow-visible rounded-[3px] border border-white/70 bg-white/60 p-8 text-center  sm:p-12">
           <div className="pointer-events-none absolute -top-16 right-6 hidden h-24 w-24 sm:block">
             <Image
               src={meta.heroImage}
               alt=""
               fill
               sizes={fluid(96)}
-              className="object-contain drop-shadow-[0_18px_30px_rgba(80,45,24,0.16)]"
+              className="object-contain"
             />
           </div>
           <h2 className="font-serif text-2xl text-[#1C120C] sm:text-3xl">
@@ -179,7 +189,7 @@ export function LernweltPage({ lang }: LernweltPageProps) {
           </p>
           <Link
             href="/#kontakt"
-            className="mt-6 inline-block rounded-full px-6 py-3 text-sm font-semibold text-white shadow-md transition hover:brightness-110 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 sm:text-base"
+            className="mt-6 inline-block rounded-[2px] px-6 py-3 text-sm font-semibold text-white transition hover:brightness-110 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 sm:text-base"
             style={{ backgroundColor: accentColor }}
           >
             {t("Kostenloses Erstgespräch buchen", "Book your free intro call")}

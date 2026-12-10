@@ -90,15 +90,6 @@ const u = (n: number) => `calc(var(--u) * ${n})`;
 const pct = (n: number) => `${n}%`;
 const HAND = "'Bradley Hand', 'Segoe Print', 'Chalkboard SE', 'Marker Felt', 'Comic Neue', cursive";
 
-/* Nahtloser Rand: die Ränder des Bildes laufen weich in die Seite aus (Smootherstep in neun Stufen). */
-const RAMP = [0, 0.016, 0.104, 0.275, 0.5, 0.725, 0.896, 0.984, 1];
-function fade(deg: number, start: number, end: number) {
-  const a = RAMP.map((v, i) => `rgba(0,0,0,${v}) ${((start * i) / 8).toFixed(3)}%`);
-  const b = RAMP.map((v, i) => `rgba(0,0,0,${v}) ${(100 - (end * i) / 8).toFixed(3)}%`).reverse();
-  return `linear-gradient(${deg}deg, ${a.join(", ")}, ${b.join(", ")})`;
-}
-const MASK = `${fade(90, 4.5, 4.5)}, ${fade(180, 6, 10)}`;
-const MASK_STYLE = { WebkitMaskImage: MASK, maskImage: MASK, WebkitMaskComposite: "source-in", maskComposite: "intersect" } as const;
 
 /** CSS-Matrix, die ein Rechteck w × h auf ein Viereck (Pixel, im Uhrzeigersinn ab oben links) abbildet */
 function quadTransform(w: number, h: number, q: [number, number][]) {
@@ -198,7 +189,7 @@ export function FutureLesson() {
   const card = <TaskCard seg={seg} lesson={lesson} lang={lang} t={t} de={de && lang !== "de"} onDe={() => setDe((v) => !v)} ideas={ideas} changes={changes} typedLines={typedLines} answers={answers} rated={rated} />;
 
   const langs = (
-    <div role="radiogroup" aria-label={t("Sprache der Stunde", "Language of the lesson")} className="flex gap-1 rounded-full bg-white/70 p-1 ring-1 ring-[#8F3A1F]/10">
+    <div role="radiogroup" aria-label={t("Sprache der Stunde", "Language of the lesson")} className="flex gap-1 rounded-[2px] bg-white/70 p-1 ring-1 ring-[#8F3A1F]/10">
       {LESSON_LANGS.map((l) => {
         const on = l.id === lang;
         return (
@@ -210,7 +201,7 @@ export function FutureLesson() {
             lang={l.id}
             onClick={() => setLang(l.id)}
             title={t(...l.name)}
-            className={`rounded-full px-3.5 py-1.5 text-sm font-semibold transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#F26A21] ${on ? "bg-[#1C120C] text-white" : "text-[#6B3B24] hover:text-[#1C120C]"}`}
+            className={`rounded-[2px] px-3.5 py-1.5 text-sm font-semibold transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#F26A21] ${on ? "bg-[#1C120C] text-white" : "text-[#6B3B24] hover:text-[#1C120C]"}`}
           >
             {l.own}
           </button>
@@ -236,7 +227,7 @@ export function FutureLesson() {
 
       <div className="relative -mx-6 mt-1 [container-type:inline-size] sm:mx-0">
         {/* Der Raum */}
-        <div ref={boxRef} className="relative aspect-[4/3] overflow-hidden md:aspect-[16/9] lg:aspect-[3840/1646]" style={MASK_STYLE}>
+        <div ref={boxRef} className="relative aspect-[4/3] overflow-hidden border-y border-[#1C120C]/15 sm:border md:aspect-[16/9] lg:aspect-[3840/1646]">
           <div className="absolute" style={stage}>
             <Image
               src="/lerntechniken/city2-room.webp"
@@ -306,7 +297,7 @@ export function FutureLesson() {
               return (
                 <span key={id} aria-hidden="true" className="absolute" style={{ left: pct(x), top: pct(y) }}>
                   <span
-                    className={`absolute flex -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border-white font-bold leading-none shadow-[0_4px_12px_rgba(60,30,15,0.3)] transition-all duration-500 ${
+                    className={`absolute flex -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-[2px] border-white font-bold leading-none  transition-all duration-500 ${
                       on ? (isNow ? "scale-110 bg-[#F26A21] text-white" : "scale-100 bg-[#1C120C] text-[#F6A160]") : "scale-50 opacity-0"
                     }`}
                     style={{ width: Math.max(18, s * 1.9), height: Math.max(18, s * 1.9), fontSize: Math.max(10, s * 0.95), borderWidth: Math.max(1.5, s * 0.18) }}
@@ -316,7 +307,7 @@ export function FutureLesson() {
                   {/* Name neben der Nummer – rechts der Modellmitte links davon, damit er im Bild bleibt */}
                   <span
                     lang={lang}
-                    className={`absolute -translate-y-1/2 whitespace-nowrap rounded-full bg-[#F26A21] font-semibold text-white shadow-[0_6px_16px_rgba(242,106,33,0.35)] transition-opacity duration-500 ${x > 52 ? "-translate-x-full" : ""} ${isNow ? "opacity-100" : "pointer-events-none opacity-0"}`}
+                    className={`absolute -translate-y-1/2 whitespace-nowrap rounded-[2px] bg-[#F26A21] font-semibold text-white  transition-opacity duration-500 ${x > 52 ? "-translate-x-full" : ""} ${isNow ? "opacity-100" : "pointer-events-none opacity-0"}`}
                     style={{ left: x > 52 ? -Math.max(14, s * 1.4) : Math.max(14, s * 1.4), fontSize: Math.max(11, s * 1.0), padding: `${Math.max(3, s * 0.3)}px ${Math.max(8, s * 0.8)}px` }}
                   >
                     {lesson.changes[id]}
@@ -515,10 +506,10 @@ function TaskCard({
   const lined = "bg-[linear-gradient(transparent_calc(100%-1px),rgba(242,106,33,0.22)_calc(100%-1px))]";
 
   return (
-    <div className="rounded-[1.15em] bg-[#FFFBF6] text-[#1C120C] shadow-[0_24px_60px_rgba(60,30,15,0.22)] ring-1 ring-[#1C120C]/8" style={{ fontSize: u(1), padding: u(1.35) }}>
+    <div className="rounded-[3px] bg-[#FFFBF6] text-[#1C120C]  ring-1 ring-[#1C120C]/8" style={{ fontSize: u(1), padding: u(1.35) }}>
       <div className="flex flex-wrap items-center justify-between gap-x-[0.6em] gap-y-[0.45em]">
         <p className="flex min-w-0 max-w-full shrink-0 items-center gap-[0.5em]">
-          <span className="flex shrink-0 items-center justify-center rounded-full bg-[#F26A21] font-mono font-bold text-white" style={{ width: u(1.6), height: u(1.6), fontSize: u(0.78) }}>
+          <span className="flex shrink-0 items-center justify-center rounded-[2px] bg-[#F26A21] font-mono font-bold text-white" style={{ width: u(1.6), height: u(1.6), fontSize: u(0.78) }}>
             {head.step}
           </span>
           <span className="truncate font-semibold" style={{ fontSize: u(0.9) }}>
@@ -530,7 +521,7 @@ function TaskCard({
         </p>
         <span className="ml-auto flex shrink-0 items-center gap-[0.4em]">
           {operator && (
-            <span key={seg} className="fl-in whitespace-nowrap rounded-full bg-[#FFF1E6] font-semibold uppercase text-[#C2410C] ring-1 ring-[#F26A21]/25" style={{ fontSize: u(0.6), letterSpacing: "0.1em", padding: `${u(0.22)} ${u(0.6)}` }}>
+            <span key={seg} className="fl-in whitespace-nowrap rounded-[2px] bg-[#FFF1E6] font-semibold uppercase text-[#C2410C] ring-1 ring-[#F26A21]/25" style={{ fontSize: u(0.6), letterSpacing: "0.1em", padding: `${u(0.22)} ${u(0.6)}` }}>
               {operator}
             </span>
           )}
@@ -539,7 +530,7 @@ function TaskCard({
               type="button"
               onClick={onDe}
               aria-pressed={de}
-              className={`shrink-0 rounded-full font-semibold transition ${de ? "bg-[#1C120C] text-white" : "text-[#C65220] ring-1 ring-[#F26A21]/35 hover:bg-[#FFF1E6]"}`}
+              className={`shrink-0 rounded-[2px] font-semibold transition ${de ? "bg-[#1C120C] text-white" : "text-[#C65220] ring-1 ring-[#F26A21]/35 hover:bg-[#FFF1E6]"}`}
               style={{ fontSize: u(0.68), padding: `${u(0.2)} ${u(0.6)}` }}
               title={t("Aufgabe auf Deutsch zeigen", "Show the task in German")}
             >
@@ -558,7 +549,7 @@ function TaskCard({
           <div className="flex items-center gap-[0.6em]">
             <span className="flex gap-[0.25em]" aria-hidden="true">
               {[0, 1, 2, 3, 4].map((i) => (
-                <span key={i} className={`rounded-full transition-colors duration-500 ${i < ideas ? "bg-[#F26A21]" : "bg-[#1C120C]/12"}`} style={{ width: u(0.55), height: u(0.55) }} />
+                <span key={i} className={`rounded-[2px] transition-colors duration-500 ${i < ideas ? "bg-[#F26A21]" : "bg-[#1C120C]/12"}`} style={{ width: u(0.55), height: u(0.55) }} />
               ))}
             </span>
             <span className="text-[#4A2A18]/75" style={{ fontSize: u(0.82) }}>
@@ -578,14 +569,14 @@ function TaskCard({
                   <li key={id} lang={lang} className={`flex items-center gap-[0.45em] leading-tight transition-opacity duration-500 ${on ? "opacity-100" : "opacity-35"}`} style={{ fontSize: u(0.9) }}>
                     <span
                       aria-hidden="true"
-                      className={`flex shrink-0 items-center justify-center rounded-full font-bold leading-none transition-colors duration-500 ${isNow ? "bg-[#F26A21] text-white" : on ? "bg-[#1C120C] text-[#F6A160]" : "bg-[#1C120C]/10 text-[#1C120C]/50"}`}
+                      className={`flex shrink-0 items-center justify-center rounded-[2px] font-bold leading-none transition-colors duration-500 ${isNow ? "bg-[#F26A21] text-white" : on ? "bg-[#1C120C] text-[#F6A160]" : "bg-[#1C120C]/10 text-[#1C120C]/50"}`}
                       style={{ width: u(1.4), height: u(1.4), fontSize: u(0.7) }}
                     >
                       {i + 1}
                     </span>
                     <span className={on ? "font-medium" : ""}>{lesson.changes[id]}</span>
                     {FEEDS[id] && (
-                      <span className="rounded-full bg-[#FFE3CC] px-[0.4em] font-mono font-bold text-[#7A2E0E]" style={{ fontSize: u(0.6) }} title={t("greift eine Idee aus A auf", "builds on an idea from A")}>
+                      <span className="rounded-[2px] bg-[#FFE3CC] px-[0.4em] font-mono font-bold text-[#7A2E0E]" style={{ fontSize: u(0.6) }} title={t("greift eine Idee aus A auf", "builds on an idea from A")}>
                         A
                       </span>
                     )}
@@ -618,19 +609,19 @@ function TaskCard({
 
         {seg === "c" && (
           <>
-            <ul className="space-y-[0.35em] rounded-[0.8em] bg-white ring-1 ring-[#F26A21]/20" style={{ padding: u(0.9) }}>
+            <ul className="space-y-[0.35em] rounded-[3px] bg-white ring-1 ring-[#F26A21]/20" style={{ padding: u(0.9) }}>
               {lesson.answers.map((a, i) => {
                 const on = i < answers;
                 const src = ANSWER_SOURCES[i];
                 return (
                   <li key={a} lang={lang} className={`flex items-center justify-between gap-[0.6em] transition-all duration-500 ${on ? "translate-x-0 opacity-100" : "-translate-x-[0.4em] opacity-0"}`} style={{ fontSize: u(0.98) }}>
                     <span className="flex items-center gap-[0.5em]">
-                      <span aria-hidden="true" className="rounded-full bg-[#F26A21]" style={{ width: u(0.42), height: u(0.42) }} />
+                      <span aria-hidden="true" className="rounded-[2px] bg-[#F26A21]" style={{ width: u(0.42), height: u(0.42) }} />
                       {a}
                     </span>
                     <span className="flex gap-[0.2em]" title={t(src === "B" ? "aus dem Projekt (B)" : "aus Feynman (A) und dem Projekt (B)", src === "B" ? "from the project (B)" : "from Feynman (A) and the project (B)")}>
                       {(src === "AB" ? ["A", "B"] : [src]).map((x) => (
-                        <span key={x} className="flex items-center justify-center rounded-full bg-[#FFE3CC] font-mono font-bold text-[#7A2E0E]" style={{ width: u(1.2), height: u(1.2), fontSize: u(0.62) }}>
+                        <span key={x} className="flex items-center justify-center rounded-[2px] bg-[#FFE3CC] font-mono font-bold text-[#7A2E0E]" style={{ width: u(1.2), height: u(1.2), fontSize: u(0.62) }}>
                           {x}
                         </span>
                       ))}
@@ -644,7 +635,7 @@ function TaskCard({
                 <span
                   key={r}
                   lang={lang}
-                  className={`rounded-full text-center font-semibold transition-all duration-500 ${
+                  className={`rounded-[2px] text-center font-semibold transition-all duration-500 ${
                     i === 0 ? "bg-[#F26A21] text-white" : i === 1 ? "bg-[#F26A21]/15 text-[#7A2E0E]" : "bg-white text-[#C65220] ring-1 ring-[#F26A21]/40"
                   } ${rated ? (i === 1 ? "scale-105 ring-2 ring-[#1C120C]" : "opacity-45") : ""}`}
                   style={{ fontSize: u(0.82), padding: `${u(0.42)} 0` }}

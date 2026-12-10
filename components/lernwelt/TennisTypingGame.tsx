@@ -848,16 +848,16 @@ export function TennisTypingGame({ lang, accentColor }: TennisTypingGameProps) {
   const gridColsClass = levels.length === 3 ? "sm:grid-cols-3" : "sm:grid-cols-4";
 
   return (
-    <div className="rounded-[2rem] border border-white/70 bg-white/60 p-6 shadow-[inset_0_1px_0_rgba(255,255,255,0.85)] backdrop-blur-xl sm:p-10">
+    <div className="rounded-[3px] border border-white/70 bg-white/60 p-6  sm:p-10">
       <div className="flex items-start gap-4 sm:items-center">
-        <div className="relative h-14 w-14 shrink-0 overflow-hidden rounded-full border-2 border-white shadow-md">
+        <div className="relative h-14 w-14 shrink-0 overflow-hidden rounded-[2px] border-2 border-white">
           <Image src={playerKitSrc} alt="Lenguini" fill sizes={fluid(56)} className="object-cover object-top" />
         </div>
         <div>
           <div className="flex flex-wrap items-center gap-2.5">
             <h3 className="font-serif text-2xl text-[#1C120C] sm:text-3xl">Lenguini Tennis</h3>
             <span
-              className="rounded-full border px-2.5 py-0.5 text-[0.65rem] font-bold uppercase tracking-[0.14em]"
+              className="rounded-[2px] border px-2.5 py-0.5 text-[0.65rem] font-bold uppercase tracking-[0.14em]"
               style={{ borderColor: `${accentColor}55`, color: accentColor }}
             >
               {LEVEL_META[level].label}
@@ -947,7 +947,7 @@ export function TennisTypingGame({ lang, accentColor }: TennisTypingGameProps) {
           <button
             type="button"
             onClick={startGame}
-            className="mt-6 rounded-full px-6 py-3 text-sm font-semibold text-white shadow-md transition hover:brightness-110 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 sm:text-base"
+            className="mt-6 rounded-[2px] px-6 py-3 text-sm font-semibold text-white transition hover:brightness-110 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 sm:text-base"
             style={{ backgroundColor: accentColor }}
           >
             {t("Spiel starten", "Start game")}
@@ -964,7 +964,7 @@ export function TennisTypingGame({ lang, accentColor }: TennisTypingGameProps) {
               e.preventDefault();
               submitAnswer();
             }}
-            className="mt-5 rounded-[1.75rem] border border-[#8F3A1F]/12 bg-[#FFFBF4] p-6 text-center sm:p-8"
+            className="mt-5 rounded-[3px] border border-[#8F3A1F]/12 bg-[#FFFBF4] p-6 text-center sm:p-8"
           >
             <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[#8F3A1F]/55">
               {mode === "translate"
@@ -991,7 +991,7 @@ export function TennisTypingGame({ lang, accentColor }: TennisTypingGameProps) {
               <button
                 type="submit"
                 disabled={inputLocked || answer.trim().length === 0}
-                className="rounded-full px-6 py-2.5 text-sm font-semibold text-white shadow-md transition hover:brightness-110 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 disabled:cursor-not-allowed disabled:opacity-40"
+                className="rounded-[2px] px-6 py-2.5 text-sm font-semibold text-white transition hover:brightness-110 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 disabled:cursor-not-allowed disabled:opacity-40"
                 style={{ backgroundColor: accentColor }}
               >
                 {t("Prüfen", "Check")}
@@ -1042,7 +1042,7 @@ export function TennisTypingGame({ lang, accentColor }: TennisTypingGameProps) {
             />
 
             {rallyOutcome ? (
-              <div className="absolute inset-0 z-30 flex flex-col items-center justify-center gap-3 rounded-2xl bg-[#1C120C]/82 p-6 text-center backdrop-blur-sm">
+              <div className="absolute inset-0 z-30 flex flex-col items-center justify-center gap-3 rounded-2xl bg-[#1C120C]/82 p-6 text-center">
                 <p className="font-serif text-2xl text-white">
                   {rallyOutcome === "won"
                     ? t("Punkt gewonnen! 🎾", "Point won! 🎾")
@@ -1061,7 +1061,7 @@ export function TennisTypingGame({ lang, accentColor }: TennisTypingGameProps) {
                 <button
                   type="button"
                   onClick={continueAfterRally}
-                  className="mt-1 rounded-full px-6 py-2.5 text-sm font-semibold text-white shadow-md transition hover:brightness-110 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2"
+                  className="mt-1 rounded-[2px] px-6 py-2.5 text-sm font-semibold text-white transition hover:brightness-110 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2"
                   style={{ backgroundColor: accentColor }}
                 >
                   {t("Weiter", "Continue")}
@@ -1080,12 +1080,12 @@ export function TennisTypingGame({ lang, accentColor }: TennisTypingGameProps) {
       ) : null}
 
       {stage === "victory" ? (
-        <div className="relative mt-6 overflow-hidden rounded-[1.75rem] border border-[#8F3A1F]/14 bg-[#FFFBF4] p-8 text-center sm:p-12">
+        <div className="relative mt-6 overflow-hidden rounded-[3px] border border-[#8F3A1F]/14 bg-[#FFFBF4] p-8 text-center sm:p-12">
           <div className="pointer-events-none absolute inset-0" aria-hidden="true">
             {["10%", "28%", "48%", "66%", "84%"].map((left, i) => (
               <span
                 key={left}
-                className="absolute top-0 inline-block h-3 w-3 animate-bounce rounded-full"
+                className="absolute top-0 inline-block h-3 w-3 animate-bounce rounded-[2px]"
                 style={{
                   left,
                   backgroundColor: i % 2 === 0 ? accentColor : "#F26A21",
@@ -1108,7 +1108,7 @@ export function TennisTypingGame({ lang, accentColor }: TennisTypingGameProps) {
           <button
             type="button"
             onClick={() => setStage("intro")}
-            className="relative mt-6 rounded-full px-6 py-2.5 text-sm font-semibold text-white shadow-md transition hover:brightness-110 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2"
+            className="relative mt-6 rounded-[2px] px-6 py-2.5 text-sm font-semibold text-white transition hover:brightness-110 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2"
             style={{ backgroundColor: accentColor }}
           >
             {t("Nochmal spielen", "Play again")}
@@ -1146,7 +1146,7 @@ function ScoreBar({
         {pips.map((filled, i) => (
           <span
             key={i}
-            className="h-2.5 w-2.5 rounded-full border transition-colors duration-300"
+            className="h-2.5 w-2.5 rounded-[2px] border transition-colors duration-300"
             style={
               filled
                 ? { backgroundColor: accentColor, borderColor: accentColor }

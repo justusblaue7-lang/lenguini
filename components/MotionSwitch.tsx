@@ -26,7 +26,7 @@ export function MotionSwitch({ variant = "row", className = "" }: { variant?: "i
         aria-label={label}
         title={label}
         onClick={toggle}
-        className={`inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-[#8F3A1F]/16 shadow-[inset_0_1px_0_rgba(255,255,255,0.6)] backdrop-blur-xl transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 ${
+        className={`inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-[2px] border border-[#8F3A1F]/16  transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 ${
           reduced ? "bg-[#8F3A1F] text-white" : "bg-white/70 text-[#6B3B24] hover:text-[#8F3A1F]"
         } ${className}`}
       >
@@ -45,10 +45,10 @@ export function MotionSwitch({ variant = "row", className = "" }: { variant?: "i
     >
       <span
         aria-hidden="true"
-        className={`relative h-6 w-10 shrink-0 rounded-full transition-colors ${reduced ? "bg-[#8F3A1F]" : "bg-[#8F3A1F]/22"}`}
+        className={`relative h-6 w-10 shrink-0 rounded-[2px] transition-colors ${reduced ? "bg-[#8F3A1F]" : "bg-[#8F3A1F]/22"}`}
       >
         <span
-          className={`absolute top-0.5 h-5 w-5 rounded-full bg-white shadow transition-[left] ${reduced ? "left-[1.1rem]" : "left-0.5"}`}
+          className={`absolute top-0.5 h-5 w-5 rounded-[2px] bg-white shadow transition-[left] ${reduced ? "left-[1.1rem]" : "left-0.5"}`}
         />
       </span>
       {label}

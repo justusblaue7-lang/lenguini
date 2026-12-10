@@ -55,10 +55,10 @@ export function WorldNav({ currentLang, accentColor, sections, languages }: Worl
 
   return (
     <div className="sticky top-4 z-30 mx-auto flex w-full max-w-4xl flex-col gap-3 px-4 sm:px-6">
-      <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 rounded-[1.75rem] border border-white/70 bg-white/70 px-3 py-2 sm:rounded-full shadow-[0_10px_30px_rgba(58,30,18,0.12)] backdrop-blur-xl">
+      <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 rounded-[3px] border border-white/70 bg-white/70 px-3 py-2 sm:rounded-[2px] ">
         <Link
           href="/#sprachen"
-          className="shrink-0 rounded-full px-3 py-2.5 text-xs font-semibold uppercase sm:py-1.5 tracking-[0.18em] text-[#6B3B24]/80 transition hover:text-[#6B3B24] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2"
+          className="shrink-0 rounded-[2px] px-3 py-2.5 text-xs font-semibold uppercase sm:py-1.5 tracking-[0.18em] text-[#6B3B24]/80 transition hover:text-[#6B3B24] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2"
         >
           {t("← Alle Lernwelten", "← All learning worlds")}
         </Link>
@@ -75,7 +75,7 @@ export function WorldNav({ currentLang, accentColor, sections, languages }: Worl
                 type="button"
                 aria-current={isActive ? "true" : undefined}
                 onClick={() => scrollToSection(section.id)}
-                className="shrink-0 whitespace-nowrap rounded-full px-3.5 py-2.5 text-xs font-semibold uppercase tracking-[0.16em] transition sm:py-1.5 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 sm:text-sm"
+                className="shrink-0 whitespace-nowrap rounded-[2px] px-3.5 py-2.5 text-xs font-semibold uppercase tracking-[0.16em] transition sm:py-1.5 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 sm:text-sm"
                 style={
                   isActive
                     ? { backgroundColor: accentColor, color: "#FFFFFF" }
@@ -95,7 +95,7 @@ export function WorldNav({ currentLang, accentColor, sections, languages }: Worl
                 key={language.key}
                 href={`/${language.slug}`}
                 aria-current={language.key === currentLang ? "true" : undefined}
-                className="flex h-9 w-9 items-center justify-center rounded-full text-[0.65rem] sm:h-7 sm:w-7 font-bold uppercase text-white shadow-sm transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2"
+                className="flex h-9 w-9 items-center justify-center rounded-[2px] text-[0.65rem] sm:h-7 sm:w-7 font-bold uppercase text-white transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2"
                 style={{
                   backgroundImage: `linear-gradient(135deg, ${language.accent.from}, ${language.accent.to})`,
                   opacity: language.key === currentLang ? 1 : 0.45,

@@ -102,7 +102,7 @@ export function SituationRooms() {
 
       <div className="mt-10 sm:mt-12">
         {/* Bühne */}
-        <div ref={stageRef} className="group relative aspect-[4/5] w-full overflow-hidden rounded-[1.75rem] sm:aspect-[16/10] md:aspect-[16/9] bg-[#EFE6D8] shadow-[0_30px_80px_rgba(86,34,18,0.18)] ring-1 ring-[#1C120C]/8">
+        <div ref={stageRef} className="group relative aspect-[4/5] w-full overflow-hidden rounded-[3px] sm:aspect-[16/10] md:aspect-[16/9] bg-[#EFE6D8] ring-1 ring-[#1C120C]/12">
           {ROOMS.map((r) => (
             <Image
               key={r.id}
@@ -119,7 +119,7 @@ export function SituationRooms() {
             type="button"
             onClick={() => setAuto((a) => !a)}
             aria-label={auto ? t("Bilderwechsel anhalten", "Pause slideshow") : t("Bilderwechsel starten", "Play slideshow")}
-            className="absolute right-3 top-3 z-10 flex h-11 w-11 items-center justify-center rounded-full bg-[#1C120C]/35 text-white backdrop-blur transition hover:bg-[#1C120C]/55 motion-reduce:hidden sm:right-5 sm:top-5"
+            className="absolute right-3 top-3 z-10 flex h-11 w-11 items-center justify-center rounded-[2px] bg-[#1C120C]/45 text-white transition hover:bg-[#1C120C]/55 motion-reduce:hidden sm:right-5 sm:top-5"
           >
             <svg aria-hidden="true" viewBox="0 0 16 16" className="h-4 w-4 fill-current">
               {auto ? <path d="M4 3h3v10H4zM9 3h3v10H9z" /> : <path d="M5 2.5v11l8-5.5z" />}
@@ -136,10 +136,10 @@ export function SituationRooms() {
               onPointerLeave={() => setHold(false)}
               onFocus={() => setHold(true)}
               onBlur={() => setHold(false)}
-              className="inline-flex shrink-0 items-center gap-3 self-start rounded-full bg-white px-6 py-3.5 text-[1rem] font-semibold text-[#1C120C] shadow-[0_14px_34px_rgba(0,0,0,0.25)] transition hover:bg-[#FFF1E6] sm:self-auto"
+              className="inline-flex shrink-0 items-center gap-3 self-start rounded-[2px] bg-white px-6 py-3.5 text-[1rem] font-semibold text-[#1C120C] transition hover:bg-[#FFF1E6] sm:self-auto"
             >
               {t("Raum betreten", "Enter the room")}
-              <span aria-hidden="true" className="flex h-7 w-7 items-center justify-center rounded-full bg-[#F26A21] text-white">
+              <span aria-hidden="true" className="flex h-7 w-7 items-center justify-center rounded-[2px] bg-[#F26A21] text-white">
                 →
               </span>
             </button>

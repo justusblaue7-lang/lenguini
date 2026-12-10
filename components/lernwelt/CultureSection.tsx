@@ -59,7 +59,7 @@ function CityPanorama({
   const loaded = loadedSrc === src;
 
   return (
-    <div className="relative aspect-[24/9] w-full overflow-hidden rounded-[1.5rem] border border-white/70 bg-[#EFE0CC] shadow-[0_22px_50px_rgba(80,45,24,0.14)]">
+    <div className="relative aspect-[24/9] w-full overflow-hidden rounded-[3px] border border-white/70 bg-[#EFE0CC] ">
       <Image
         key={src}
         src={src}
@@ -94,7 +94,7 @@ function CityPanorama({
             aria-hidden="true"
             width={420}
             height={620}
-            className={`h-full w-auto object-contain drop-shadow-[0_18px_28px_rgba(28,18,12,0.42)] transition-all duration-700 delay-150 ${
+            className={`h-full w-auto object-contain transition-all duration-700 delay-150 ${
               loaded ? "translate-y-0 opacity-100" : "translate-y-4 opacity-0"
             }`}
           />
@@ -102,7 +102,7 @@ function CityPanorama({
       ) : null}
 
       <div className="pointer-events-none absolute bottom-4 left-5">
-        <p className="font-serif text-2xl tracking-[-0.02em] text-white drop-shadow-[0_2px_10px_rgba(28,18,12,0.6)] sm:text-3xl">
+        <p className="font-serif text-2xl tracking-[-0.02em] text-white sm:text-3xl">
           {cityName}
         </p>
       </div>
@@ -143,7 +143,7 @@ export function CultureSection({ regions, accentColor, languageKey }: CultureSec
                 type="button"
                 onClick={() => setSelectedId(region.id)}
                 aria-pressed={isActive}
-                className="rounded-full border px-3.5 py-2.5 text-xs font-semibold transition sm:py-1.5 sm:text-sm"
+                className="rounded-[2px] border px-3.5 py-2.5 text-xs font-semibold transition sm:py-1.5 sm:text-sm"
                 style={
                   isActive
                     ? { backgroundColor: accentColor, borderColor: accentColor, color: "#FFFFFF" }
@@ -167,7 +167,7 @@ export function CultureSection({ regions, accentColor, languageKey }: CultureSec
               />
             ) : null}
 
-            <div className="rounded-[1.5rem] border border-white/70 bg-white/60 p-5 shadow-[inset_0_1px_0_rgba(255,255,255,0.8)] backdrop-blur-xl">
+            <div className="rounded-[3px] border border-white/70 bg-white/60 p-5 ">
               <p className="font-serif text-xl text-[#1C120C]">{t(selectedRegion.name, selectedRegion.nameEn)}</p>
               <p className="mt-1 text-sm font-medium text-[#6B3B24]/80">{t(selectedRegion.teaser, selectedRegion.teaserEn)}</p>
               <p className="mt-3 text-sm leading-relaxed text-[#6B3B24] sm:text-base">

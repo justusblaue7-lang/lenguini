@@ -488,7 +488,7 @@ export function StartWalk() {
             <span className="absolute whitespace-pre" style={{ left: geo?.tx ?? "5%", bottom: `${TEXT_LIFT}em` }}>
               {sentence.slice(a, Math.min(b, n))}
               {r === caretRow && caretOn && (
-                <span className={`sw-caret ml-[0.03em] inline-block h-[0.78em] w-[0.055em] translate-y-[0.06em] rounded-full bg-[#F26A21] ${typing === "done" ? "sw-fade" : ""}`} />
+                <span className={`sw-caret ml-[0.03em] inline-block h-[0.78em] w-[0.055em] translate-y-[0.06em] rounded-[2px] bg-[#F26A21] ${typing === "done" ? "sw-fade" : ""}`} />
               )}
             </span>
           </span>
@@ -508,7 +508,7 @@ export function StartWalk() {
       <a
         ref={btnRef}
         href="#konzept"
-        className={`absolute z-20 inline-flex -translate-x-1/2 -translate-y-1/2 items-center gap-2 whitespace-nowrap rounded-full bg-white/90 px-5 py-2.5 text-sm font-semibold text-[#C2410C] shadow-[0_12px_30px_rgba(194,65,12,0.16)] ring-1 ring-[#F26A21]/25 backdrop-blur transition duration-500 hover:bg-white hover:text-[#F26A21] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1C120C] ${btnPos && (reduced || landed || stage === "done") ? "opacity-100" : "pointer-events-none opacity-0"}`}
+        className={`absolute z-20 inline-flex -translate-x-1/2 -translate-y-1/2 items-center gap-2 whitespace-nowrap rounded-[2px] bg-white/90 px-5 py-2.5 text-sm font-semibold text-[#C2410C]  ring-1 ring-[#F26A21]/25 transition duration-500 hover:bg-white hover:text-[#F26A21] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1C120C] ${btnPos && (reduced || landed || stage === "done") ? "opacity-100" : "pointer-events-none opacity-0"}`}
         style={{ left: btnPos?.x ?? 0, top: btnPos?.y ?? 0 }}
       >
         <svg viewBox="0 0 20 20" className="h-4 w-4" aria-hidden="true">
@@ -521,7 +521,7 @@ export function StartWalk() {
         <>
           {/* Der Stapel steht schon da – sitzt Lenguini, zeigt das Sitzbild ihn mit Stapel */}
           <div aria-hidden="true" className="absolute" style={{ left: seatLeft, top: seatTop, width: sw, height: sh }}>
-            <span className="absolute rounded-[50%] bg-[#3a2418]/22 blur-[4px]" style={{ left: sw * 0.02, width: sw * 0.95, top: sh * SEAT_GROUND - sh * 0.03, height: sh * 0.06 }} />
+            <span className="absolute rounded-[2px] bg-[#3a2418]/22 blur-[4px]" style={{ left: sw * 0.02, width: sw * 0.95, top: sh * SEAT_GROUND - sh * 0.03, height: sh * 0.06 }} />
             <div className={`absolute inset-0 bg-[url('/lenguini/seat-pile.webp')] bg-[length:100%_100%] bg-no-repeat ${seated ? "opacity-0" : ""}`} />
             <div className={`absolute inset-0 overflow-hidden ${seated ? "" : "opacity-0"}`}>
               <div
@@ -533,7 +533,7 @@ export function StartWalk() {
             {stage === "wind" && (
               <div className="absolute" style={{ left: sw * PAW_WIND[0], top: sh * PAW_WIND[1], width: H * 0.24, transform: "translate(-50%, -60%) rotate(-18deg)" }}>
                 {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src="/lenguini/sketch-zukunft.webp" alt="" width={680} height={408} className="block w-full rounded-[2px] shadow-[0_6px_14px_rgba(70,35,15,0.25)]" />
+                <img src="/lenguini/sketch-zukunft.webp" alt="" width={680} height={408} className="block w-full rounded-[2px] " />
               </div>
             )}
           </div>
@@ -548,7 +548,7 @@ export function StartWalk() {
           {/* Lenguini auf dem Weg zum Stapel */}
           {!seated && stage !== "sitdown" && (
             <div ref={walkerRef} aria-hidden="true" className={`absolute ${stage === "idle" ? "invisible" : ""}`} style={{ left: stopLeft, top: walkTop, width: ww, height: H, transform: `translateX(${geo.W + ww * 0.05 - stopLeft}px)` }}>
-              <span className="absolute rounded-[50%] bg-[#3a2418]/22 blur-[3px]" style={{ left: ww * 0.25, width: ww * 0.5, top: H * FEET - H * 0.025, height: H * 0.05 }} />
+              <span className="absolute rounded-[2px] bg-[#3a2418]/22 blur-[3px]" style={{ left: ww * 0.25, width: ww * 0.5, top: H * FEET - H * 0.025, height: H * 0.05 }} />
               <div className="absolute inset-0 overflow-hidden">
                 <div ref={sheetRef} className="h-full w-[1600%] bg-[url('/lenguini/walk-pad.webp')] bg-[length:100%_100%] bg-no-repeat" />
                 <div ref={standRef} className="invisible absolute inset-0 bg-[url('/lenguini/walk-pad-stand.webp')] bg-[length:100%_100%] bg-no-repeat" />
@@ -573,7 +573,7 @@ export function StartWalk() {
                     width={680}
                     height={408}
                     decoding="async"
-                    className="block w-full rounded-[2px] shadow-[0_10px_22px_rgba(70,35,15,0.2)]"
+                    className="block w-full rounded-[2px] "
                     style={{ transform: `rotate(${TILT[k]}deg)` }}
                   />
                 </div>

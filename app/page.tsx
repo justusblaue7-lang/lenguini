@@ -27,7 +27,7 @@ import { fluid } from "@/lib/fluid";
 // ---------------------------------------------------------------------------
 
 /** Der rote Verlauf der Seite für hervorgehobene Wörter in Überschriften. */
-const RED_GRADIENT = "bg-gradient-to-r from-[#D92F16] via-[#D7352A] to-[#F26A21] bg-clip-text text-transparent";
+const RED_GRADIENT = "text-[#D9381E]";
 
 function BigBenIcon({ className }: { className?: string }) {
   return (
@@ -340,7 +340,7 @@ function LernweltCard({ language }: { language: (typeof languages)[number] }) {
         hoveringRef.current = true;
       }}
       onPointerLeave={handlePointerLeave}
-      className="group relative flex min-h-[26.875rem] w-full flex-col overflow-hidden rounded-[1.75rem] border border-[#8F3A1F]/12 bg-[#FFFBF4] shadow-[0_22px_50px_rgba(80,45,24,0.10)] transition duration-500 will-change-transform hover:-translate-y-2 hover:shadow-[0_34px_78px_rgba(80,45,24,0.20)] sm:min-h-[28.125rem] md:w-auto"
+      className="group relative flex min-h-[26.875rem] w-full flex-col overflow-hidden rounded-[3px] border border-[#8F3A1F]/12 bg-[#FFFBF4]  transition duration-500 will-change-transform hover:-translate-y-2  sm:min-h-[28.125rem] md:w-auto"
     >
       {/* Panorama-Fenster */}
       <div className="relative h-48 overflow-hidden sm:h-52">
@@ -386,7 +386,7 @@ function LernweltCard({ language }: { language: (typeof languages)[number] }) {
         <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#1C120C]/58 via-[#1C120C]/6 to-[#1C120C]/12" />
         <GrainOverlay opacity={0.06} />
 
-        <span className="absolute left-5 top-5 rounded-lg bg-white/22 px-2.5 py-1 text-[0.7rem] font-bold uppercase tracking-[0.18em] text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.4)] backdrop-blur-md">
+        <span className="absolute left-5 top-5 rounded-[2px] bg-[#1C120C]/55 px-2 py-0.5 text-[0.7rem] font-bold uppercase tracking-[0.1em] text-white">
           {language.code}
         </span>
 
@@ -408,7 +408,7 @@ function LernweltCard({ language }: { language: (typeof languages)[number] }) {
                 onPointerEnter={() => {
                   if (!reducedMotion) setRegion(index);
                 }}
-                className={`h-1.5 rounded-full transition-all duration-300 ${
+                className={`h-1.5 rounded-[2px] transition-all duration-300 ${
                   index === region ? "w-4 bg-white" : "w-1.5 bg-white/45"
                 }`}
               />
@@ -418,10 +418,9 @@ function LernweltCard({ language }: { language: (typeof languages)[number] }) {
       </div>
 
       {/* Medaillon – überlappt Panorama und Kartenkörper */}
-      <div className="relative z-10 -mt-9 ml-6 flex h-[4.375rem] w-[4.375rem] shrink-0 items-center justify-center rounded-full border-4 border-[#FFFBF4] shadow-[0_16px_34px_rgba(80,45,24,0.24)] transition duration-500 group-hover:-translate-y-1">
-        <div className={`absolute inset-0 rounded-full bg-gradient-to-br ${language.gradient}`} />
-        <div className="absolute inset-0 rounded-full bg-[radial-gradient(circle_at_30%_25%,rgba(255,255,255,0.5),transparent_55%)]" />
-        <language.icon className="relative h-9 w-9 text-white drop-shadow-[0_2px_6px_rgba(0,0,0,0.3)]" />
+      <div className="relative z-10 -mt-9 ml-6 flex h-[4.375rem] w-[4.375rem] shrink-0 items-center justify-center rounded-[2px] border-4 border-[#FFFBF4] transition duration-500">
+        <div className="absolute inset-0 rounded-[2px] bg-[#C2410C]" />
+        <language.icon className="relative h-9 w-9 text-white" />
       </div>
 
       <div className="relative flex flex-1 flex-col px-6 pb-6 pt-3">
@@ -430,24 +429,20 @@ function LernweltCard({ language }: { language: (typeof languages)[number] }) {
         </h3>
 
         <div className="mt-4 flex flex-wrap gap-2">
-          <span className="rounded-full border border-[#8F3A1F]/14 bg-white px-3 py-1 text-[0.65rem] font-semibold uppercase tracking-[0.1em] text-[#8F3A1F]/75">
+          <span className="rounded-[2px] border border-[#8F3A1F]/14 bg-white px-3 py-1 text-[0.65rem] font-semibold uppercase tracking-[0.1em] text-[#8F3A1F]/75">
             A1 – C2
           </span>
-          <span className="rounded-full border border-[#8F3A1F]/14 bg-white px-3 py-1 text-[0.65rem] font-semibold uppercase tracking-[0.1em] text-[#8F3A1F]/75">
+          <span className="rounded-[2px] border border-[#8F3A1F]/14 bg-white px-3 py-1 text-[0.65rem] font-semibold uppercase tracking-[0.1em] text-[#8F3A1F]/75">
             {t("4 Regionen", "4 regions")}
           </span>
         </div>
 
         <div className="relative mt-auto flex items-center justify-between border-t border-[#8F3A1F]/10 pt-4">
-          <span className="text-sm font-semibold text-[#8F3A1F]/65">
+          <span className="text-sm font-semibold text-[#1C120C] underline decoration-[#C2410C]/40 underline-offset-4 group-hover:decoration-[#C2410C]">
             {t("Lernwelt öffnen", "Open learning world")}
           </span>
 
-          <span
-            className={`flex h-11 w-11 items-center justify-center rounded-full bg-gradient-to-br ${language.gradient} text-white shadow-[0_14px_30px_rgba(80,45,24,0.18)] transition duration-500 group-hover:translate-x-1 group-hover:-translate-y-0.5`}
-          >
-            →
-          </span>
+          <span className="text-xl leading-none text-[#C2410C] transition duration-300 group-hover:translate-x-1">→</span>
         </div>
       </div>
     </Link>
@@ -515,11 +510,11 @@ function SegmentedToggle<T extends string | number>({
   }, [activeIndex, options.length]);
 
   return (
-    <div ref={containerRef} className="relative inline-flex w-full rounded-full bg-white/10 p-1">
+    <div ref={containerRef} className="relative inline-flex w-full rounded-[2px] bg-white/10 p-1">
       {indicator ? (
         <div
           aria-hidden="true"
-          className="absolute inset-y-1 rounded-full bg-white transition-[left,width] duration-300 ease-out"
+          className="absolute inset-y-1 rounded-[2px] bg-white transition-[left,width] duration-300 ease-out"
           style={{ left: indicator.left, width: indicator.width }}
         />
       ) : null}
@@ -532,7 +527,7 @@ function SegmentedToggle<T extends string | number>({
           type="button"
           onClick={() => onChange(option.value)}
           aria-pressed={value === option.value}
-          className={`relative z-10 flex-1 whitespace-nowrap rounded-full px-3 py-2 text-xs font-semibold transition sm:text-sm ${
+          className={`relative z-10 flex-1 whitespace-nowrap rounded-[2px] px-3 py-2 text-xs font-semibold transition sm:text-sm ${
             value === option.value ? "text-[#14100D]" : "text-white/75 hover:text-white"
           }`}
         >
@@ -556,16 +551,12 @@ function PricingCalculator() {
 
   return (
     <div
-      className="relative overflow-hidden rounded-[2rem] border border-black/10 p-8 shadow-[0_34px_78px_rgba(20,16,13,0.22)] sm:p-10"
-      style={{
-        background:
-          "repeating-linear-gradient(115deg, rgba(242,106,33,0.10) 0px, rgba(242,106,33,0.10) 10px, transparent 10px, transparent 34px), radial-gradient(140% 120% at 100% 100%, #F26A21 0%, #7A3410 26%, #14100D 60%), #0B0908",
-      }}
+      className="relative overflow-hidden rounded-[3px] border border-black/10 p-8  sm:p-10"
+      style={{ background: "#1C120C" }}
     >
-      <GrainOverlay opacity={0.06} blend="overlay" />
       <div className="relative flex h-full flex-col justify-between gap-8">
         <div>
-          <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[#F0997B]">
+          <p className="font-serif text-lg italic text-[#F0997B]">
             {t("Klare Konditionen, live berechnet", "Clear pricing, calculated live")}
           </p>
 
@@ -743,7 +734,7 @@ function ToggleChip({
       aria-pressed={selected}
       className={`rounded-xl border px-3.5 py-2 text-left text-sm font-semibold transition duration-200 ${
         selected
-          ? "border-[#F26A21] bg-[#F26A21] text-white shadow-[0_10px_22px_rgba(242,106,33,0.25)]"
+          ? "border-[#F26A21] bg-[#F26A21] text-white "
           : "border-[#8F3A1F]/18 bg-white text-[#3A1D12]/75 hover:border-[#8F3A1F]/35"
       }`}
     >
@@ -873,7 +864,7 @@ function BookingModal({
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-6">
       <div
-        className="absolute inset-0 bg-[#1A1210]/62 backdrop-blur-sm"
+        className="absolute inset-0 bg-[#1A1210]/62"
         onClick={onClose}
         aria-hidden="true"
       />
@@ -882,9 +873,9 @@ function BookingModal({
         role="dialog"
         aria-modal="true"
         aria-labelledby="booking-modal-title"
-        className="relative z-10 flex max-h-[92vh] w-full max-w-2xl flex-col overflow-hidden rounded-[1.75rem] border border-[#8F3A1F]/14 bg-[#FFFBF4] shadow-[0_40px_100px_rgba(26,18,13,0.35)]"
+        className="relative z-10 flex max-h-[92vh] w-full max-w-2xl flex-col overflow-hidden rounded-[3px] border border-[#8F3A1F]/14 bg-[#FFFBF4] "
       >
-        <div className="relative shrink-0 bg-gradient-to-br from-[#F26A21] via-[#D85A21] to-[#8F3A1F] px-7 py-6">
+        <div className="relative shrink-0 bg-[#E2561F] px-7 py-6">
           <button
             type="button"
             onClick={onClose}
@@ -1041,7 +1032,7 @@ function BookingModal({
                   Scroll-Pfeile), darunter das Zeitraster des gewählten Tages.
                   Beide Ebenen teilen sich denselben Verlaufshintergrund und
                   dieselbe Gradient-Sprache wie der Rest der Seite. */}
-              <div className="rounded-2xl border border-[#8F3A1F]/14 bg-gradient-to-br from-white to-[#FBEEDD]/70 p-4 shadow-[inset_0_1px_0_rgba(255,255,255,0.8)]">
+              <div className="rounded-2xl border border-[#8F3A1F]/14 bg-white p-4">
                 <div
                   className="flex gap-2.5 overflow-x-auto pb-1"
                   style={{
@@ -1065,8 +1056,8 @@ function BookingModal({
                         aria-pressed={isSelected}
                         className={`relative flex shrink-0 flex-col items-center gap-0.5 rounded-2xl border px-4 py-3 transition-all duration-300 active:scale-95 ${
                           isSelected
-                            ? "-translate-y-0.5 border-transparent bg-gradient-to-br from-[#D92F16] via-[#D7352A] to-[#F26A21] text-white shadow-[0_16px_32px_rgba(215,53,42,0.32)]"
-                            : "border-[#8F3A1F]/16 bg-white text-[#3A1D12]/80 hover:-translate-y-0.5 hover:border-[#F26A21]/45 hover:shadow-[0_10px_22px_rgba(143,58,31,0.14)]"
+                            ? "border-transparent bg-[#E2561F] text-white "
+                            : "border-[#8F3A1F]/16 bg-white text-[#3A1D12]/80 hover:border-[#F26A21]/45 "
                         }`}
                       >
                         <span
@@ -1080,7 +1071,7 @@ function BookingModal({
                         {isSelected && (
                           <span
                             aria-hidden="true"
-                            className="mt-1 h-1.5 w-1.5 rounded-full bg-white"
+                            className="mt-1 h-1.5 w-1.5 rounded-[2px] bg-white"
                           />
                         )}
                       </button>
@@ -1110,8 +1101,8 @@ function BookingModal({
                               aria-pressed={isSelected}
                               className={`flex items-center justify-center gap-1.5 rounded-xl border px-3 py-2.5 text-sm font-semibold tabular-nums transition-all duration-200 active:scale-95 ${
                                 isSelected
-                                  ? "border-transparent bg-gradient-to-r from-[#F26A21] to-[#D7352A] text-white shadow-[0_10px_22px_rgba(242,106,33,0.3)]"
-                                  : "border-[#8F3A1F]/16 bg-white text-[#3A1D12]/78 hover:-translate-y-0.5 hover:border-[#F26A21]/45"
+                                  ? "border-transparent bg-[#E2561F] text-white "
+                                  : "border-[#8F3A1F]/16 bg-white text-[#3A1D12]/78 hover:border-[#F26A21]/45"
                               }`}
                             >
                               {isSelected && <span aria-hidden="true">✓</span>}
@@ -1140,7 +1131,7 @@ function BookingModal({
               <button
                 type="submit"
                 disabled={!canSubmit}
-                className="w-full rounded-xl bg-[#1C120C] px-5 py-3.5 text-sm font-semibold text-white transition duration-300 hover:-translate-y-0.5 hover:bg-[#2A1A12] disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:translate-y-0"
+                className="w-full rounded-xl bg-[#1C120C] px-5 py-3.5 text-sm font-semibold text-white transition duration-300 hover:bg-[#2A1A12] disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:translate-y-0"
               >
                 {t("Anfrage per Mail senden", "Send request by email")}
               </button>
@@ -1152,7 +1143,7 @@ function BookingModal({
           </form>
         ) : (
           <div className="overflow-y-auto px-7 py-8 text-center">
-            <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-[#F26A21]/12 text-2xl text-[#F26A21]">
+            <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-[2px] bg-[#F26A21]/12 text-2xl text-[#F26A21]">
               ✓
             </div>
             <h4 className="mt-4 text-xl font-semibold tracking-[-0.02em] text-[#1C120C]">
@@ -1365,12 +1356,12 @@ function TutorTimeline({
             {!isLast && (
               <span
                 aria-hidden="true"
-                className="absolute left-[1.3125rem] top-11 bottom-0 w-px bg-gradient-to-b from-[#8F3A1F]/22 to-[#8F3A1F]/12"
+                className="absolute left-[1.3125rem] top-11 bottom-0 w-px bg-[#8F3A1F]/18"
               />
             )}
 
             <span
-              className={`relative z-10 flex h-11 w-11 shrink-0 items-center justify-center rounded-full border shadow-[0_10px_24px_rgba(80,45,24,0.08)] transition duration-300 ${
+              className={`relative z-10 flex h-11 w-11 shrink-0 items-center justify-center rounded-[2px] border  transition duration-300 ${
                 isCurrent
                   ? "border-[#F26A21]/45 bg-[#F26A21]/10 text-[#D7352A]"
                   : "border-[#8F3A1F]/14 bg-white text-[#8F3A1F]"
@@ -1438,10 +1429,9 @@ function TeamMemberCard({
     .filter((language): language is (typeof languages)[number] => Boolean(language));
 
   return (
-    <article className="flex h-full flex-col rounded-[1.5rem] border border-[#8F3A1F]/12 bg-white/70 p-5 shadow-[0_18px_44px_rgba(80,45,24,0.08)] sm:p-6">
+    <article className="flex h-full flex-col rounded-[3px] border border-[#8F3A1F]/12 bg-white/70 p-5  sm:p-6">
       <div className="flex flex-col items-center gap-5 text-center sm:flex-row sm:items-center sm:text-left">
         <div className={`relative w-[8.25rem] shrink-0 overflow-hidden sm:w-[9.375rem] ${frameClass}`}>
-          <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(62%_58%_at_50%_84%,rgba(242,106,33,0.20),transparent_72%)]" />
           <Image
             src={photo}
             alt={name}
@@ -1464,7 +1454,7 @@ function TeamMemberCard({
               <span
                 key={language.code}
                 title={t(language.name, LERNWELT_META_EN[langKey(language.code)].name)}
-                className={`flex h-8 w-8 items-center justify-center rounded-full border border-white/85 bg-gradient-to-br text-[0.68rem] font-bold tracking-wide text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.35),0_8px_18px_rgba(80,45,24,0.14)] ${language.gradient}`}
+                className="flex h-7 min-w-8 items-center justify-center rounded-[2px] border border-[#1C120C]/20 px-1.5 text-[0.68rem] font-bold tracking-wide text-[#1C120C]"
               >
                 {language.code}
               </span>
@@ -1488,66 +1478,11 @@ function TeamMemberCard({
 
 
 /*
- * Farbfeld hinter allen Inhaltssektionen (von „Warum Lenguini“ bis „Kontakt“): EINE durchgehende
- * Ebene statt eines Hintergrunds pro Sektion – so kann es an Sektionsgrenzen keine Kanten geben.
- *
- * Oben setzt das Feld pixelgleich im Orange des Hero (#F26A21) an und klingt über ein Band weich
- * ins helle Pfirsich-Weiß aus – danach läuft der helle Orange-Verlauf ohne Unterbrechung bis zum
- * Footer. Die Lichter sind an den Abschnitten verankert (--<id>-t / --<id>-h, zur Laufzeit gemessen,
- * siehe Home()), damit sie auf jedem Gerät an derselben Stelle im Inhalt liegen.
- *
- * Dazwischen: warme Flächen (pfirsichfarbener Kern, oranger Hof) hinter jedem Bild- und Kartenblock,
- * helle Zonen für die Überschriften, oranges Licht von den Rändern an den Abschnittsgrenzen. Alles klingt über neun Stufen derselben weichen Kurve
- * (Smootherstep) aus; ein feines Papierkorn (Dither) verhindert Treppenstufen (Banding).
+ * Fläche hinter allen Inhaltssektionen: flaches, warmes Papier mit feinem Korn – bewusst ohne
+ * Leuchtflecken, Verläufe oder Glas (Druckbild statt KI-Optik, Rückmeldung 2026-12-10).
  */
-const FIELD_FALLOFF = [1, 0.984, 0.896, 0.725, 0.5, 0.275, 0.104, 0.016, 0];
-const FIELD_ORANGE = "242,106,33";
-const FIELD_PEACH = "246,161,96";
-const FIELD_WHITE = "255,255,255";
-
-function fieldGlow(x: string, y: string, rx: string, ry: string, rgb: string, alpha: number) {
-  const stops = FIELD_FALLOFF.map((f, i) => `rgba(${rgb},${(alpha * f).toFixed(4)}) ${i * 12.5}%`).join(", ");
-  return `radial-gradient(ellipse ${rx} ${ry} at ${x} ${y}, ${stops})`;
-}
-
 /** Anker: Ober- und Unterkante der Abschnitte (zur Laufzeit gemessen, siehe Home()). */
 const SECTIONS = ["warum", "konzept", "sprachen", "konditionen", "kontakt"] as const;
-type SectionId = (typeof SECTIONS)[number];
-/** Höhe im Abschnitt: f = 0 oben, 1 unten */
-const at = (id: SectionId, f: number) => `calc(var(--${id}-t) + var(--${id}-h) * ${f})`;
-/** Halbachse in Anteilen der Abschnittshöhe */
-const tall = (id: SectionId, f: number) => `calc(var(--${id}-h) * ${f})`;
-
-/** Warme Fläche hinter einem Bild- oder Kartenblock: pfirsichfarbener Kern, breiter oranger Hof.
- * Breite in vw: Chromium verwirft max() mit Prozenten in Verlaufsgrößen (dann fiele das ganze Feld aus). */
-const pool = (id: SectionId, f: number, core: number, halo: number, k = 1) => [
-  fieldGlow("50%", at(id, f), "max(62vw, 26rem)", tall(id, core), FIELD_PEACH, 0.42 * k),
-  fieldGlow("50%", at(id, f + 0.02), "max(90vw, 38rem)", tall(id, halo), FIELD_ORANGE, 0.32 * k),
-];
-
-const CONTENT_FIELD = [
-  // Helle Zonen für die Überschriften zwischen den warmen Flächen
-  fieldGlow("50%", at("konzept", 0.1), "48%", "16rem", FIELD_WHITE, 0.42),
-  fieldGlow("50%", at("sprachen", 0.1), "48%", "15rem", FIELD_WHITE, 0.4),
-  fieldGlow("50%", at("konditionen", 0.08), "48%", "13rem", FIELD_WHITE, 0.36),
-  // Warme Flächen hinter Bühne, Stunde, Lernwelten und Preiskarte – wie hinter den Tutoren
-  ...pool("warum", 0.5, 0.3, 0.44),
-  ...pool("konzept", 0.66, 0.34, 0.5, 0.95),
-  ...pool("sprachen", 0.6, 0.36, 0.52, 0.9),
-  ...pool("konditionen", 0.62, 0.38, 0.6, 0.85),
-  // Tutoren: oranger Farbfluss hinter den Karten – setzt weich im Hellen darüber an und klingt vor dem Footer aus
-  fieldGlow("50%", "calc(100% - 32rem)", "66%", "25rem", FIELD_PEACH, 0.46),
-  fieldGlow("50%", "calc(100% - 36rem)", "86%", "34rem", FIELD_ORANGE, 0.42),
-  // Oranges Licht von den Rändern an den Abschnittsgrenzen, abwechselnd rechts und links
-  fieldGlow("100%", at("konzept", 0), "62%", "36rem", FIELD_ORANGE, 0.24),
-  fieldGlow("0%", at("sprachen", 0), "62%", "36rem", FIELD_ORANGE, 0.22),
-  fieldGlow("100%", at("konditionen", 0), "62%", "34rem", FIELD_PEACH, 0.3),
-  fieldGlow("0%", at("kontakt", 0.1), "62%", "36rem", FIELD_ORANGE, 0.2),
-  // Grund: warmes Pfirsich, oben (mit dem Papierkorn darüber) genau im Ton der Hero-Unterkante
-  // (#FBDDC5 – keine Kante an der Naht),
-  // am Ende im hellen Ton des Footers
-  "linear-gradient(180deg, #FEE0C8 0%, #FDE6D4 3%, #FDEADB 8%, #FDEBDD 50%, #FEEDE0 80%, #FFF4EA 93%, #FFFAF4 100%)",
-].join(", ");
 
 const FIELD_GRAIN =
   "url(\"data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='180' height='180'><filter id='g'><feTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 0.42  0 0 0 0 0.24  0 0 0 0 0.12  0 0 0 1 0'/></filter><rect width='100%' height='100%' filter='url(%23g)'/></svg>\")";
@@ -1619,22 +1554,13 @@ export default function Home() {
   ];
 
   return (
-    <main id="top" className="relative min-h-screen overflow-x-clip bg-[#EFE0CC] text-[#1C120C]">
+    <main id="top" className="relative min-h-screen overflow-x-clip bg-[#F4ECE0] text-[#1C120C]">
       <BookingModal isOpen={bookingOpen} onClose={() => setBookingOpen(false)} />
 
-      <section className="relative z-10 bg-[#FBDDC5]">
-        {/* läuft unten in ein helles Orange aus, in dem das Farbfeld darunter weitergeht (kein Absatz) */}
-        <div className="absolute inset-0 bg-[linear-gradient(180deg,#FFF8EF_0%,#FEF0E2_38%,#FCE4D0_72%,#FBDDC5_100%)]" />
-        {/* Warme Fläche um Überschrift und Lenguini – klingt genau an der Unterkante aus (keine Naht) */}
-        <div
-          className="pointer-events-none absolute inset-0"
-          style={{ backgroundImage: [fieldGlow("50%", "56%", "max(72vw, 24rem)", "44%", FIELD_PEACH, 0.34), fieldGlow("50%", "58%", "max(94vw, 30rem)", "42%", FIELD_ORANGE, 0.17)].join(", ") }}
-        />
-        {/* Weiche Lichtflecken oben, nach unten ausgeblendet – die Unterkante bleibt im hellen Ton, in dem das Farbfeld darunter ansetzt. */}
-        <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_20%_8%,rgba(255,255,255,0.92)_0%,transparent_42%),radial-gradient(circle_at_76%_66%,rgba(255,255,255,0.14)_0%,transparent_48%)] [-webkit-mask-image:linear-gradient(to_bottom,#000_70%,transparent_100%)] [mask-image:linear-gradient(to_bottom,#000_70%,transparent_100%)]" />
+      <section className="relative z-10 bg-[#F4ECE0]">
         <GrainOverlay />
 
-        <nav className="relative z-20 mx-3 mt-4 flex max-w-7xl sm:mx-5 sm:mt-5 lg:mx-auto items-center justify-between gap-2 rounded-[2rem] border border-white/25 bg-[linear-gradient(100deg,#F47B33_0%,#EF6528_42%,#E7522A_100%)] px-4 py-3 max-[399px]:px-3 shadow-[0_24px_60px_rgba(214,72,30,0.28),inset_0_1px_0_rgba(255,255,255,0.35),inset_0_-1px_0_rgba(120,30,10,0.18)]">
+        <nav className="relative z-20 mx-3 mt-4 flex max-w-7xl sm:mx-5 sm:mt-5 lg:mx-auto items-center justify-between gap-2 rounded-[3px] bg-[#EB5F24] px-4 py-3 max-[399px]:px-3 ">
           <a
             href="#top"
             aria-label={t("Lenguini Startseite", "Lenguini home")}
@@ -1646,7 +1572,7 @@ export default function Home() {
               width={300}
               height={360}
               preload
-              className="h-14 w-auto shrink-0 object-contain drop-shadow-[0_18px_34px_rgba(80,45,24,0.16)] min-[400px]:h-20 transition duration-300 group-hover:-translate-y-0.5 group-hover:scale-[1.025]"
+              className="h-14 w-auto shrink-0 object-contain min-[400px]:h-20 transition duration-300"
             />
 
             <span className="hidden leading-none sm:block">
@@ -1659,12 +1585,12 @@ export default function Home() {
             </span>
           </a>
 
-          <div className="hidden items-center rounded-2xl border border-white/25 bg-white/12 p-1.5 shadow-[inset_0_1px_0_rgba(255,255,255,0.25)] lg:flex">
+          <div className="hidden items-center gap-1 lg:flex">
             {navLinks.map(([href, label]) => (
               <a
                 key={href}
                 href={href}
-                className="rounded-xl px-4 py-2.5 text-sm font-semibold tracking-[-0.015em] text-white/90 transition duration-300 hover:-translate-y-0.5 hover:bg-white/18 hover:text-white"
+                className="px-3 py-2 text-sm font-semibold tracking-[-0.015em] text-white/90 underline decoration-transparent underline-offset-[6px] transition duration-200 hover:text-white hover:decoration-white"
               >
                 {label}
               </a>
@@ -1677,7 +1603,7 @@ export default function Home() {
             <button
               type="button"
               onClick={() => setBookingOpen(true)}
-              className="shrink-0 rounded-xl bg-white px-4 py-3 text-sm font-semibold text-[#1C120C] max-[399px]:px-3 shadow-[0_14px_34px_rgba(120,40,10,0.25)] transition duration-300 hover:-translate-y-0.5 hover:bg-[#FFF1E6] hover:text-[#C2410C] sm:px-6"
+              className="shrink-0 rounded-xl bg-white px-4 py-3 text-sm font-semibold text-[#1C120C] max-[399px]:px-3  transition duration-300 hover:bg-[#FFF1E6] hover:text-[#C2410C] sm:px-6"
             >
               <span className="sm:hidden">{t("Probestunde", "Trial lesson")}</span>
               <span className="hidden sm:inline">
@@ -1697,7 +1623,7 @@ export default function Home() {
                   ? t("Menü schließen", "Close menu")
                   : t("Menü öffnen", "Open menu")
               }
-              className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-[#8F3A1F]/16 bg-white/70 text-[#3A1D12] shadow-[inset_0_1px_0_rgba(255,255,255,0.7)] backdrop-blur-xl transition duration-300 hover:bg-white lg:hidden"
+              className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-[#8F3A1F]/16 bg-white/70 text-[#3A1D12]  transition duration-300 hover:bg-white lg:hidden"
             >
               <svg aria-hidden="true" viewBox="0 0 20 20" className="h-5 w-5" fill="none">
                 <path
@@ -1718,7 +1644,7 @@ export default function Home() {
           >
             <nav
               aria-label={t("Hauptnavigation", "Main navigation")}
-              className="flex flex-col gap-1 rounded-[1.75rem] border border-white/70 bg-[#FFFBF4]/96 p-3 shadow-[0_24px_80px_rgba(80,45,24,0.14)] backdrop-blur-2xl"
+              className="flex flex-col gap-1 rounded-[3px] border border-white/70 bg-[#FFFBF4]/96 p-3 "
             >
               {navLinks.map(([href, label]) => (
                 <a
@@ -1749,7 +1675,6 @@ export default function Home() {
         className="relative -mt-px"
         style={{ "--warum-t": "0px", "--warum-h": "1670px", "--konzept-t": "1670px", "--konzept-h": "1190px", "--sprachen-t": "2860px", "--sprachen-h": "970px", "--konditionen-t": "3830px", "--konditionen-h": "710px", "--kontakt-t": "4540px", "--kontakt-h": "1430px" } as CSSProperties}
       >
-        <div aria-hidden="true" className="pointer-events-none absolute inset-0" style={{ backgroundImage: CONTENT_FIELD }} />
         <div aria-hidden="true" className="pointer-events-none absolute inset-0 opacity-[0.05]" style={{ backgroundImage: FIELD_GRAIN }} />
 
       <section id="warum" className="relative overflow-x-clip px-6 pb-16 pt-60 text-[#1C120C] sm:pb-24 sm:pt-52 lg:pb-28 lg:pt-52">
@@ -1769,7 +1694,7 @@ export default function Home() {
           (Neurolini) – dieselben drei Techniken an einem Wort, zum Zuschauen oder Selbstkochen. */}
       <section id="konzept" className="relative overflow-x-clip px-6 py-16 text-[#1C120C] sm:py-24 lg:py-28">
         <div className="relative mx-auto max-w-6xl">
-          <p className="text-sm font-semibold uppercase tracking-[0.2em] text-[#C65220]/80">{t("Lerntechniken", "Learning techniques")}</p>
+          <p className="font-serif text-xl italic text-[#C65220]">{t("Lerntechniken", "Learning techniques")}</p>
 
           {/* Genau zwei Zeilen ab sm: Schriftgröße folgt der Breite, jede Zeile bricht nicht um */}
           <h2 className="mt-6 text-[2rem] font-semibold leading-[1.08] tracking-[-0.04em] text-[#1C120C] sm:text-[clamp(2rem,4.5vw,3.4rem)]">
@@ -1785,7 +1710,7 @@ export default function Home() {
 
       <section id="sprachen" className="relative overflow-x-clip px-6 py-16 text-[#1C120C] sm:py-24 lg:py-28">
         <div className="relative mx-auto max-w-7xl">
-          <p className="text-sm font-semibold uppercase tracking-[0.2em] text-[#C65220]/80">
+          <p className="font-serif text-xl italic text-[#C65220]">
             {t("Sprachen", "Languages")}
           </p>
 
@@ -1805,7 +1730,7 @@ export default function Home() {
             alt="Lenguini Maskottchen"
             width={560}
             height={560}
-            className="pointer-events-none absolute left-1/2 bottom-[32%] z-0 h-auto w-[8.4375rem] -translate-x-[51%] drop-shadow-[0_22px_34px_rgba(42,26,18,0.16)] transition duration-500 md:w-[10.9375rem] lg:w-[13.75rem]"
+            className="pointer-events-none absolute left-1/2 bottom-[32%] z-0 h-auto w-[8.4375rem] -translate-x-[51%] transition duration-500 md:w-[10.9375rem] lg:w-[13.75rem]"
           />
 
           {/* TEXT-LAYER: Buchstaben liegen vor dem Körper */}
@@ -1818,7 +1743,7 @@ export default function Home() {
             width={520}
             height={260}
             aria-hidden="true"
-            className="pointer-events-none absolute left-1/2 bottom-[61%] z-20 h-auto w-[3.875rem] -translate-x-[54%] drop-shadow-[0_8px_12px_rgba(42,26,18,0.12)] transition duration-500 md:w-[5.9375rem] lg:w-[7.5rem]"
+            className="pointer-events-none absolute left-1/2 bottom-[61%] z-20 h-auto w-[3.875rem] -translate-x-[54%] transition duration-500 md:w-[5.9375rem] lg:w-[7.5rem]"
           />
         </span>
         {t("en.", " worlds.")}
@@ -1854,9 +1779,9 @@ export default function Home() {
           <div className="mt-14 grid gap-6 lg:grid-cols-[1.6fr_1fr] lg:items-stretch">
             <PricingCalculator />
 
-            <div className="relative flex flex-col justify-between overflow-hidden rounded-[2rem] border-2 border-dashed border-[#F26A21]/45 bg-[#FFFBF4] p-8">
+            <div className="relative flex flex-col justify-between overflow-hidden rounded-[3px] border-2 border-dashed border-[#F26A21]/45 bg-[#FFFBF4] p-8">
               <div className="relative">
-                <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[#F26A21]/75">
+                <p className="font-serif text-lg italic text-[#C65220]">
                   {t("Start hier", "Start here")}
                 </p>
 
@@ -1880,7 +1805,7 @@ export default function Home() {
                 <button
                   type="button"
                   onClick={() => setBookingOpen(true)}
-                  className="rounded-xl bg-[#F26A21] px-5 py-3 text-sm font-semibold text-white shadow-[0_18px_44px_rgba(242,106,33,0.28)] transition duration-300 hover:-translate-y-0.5 hover:bg-[#D85A21]"
+                  className="rounded-[2px] bg-[#F26A21] px-5 py-3 text-sm font-semibold text-white transition duration-300 hover:bg-[#D85A21]"
                 >
                   {t("Buchen", "Book")}
                 </button>
@@ -1902,7 +1827,7 @@ export default function Home() {
             <button
               type="button"
               onClick={() => setBookingOpen(true)}
-              className="mt-7 rounded-xl bg-[#8F3A1F] px-8 py-4 font-semibold text-white shadow-[0_18px_42px_rgba(143,58,31,0.22)] transition duration-300 hover:-translate-y-0.5 hover:bg-[#723018]"
+              className="mt-7 rounded-xl bg-[#8F3A1F] px-8 py-4 font-semibold text-white  transition duration-300 hover:bg-[#723018]"
             >
               {t("Erstgespräch vereinbaren", "Schedule intro call")}
             </button>
@@ -1921,7 +1846,7 @@ export default function Home() {
                 nächstes gefragt würde, statt es dem Teilnehmer erst nach der
                 Buchung mitzuteilen. Ein Icon, ein Halbsatz – mehr braucht
                 dieser Hinweis nicht. */}
-            <div className="mt-5 inline-flex items-center gap-2.5 rounded-full border border-[#8F3A1F]/14 bg-white/70 px-4 py-2 text-sm text-[#3A1D12]/75 shadow-[0_10px_24px_rgba(80,45,24,0.06)] backdrop-blur-xl">
+            <div className="mt-5 inline-flex items-center gap-2.5 text-sm text-[#3A1D12]/75">
               <GoogleMeetIcon className="h-5 w-5 shrink-0" />
               <span>
                 {t("Der Unterricht findet über", "Lessons take place over")}{" "}
@@ -1939,7 +1864,7 @@ export default function Home() {
               allen. Zusammen decken sie alle vier Sprachen ab. */}
           <div className="relative mt-12 sm:mt-14">
             <div className="mx-auto max-w-2xl text-center">
-              <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[#8F3A1F]/60">
+              <p className="font-serif text-xl italic text-[#C65220]">
                 {t("Das Team", "The team")}
               </p>
 

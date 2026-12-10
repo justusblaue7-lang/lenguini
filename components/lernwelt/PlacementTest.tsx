@@ -68,7 +68,7 @@ export function PlacementTest({ lang, accentColor }: PlacementTestProps) {
   // Intro
   if (!state) {
     return (
-      <div className="rounded-[2rem] border border-white/70 bg-white/60 p-6 shadow-[inset_0_1px_0_rgba(255,255,255,0.85)] backdrop-blur-xl sm:p-10">
+      <div className="rounded-[3px] border border-white/70 bg-white/60 p-6  sm:p-10">
         <h3 className="font-serif text-2xl text-[#1C120C] sm:text-3xl">
           {t("Wo stehst du gerade?", "Where do you stand right now?")}
         </h3>
@@ -81,7 +81,7 @@ export function PlacementTest({ lang, accentColor }: PlacementTestProps) {
         <button
           type="button"
           onClick={start}
-          className="mt-6 rounded-full px-6 py-3 text-sm font-semibold text-white shadow-md transition hover:brightness-110 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 sm:text-base"
+          className="mt-6 rounded-[2px] px-6 py-3 text-sm font-semibold text-white transition hover:brightness-110 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 sm:text-base"
           style={{ backgroundColor: accentColor }}
         >
           {t("Einstufungstest starten", "Start placement test")}
@@ -94,9 +94,9 @@ export function PlacementTest({ lang, accentColor }: PlacementTestProps) {
   if (result) {
     const mailto = placementMailto(lang, result);
     return (
-      <div className="rounded-[2rem] border border-white/70 bg-white/60 p-6 shadow-[inset_0_1px_0_rgba(255,255,255,0.85)] backdrop-blur-xl sm:p-10">
+      <div className="rounded-[3px] border border-white/70 bg-white/60 p-6  sm:p-10">
         <span
-          className="inline-block rounded-full px-4 py-1.5 text-xs font-semibold uppercase tracking-[0.22em] text-white shadow-md"
+          className="inline-block rounded-[2px] px-4 py-1.5 text-xs font-semibold uppercase tracking-[0.22em] text-white"
           style={{ backgroundColor: accentColor }}
         >
           {t("Dein Niveau", "Your level")}: {result.level}
@@ -113,7 +113,7 @@ export function PlacementTest({ lang, accentColor }: PlacementTestProps) {
 
         <div className="mt-6 grid gap-4 sm:grid-cols-2">
           {result.weakFocuses.length > 0 ? (
-            <div className="rounded-[1.5rem] border border-white/70 bg-white/70 p-5">
+            <div className="rounded-[3px] border border-white/70 bg-white/70 p-5">
               <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[#8F3A1F]/70">
                 {t("Das sehen wir uns zuerst an", "This is what we'll look at first")}
               </p>
@@ -125,7 +125,7 @@ export function PlacementTest({ lang, accentColor }: PlacementTestProps) {
             </div>
           ) : null}
 
-          <div className="rounded-[1.5rem] border border-white/70 bg-white/70 p-5">
+          <div className="rounded-[3px] border border-white/70 bg-white/70 p-5">
             <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[#8F3A1F]/70">
               {t("Nächste Bausteine", "Next building blocks")}
             </p>
@@ -148,7 +148,7 @@ export function PlacementTest({ lang, accentColor }: PlacementTestProps) {
         <div className="mt-6 flex flex-wrap gap-3">
           <a
             href={mailto}
-            className="rounded-full px-6 py-3 text-sm font-semibold text-white shadow-md transition hover:brightness-110 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 sm:text-base"
+            className="rounded-[2px] px-6 py-3 text-sm font-semibold text-white transition hover:brightness-110 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 sm:text-base"
             style={{ backgroundColor: accentColor }}
           >
             {t("Ergebnis besprechen", "Discuss result")}
@@ -156,7 +156,7 @@ export function PlacementTest({ lang, accentColor }: PlacementTestProps) {
           <button
             type="button"
             onClick={start}
-            className="rounded-full border border-black/10 bg-white/70 px-6 py-3 text-sm font-semibold text-[#1C120C] transition hover:border-black/20 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 sm:text-base"
+            className="rounded-[2px] border border-black/10 bg-white/70 px-6 py-3 text-sm font-semibold text-[#1C120C] transition hover:border-black/20 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 sm:text-base"
           >
             {t("Test wiederholen", "Retake test")}
           </button>
@@ -177,16 +177,16 @@ export function PlacementTest({ lang, accentColor }: PlacementTestProps) {
   const progress = Math.round(placementProgress(state) * 100);
 
   return (
-    <div className="rounded-[2rem] border border-white/70 bg-white/60 p-6 shadow-[inset_0_1px_0_rgba(255,255,255,0.85)] backdrop-blur-xl sm:p-10">
+    <div className="rounded-[3px] border border-white/70 bg-white/60 p-6  sm:p-10">
       <div className="flex items-center justify-between text-xs font-semibold uppercase tracking-[0.2em] text-[#6B3B24]/70">
         <span>
           {t("Frage", "Question")} {state.answers.length + 1}
         </span>
         <span>{t(meta.name, metaEn.name)}</span>
       </div>
-      <div className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-black/5">
+      <div className="mt-2 h-1.5 w-full overflow-hidden rounded-[2px] bg-black/5">
         <div
-          className="h-full rounded-full transition-all duration-500"
+          className="h-full rounded-[2px] transition-all duration-500"
           style={{ width: `${progress}%`, backgroundColor: accentColor }}
         />
       </div>
@@ -217,7 +217,7 @@ export function PlacementTest({ lang, accentColor }: PlacementTestProps) {
                 disabled={pendingIndex !== null}
                 onClick={() => choose(item, index)}
                 aria-pressed={isChosen}
-                className="rounded-[1.25rem] border px-5 py-3.5 text-left text-sm font-medium transition disabled:cursor-default sm:text-base"
+                className="rounded-[3px] border px-5 py-3.5 text-left text-sm font-medium transition disabled:cursor-default sm:text-base"
                 style={
                   isChosen
                     ? { backgroundColor: accentColor, borderColor: accentColor, color: "#FFFFFF" }

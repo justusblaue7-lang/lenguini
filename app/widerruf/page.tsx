@@ -33,7 +33,7 @@ export default function WiderrufPage() {
         lenguini_edu@icloud.com
       </P>
 
-      <div className="mt-10 rounded-[1.5rem] border border-dashed border-[#8F3A1F]/30 bg-[#FFFBF4] p-6 sm:p-8">
+      <div className="mt-10 rounded-[3px] border border-dashed border-[#8F3A1F]/30 bg-[#FFFBF4] p-6 sm:p-8">
         <p className="text-base leading-8 text-[#3A1D12]/85">
           Hiermit widerrufe(n) ich/wir den von mir/uns abgeschlossenen Vertrag
           über die Erbringung der folgenden Dienstleistung:
