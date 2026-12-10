@@ -13,6 +13,8 @@ import { CATALOG_MODELS, ROOM_MODELS } from "./rooms/models";
 import { setTextureScale, blobTexture, artwork, imageTexture, canvasTex, setMaxAnisotropy, rng, SANS, SERIF, ART_STYLES } from "./textures";
 import { arcLamp, loungeChair, plantFig, shelving, coffeeTable } from "./furniture";
 import { studioFloorTexture } from "./props-studio";
+import { workbench } from "./props";
+import { agv, armMonitor, bedsideCabinet, ivStand, palletStack, phoneBooth, serviceRobot, standingDesk, wheelchair } from "./props-corporate";
 import type { CitySpec, Mood, PlanRect, RoomCtx, RoomDef, SpotView, PlaceOpts, TutorSpec } from "./ctx";
 import { Tiger, tigerGeometry, prewarmTiger, type TigerGesture } from "./tiger";
 import { cityPiece, CELL } from "./city-pieces";
@@ -1309,6 +1311,47 @@ export class RoomViewer {
         g = coffeeTable(0.45, 0.42, { top: wood, base: metal });
         vocab = "coffeeTable";
         break;
+      case "stehtisch": {
+        const d = standingDesk(1.6, 0.8, { top: wood, frame: metal });
+        const mon = armMonitor(0.62, 0.36, this.bank.basic("#24343a", { hdr: 1 }), { body: metal });
+        mon.position.set(0.15, 0.74, -0.3);
+        d.add(mon);
+        g = d;
+        vocab = "standingDesk";
+        break;
+      }
+      case "kabine":
+        g = phoneBooth({ shell: cream, felt: this.bank.lambert("#7d8f7a", { surf: "teddy" }), glass: this.bank.lambert("#dfe8ea", { transparent: true, opacity: 0.2, side: THREE.DoubleSide }), light: r.bulb, seat: r.accent, frame: metal });
+        vocab = "phoneBooth";
+        break;
+      case "roboter":
+        g = serviceRobot(this.bank.basic("#0e1214"), { body: cream, dark: metal, accent: r.accent });
+        vocab = "serviceRobot";
+        break;
+      case "palette":
+        g = palletStack({ wood, box: this.bank.lambert("#b48b5c", { surf: "paper" }) }, 2);
+        vocab = "pallet";
+        break;
+      case "fts":
+        g = agv({ body: cream, dark: metal, light: this.bank.basic("#3ddc84", { hdr: 1.6 }) });
+        vocab = "agv";
+        break;
+      case "werkbank":
+        g = workbench(1.6, { top: this.bank.lambert("#d9d6cf"), steel: metal, extra: cream });
+        vocab = "workbench";
+        break;
+      case "infusion":
+        g = ivStand(this.bank.basic("#79c7a0", { hdr: 1.3 }), { steel: this.bank.lambert("#a9b0b4", { surf: "steel" }), dark: metal, pump: cream, bag: this.bank.lambert("#e7f0f2", { transparent: true, opacity: 0.7 }) });
+        vocab = "ivStand";
+        break;
+      case "rollstuhl":
+        g = wheelchair({ frame: this.bank.lambert("#a9b0b4", { surf: "steel" }), seat: this.bank.lambert("#3d4a50", { surf: "leather" }), tire: metal });
+        vocab = "wheelchair";
+        break;
+      case "nachttisch":
+        g = bedsideCabinet({ body: cream, top: wood, dark: metal, glass: this.bank.lambert("#dfe8ea", { transparent: true, opacity: 0.45 }) });
+        vocab = "bedsideCabinet";
+        break;
       case "skulptur":
       default: {
         const grp = new THREE.Group();
@@ -1540,6 +1583,19 @@ export class RoomViewer {
     this.shadowsDirty();
     this.dirty = true;
     this.emitLayout();
+  }
+
+  /** Wörter aller Dinge im Raum (Vokabel-Check der Corporate-Räume) */
+  vocabInRoom(): VocabKey[] {
+    const r = this.room;
+    if (!r) return [];
+    const out = new Set<VocabKey>();
+    const skip = new Set<VocabKey>(["wall", "floor", "ceiling", "tiger", "beam"]);
+    r.root.traverse((o) => {
+      const v = (o.userData.item as ItemMeta | undefined)?.vocab;
+      if (v && !skip.has(v)) out.add(v);
+    });
+    return [...out];
   }
 
   deselect() {
@@ -2034,16 +2090,19 @@ export class RoomViewer {
       if (h.object.userData.noPick) continue;
       let o: THREE.Object3D | null = h.object;
       let owner: THREE.Object3D | null = null;
+      // Gestalten: Teile eines verschiebbaren Möbels (Monitor auf dem Tisch) greifen das ganze Möbel
+      let mover: THREE.Object3D | null = null;
       let hidden = false;
       while (o) {
         if (!o.visible) hidden = true;
         if (!owner && o.userData.item) owner = o;
+        if (!mover && (o.userData.item as ItemMeta | undefined)?.movable) mover = o;
         o = o.parent;
       }
       if (hidden) continue;
       const walk = (h.object.userData.walk ?? owner?.userData.walk) as number | undefined;
       const n = h.face ? h.face.normal.clone().transformDirection(h.object.matrixWorld) : new THREE.Vector3(0, 1, 0);
-      return { owner, meta: (owner?.userData.item ?? null) as ItemMeta | null, point: h.point, walk: typeof walk === "number" && n.y > 0.7 ? walk : null };
+      return { owner, mover, meta: (owner?.userData.item ?? null) as ItemMeta | null, point: h.point, walk: typeof walk === "number" && n.y > 0.7 ? walk : null };
     }
     return null;
   }
@@ -2058,7 +2117,7 @@ export class RoomViewer {
     let target: THREE.Object3D | null = null;
     if (hit && hit.walk === null && meta) {
       const shellPart = meta.vocab === "wall" || meta.vocab === "ceiling" || meta.vocab === "floor";
-      if (this.mode === "customize") target = meta.movable ? hit.owner : null;
+      if (this.mode === "customize") target = hit.mover;
       else if (!shellPart && (meta.vocab || meta.spot || meta.tutor || meta.cityPiece)) target = hit.owner;
     }
     this.setHover(target);
@@ -2103,7 +2162,7 @@ export class RoomViewer {
     }
     if (this.mode === "customize" && this.selected) {
       const hit = this.pick(e.clientX, e.clientY);
-      if (hit?.owner === this.selected) {
+      if (hit?.owner === this.selected || hit?.mover === this.selected) {
         mode = "item";
         grab = this.floorPoint(e.clientX, e.clientY, this.selected);
         if (grab) grab.sub(this.selected.position);
@@ -2228,8 +2287,8 @@ export class RoomViewer {
     if (!hit) return;
     const meta = hit.meta;
     if (this.mode === "customize") {
-      if (meta?.movable && hit.owner) {
-        this.select(hit.owner);
+      if (hit.mover) {
+        this.select(hit.mover);
         return;
       }
       this.select(null);

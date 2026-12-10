@@ -2,9 +2,9 @@
 
 import dynamic from "next/dynamic";
 import Image from "next/image";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useLocale, useT } from "@/lib/i18n";
-import { ROOMS, type RoomId } from "@/lib/situation-rooms/rooms";
+import { roomsOf, type RoomGroup, type RoomId } from "@/lib/situation-rooms/rooms";
 import { usePrefersReducedMotion } from "@/lib/motion";
 import { posterSrc } from "./posters";
 import { fluid } from "@/lib/fluid";
@@ -17,18 +17,20 @@ import { fluid } from "@/lib/fluid";
  */
 const RoomViewer = dynamic(() => import("./RoomViewer"), { ssr: false });
 
-/** Raum, den die Seite zuerst zeigt: die politische Verhandlung */
-const START_ROOM: RoomId = "frieden";
+/** Raum, den die Sektion zuerst zeigt: Situation Rooms die politische Verhandlung, Corporate das Büro */
+const START: Record<RoomGroup, RoomId> = { lernen: "frieden", corporate: "office" };
 /** So lange steht jedes große Bild, bis das nächste kommt (sechs Räume in 30 Sekunden) */
 const SLIDE_MS = 5000;
 
-export function SituationRooms() {
+export function SituationRooms({ group = "lernen" }: { group?: RoomGroup }) {
   const t = useT();
   const { locale } = useLocale();
-  const [active, setActive] = useState<RoomId>(START_ROOM);
+  const ROOMS = useMemo(() => roomsOf(group), [group]);
+  const corporate = group === "corporate";
+  const [active, setActive] = useState<RoomId>(START[group]);
   const [open, setOpen] = useState<RoomId | null>(null);
   const rootRef = useRef<HTMLDivElement>(null);
-  const activeRef = useRef<RoomId>(START_ROOM);
+  const activeRef = useRef<RoomId>(START[group]);
   const warm = useRef(false);
   const room = ROOMS.find((r) => r.id === active) ?? ROOMS[0];
 
@@ -49,7 +51,7 @@ export function SituationRooms() {
     if (!auto || !inView || hold || open || reduced) return;
     const id = window.setTimeout(() => setActive((a) => ROOMS[(ROOMS.findIndex((x) => x.id === a) + 1) % ROOMS.length].id), SLIDE_MS);
     return () => window.clearTimeout(id);
-  }, [active, auto, inView, hold, open, reduced]);
+  }, [active, auto, inView, hold, open, reduced, ROOMS]);
   const pick = (id: RoomId) => {
     setAuto(false);
     setActive(id);
@@ -94,10 +96,15 @@ export function SituationRooms() {
   return (
     <div ref={rootRef}>
       <p className="mt-7 max-w-2xl font-serif text-xl leading-[1.45] tracking-[-0.02em] text-[#4A2A18] sm:text-2xl sm:leading-[1.4]">
-        {t(
-          "Projekte, die sich in der Zielsprache der Lernenden an eigenen Interessen und Stärken orientieren",
-          "Projects in the learners’ target language, built around their own interests and strengths",
-        )}
+        {corporate
+          ? t(
+              "Berufliche Situationen realitätsnah simulieren – mit Fachsprache, die im Arbeitsalltag sofort trägt",
+              "Realistic simulations of workplace situations – with professional language that works on the job right away",
+            )
+          : t(
+              "Projekte, die sich in der Zielsprache der Lernenden an eigenen Interessen und Stärken orientieren",
+              "Projects in the learners’ target language, built around their own interests and strengths",
+            )}
       </p>
 
       <div className="mt-10 sm:mt-12">
@@ -147,7 +154,7 @@ export function SituationRooms() {
         </div>
 
         {/* Raumwahl */}
-        <div className="mt-4 grid grid-cols-3 gap-3 sm:grid-cols-6" role="tablist" aria-label={t("Situation Room wählen", "Choose a Situation Room")}>
+        <div className={`mt-4 grid grid-cols-3 gap-3 ${corporate ? "" : "sm:grid-cols-6"}`} role="tablist" aria-label={t("Situation Room wählen", "Choose a Situation Room")}>
           {ROOMS.map((r) => (
             <button
               key={r.id}
@@ -171,7 +178,22 @@ export function SituationRooms() {
 
         {/* Ablauf */}
         <ol className="mt-14 grid gap-8 border-t border-[#1C120C]/12 pt-8 sm:grid-cols-3">
-          {[
+          {(corporate
+            ? [
+                [
+                  t("Simulation", "Simulation"),
+                  t("Büro, Fertigung und Station wie im echten Betrieb – mit KI-Agenten, Maschinen und Patientensimulator", "Office, shop floor and ward as in real operations – with AI agents, machines and a patient simulator"),
+                ],
+                [
+                  t("Fachsprache im Einsatz", "Professional language in action"),
+                  t("Meetings, Störmeldungen, Übergaben und Debriefings – genau die Sprache, die der Beruf verlangt", "Meetings, fault reports, handovers and debriefings – exactly the language the job demands"),
+                ],
+                [
+                  t("Gestaltung", "Design"),
+                  t("Teams bauen Arbeitsplatz, Abläufe und Station selbst um – und begründen ihre Entscheidungen", "Teams rebuild their workplace, workflows and ward themselves – and justify their decisions"),
+                ],
+              ]
+            : [
             [
               t("Erkundung", "Exploration"),
               t("Situation Rooms liefern Inspiration für die Anwendung von Sprache in Projekten", "Situation Rooms provide inspiration for using language in projects"),
@@ -187,7 +209,7 @@ export function SituationRooms() {
                 "Freely designing Situation Rooms to support further use of the language in the learner’s own world",
               ),
             ],
-          ].map(([title, body], i) => (
+          ]).map(([title, body], i) => (
             <li key={title} className="list-none">
               <p className="text-sm font-semibold uppercase tracking-[0.2em] text-[#C65220]/80">0{i + 1}</p>
               <p className="mt-2 text-xl font-semibold tracking-[-0.02em] text-[#1C120C]">{title}</p>

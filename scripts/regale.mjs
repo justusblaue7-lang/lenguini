@@ -8,7 +8,18 @@ import fs from "fs";
 import path from "path";
 import { createHash } from "crypto";
 
-const ROOMS = { job: "Der ideale Job", frieden: "Politische Verhandlung", zukunft: "Die Zukunftsstadt", bestseller: "Der Bestseller", studio: "Der nächste Netflix-Hit", business: "Mein erstes Business" };
+const ROOMS = {
+  job: "Der ideale Job",
+  frieden: "Politische Verhandlung",
+  zukunft: "Die Zukunftsstadt",
+  bestseller: "Der Bestseller",
+  studio: "Der nächste Netflix-Hit",
+  business: "Mein erstes Business",
+  // Corporate Education
+  office: "Das Büro 2035",
+  factory: "Die Smart Factory",
+  klinik: "Die Gesundheitsstation der Zukunft",
+};
 const here = path.join(import.meta.dirname, "..");
 const out = path.join(here, "regal-build");
 const norm = (s) => s.normalize("NFC").toLowerCase();

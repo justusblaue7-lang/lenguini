@@ -6,6 +6,7 @@
  * (im Entwicklungsmodus meldet die Konsole fehlende Einträge).
  */
 import type { TargetLang } from "./vocab";
+import { D_CORP } from "./room-i18n-corp";
 
 const D: Record<string, [es: string, fr: string]> = {
   "Die Stadt funktioniert! Alle sechs Anzeigen sind grün.": ["¡La ciudad funciona! Los seis indicadores están en verde.", "La ville fonctionne ! Les six indicateurs sont au vert."],
@@ -481,7 +482,7 @@ const reported = new Set<string>();
 export function trRoom(lang: TargetLang, de: string, en: string): string {
   if (lang === "de") return de;
   if (lang === "en") return en;
-  const e = D[de];
+  const e = D[de] ?? D_CORP[de];
   if (e) return lang === "es" ? e[0] : e[1];
   if (process.env.NODE_ENV !== "production" && !reported.has(de) && de.trim()) {
     reported.add(de);

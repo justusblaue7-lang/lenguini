@@ -25,6 +25,9 @@ export const ROOM_MODELS: Record<RoomId, string[]> = {
     "cardboard_box_01", "plastic_crate_01", "plastic_crate_03", "metal_toolbox", "spray_paint_bottles", "wooden_crate_01", "wooden_crate_02", "classic_laptop", "wicker_basket_01", "boombox",
     "tool_cart", "metal_tool_chest", "CashRegister_01", "food_apple_01", "standing_chalkboard_01", "throw_pillows_01", "pachira_aquatica_01", "planter_pot_clay", "wine_barrel_01", "industrial_pipe_lamp", "hand_truck", "hanging_industrial_lamp",
   ],
+  office: ["sofa_02", "throw_pillows_01", "modern_arm_chair_01", "ceramic_vase_01", "pachira_aquatica_01", "fern_02", "calathea_orbifolia_01", "potted_plant_04"],
+  factory: ["tool_cart", "metal_tool_chest", "steel_frame_shelves_01", "hand_truck", "hanging_industrial_lamp", "plastic_crate_01", "plastic_crate_03", "cardboard_box_01", "metal_toolbox", "Drill_01", "pachira_aquatica_01", "wall_clock"],
+  klinik: ["pachira_aquatica_01", "calathea_orbifolia_01", "modern_arm_chair_01", "potted_plant_04", "binder_notebook", "wall_clock", "ceramic_vase_02"],
 };
 
 /** Möbel zum Hinzufügen (Gestalten) – kommen nach dem Betreten nach */
