@@ -2,7 +2,7 @@
 
 import Image from "next/image";
 import { createContext, useContext, useState } from "react";
-import { useT } from "@/lib/i18n";
+import { useRoomT } from "./room-t";
 import { roomById, type RoomId } from "@/lib/situation-rooms/rooms";
 import { taskIn } from "@/lib/situation-rooms/task-lang";
 import { tasksOf, useSituationState } from "@/lib/situation-rooms/store";
@@ -29,7 +29,7 @@ export function GermanToggle({ className = "" }: { className?: string }) {
       type="button"
       onClick={() => setGerman(!german)}
       aria-pressed={german}
-      className={`shrink-0 rounded-full px-2.5 py-1 text-[0.72rem] font-semibold transition-colors ${german ? "bg-[#1C120C] text-white hover:bg-[#3A2216]" : "bg-[#1C120C]/6 text-[#1C120C]/70 hover:bg-[#1C120C]/12"} ${className}`}
+      className={`shrink-0 rounded-[2px] px-2.5 py-1 text-[0.72rem] font-semibold transition-colors ${german ? "bg-[#1C120C] text-white hover:bg-[#3A2216]" : "bg-[#1C120C]/6 text-[#1C120C]/70 hover:bg-[#1C120C]/12"} ${className}`}
     >
       {german ? ENDONYM[lang] : "Auf Deutsch"}
     </button>
@@ -41,7 +41,7 @@ export function GermanToggle({ className = "" }: { className?: string }) {
  * erreichbar, mit Fähigkeit, Aufgabe und Lenguinis Tipp; zum kleinen Reiter einklappbar.
  */
 export function WhiteboardTask({ focus }: { focus: string | null }) {
-  const t = useT();
+  const t = useRoomT();
   const tl = useContext(TaskLang);
   const room = roomById(tl.room);
   const status = tasksOf(useSituationState(), tl.room);
@@ -107,7 +107,7 @@ export function WhiteboardTask({ focus }: { focus: string | null }) {
         {tx("body")}
       </p>
       <p className="mt-2.5 flex gap-2 rounded-lg bg-[#F26A21]/8 px-2.5 py-2 text-[0.8rem] leading-[1.4] text-[#6B3B24]">
-        <span className="relative mt-0.5 h-5 w-5 shrink-0 overflow-hidden rounded-full bg-[#F26A21]">
+        <span className="relative mt-0.5 h-5 w-5 shrink-0 overflow-hidden rounded-[2px] bg-[#F26A21]">
           <Image src="/lenguini-face.png" width={20} height={20} alt="" className="h-full w-full object-cover" />
         </span>
         <span lang={txLang}>{tx("hint")}</span>

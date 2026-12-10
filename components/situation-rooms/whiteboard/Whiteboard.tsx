@@ -1,5 +1,6 @@
 "use client";
 
+import { fillRoom } from "@/lib/situation-rooms/room-i18n";
 import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { flushSync } from "react-dom";
 import {
@@ -1037,7 +1038,7 @@ export function Whiteboard({ roomId, letter, title, t, focusTask = null, onClose
     <div
       role="dialog"
       aria-modal="true"
-      aria-label={t(`Whiteboard – Raum ${letter}`, `Whiteboard – room ${letter}`)}
+      aria-label={fillRoom(t("Whiteboard – Raum {letter}", "Whiteboard – room {letter}"), { letter })}
       className={`fixed inset-0 z-[130] select-none bg-[#F7F3EE] text-[#1C120C] transition-[opacity,transform] duration-300 ease-out ${shown ? "scale-100 opacity-100" : "scale-[0.985] opacity-0"}`}
       onDragOver={(e) => {
         if ([...e.dataTransfer.items].some((i) => i.kind === "file")) e.preventDefault();
@@ -1194,7 +1195,7 @@ export function Whiteboard({ roomId, letter, title, t, focusTask = null, onClose
                         data-plus={d}
                         title={t("Ast hinzufügen (ziehen: verbinden)", "Add branch (drag: connect)")}
                         aria-label={t("Ast hinzufügen", "Add branch")}
-                        className="group absolute z-[2] flex h-7 w-7 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full bg-white text-[#F26A21] shadow-[0_2px_8px_rgba(60,30,15,0.2)] ring-1 ring-[#F26A21]/40 transition hover:scale-110 hover:bg-[#F26A21] hover:text-white"
+                        className="group absolute z-[2] flex h-7 w-7 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-[2px] bg-white text-[#F26A21] shadow-[0_2px_8px_rgba(60,30,15,0.2)] ring-1 ring-[#F26A21]/40 transition hover:scale-110 hover:bg-[#F26A21] hover:text-white"
                         style={{ left: x + (d === "e" ? off : d === "w" ? -off : 0), top: y + (d === "s" ? off : d === "n" ? -off : 0) }}
                       >
                         <svg viewBox="0 0 16 16" className="h-3.5 w-3.5" aria-hidden="true">
@@ -1339,13 +1340,13 @@ export function Whiteboard({ roomId, letter, title, t, focusTask = null, onClose
               <>
                 {INK_IDS.map((c) => (
                   <button key={c} type="button" title={t(...INKS[c].label)} aria-label={t(...INKS[c].label)} onClick={() => setPenColor(c)} className={`flex h-8 w-8 items-center justify-center rounded-lg transition ${penColor === c ? "bg-[#1C120C]/8" : "hover:bg-[#1C120C]/5"}`}>
-                    <span className={`block h-4 w-4 rounded-full ${penColor === c ? "ring-2 ring-[#F26A21] ring-offset-2" : ""}`} style={{ background: INKS[c].c }} />
+                    <span className={`block h-4 w-4 rounded-[2px] ${penColor === c ? "ring-2 ring-[#F26A21] ring-offset-2" : ""}`} style={{ background: INKS[c].c }} />
                   </button>
                 ))}
                 <Sep />
                 {[2, 4, 8].map((w) => (
-                  <button key={w} type="button" title={`${w}px`} aria-label={t(`Strichstärke ${w}`, `Stroke width ${w}`)} onClick={() => setPenWidth(w)} className={`flex h-8 w-8 items-center justify-center rounded-lg transition ${penWidth === w ? "bg-[#1C120C]/8" : "hover:bg-[#1C120C]/5"}`}>
-                    <span className="block rounded-full bg-[#1C120C]" style={{ width: w + 3, height: w + 3 }} />
+                  <button key={w} type="button" title={`${w}px`} aria-label={fillRoom(t("Strichstärke {w}", "Stroke width {w}"), { w })} onClick={() => setPenWidth(w)} className={`flex h-8 w-8 items-center justify-center rounded-lg transition ${penWidth === w ? "bg-[#1C120C]/8" : "hover:bg-[#1C120C]/5"}`}>
+                    <span className="block rounded-[2px] bg-[#1C120C]" style={{ width: w + 3, height: w + 3 }} />
                   </button>
                 ))}
               </>
@@ -1415,12 +1416,12 @@ export function Whiteboard({ roomId, letter, title, t, focusTask = null, onClose
       {/* Leeres Board */}
       {empty && !draft && (
         <div className="pointer-events-none absolute inset-0 grid place-items-center p-6">
-          <div className="pointer-events-auto w-full max-w-md rounded-[1.75rem] bg-white/96 p-7 text-center shadow-[0_24px_60px_rgba(60,30,15,0.16)] ring-1 ring-[#1C120C]/8">
+          <div className="pointer-events-auto w-full max-w-md rounded-[3px] bg-white/96 p-7 text-center shadow-[0_24px_60px_rgba(60,30,15,0.16)] ring-1 ring-[#1C120C]/8">
             <p className="text-[0.7rem] font-semibold uppercase tracking-[0.2em] text-[#C65220]/80">{t("Dein Whiteboard", "Your whiteboard")}</p>
             <h2 className="mt-2 text-2xl font-semibold tracking-[-0.03em]">{t("Ideen sammeln, ordnen, verbinden", "Collect, organise and connect ideas")}</h2>
             <p className="mt-2 text-[0.95rem] leading-6 text-[#4A2A18]/85">{t("Notizen, Formen, Pfeile, Skizzen und Bilder – oder mit Feynman freie Assoziationen zum Thema sammeln.", "Sticky notes, shapes, arrows, sketches and images – or collect free associations on the topic with Feynman.")}</p>
             <div className="mt-5 flex flex-wrap justify-center gap-2">
-              <button type="button" onClick={startFeynman} className="rounded-full bg-[#F26A21] px-5 py-2.5 text-[0.9rem] font-semibold text-white transition hover:bg-[#C65220]">
+              <button type="button" onClick={startFeynman} className="rounded-[2px] bg-[#F26A21] px-5 py-2.5 text-[0.9rem] font-semibold text-white transition hover:bg-[#C65220]">
                 {t("Feynman starten", "Start Feynman")}
               </button>
               <button
@@ -1430,7 +1431,7 @@ export function Whiteboard({ roomId, letter, title, t, focusTask = null, onClose
                   const n = makeNode("note", cx, cy, { fill: noteFill });
                   insertItems([n], [n.id], n.id);
                 }}
-                className="rounded-full bg-[#1C120C]/6 px-5 py-2.5 text-[0.9rem] font-semibold transition hover:bg-[#1C120C]/12"
+                className="rounded-[2px] bg-[#1C120C]/6 px-5 py-2.5 text-[0.9rem] font-semibold transition hover:bg-[#1C120C]/12"
               >
                 {t("Notiz anlegen", "Add a sticky note")}
               </button>
@@ -1447,7 +1448,7 @@ export function Whiteboard({ roomId, letter, title, t, focusTask = null, onClose
             <h2 className="text-lg font-semibold">{t("Ganzes Board leeren?", "Clear the whole board?")}</h2>
             <p className="mt-1.5 text-[0.92rem] text-[#4A2A18]/80">{t("Mit Rückgängig lässt sich das wiederherstellen, solange das Board offen ist.", "You can undo this as long as the board is open.")}</p>
             <div className="mt-5 flex justify-end gap-2">
-              <button type="button" onClick={() => setConfirmClear(false)} className="rounded-full px-4 py-2 text-[0.88rem] font-semibold hover:bg-[#1C120C]/6">
+              <button type="button" onClick={() => setConfirmClear(false)} className="rounded-[2px] px-4 py-2 text-[0.88rem] font-semibold hover:bg-[#1C120C]/6">
                 {t("Abbrechen", "Cancel")}
               </button>
               <button
@@ -1457,7 +1458,7 @@ export function Whiteboard({ roomId, letter, title, t, focusTask = null, onClose
                   setSel([]);
                   setConfirmClear(false);
                 }}
-                className="rounded-full bg-[#D2453B] px-4 py-2 text-[0.88rem] font-semibold text-white hover:bg-[#b5372e]"
+                className="rounded-[2px] bg-[#D2453B] px-4 py-2 text-[0.88rem] font-semibold text-white hover:bg-[#b5372e]"
               >
                 {t("Leeren", "Clear")}
               </button>
@@ -1467,7 +1468,7 @@ export function Whiteboard({ roomId, letter, title, t, focusTask = null, onClose
       )}
 
       {(toast || busy) && (
-        <div role="status" className="pointer-events-none absolute bottom-6 left-1/2 -translate-x-1/2 rounded-full bg-[#1C120C] px-4 py-2 text-[0.85rem] font-semibold text-white shadow-lg">
+        <div role="status" className="pointer-events-none absolute bottom-6 left-1/2 -translate-x-1/2 rounded-[2px] bg-[#1C120C] px-4 py-2 text-[0.85rem] font-semibold text-white shadow-lg">
           {busy ? t("Einen Moment …", "One moment …") : toast}
         </div>
       )}
@@ -1661,12 +1662,12 @@ function ContextBar({
       {(notes.length > 0 || shapes.length > 0) && (
         <div className="relative">
           <IconButton label={t("Farbe", "Colour")} onClick={() => setOpen(open === "fill" ? null : "fill")}>
-            <span className="block h-5 w-5 rounded-full ring-1 ring-[#1C120C]/20" style={{ background: curFill && curFill !== "none" ? FILLS[curFill].bg : "repeating-linear-gradient(45deg,#fff 0 3px,#ddd 3px 6px)" }} />
+            <span className="block h-5 w-5 rounded-[2px] ring-1 ring-[#1C120C]/20" style={{ background: curFill && curFill !== "none" ? FILLS[curFill].bg : "repeating-linear-gradient(45deg,#fff 0 3px,#ddd 3px 6px)" }} />
           </IconButton>
           {open === "fill" && (
             <div className={`${pop} grid w-max grid-cols-5 gap-1.5`}>
               {fills.map((f) => (
-                <button key={f} type="button" title={t(...FILLS[f].label)} aria-label={t(...FILLS[f].label)} onClick={() => onFill(f)} className={`h-7 w-7 rounded-full transition hover:scale-110 ${curFill === f ? "ring-2 ring-[#F26A21] ring-offset-2" : "ring-1 ring-[#1C120C]/15"}`} style={{ background: f === "none" ? "repeating-linear-gradient(45deg,#fff 0 3px,#ddd 3px 6px)" : FILLS[f].bg }} />
+                <button key={f} type="button" title={t(...FILLS[f].label)} aria-label={t(...FILLS[f].label)} onClick={() => onFill(f)} className={`h-7 w-7 rounded-[2px] transition hover:scale-110 ${curFill === f ? "ring-2 ring-[#F26A21] ring-offset-2" : "ring-1 ring-[#1C120C]/15"}`} style={{ background: f === "none" ? "repeating-linear-gradient(45deg,#fff 0 3px,#ddd 3px 6px)" : FILLS[f].bg }} />
               ))}
             </div>
           )}
@@ -1718,12 +1719,12 @@ function ContextBar({
       {lines.length > 0 && (
         <div className="relative">
           <IconButton label={t("Linienfarbe", "Line colour")} onClick={() => setOpen(open === "ink" ? null : "ink")}>
-            <span className="block h-1.5 w-5 rounded-full" style={{ background: curInk ? INKS[curInk].c : "#1C120C" }} />
+            <span className="block h-1.5 w-5 rounded-[2px]" style={{ background: curInk ? INKS[curInk].c : "#1C120C" }} />
           </IconButton>
           {open === "ink" && (
             <div className={`${pop} flex gap-1.5`}>
               {INK_IDS.map((c) => (
-                <button key={c} type="button" title={t(...INKS[c].label)} aria-label={t(...INKS[c].label)} onClick={() => onInk(c)} className={`h-7 w-7 rounded-full transition hover:scale-110 ${curInk === c ? "ring-2 ring-[#F26A21] ring-offset-2" : ""}`} style={{ background: INKS[c].c }} />
+                <button key={c} type="button" title={t(...INKS[c].label)} aria-label={t(...INKS[c].label)} onClick={() => onInk(c)} className={`h-7 w-7 rounded-[2px] transition hover:scale-110 ${curInk === c ? "ring-2 ring-[#F26A21] ring-offset-2" : ""}`} style={{ background: INKS[c].c }} />
               ))}
             </div>
           )}

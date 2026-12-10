@@ -4,7 +4,7 @@ import Image from "next/image";
 import dynamic from "next/dynamic";
 import { useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
-import { useLocale, useT } from "@/lib/i18n";
+import { useLocale } from "@/lib/i18n";
 import { usePrefersReducedMotion } from "@/lib/motion";
 import { ROOMS, roomById, type RoomId, type RoomTask } from "@/lib/situation-rooms/rooms";
 import {
@@ -38,6 +38,7 @@ import { posterSrc } from "./posters";
 import { ShelfPanel, type ShelfDoc } from "./ShelfPanel";
 import { briefIn, taskIn } from "@/lib/situation-rooms/task-lang";
 import { GermanToggle, TaskLang } from "./task-lang-ui";
+import { useRoomT, useRoomTv } from "./room-t";
 
 // Das Whiteboard erst laden, wenn es jemand öffnet
 const Whiteboard = dynamic(() => import("./whiteboard/Whiteboard").then((m) => m.Whiteboard), { ssr: false });
@@ -55,7 +56,7 @@ type PhoneTool = Mode | "board" | "shelf" | "recall" | "tutor";
 
 const INK = "#1C120C";
 const PANEL = "rounded-2xl bg-[#FFFBF6]/94 shadow-[0_18px_48px_rgba(60,30,15,0.18)] ring-1 ring-[#1C120C]/8 backdrop-blur-xl";
-const CHIP = "rounded-full px-3 py-1.5 text-[0.8rem] font-semibold transition-colors";
+const CHIP = "rounded-[2px] px-3 py-1.5 text-[0.8rem] font-semibold transition-colors";
 
 const WALLS = ["#f4efe7", "#e9dcc4", "#dfe3d6", "#ecd9cc", "#d6dde3", "#2b2522"];
 const ACCENTS = ["#F26A21", "#C65220", "#2b2522", "#6f8a5c", "#3A6EA5", "#e9dcc4"];
@@ -121,7 +122,8 @@ function speak(text: string, lang: TargetLang) {
 }
 
 export default function RoomViewer({ roomId, onClose, onSwitch, initialSpot }: { roomId: RoomId; onClose: () => void; onSwitch: (id: RoomId) => void; initialSpot?: string }) {
-  const t = useT();
+  const t = useRoomT();
+  const tv = useRoomTv();
   const { locale } = useLocale();
   const reduced = usePrefersReducedMotion();
   const state = useSituationState();
@@ -168,7 +170,7 @@ export default function RoomViewer({ roomId, onClose, onSwitch, initialSpot }: {
   // Touch-Geräte bekommen Hinweise fürs Wischen und Tippen (der Raum öffnet sich nur im Browser)
   const [touch] = useState(() => typeof window !== "undefined" && window.matchMedia("(pointer: coarse)").matches);
 
-  const placeName = locale === "de" ? room.place.de : room.place.en;
+  const placeName = t(room.place.de, room.place.en);
   const loadKey = `${engineTick}|${roomId}|${locale}`;
   const ready = engineTick > 0 && loadedKey === loadKey;
   const lookKey = JSON.stringify(look);
@@ -257,7 +259,7 @@ export default function RoomViewer({ roomId, onClose, onSwitch, initialSpot }: {
     let alive = true;
     const key = loadKey;
     eng
-      .load(roomId, latest.current.look, locale, latest.current.placeName)
+      .load(roomId, latest.current.look, lang, latest.current.placeName)
       .then(() => {
         if (!alive) return;
         eng.setMode(latest.current.mode === "design" ? "customize" : "explore");
@@ -278,7 +280,7 @@ export default function RoomViewer({ roomId, onClose, onSwitch, initialSpot }: {
     return () => {
       alive = false;
     };
-  }, [loadKey, roomId, locale]);
+  }, [loadKey, roomId, lang]);
 
   // Das eigene Board als Vorschau auf die Tafel im Raum legen
   useEffect(() => {
@@ -444,18 +446,18 @@ export default function RoomViewer({ roomId, onClose, onSwitch, initialSpot }: {
   const grade = (taskId: string, status: TaskStatus) => {
     setTaskStatus(roomId, taskId, status);
     const task = room.tasks.find((x) => x.id === taskId);
-    const title = task ? t(task.title.de, task.title.en) : "";
-    if (status === "submitted") say(t(`Danke! Ich schaue mir „${title}“ an.`, `Thanks! I’ll take a look at “${title}”.`));
+    const title = task ? taskIn(roomId, task, "title", lang) : "";
+    if (status === "submitted") say(tv("Danke! Ich schaue mir „{title}“ an.", "Thanks! I’ll take a look at “{title}”.", { title }));
     if (status === "revise") {
       engineRef.current?.tutorGesture("nod");
-      say(t(`Fast! Bei „${title}“ geht noch mehr – lies meinen Tipp.`, `Almost! “${title}” can go further – read my tip.`));
+      say(tv("Fast! Bei „{title}“ geht noch mehr – lies meinen Tipp.", "Almost! “{title}” can go further – read my tip.", { title }));
     }
     if (status === "approved") {
       engineRef.current?.tutorGesture("cheer");
       if (isUnlocked(getSituationState(), roomId)) {
         setCelebrate(roomId);
         say(t("Alle vier bestanden – der Raum gehört dir!", "All four passed – the room is yours!"));
-      } else say(t(`„${title}“: bestanden. Stark gemacht!`, `“${title}”: passed. Well done!`));
+      } else say(tv("„{title}“: bestanden. Stark gemacht!", "“{title}”: passed. Well done!", { title }));
     }
   };
   const gradeAll = () => {
@@ -526,7 +528,7 @@ export default function RoomViewer({ roomId, onClose, onSwitch, initialSpot }: {
           {failed ? (
             <div className={`${PANEL} px-5 py-3 text-sm font-semibold`}>{t("Dieser Browser kann den Raum nicht darstellen (WebGL fehlt).", "This browser can’t display the room (WebGL missing).")}</div>
           ) : (
-            <span className="h-10 w-10 animate-spin rounded-full border-[3px] border-white/50 border-t-[#F26A21]" />
+            <span className="h-10 w-10 animate-spin rounded-[2px] border-[3px] border-white/50 border-t-[#F26A21]" />
           )}
         </div>
       </div>
@@ -545,14 +547,14 @@ export default function RoomViewer({ roomId, onClose, onSwitch, initialSpot }: {
               type="button"
               data-sr-hud
               onClick={() => engineRef.current?.inspect(s.id)}
-              className="group absolute left-0 top-0 -ml-5 -mt-5 flex h-10 w-10 items-center justify-center rounded-full opacity-0 transition-opacity duration-200 focus-visible:outline-none"
+              className="group absolute left-0 top-0 -ml-5 -mt-5 flex h-10 w-10 items-center justify-center rounded-[2px] opacity-0 transition-opacity duration-200 focus-visible:outline-none"
               aria-label={`${i + 1}: ${t(s.title.de, s.title.en)}`}
             >
-              <span className="absolute inset-0 rounded-full bg-[#F26A21]/25 motion-safe:animate-ping" style={{ animationDuration: "2.4s" }} />
-              <span className={`relative flex h-8 w-8 items-center justify-center rounded-full text-sm font-bold shadow-[0_6px_16px_rgba(60,30,15,0.35)] ring-2 ring-white ${st === "approved" ? "bg-[#1C120C] text-[#F6A160]" : "bg-[#F26A21] text-white"} group-focus-visible:ring-[#1C120C]`}>
+              <span className="absolute inset-0 rounded-[2px] bg-[#F26A21]/25 motion-safe:animate-ping" style={{ animationDuration: "2.4s" }} />
+              <span className={`relative flex h-8 w-8 items-center justify-center rounded-[2px] text-sm font-bold shadow-[0_6px_16px_rgba(60,30,15,0.35)] ring-2 ring-white ${st === "approved" ? "bg-[#1C120C] text-[#F6A160]" : "bg-[#F26A21] text-white"} group-focus-visible:ring-[#1C120C]`}>
                 {st === "approved" ? "✓" : i + 1}
               </span>
-              <span className="pointer-events-none absolute left-11 top-1/2 -translate-y-1/2 whitespace-nowrap rounded-full bg-[#1C120C] px-3 py-1 text-[0.8rem] font-semibold text-white opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100">
+              <span className="pointer-events-none absolute left-11 top-1/2 -translate-y-1/2 whitespace-nowrap rounded-[2px] bg-[#1C120C] px-3 py-1 text-[0.8rem] font-semibold text-white opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100">
                 {t(s.title.de, s.title.en)}
               </span>
             </button>
@@ -568,15 +570,15 @@ export default function RoomViewer({ roomId, onClose, onSwitch, initialSpot }: {
           type="button"
           data-sr-hud
           onClick={() => openBoard()}
-          className="group absolute left-0 top-0 -ml-5 -mt-5 flex h-10 w-10 items-center justify-center rounded-full opacity-0 transition-opacity duration-200 focus-visible:outline-none"
+          className="group absolute left-0 top-0 -ml-5 -mt-5 flex h-10 w-10 items-center justify-center rounded-[2px] opacity-0 transition-opacity duration-200 focus-visible:outline-none"
           aria-label={t("Whiteboard öffnen", "Open the whiteboard")}
         >
-          <span className="relative flex h-8 w-8 items-center justify-center rounded-full bg-white text-[#1C120C] shadow-[0_6px_16px_rgba(60,30,15,0.35)] ring-2 ring-[#F26A21] group-hover:bg-[#F26A21] group-hover:text-white group-focus-visible:ring-[#1C120C]">
+          <span className="relative flex h-8 w-8 items-center justify-center rounded-[2px] bg-white text-[#1C120C] shadow-[0_6px_16px_rgba(60,30,15,0.35)] ring-2 ring-[#F26A21] group-hover:bg-[#F26A21] group-hover:text-white group-focus-visible:ring-[#1C120C]">
             <svg viewBox="0 0 24 24" className="h-4 w-4" aria-hidden="true">
               <path d="m4.5 19.5 1-4L16 5l3 3L8.5 18.5zM14 7l3 3" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
             </svg>
           </span>
-          <span className="pointer-events-none absolute left-11 top-1/2 -translate-y-1/2 whitespace-nowrap rounded-full bg-[#1C120C] px-3 py-1 text-[0.8rem] font-semibold text-white opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100">
+          <span className="pointer-events-none absolute left-11 top-1/2 -translate-y-1/2 whitespace-nowrap rounded-[2px] bg-[#1C120C] px-3 py-1 text-[0.8rem] font-semibold text-white opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100">
             Whiteboard
           </span>
         </button>
@@ -688,7 +690,7 @@ export default function RoomViewer({ roomId, onClose, onSwitch, initialSpot }: {
               >
                 {label}
                 {m === "design" && !unlocked && <LockIcon />}
-                {m === "project" && <span className={`rounded-full px-1.5 text-[0.7rem] ${mode === m ? "bg-white/15" : "bg-[#F26A21]/12 text-[#C65220]"}`}>{approvedCount}/4</span>}
+                {m === "project" && <span className={`rounded-[2px] px-1.5 text-[0.7rem] ${mode === m ? "bg-white/15" : "bg-[#F26A21]/12 text-[#C65220]"}`}>{approvedCount}/4</span>}
               </button>
             ))}
           </div>
@@ -702,7 +704,7 @@ export default function RoomViewer({ roomId, onClose, onSwitch, initialSpot }: {
             <svg viewBox="0 0 24 24" className="h-5 w-5 text-[#F26A21]" aria-hidden="true">
               <path d="M3.5 4.5h17v11h-17zM8 19.5l4-4 4 4M7 9.5l3 2 3-3 4 2.5" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
             </svg>
-            <span className="hidden lg:inline">Whiteboard</span>
+            <span className="hidden lg:inline">{t("Whiteboard", "Whiteboard")}</span>
           </button>
           <button
             type="button"
@@ -718,11 +720,11 @@ export default function RoomViewer({ roomId, onClose, onSwitch, initialSpot }: {
             type="button"
             onClick={() => (recallOpen ? closeRecall() : openRecall())}
             aria-pressed={recallOpen}
-            title="Recall"
+            title={t("Recall", "Recall")}
             className={`${PANEL} relative flex h-12 items-center gap-2 px-3.5 text-sm font-semibold hover:bg-white ${recallOpen ? "ring-2 ring-[#F26A21]" : ""}`}
           >
             <RecallIcon />
-            <span className="hidden lg:inline">Recall</span>
+            <span className="hidden lg:inline">{t("Recall", "Recall")}</span>
           </button>
           <button
             type="button"
@@ -731,17 +733,17 @@ export default function RoomViewer({ roomId, onClose, onSwitch, initialSpot }: {
             title={t("Lenguini fragen", "Ask Lenguini")}
             className={`${PANEL} relative flex h-12 items-center gap-2 py-1.5 pl-1.5 pr-3 text-sm font-semibold hover:bg-white ${tutorOpen ? "ring-2 ring-[#F26A21]" : ""}`}
           >
-            <span className="relative h-9 w-9 overflow-hidden rounded-full bg-[#F26A21] ring-2 ring-white">
+            <span className="relative h-9 w-9 overflow-hidden rounded-[2px] bg-[#F26A21] ring-2 ring-white">
               <Image src="/lenguini-face.png" width={36} height={36} alt="" className="h-full w-full object-cover" />
             </span>
-            <span className="hidden lg:inline">Tutor</span>
-            {waiting > 0 && <span className="absolute -right-1 -top-1 flex h-5 min-w-5 items-center justify-center rounded-full bg-[#F26A21] px-1 text-[0.7rem] font-bold text-white ring-2 ring-white">{waiting}</span>}
+            <span className="hidden lg:inline">{t("Tutor", "Tutor")}</span>
+            {waiting > 0 && <span className="absolute -right-1 -top-1 flex h-5 min-w-5 items-center justify-center rounded-[2px] bg-[#F26A21] px-1 text-[0.7rem] font-bold text-white ring-2 ring-white">{waiting}</span>}
           </button>
         </div>
 
         <div className="pointer-events-auto ml-auto flex shrink-0 items-center gap-2">
-          <div className={`${PANEL} flex items-center gap-1 p-1.5 phone:hidden`} role="group" aria-label={t("Wörter im Raum in", "Words in the room in")}>
-            <span className="hidden px-2 text-[0.7rem] font-semibold uppercase tracking-[0.16em] text-[#1C120C]/45 xl:inline">{t("Wörter", "Words")}</span>
+          <div className={`${PANEL} flex items-center gap-1 p-1.5 phone:hidden`} role="group" aria-label={t("Sprache im Raum", "Language of the room")}>
+            <span className="hidden px-2 text-[0.7rem] font-semibold uppercase tracking-[0.16em] text-[#1C120C]/45 xl:inline">{t("Sprache", "Language")}</span>
             {TARGET_LANGS.map((l) => (
               <button
                 key={l.id}
@@ -773,12 +775,12 @@ export default function RoomViewer({ roomId, onClose, onSwitch, initialSpot }: {
           onClick={() => (panelOpen ? phoneTool("explore") : setMenu((m) => !m))}
           aria-expanded={menu}
           aria-label={panelOpen ? t("Zurück in den Raum", "Back to the room") : t("Menü", "Menu")}
-          className={`${PANEL} absolute bottom-[max(1rem,env(safe-area-inset-bottom))] right-4 z-[7] flex h-12 w-12 items-center justify-center !rounded-full roomy:hidden`}
+          className={`${PANEL} absolute bottom-[max(1rem,env(safe-area-inset-bottom))] right-4 z-[7] flex h-12 w-12 items-center justify-center !rounded-[2px] roomy:hidden`}
         >
           <svg viewBox="0 0 24 24" className="h-6 w-6 text-[#C65220]" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
             <path d={menu || panelOpen ? "M6.5 6.5l11 11M17.5 6.5l-11 11" : "M5 8h14M5 12h14M5 16h14"} />
           </svg>
-          {waiting > 0 && !menu && !panelOpen && <span className="absolute right-0 top-0 h-3 w-3 rounded-full bg-[#F26A21] ring-2 ring-white" />}
+          {waiting > 0 && !menu && !panelOpen && <span className="absolute right-0 top-0 h-3 w-3 rounded-[2px] bg-[#F26A21] ring-2 ring-white" />}
         </button>
       )}
       {menu && !panelOpen && !inspectSpot && (
@@ -787,10 +789,10 @@ export default function RoomViewer({ roomId, onClose, onSwitch, initialSpot }: {
           [
             ["project", t("Projekt", "Project"), false, "M8 5.5h11M8 12h11M8 18.5h11M4.5 5.5h.01M4.5 12h.01M4.5 18.5h.01"],
             ...(unlocked ? ([["design", t("Gestalten", "Design"), false, "M4.5 19.5l1-4L16 5l3 3L8.5 18.5zM14 7l3 3"]] as const) : []),
-            ["board", "Whiteboard", false, "M3.5 4.5h17v11h-17zM8 19.5l4-4 4 4M7 9.5l3 2 3-3 4 2.5"],
+            ["board", t("Whiteboard", "Whiteboard"), false, "M3.5 4.5h17v11h-17zM8 19.5l4-4 4 4M7 9.5l3 2 3-3 4 2.5"],
             ["shelf", t("Regal", "Shelf"), shelfOpen, SHELF_PATH],
-            ["recall", "Recall", recallOpen, "M5 4.5h10.5a1.5 1.5 0 0 1 1.5 1.5v12.5a1.5 1.5 0 0 1-1.5 1.5H5a1.5 1.5 0 0 1-1.5-1.5V6A1.5 1.5 0 0 1 5 4.5ZM7.5 9h5.5M7.5 12.5h3.5M20.5 8v9"],
-            ["tutor", "Tutor", tutorOpen, ""],
+            ["recall", t("Recall", "Recall"), recallOpen, "M5 4.5h10.5a1.5 1.5 0 0 1 1.5 1.5v12.5a1.5 1.5 0 0 1-1.5 1.5H5a1.5 1.5 0 0 1-1.5-1.5V6A1.5 1.5 0 0 1 5 4.5ZM7.5 9h5.5M7.5 12.5h3.5M20.5 8v9"],
+            ["tutor", t("Tutor", "Tutor"), tutorOpen, ""],
           ] as [PhoneTool, string, boolean, string][]
         ).map(([id, label, on, d]) => (
           <button
@@ -805,7 +807,7 @@ export default function RoomViewer({ roomId, onClose, onSwitch, initialSpot }: {
             className={`relative flex flex-col items-center gap-0.5 rounded-xl py-1.5 text-[0.66rem] font-semibold transition-colors disabled:opacity-40 ${on ? "bg-[#1C120C] text-white" : "text-[#1C120C]/70"}`}
           >
             {id === "tutor" ? (
-              <span className="relative h-6 w-6 overflow-hidden rounded-full bg-[#F26A21] ring-1 ring-white">
+              <span className="relative h-6 w-6 overflow-hidden rounded-[2px] bg-[#F26A21] ring-1 ring-white">
                 <Image src="/lenguini-face.png" width={24} height={24} alt="" className="h-full w-full object-cover" />
               </span>
             ) : (
@@ -814,8 +816,8 @@ export default function RoomViewer({ roomId, onClose, onSwitch, initialSpot }: {
               </svg>
             )}
             {label}
-            {id === "project" && <span className={`absolute right-1 top-0.5 rounded-full px-1 text-[0.58rem] ${on ? "bg-white/15" : "bg-[#F26A21]/12 text-[#C65220]"}`}>{approvedCount}/4</span>}
-            {id === "tutor" && waiting > 0 && <span className="absolute right-2 top-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-[#F26A21] px-1 text-[0.6rem] font-bold text-white">{waiting}</span>}
+            {id === "project" && <span className={`absolute right-1 top-0.5 rounded-[2px] px-1 text-[0.58rem] ${on ? "bg-white/15" : "bg-[#F26A21]/12 text-[#C65220]"}`}>{approvedCount}/4</span>}
+            {id === "tutor" && waiting > 0 && <span className="absolute right-2 top-0.5 flex h-4 min-w-4 items-center justify-center rounded-[2px] bg-[#F26A21] px-1 text-[0.6rem] font-bold text-white">{waiting}</span>}
           </button>
         ))}
         <div className="col-span-3 mt-1 grid grid-cols-6 gap-1 border-t border-[#1C120C]/10 pt-2" role="group" aria-label={t("Raum wechseln", "Switch room")}>
@@ -825,7 +827,7 @@ export default function RoomViewer({ roomId, onClose, onSwitch, initialSpot }: {
             </button>
           ))}
         </div>
-        <div className="col-span-3 grid grid-cols-4 gap-1" role="group" aria-label={t("Wörter im Raum in", "Words in the room in")}>
+        <div className="col-span-3 grid grid-cols-4 gap-1" role="group" aria-label={t("Sprache im Raum", "Language of the room")}>
           {TARGET_LANGS.map((l) => (
             <button key={l.id} type="button" onClick={() => setTargetLang(l.id)} aria-pressed={lang === l.id} aria-label={t(l.de, l.en)} className={`h-10 rounded-lg text-sm font-bold uppercase ${lang === l.id ? "bg-[#F26A21] text-white" : "text-[#1C120C]/60"}`}>
               {l.id}
@@ -847,8 +849,8 @@ export default function RoomViewer({ roomId, onClose, onSwitch, initialSpot }: {
               {briefIn(room, lang, taskGerman)}
             </p>
             <div className="mt-4 flex items-center gap-3">
-              <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-[#1C120C]/8">
-                <div className="h-full rounded-full bg-[#F26A21] transition-[width] duration-500" style={{ width: `${(approvedCount / room.tasks.length) * 100}%` }} />
+              <div className="h-1.5 flex-1 overflow-hidden rounded-[2px] bg-[#1C120C]/8">
+                <div className="h-full rounded-[2px] bg-[#F26A21] transition-[width] duration-500" style={{ width: `${(approvedCount / room.tasks.length) * 100}%` }} />
               </div>
               <span className="text-xs font-semibold text-[#1C120C]/60">
                 {approvedCount}/{room.tasks.length} {t("bestanden", "passed")}
@@ -875,7 +877,7 @@ export default function RoomViewer({ roomId, onClose, onSwitch, initialSpot }: {
           </div>
           <div className="mt-auto border-t border-[#1C120C]/8 bg-[#FFF8F0]/80 p-4 phone:hidden">
             <button type="button" onClick={askTutor} className="flex w-full items-center gap-3 rounded-xl bg-white p-2 pr-4 text-left ring-1 ring-[#1C120C]/8 transition hover:ring-[#F26A21]">
-              <span className="relative h-10 w-10 shrink-0 overflow-hidden rounded-full bg-[#F26A21]">
+              <span className="relative h-10 w-10 shrink-0 overflow-hidden rounded-[2px] bg-[#F26A21]">
                 <Image src="/lenguini-face.png" width={40} height={40} alt="" className="h-full w-full object-cover" />
               </span>
               <span className="min-w-0">
@@ -938,7 +940,7 @@ export default function RoomViewer({ roomId, onClose, onSwitch, initialSpot }: {
               <p className="text-[0.7rem] font-semibold uppercase tracking-[0.2em] text-[#C65220]/80">
                 {t("Objekt", "Object")} {spotIndex + 1} / {room.spots.length}
               </p>
-              <button type="button" onClick={() => (details ? setDetails(false) : leaveInspect())} className="-mr-2 -mt-2 rounded-full px-2 phone:h-11 phone:w-11 phone:text-2xl text-xl leading-none text-[#1C120C]/50 hover:text-[#1C120C]" aria-label={t("Schließen", "Close")}>
+              <button type="button" onClick={() => (details ? setDetails(false) : leaveInspect())} className="-mr-2 -mt-2 rounded-[2px] px-2 phone:h-11 phone:w-11 phone:text-2xl text-xl leading-none text-[#1C120C]/50 hover:text-[#1C120C]" aria-label={t("Schließen", "Close")}>
                 ×
               </button>
             </div>
@@ -999,7 +1001,7 @@ export default function RoomViewer({ roomId, onClose, onSwitch, initialSpot }: {
       {celebrate === roomId && (
         <div data-sr-hud className="pointer-events-none absolute inset-x-0 top-24 flex justify-center">
           <div className={`${PANEL} pointer-events-auto flex items-center gap-4 px-5 py-4`}>
-            <span className="flex h-10 w-10 items-center justify-center rounded-full bg-[#F26A21] text-lg text-white">✓</span>
+            <span className="flex h-10 w-10 items-center justify-center rounded-[2px] bg-[#F26A21] text-lg text-white">✓</span>
             <div>
               <p className="font-semibold">{t("Alle Aufgaben bestanden – der Raum ist freigeschaltet.", "All tasks passed – the room is unlocked.")}</p>
               <p className="text-sm text-[#6B3B24]">{t("Wände, Boden, Licht, Bilder, Möbel: jetzt gehört er dir.", "Walls, floor, light, pictures, furniture: now it’s yours.")}</p>
@@ -1067,9 +1069,9 @@ function WalkStick({ label, onMove }: { label: string; onMove: (x: number, y: nu
       onPointerCancel={stop}
       onLostPointerCapture={stop}
       onContextMenu={(e) => e.preventDefault()}
-      className={`absolute bottom-[max(1rem,env(safe-area-inset-bottom))] left-4 z-[6] h-28 w-28 touch-none select-none rounded-full border-2 border-white/60 bg-[#1C120C]/15 transition-opacity ${k.on ? "opacity-100" : "opacity-75"}`}
+      className={`absolute bottom-[max(1rem,env(safe-area-inset-bottom))] left-4 z-[6] h-28 w-28 touch-none select-none rounded-[2px] border-2 border-white/60 bg-[#1C120C]/15 transition-opacity ${k.on ? "opacity-100" : "opacity-75"}`}
     >
-      <span className="absolute left-1/2 top-1/2 -ml-6 -mt-6 h-12 w-12 rounded-full bg-white/80 shadow-[0_4px_14px_rgba(28,18,12,0.35)]" style={{ transform: `translate(${k.x * 32}px, ${k.y * 32}px)` }} />
+      <span className="absolute left-1/2 top-1/2 -ml-6 -mt-6 h-12 w-12 rounded-[2px] bg-white/80 shadow-[0_4px_14px_rgba(28,18,12,0.35)]" style={{ transform: `translate(${k.x * 32}px, ${k.y * 32}px)` }} />
     </div>
   );
 }
@@ -1095,21 +1097,21 @@ function TutorPanel({
   heat: boolean | null;
   onHeat: (on: boolean) => void;
 }) {
-  const t = useT();
+  const t = useRoomT();
   const [demo, setDemo] = useState(false);
   const tl = useContext(TaskLang);
   const [openHint, setOpenHint] = useState<string | null>(() => room.tasks.find((x) => (tasks[x.id] ?? "open") !== "approved")?.id ?? null);
   return (
     <aside data-sr-hud data-sr-panel className={`${PANEL} absolute bottom-4 right-4 top-[8.5rem] phone:inset-x-2 phone:bottom-[5.25rem] phone:top-[4.75rem] phone:w-auto [@media(max-height:520px)]:!bottom-2 [@media(max-height:520px)]:!right-20 [@media(max-height:520px)]:!top-14 flex w-[24rem] flex-col overflow-hidden`} aria-label={t("Lenguini, dein Tutor", "Lenguini, your tutor")}>
       <div className="flex items-center gap-3 border-b border-[#1C120C]/8 p-4">
-        <span className="relative h-12 w-12 shrink-0 overflow-hidden rounded-full bg-[#F26A21] ring-2 ring-white">
+        <span className="relative h-12 w-12 shrink-0 overflow-hidden rounded-[2px] bg-[#F26A21] ring-2 ring-white">
           <Image src="/lenguini-face.png" width={48} height={48} alt="" className="h-full w-full object-cover" />
         </span>
         <div className="min-w-0 flex-1">
           <p className="text-[0.68rem] font-semibold uppercase tracking-[0.2em] text-[#C65220]/80">{t("Dein Tutor", "Your tutor")}</p>
           <p className="text-lg font-semibold leading-tight">Lenguini</p>
         </div>
-        <button type="button" onClick={onClose} className="rounded-full px-2 text-xl leading-none text-[#1C120C]/50 hover:text-[#1C120C]" aria-label={t("Schließen", "Close")}>
+        <button type="button" onClick={onClose} className="rounded-[2px] px-2 text-xl leading-none text-[#1C120C]/50 hover:text-[#1C120C]" aria-label={t("Schließen", "Close")}>
           ×
         </button>
       </div>
@@ -1126,7 +1128,7 @@ function TutorPanel({
             return (
               <li key={task.id} className="list-none rounded-xl border border-[#1C120C]/10 bg-white">
                 <button type="button" onClick={() => setOpenHint(open ? null : task.id)} className="flex w-full items-center gap-3 p-3 text-left" aria-expanded={open}>
-                  <span className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-xs font-bold ${st === "approved" ? "bg-[#1C120C] text-[#F6A160]" : st === "submitted" ? "bg-[#F6A160] text-[#1C120C]" : "bg-[#F26A21]/12 text-[#C65220]"}`}>{st === "approved" ? "✓" : i + 1}</span>
+                  <span className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-[2px] text-xs font-bold ${st === "approved" ? "bg-[#1C120C] text-[#F6A160]" : st === "submitted" ? "bg-[#F6A160] text-[#1C120C]" : "bg-[#F26A21]/12 text-[#C65220]"}`}>{st === "approved" ? "✓" : i + 1}</span>
                   <span className="min-w-0 flex-1">
                     <span lang={tl.german ? "de" : tl.lang} className="block truncate text-[0.92rem] font-semibold">
                       {taskIn(tl.room, task, "title", tl.lang, tl.german)}
@@ -1227,7 +1229,8 @@ function CityPanel({
   onUpdate: (id: string, patch: Partial<CityPiece>) => void;
   onReset: () => void;
 }) {
-  const t = useT();
+  const t = useRoomT();
+  const tv = useRoomTv();
   const sel = selected ? pieces.find((p) => p.id === selected) ?? null : null;
   const need = (m: Metric) => (heat && m === "gruen" ? 1 : 0.8);
   const failing = METRICS.filter((m) => evalResult.scores[m.id] < need(m.id) - 1e-9);
@@ -1235,7 +1238,7 @@ function CityPanel({
     <div className="mt-5 rounded-2xl bg-white p-4 ring-1 ring-[#1C120C]/8">
       <div className="flex items-center justify-between gap-3">
         <p className="text-[0.7rem] font-semibold uppercase tracking-[0.2em] text-[#C65220]/80">{t("Anzeigen", "Gauges")}</p>
-        {heat && <span className="rounded-full bg-[#C65220] px-2.5 py-0.5 text-[0.7rem] font-bold text-white">{t("Hitzewelle", "Heatwave")}</span>}
+        {heat && <span className="rounded-[2px] bg-[#C65220] px-2.5 py-0.5 text-[0.7rem] font-bold text-white">{t("Hitzewelle", "Heatwave")}</span>}
       </div>
       <ul className="mt-2 grid grid-cols-2 gap-x-4 gap-y-2">
         {METRICS.map((m) => {
@@ -1247,8 +1250,8 @@ function CityPanel({
                 <span>{t(m.name.de, m.name.en)}</span>
                 <span className={ok ? "text-[#4f6a44]" : "text-[#C65220]"}>{Math.round(v * 100)} %</span>
               </div>
-              <div className="mt-1 h-1.5 overflow-hidden rounded-full bg-[#1C120C]/8">
-                <div className={`h-full rounded-full transition-[width] duration-500 ${ok ? "bg-[#6f8a5c]" : "bg-[#F26A21]"}`} style={{ width: `${Math.max(3, v * 100)}%` }} />
+              <div className="mt-1 h-1.5 overflow-hidden rounded-[2px] bg-[#1C120C]/8">
+                <div className={`h-full rounded-[2px] transition-[width] duration-500 ${ok ? "bg-[#6f8a5c]" : "bg-[#F26A21]"}`} style={{ width: `${Math.max(3, v * 100)}%` }} />
               </div>
             </li>
           );
@@ -1259,8 +1262,8 @@ function CityPanel({
           ? t("Die Stadt funktioniert. ", "The city works. ")
           : evalResult.units < 8
             ? t("Zu wenige Wohnungen – eine Stadt braucht mindestens acht.", "Too few homes – a city needs at least eight.")
-            : t(`Noch nicht: ${failing.map((m) => m.name.de).join(", ")}.`, `Not yet: ${failing.map((m) => m.name.en.toLowerCase()).join(", ")}.`)}
-        <span className="font-normal opacity-75">{t(` ${evalResult.units} Wohnungen · Strom ${evalResult.supply} / ${Math.round(evalResult.demand * 10) / 10}`, ` ${evalResult.units} homes · power ${evalResult.supply} / ${Math.round(evalResult.demand * 10) / 10}`)}</span>
+            : tv("Noch nicht: {list}.", "Not yet: {list}.", { list: failing.map((m) => t(m.name.de, m.name.en)).join(", ") })}
+        <span className="font-normal opacity-75">{tv(" {units} Wohnungen · Strom {supply} / {demand}", " {units} homes · power {supply} / {demand}", { units: evalResult.units, supply: evalResult.supply, demand: Math.round(evalResult.demand * 10) / 10 })}</span>
       </p>
       <p className="mt-2 text-[0.76rem] leading-5 text-[#1C120C]/55">{t("Bausteine im Modell ziehen, um sie zu verschieben. Orangefarbene Ringe: Hier fehlt noch etwas.", "Drag pieces in the model to move them. Orange rings: something is still missing here.")}</p>
 
@@ -1302,7 +1305,7 @@ function CityPanel({
 }
 
 function InventionFields({ piece, onUpdate }: { piece: CityPiece; onUpdate: (patch: Partial<CityPiece>) => void }) {
-  const t = useT();
+  const t = useRoomT();
   const [name, setName] = useState(piece.label ?? "");
   const commit = () => {
     const v = name.trim().slice(0, 28);
@@ -1343,7 +1346,7 @@ function InventionFields({ piece, onUpdate }: { piece: CityPiece; onUpdate: (pat
 }
 
 function TaskCard({ index, task, status, tutor, onGrade, onShow, onBoard, expanded }: { index: number; task: RoomTask; status: TaskStatus; tutor: boolean; onGrade: (taskId: string, status: TaskStatus) => void; onShow?: () => void; onBoard?: () => void; expanded?: boolean }) {
-  const t = useT();
+  const t = useRoomT();
   const tl = useContext(TaskLang);
   const tx = (f: "title" | "body" | "hint") => taskIn(tl.room, task, f, tl.lang, tl.german);
   const txLang = tl.german ? "de" : tl.lang;
@@ -1360,7 +1363,7 @@ function TaskCard({ index, task, status, tutor, onGrade, onShow, onBoard, expand
         <p className="text-[0.68rem] font-semibold uppercase tracking-[0.16em] text-[#C65220]/80">
           {t("Aufgabe", "Task")} {index + 1}
         </p>
-        <span className={`shrink-0 rounded-full px-2 py-0.5 text-[0.68rem] font-semibold ${cls}`}>{t(de, en)}</span>
+        <span className={`shrink-0 rounded-[2px] px-2 py-0.5 text-[0.68rem] font-semibold ${cls}`}>{t(de, en)}</span>
       </div>
       <div className="mt-1.5 flex items-start justify-between gap-3">
         <p lang={txLang} className="font-semibold leading-snug">
@@ -1374,7 +1377,7 @@ function TaskCard({ index, task, status, tutor, onGrade, onShow, onBoard, expand
       {expanded && (
         <>
           <p className="mt-2 flex gap-2 rounded-lg bg-[#F26A21]/8 px-2.5 py-2 text-[0.82rem] leading-5 text-[#6B3B24]">
-            <span className="relative mt-0.5 h-5 w-5 shrink-0 overflow-hidden rounded-full bg-[#F26A21]">
+            <span className="relative mt-0.5 h-5 w-5 shrink-0 overflow-hidden rounded-[2px] bg-[#F26A21]">
               <Image src="/lenguini-face.png" width={20} height={20} alt="" className="h-full w-full object-cover" />
             </span>
             <span lang={txLang}>{tx("hint")}</span>
@@ -1403,7 +1406,7 @@ function TaskCard({ index, task, status, tutor, onGrade, onShow, onBoard, expand
 }
 
 function DesignPanel({ roomId, look, selected, onRotate, onRemove, onAdd }: { roomId: RoomId; look: ReturnType<typeof lookOf>; selected: string | null; onRotate: (deg: number) => void; onRemove: () => void; onAdd: (k: CatalogKind) => void }) {
-  const t = useT();
+  const t = useRoomT();
   const fileRef = useRef<HTMLInputElement>(null);
   const [arts, setArts] = useState<string[]>([]);
   const light = look.light ?? ROOM_LIGHT[roomId];
@@ -1550,13 +1553,13 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
 }
 
 function Swatches({ colors, value, onPick, onReset }: { colors: string[]; value: string | null; onPick: (c: string) => void; onReset: () => void }) {
-  const t = useT();
+  const t = useRoomT();
   return (
     <div className="flex flex-wrap items-center gap-2">
       {colors.map((c) => (
-        <button key={c} type="button" onClick={() => onPick(c)} aria-label={c} aria-pressed={value === c} className={`h-8 w-8 rounded-full ring-2 ring-offset-2 ring-offset-[#FFFBF6] ${value === c ? "ring-[#F26A21]" : "ring-[#1C120C]/10 hover:ring-[#1C120C]/25"}`} style={{ background: c }} />
+        <button key={c} type="button" onClick={() => onPick(c)} aria-label={c} aria-pressed={value === c} className={`h-8 w-8 rounded-[2px] ring-2 ring-offset-2 ring-offset-[#FFFBF6] ${value === c ? "ring-[#F26A21]" : "ring-[#1C120C]/10 hover:ring-[#1C120C]/25"}`} style={{ background: c }} />
       ))}
-      <label className="relative h-8 w-8 cursor-pointer overflow-hidden rounded-full ring-2 ring-[#1C120C]/10 ring-offset-2 ring-offset-[#FFFBF6]" title={t("Freie Farbe", "Any colour")} style={{ background: "conic-gradient(#F26A21,#f6d365,#6f8a5c,#3A6EA5,#8f6a9a,#F26A21)" }}>
+      <label className="relative h-8 w-8 cursor-pointer overflow-hidden rounded-[2px] ring-2 ring-[#1C120C]/10 ring-offset-2 ring-offset-[#FFFBF6]" title={t("Freie Farbe", "Any colour")} style={{ background: "conic-gradient(#F26A21,#f6d365,#6f8a5c,#3A6EA5,#8f6a9a,#F26A21)" }}>
         <input type="color" value={value ?? "#ffffff"} onChange={(e) => onPick(e.target.value)} className="absolute inset-0 h-full w-full cursor-pointer opacity-0" />
       </label>
       <button type="button" onClick={onReset} className="ml-1 text-[0.75rem] font-semibold text-[#1C120C]/50 underline-offset-2 hover:underline">
@@ -1567,7 +1570,7 @@ function Swatches({ colors, value, onPick, onReset }: { colors: string[]; value:
 }
 
 function MiniMap({ plan, playerRef, spots, approved, onTeleport, onSpot, hidden }: { plan: PlanData; playerRef: React.RefObject<SVGGElement | null>; spots: string[]; approved: string[]; onTeleport: (x: number, z: number) => void; onSpot: (id: string) => void; hidden: boolean }) {
-  const t = useT();
+  const t = useRoomT();
   const svgRef = useRef<SVGSVGElement>(null);
   const pad = 0.6;
   const vb = `${-plan.w / 2 - pad} ${-plan.d / 2 - pad} ${plan.w + pad * 2} ${plan.d + pad * 2}`;

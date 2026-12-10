@@ -25,7 +25,7 @@ export function DownloadButton({ doc, t, className = "" }: { doc: { id: string; 
       className={`flex shrink-0 items-center justify-center text-[#C65220] transition hover:bg-[#FFF1E6] disabled:opacity-60 ${className}`}
     >
       {busy ? (
-        <span aria-hidden="true" className="h-3.5 w-3.5 animate-spin rounded-full border-2 border-[#F26A21]/30 border-t-[#F26A21]" />
+        <span aria-hidden="true" className="h-3.5 w-3.5 animate-spin rounded-[2px] border-2 border-[#F26A21]/30 border-t-[#F26A21]" />
       ) : (
         <svg viewBox="0 0 16 16" className="h-4 w-4" aria-hidden="true">
           <path d="M8 2.5v8M4.5 7 8 10.5 11.5 7M3 13.5h10" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" />

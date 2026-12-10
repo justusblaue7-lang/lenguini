@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
-import { useT } from "@/lib/i18n";
+import { useRoomT } from "./room-t";
 import { roomById, type RoomId } from "@/lib/situation-rooms/rooms";
 import { TARGET_LANGS, VOCAB, type TargetLang } from "@/lib/situation-rooms/vocab";
 import { addRecallCard, forgetWord, recallOf, removeRecallCard, setRecallMark, useSituationState, type RecallMark } from "@/lib/situation-rooms/store";
@@ -55,7 +55,7 @@ function speak(text: string, lang: TargetLang) {
 }
 
 export function RecallPanel({ roomId, lang, onClose }: { roomId: RoomId; lang: TargetLang; onClose: () => void }) {
-  const t = useT();
+  const t = useRoomT();
   const r = recallOf(useSituationState());
   const [open, setOpen] = useState<string | null>(null);
   const [q, setQ] = useState("");
@@ -126,18 +126,18 @@ export function RecallPanel({ roomId, lang, onClose }: { roomId: RoomId; lang: T
   const current = queue?.length ? byId.get(queue[0]) : undefined;
 
   return (
-    <aside data-sr-hud data-sr-panel aria-label="Recall" className={`${PANEL} absolute bottom-4 right-4 top-[8.5rem] flex w-[24rem] flex-col overflow-hidden phone:inset-x-2 phone:bottom-[5.25rem] phone:top-[4.75rem] phone:w-auto [@media(max-height:520px)]:!bottom-2 [@media(max-height:520px)]:!right-20 [@media(max-height:520px)]:!top-14`}>
+    <aside data-sr-hud data-sr-panel aria-label={t("Recall", "Recall")} className={`${PANEL} absolute bottom-4 right-4 top-[8.5rem] flex w-[24rem] flex-col overflow-hidden phone:inset-x-2 phone:bottom-[5.25rem] phone:top-[4.75rem] phone:w-auto [@media(max-height:520px)]:!bottom-2 [@media(max-height:520px)]:!right-20 [@media(max-height:520px)]:!top-14`}>
       <div className="flex items-center gap-2 px-5 pt-4">
         <p className="flex-1 text-[0.7rem] font-semibold uppercase tracking-[0.2em] text-[#C65220]/80">Recall · {t(info.de, info.en)}</p>
         {!queue && (
-          <button type="button" onClick={downloadPdf} disabled={!cards.length || pdfBusy} className="flex items-center gap-1.5 rounded-full bg-white px-3 py-1.5 text-[0.75rem] font-semibold text-[#C65220] ring-1 ring-[#F26A21]/30 transition-colors hover:bg-[#FFF1E6] disabled:opacity-40" title={t("Liste als PDF laden", "Download the list as PDF")}>
+          <button type="button" onClick={downloadPdf} disabled={!cards.length || pdfBusy} className="flex items-center gap-1.5 rounded-[2px] bg-white px-3 py-1.5 text-[0.75rem] font-semibold text-[#C65220] ring-1 ring-[#F26A21]/30 transition-colors hover:bg-[#FFF1E6] disabled:opacity-40" title={t("Liste als PDF laden", "Download the list as PDF")}>
             <svg viewBox="0 0 16 16" className="h-3.5 w-3.5" aria-hidden="true">
               <path d="M8 2.5v8M4.5 7 8 10.5 11.5 7M3 13.5h10" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" />
             </svg>
             PDF
           </button>
         )}
-        <button type="button" onClick={onClose} className="-mr-2 rounded-full px-2 text-xl leading-none text-[#1C120C]/50 hover:text-[#1C120C]" aria-label={t("Schließen", "Close")}>
+        <button type="button" onClick={onClose} className="-mr-2 rounded-[2px] px-2 text-xl leading-none text-[#1C120C]/50 hover:text-[#1C120C]" aria-label={t("Schließen", "Close")}>
           ×
         </button>
       </div>
@@ -163,7 +163,7 @@ export function RecallPanel({ roomId, lang, onClose }: { roomId: RoomId; lang: T
                       {current.a || "–"}
                     </p>
                     {current.word && (
-                      <button type="button" onClick={() => speak(current.a, lang)} className="flex items-center gap-1.5 rounded-full bg-[#F26A21]/10 px-3 py-1.5 text-[0.75rem] font-semibold text-[#C65220] hover:bg-[#F26A21]/20">
+                      <button type="button" onClick={() => speak(current.a, lang)} className="flex items-center gap-1.5 rounded-[2px] bg-[#F26A21]/10 px-3 py-1.5 text-[0.75rem] font-semibold text-[#C65220] hover:bg-[#F26A21]/20">
                         <svg viewBox="0 0 24 24" className="h-3.5 w-3.5" aria-hidden="true">
                           <path d="M4 9.5h3.5L12 6v12l-4.5-3.5H4z" fill="currentColor" />
                           <path d="M15.5 9a4 4 0 0 1 0 6" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
@@ -176,7 +176,7 @@ export function RecallPanel({ roomId, lang, onClose }: { roomId: RoomId; lang: T
               </div>
               <div className="mt-4">
                 {!shown ? (
-                  <button type="button" onClick={() => setShown(true)} className="w-full rounded-full bg-[#F26A21] py-3 text-[0.9rem] font-semibold text-white transition-colors hover:bg-[#C65220]">
+                  <button type="button" onClick={() => setShown(true)} className="w-full rounded-[2px] bg-[#F26A21] py-3 text-[0.9rem] font-semibold text-white transition-colors hover:bg-[#C65220]">
                     {Q.show}
                   </button>
                 ) : (
@@ -186,7 +186,7 @@ export function RecallPanel({ roomId, lang, onClose }: { roomId: RoomId; lang: T
                         key={m}
                         type="button"
                         onClick={() => rate(m)}
-                        className={`rounded-full py-3 text-[0.85rem] font-semibold transition-colors ${
+                        className={`rounded-[2px] py-3 text-[0.85rem] font-semibold transition-colors ${
                           m === "schwer" ? "bg-[#F26A21] text-white hover:bg-[#C65220]" : m === "mittel" ? "bg-[#F26A21]/15 text-[#7A2E0E] hover:bg-[#F26A21]/25" : "bg-white text-[#C65220] ring-1 ring-[#F26A21]/40 hover:bg-[#FFF1E6]"
                         }`}
                       >
@@ -199,14 +199,14 @@ export function RecallPanel({ roomId, lang, onClose }: { roomId: RoomId; lang: T
             </>
           ) : (
             <div className="rc-in flex flex-1 flex-col items-center justify-center text-center">
-              <span className="flex h-14 w-14 items-center justify-center rounded-full bg-[#F26A21] text-2xl text-white">✓</span>
+              <span className="flex h-14 w-14 items-center justify-center rounded-[2px] bg-[#F26A21] text-2xl text-white">✓</span>
               <p className="mt-4 text-[1.35rem] font-semibold tracking-[-0.02em]">{Q.done}</p>
               <p className="mt-1 text-[0.88rem] text-[#1C120C]/55">{Q.summary(reviewed)}</p>
               <div className="mt-6 flex w-full flex-col gap-2">
-                <button type="button" onClick={start} className="w-full rounded-full bg-[#F26A21] py-3 text-[0.88rem] font-semibold text-white hover:bg-[#C65220]">
+                <button type="button" onClick={start} className="w-full rounded-[2px] bg-[#F26A21] py-3 text-[0.88rem] font-semibold text-white hover:bg-[#C65220]">
                   {Q.again}
                 </button>
-                <button type="button" onClick={() => setQueue(null)} className="w-full rounded-full bg-white py-3 text-[0.88rem] font-semibold text-[#C65220] ring-1 ring-[#F26A21]/30 hover:bg-[#FFF1E6]">
+                <button type="button" onClick={() => setQueue(null)} className="w-full rounded-[2px] bg-white py-3 text-[0.88rem] font-semibold text-[#C65220] ring-1 ring-[#F26A21]/30 hover:bg-[#FFF1E6]">
                   {Q.back}
                 </button>
               </div>
@@ -223,9 +223,9 @@ export function RecallPanel({ roomId, lang, onClose }: { roomId: RoomId; lang: T
               </p>
             ) : (
               <>
-                <button type="button" onClick={start} className="mb-3 flex w-full items-center justify-center gap-2 rounded-full bg-[#F26A21] py-2.5 text-[0.88rem] font-semibold text-white transition-colors hover:bg-[#C65220]">
+                <button type="button" onClick={start} className="mb-3 flex w-full items-center justify-center gap-2 rounded-[2px] bg-[#F26A21] py-2.5 text-[0.88rem] font-semibold text-white transition-colors hover:bg-[#C65220]">
                   {t("Abfragen", "Review")}
-                  <span className="rounded-full bg-white/20 px-2 text-[0.75rem]">{cards.length}</span>
+                  <span className="rounded-[2px] bg-white/20 px-2 text-[0.75rem]">{cards.length}</span>
                 </button>
                 <ul className="space-y-2">
                   {cards.map((c) => {
@@ -240,7 +240,7 @@ export function RecallPanel({ roomId, lang, onClose }: { roomId: RoomId; lang: T
                           className={`block w-full rounded-xl bg-white px-4 py-3 pr-9 text-left ring-1 transition ${on ? "ring-[#F26A21]/60" : "ring-[#F26A21]/12 hover:ring-[#F26A21]/35"}`}
                         >
                           <span className="flex items-center gap-2">
-                            {mark && <span title={mark} className={`h-1.5 w-1.5 shrink-0 rounded-full ${mark === "schwer" ? "bg-[#F26A21]" : mark === "mittel" ? "bg-[#F26A21]/45" : "bg-[#F26A21]/15 ring-1 ring-[#F26A21]/40"}`} />}
+                            {mark && <span title={mark} className={`h-1.5 w-1.5 shrink-0 rounded-[2px] ${mark === "schwer" ? "bg-[#F26A21]" : mark === "mittel" ? "bg-[#F26A21]/45" : "bg-[#F26A21]/15 ring-1 ring-[#F26A21]/40"}`} />}
                             <span className="text-[0.95rem] font-semibold leading-snug text-[#1C120C]">{c.q}</span>
                           </span>
                           {c.a && (
@@ -249,7 +249,7 @@ export function RecallPanel({ roomId, lang, onClose }: { roomId: RoomId; lang: T
                             </span>
                           )}
                         </button>
-                        <button type="button" onClick={c.remove} className="absolute right-2 top-2.5 rounded-full px-1.5 text-[#1C120C]/0 transition-colors hover:text-[#1C120C] group-hover:text-[#1C120C]/35 focus-visible:text-[#1C120C]" aria-label={t("Entfernen", "Remove")}>
+                        <button type="button" onClick={c.remove} className="absolute right-2 top-2.5 rounded-[2px] px-1.5 text-[#1C120C]/0 transition-colors hover:text-[#1C120C] group-hover:text-[#1C120C]/35 focus-visible:text-[#1C120C]" aria-label={t("Entfernen", "Remove")}>
                           ×
                         </button>
                       </li>
@@ -263,7 +263,7 @@ export function RecallPanel({ roomId, lang, onClose }: { roomId: RoomId; lang: T
           <form onSubmit={add} className="space-y-2 border-t border-[#F26A21]/12 bg-[#FFF6EC] p-4">
             <input value={q} onChange={(e) => setQ(e.target.value)} placeholder={t("Frage", "Question")} className={INPUT} />
             <input value={a} onChange={(e) => setA(e.target.value)} placeholder={t("Antwort", "Answer")} className={INPUT} />
-            <button type="submit" disabled={!q.trim()} className="w-full rounded-full bg-white py-2.5 text-[0.85rem] font-semibold text-[#C65220] ring-1 ring-[#F26A21]/35 transition-colors hover:bg-[#FFF1E6] disabled:opacity-40">
+            <button type="submit" disabled={!q.trim()} className="w-full rounded-[2px] bg-white py-2.5 text-[0.85rem] font-semibold text-[#C65220] ring-1 ring-[#F26A21]/35 transition-colors hover:bg-[#FFF1E6] disabled:opacity-40">
               {t("Hinzufügen", "Add")}
             </button>
           </form>

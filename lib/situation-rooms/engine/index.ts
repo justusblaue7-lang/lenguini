@@ -1,4 +1,6 @@
 import * as THREE from "three";
+import { trRoom } from "../room-i18n";
+import type { TargetLang } from "../vocab";
 import { SketchPipeline, FAR, type FrameOpts } from "./pipeline";
 import { Walker, type Pos, type WalkZone } from "./nav";
 import { MatBank, setBank, setBevel, setSegmentScale, bake, G, LAYER_DOUBLE, LAYER_MARK, LAYER_SOFT, LAYER_SOLID, disposeGeometryCache, sortDoubleSided, type ItemMeta, type V3 } from "./kit";
@@ -304,7 +306,7 @@ export class RoomViewer {
   // Raum laden
   // -------------------------------------------------------------------------
 
-  async load(id: RoomId, look: RoomLook, locale: "de" | "en", placeName: string) {
+  async load(id: RoomId, look: RoomLook, lang: TargetLang, placeName: string) {
     this.unloadRoom();
     this.initEnv();
     this.bank.setEnv(this.pmremRT?.texture ?? null);
@@ -320,7 +322,7 @@ export class RoomViewer {
     this.lastHoverKey = "x";
     this.emitHover(null);
     setBank(this.bank);
-    const t = (de: string, en: string) => (locale === "de" ? de : en);
+    const t = (de: string, en: string) => trRoom(lang, de, en);
     const root = new THREE.Group();
     const wall = this.bank.lambert("#ffffff", { unique: true, surf: "plaster" });
     const floor = this.bank.lambert("#ffffff", { unique: true, surf: "floor" });
@@ -1947,7 +1949,10 @@ export class RoomViewer {
     const dpr = Math.min(2, Math.max(0.5, (window.devicePixelRatio || 1) * Math.min(1, zoom)));
     this.pipe.setSize(w, h, dpr);
     this.camera.aspect = w / h;
-    const base = w >= h ? 62 : Math.min(84, 62 / Math.sqrt(w / h));
+    // Hochformat: die Breite des Blicks bleibt wie im Querformat (62° waagrecht), statt den Raum
+    // auf einen schmalen Streifen zu beschneiden – senkrecht wird es dafür weiter (wie die
+    // Weitwinkelkamera eines Handys), begrenzt auf 104°, damit oben und unten nichts zerrt
+    const base = w >= h ? 62 : Math.min(104, (2 * Math.atan(Math.tan((31 * Math.PI) / 180) * (h / w)) * 180) / Math.PI);
     if (Math.abs(base - this.baseFov) > 0.01) {
       const d = base - this.baseFov;
       this.baseFov = base;
@@ -2130,7 +2135,7 @@ export class RoomViewer {
     }
     if (d.mode === "pinch") {
       const [a, b] = [...this.pointers.values()];
-      if (a && b && d.d0 && d.fov0) this.fovT = Math.min(this.baseFov + 13, Math.max(28, (d.fov0 * d.d0) / Math.max(10, Math.hypot(a.x - b.x, a.y - b.y))));
+      if (a && b && d.d0 && d.fov0) this.fovT = Math.min(Math.min(116, this.baseFov + 13), Math.max(28, (d.fov0 * d.d0) / Math.max(10, Math.hypot(a.x - b.x, a.y - b.y))));
       return;
     }
     if (!prev) return;
@@ -2256,7 +2261,7 @@ export class RoomViewer {
 
   private onWheel = (e: WheelEvent) => {
     e.preventDefault();
-    this.fovT = Math.min(this.baseFov + 13, Math.max(28, this.fovT + e.deltaY * 0.03));
+    this.fovT = Math.min(Math.min(116, this.baseFov + 13), Math.max(28, this.fovT + e.deltaY * 0.03));
     this.ev.onActivity?.();
   };
 

@@ -1,5 +1,6 @@
 "use client";
 
+import { fillRoom } from "@/lib/situation-rooms/room-i18n";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { PDFDocumentProxy } from "pdfjs-dist";
 import type { ShelfDoc } from "./ShelfPanel";
@@ -191,7 +192,7 @@ export function PdfReader({ doc, t, onClose }: { doc: ShelfDoc; t: (de: string, 
       {/* Kopfzeile */}
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#1C120C]/8 bg-[#FFFBF6]/95 px-3 py-2.5 backdrop-blur sm:px-4">
         <div className="flex min-w-0 items-center gap-3">
-          <span aria-hidden="true" className="flex h-10 w-8 shrink-0 items-end justify-center rounded-[0.35rem] bg-[#FFF1E6] pb-1 text-[0.55rem] font-bold tracking-wider text-[#C65220] ring-1 ring-[#F26A21]/25">
+          <span aria-hidden="true" className="flex h-10 w-8 shrink-0 items-end justify-center rounded-[3px] bg-[#FFF1E6] pb-1 text-[0.55rem] font-bold tracking-wider text-[#C65220] ring-1 ring-[#F26A21]/25">
             PDF
           </span>
           <div className="min-w-0">
@@ -285,7 +286,7 @@ export function PdfReader({ doc, t, onClose }: { doc: ShelfDoc; t: (de: string, 
           type="button"
           onPointerDown={(e) => e.preventDefault()}
           onClick={() => markSelection()}
-          className="absolute bottom-6 left-1/2 z-10 flex -translate-x-1/2 items-center gap-2 rounded-full bg-[#F26A21] px-5 py-3 text-[0.9rem] font-semibold text-white shadow-[0_12px_30px_rgba(242,106,33,0.35)]"
+          className="absolute bottom-6 left-1/2 z-10 flex -translate-x-1/2 items-center gap-2 rounded-[2px] bg-[#F26A21] px-5 py-3 text-[0.9rem] font-semibold text-white shadow-[0_12px_30px_rgba(242,106,33,0.35)]"
         >
           <svg viewBox="0 0 24 24" className="h-4 w-4" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
             <path d="M4 20h6M14.5 4.5l5 5L10 19H5v-5z" />
@@ -341,7 +342,7 @@ function NoteCard({ note, active, onFocus, onBlur, onChange, onDelete, t, index 
   return (
     <div data-note className={`group relative rounded-xl bg-[#FFF6D6] px-3 pb-2 pt-2.5 shadow-[0_6px_16px_rgba(60,30,15,0.12)] ring-1 transition ${active ? "ring-[#F26A21]" : "ring-[#E9C46A]/50"}`}>
       <span aria-hidden="true" className="absolute -left-[1.6rem] top-3 h-px w-[1.4rem] bg-[#F26A21]/60" />
-      <span aria-hidden="true" className="absolute -left-[1.85rem] top-[0.6rem] h-2 w-2 rounded-full bg-[#F26A21]" />
+      <span aria-hidden="true" className="absolute -left-[1.85rem] top-[0.6rem] h-2 w-2 rounded-[2px] bg-[#F26A21]" />
       <textarea
         ref={ref}
         value={note.text}
@@ -353,10 +354,10 @@ function NoteCard({ note, active, onFocus, onBlur, onChange, onDelete, t, index 
         }}
         onChange={(e) => onChange(e.target.value)}
         placeholder={t("Notiz …", "Note …")}
-        aria-label={t(`Notiz ${index + 1}`, `Note ${index + 1}`)}
+        aria-label={fillRoom(t("Notiz {n}", "Note {n}"), { n: index + 1 })}
         className="sr-reader-note block min-h-[2.6rem] w-full resize-none bg-transparent text-[0.86rem] leading-snug text-[#3A2216] outline-none placeholder:text-[#3A2216]/40"
       />
-      <button type="button" onMouseDown={(e) => e.preventDefault()} onClick={onDelete} className="absolute right-1.5 top-1 rounded-full px-1 text-[0.95rem] leading-none text-[#3A2216]/0 transition-colors hover:text-[#3A2216] group-hover:text-[#3A2216]/40" aria-label={t("Notiz löschen", "Delete note")}>
+      <button type="button" onMouseDown={(e) => e.preventDefault()} onClick={onDelete} className="absolute right-1.5 top-1 rounded-[2px] px-1 text-[0.95rem] leading-none text-[#3A2216]/0 transition-colors hover:text-[#3A2216] group-hover:text-[#3A2216]/40" aria-label={t("Notiz löschen", "Delete note")}>
         ×
       </button>
     </div>
@@ -481,7 +482,7 @@ function PdfPage({
               <NoteCard note={x} index={i} active onFocus={() => setActive(x.id)} onBlur={() => setActive(null)} onChange={(v) => onNote(x.id, v)} onDelete={() => onDeleteNote(x.id)} t={t} />
             </div>
           ) : (
-            <button type="button" onClick={() => setActive(x.id)} className="flex h-7 -translate-y-1/2 items-center gap-1 rounded-full bg-[#FFF6D6] px-2 text-[0.72rem] font-semibold text-[#7A2E0E] shadow ring-1 ring-[#F26A21]/50" aria-label={t(`Notiz ${i + 1} öffnen`, `Open note ${i + 1}`)}>
+            <button type="button" onClick={() => setActive(x.id)} className="flex h-7 -translate-y-1/2 items-center gap-1 rounded-[2px] bg-[#FFF6D6] px-2 text-[0.72rem] font-semibold text-[#7A2E0E] shadow ring-1 ring-[#F26A21]/50" aria-label={fillRoom(t("Notiz {n} öffnen", "Open note {n}"), { n: i + 1 })}>
               ✎ {i + 1}
             </button>
           )}

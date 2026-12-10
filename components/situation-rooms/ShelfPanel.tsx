@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { useT } from "@/lib/i18n";
+import { useRoomT } from "./room-t";
 import { roomById, type RoomId } from "@/lib/situation-rooms/rooms";
 import { DownloadButton } from "./DownloadButton";
 
@@ -25,7 +25,7 @@ type State = { kind: "loading" } | { kind: "ok"; files: ShelfDoc[] } | { kind: "
 const title = (name: string) => name.replace(/\.pdf$/i, "").replace(/[_]+/g, " ");
 
 export function ShelfPanel({ roomId, onRead, onClose }: { roomId: RoomId; onRead: (doc: ShelfDoc) => void; onClose: () => void }) {
-  const t = useT();
+  const t = useRoomT();
   const [state, setState] = useState<State>({ kind: "loading" });
   const room = roomById(roomId);
 
@@ -74,7 +74,7 @@ export function ShelfPanel({ roomId, onRead, onClose }: { roomId: RoomId; onRead
             {room.letter} · {t(room.title.de, room.title.en)}
           </p>
         </div>
-        <button type="button" onClick={onClose} className="-mr-2 rounded-full px-2 text-xl leading-none text-[#1C120C]/50 hover:text-[#1C120C]" aria-label={t("Schließen", "Close")}>
+        <button type="button" onClick={onClose} className="-mr-2 rounded-[2px] px-2 text-xl leading-none text-[#1C120C]/50 hover:text-[#1C120C]" aria-label={t("Schließen", "Close")}>
           ×
         </button>
       </div>
@@ -108,17 +108,17 @@ export function ShelfPanel({ roomId, onRead, onClose }: { roomId: RoomId; onRead
           <ul className="space-y-2">
             {state.files.map((d) => (
               <li key={d.id} className="flex items-center gap-3 rounded-xl bg-white p-3 ring-1 ring-[#1C120C]/8">
-                <span aria-hidden="true" className="flex h-11 w-9 shrink-0 items-end justify-center rounded-[0.35rem] bg-[#FFF1E6] pb-1 text-[0.55rem] font-bold tracking-wider text-[#C65220] ring-1 ring-[#F26A21]/25">
+                <span aria-hidden="true" className="flex h-11 w-9 shrink-0 items-end justify-center rounded-[3px] bg-[#FFF1E6] pb-1 text-[0.55rem] font-bold tracking-wider text-[#C65220] ring-1 ring-[#F26A21]/25">
                   PDF
                 </span>
                 <button type="button" onClick={() => onRead(d)} className="min-w-0 flex-1 text-left">
                   <span className="block truncate text-[0.92rem] font-semibold leading-snug text-[#1C120C] hover:text-[#C65220]">{title(d.name)}</span>
                   {meta(d) && <span className="block text-[0.74rem] text-[#1C120C]/45">{meta(d)}</span>}
                 </button>
-                <button type="button" onClick={() => onRead(d)} className="shrink-0 rounded-full bg-[#F26A21] px-3 py-1.5 text-[0.76rem] font-semibold text-white hover:bg-[#C65220]">
+                <button type="button" onClick={() => onRead(d)} className="shrink-0 rounded-[2px] bg-[#F26A21] px-3 py-1.5 text-[0.76rem] font-semibold text-white hover:bg-[#C65220]">
                   {t("Lesen", "Read")}
                 </button>
-                <DownloadButton doc={d} t={t} className="h-8 w-8 rounded-full ring-1 ring-[#F26A21]/30" />
+                <DownloadButton doc={d} t={t} className="h-8 w-8 rounded-[2px] ring-1 ring-[#F26A21]/30" />
               </li>
             ))}
           </ul>
