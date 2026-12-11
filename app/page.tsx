@@ -1723,29 +1723,7 @@ export default function Home() {
 
       <span className="relative mt-2 block whitespace-nowrap text-6xl leading-[0.86] text-[#1C120C] md:text-[clamp(3.75rem,8.6vw,6rem)] lg:text-[7.6rem]">
         {t("Lern", "Learn")}
-        <span className="relative isolate inline-block overflow-visible">
-          {/* BACK-LAYER: Tiger hinter dem Wortteil, weiter oben positioniert */}
-          <Image
-            src="/lenguini-tiger-back-fixed.png"
-            alt="Lenguini Maskottchen"
-            width={560}
-            height={560}
-            className="pointer-events-none absolute left-1/2 bottom-[32%] z-0 h-auto w-[8.4375rem] -translate-x-[51%] transition duration-500 md:w-[10.9375rem] lg:w-[13.75rem]"
-          />
-
-          {/* TEXT-LAYER: Buchstaben liegen vor dem Körper */}
-          <span className="relative z-10">{t("welt", "ing")}</span>
-
-          {/* FRONT-LAYER: Pfoten liegen auf den Buchstaben auf */}
-          <Image
-            src="/lenguini-tiger-front-fixed.png"
-            alt=""
-            width={520}
-            height={260}
-            aria-hidden="true"
-            className="pointer-events-none absolute left-1/2 bottom-[61%] z-20 h-auto w-[3.875rem] -translate-x-[54%] transition duration-500 md:w-[5.9375rem] lg:w-[7.5rem]"
-          />
-        </span>
+        {t("welt", "ing")}
         {t("en.", " worlds.")}
       </span>
     </h2>
