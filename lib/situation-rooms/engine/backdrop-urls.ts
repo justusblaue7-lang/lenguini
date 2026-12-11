@@ -10,8 +10,6 @@ export const BACKDROP_OF: Partial<Record<RoomId, string>> = {
   frieden: "lake",
   zukunft: "zukunft",
   business: "fleet",
-  office: "berlin",
-  klinik: "lake",
 };
 
 /** Bildbreiten je Gerätestufe */

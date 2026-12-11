@@ -6,14 +6,12 @@ import { useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, u
 import { createPortal } from "react-dom";
 import { useLocale } from "@/lib/i18n";
 import { usePrefersReducedMotion } from "@/lib/motion";
-import { groupOf, roomById, roomsOf, type RoomId, type RoomTask } from "@/lib/situation-rooms/rooms";
+import { ROOMS, roomById, type RoomId, type RoomTask } from "@/lib/situation-rooms/rooms";
 import {
-  allApproved,
   approveAll,
   cityOf,
   getSituationState,
   isUnlocked,
-  knownOf,
   learnWord,
   lookOf,
   resetCity,
@@ -41,7 +39,6 @@ import { ShelfPanel, type ShelfDoc } from "./ShelfPanel";
 import { briefIn, taskIn } from "@/lib/situation-rooms/task-lang";
 import { GermanToggle, TaskLang } from "./task-lang-ui";
 import { useRoomT, useRoomTv } from "./room-t";
-import { CobotPanel, DebriefPanel, LinePanel, RobotPanel, SimPanel, TelePanel, VocabQuiz, WorkflowPanel } from "./CorporatePanels";
 
 // Das Whiteboard erst laden, wenn es jemand öffnet
 const Whiteboard = dynamic(() => import("./whiteboard/Whiteboard").then((m) => m.Whiteboard), { ssr: false });
@@ -77,7 +74,7 @@ const LIGHTS: { id: LightId; de: string; en: string }[] = [
   { id: "abend", de: "Abend", en: "Evening" },
   { id: "nacht", de: "Nacht", en: "Night" },
 ];
-const ROOM_LIGHT: Record<RoomId, LightId> = { job: "mittag", frieden: "mittag", zukunft: "mittag", bestseller: "nacht", studio: "mittag", business: "mittag", office: "mittag", factory: "mittag", klinik: "mittag" };
+const ROOM_LIGHT: Record<RoomId, LightId> = { job: "mittag", frieden: "mittag", zukunft: "mittag", bestseller: "nacht", studio: "mittag", business: "mittag" };
 const CATALOG: { kind: CatalogKind; de: string; en: string }[] = [
   { kind: "pflanze", de: "Pflanze", en: "Plant" },
   { kind: "leuchte", de: "Leuchte", en: "Lamp" },
@@ -85,22 +82,7 @@ const CATALOG: { kind: CatalogKind; de: string; en: string }[] = [
   { kind: "regal", de: "Regal", en: "Bookcase" },
   { kind: "tisch", de: "Tisch", en: "Table" },
   { kind: "skulptur", de: "Skulptur", en: "Sculpture" },
-  { kind: "stehtisch", de: "Stehtisch", en: "Standing desk" },
-  { kind: "kabine", de: "Telefonkabine", en: "Phone booth" },
-  { kind: "roboter", de: "Serviceroboter", en: "Service robot" },
-  { kind: "palette", de: "Palette", en: "Pallet" },
-  { kind: "fts", de: "Transportfahrzeug", en: "AGV" },
-  { kind: "werkbank", de: "Werkbank", en: "Workbench" },
-  { kind: "infusion", de: "Infusionsständer", en: "Drip stand" },
-  { kind: "rollstuhl", de: "Rollstuhl", en: "Wheelchair" },
-  { kind: "nachttisch", de: "Nachttisch", en: "Bedside cabinet" },
 ];
-/** Was sich je Raum hinzufügen lässt (sonst die ersten sechs) */
-const CATALOG_OF: Partial<Record<RoomId, CatalogKind[]>> = {
-  office: ["stehtisch", "kabine", "roboter", "pflanze", "sessel", "regal", "leuchte", "tisch"],
-  factory: ["palette", "fts", "werkbank", "roboter", "regal", "pflanze"],
-  klinik: ["infusion", "rollstuhl", "nachttisch", "roboter", "pflanze", "sessel", "regal"],
-};
 const PALETTE: PieceKind[] = ["windrad", "solar", "tram", "park", "farm", "klinik", "schule", "wasser", "wohnhaus", "hochhaus", "idee"];
 
 /** Regal mit Büchern */
@@ -152,10 +134,6 @@ export default function RoomViewer({ roomId, onClose, onSwitch, initialSpot }: {
   const lang: TargetLang = state.lang ?? (locale === "de" ? "en" : "de");
   const city = cityOf(state);
   const cityEval = useMemo(() => evaluate(city.pieces, city.scenario), [city.pieces, city.scenario]);
-  // Corporate Education: eigene Raumwahl (1–3), Vokabel-Check statt Wortanzeige, Gestalten frei
-  const corporate = groupOf(roomId) === "corporate";
-  const siblings = roomsOf(groupOf(roomId));
-  const known = knownOf(state, roomId, lang);
 
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const engineRef = useRef<Engine | null>(null);
@@ -169,8 +147,6 @@ export default function RoomViewer({ roomId, onClose, onSwitch, initialSpot }: {
   const [mode, setMode] = useState<Mode>("explore");
   const [hover, setHover] = useState<PickInfo | null>(null);
   const [word, setWord] = useState<{ key: VocabKey; x: number; y: number } | null>(null);
-  const [quiz, setQuiz] = useState<{ key: VocabKey; x: number; y: number; n: number } | null>(null);
-  const [pool, setPool] = useState<VocabKey[]>([]);
   const [inspecting, setInspecting] = useState<string | null>(null);
   // Blick auf eine Bildwand: der Grundriss würde eine Ecke verdecken
   const [onWall, setOnWall] = useState(false);
@@ -203,9 +179,9 @@ export default function RoomViewer({ roomId, onClose, onSwitch, initialSpot }: {
   const say = (text: string) => setBubble((b) => ({ text, n: (b?.n ?? 0) + 1 }));
 
   // Neueste Werte für Engine-Rückrufe (außerhalb des Renderns aktualisiert)
-  const latest = useRef({ roomId, lang, look, placeName, mode, works: cityEval.works, t, say, initialSpot, reduced, corporate });
+  const latest = useRef({ roomId, lang, look, placeName, mode, works: cityEval.works, t, say, initialSpot, reduced });
   useLayoutEffect(() => {
-    latest.current = { roomId, lang, look, placeName, mode, works: cityEval.works, t, say, initialSpot, reduced, corporate };
+    latest.current = { roomId, lang, look, placeName, mode, works: cityEval.works, t, say, initialSpot, reduced };
   });
 
   // Engine starten (einmal je Überlagerung)
@@ -221,13 +197,6 @@ export default function RoomViewer({ roomId, onClose, onSwitch, initialSpot }: {
             onHover: (info) => setHover(info),
             onWord: (info, x, y) => {
               if (!info.vocab) return;
-              // Corporate Education: das Ding fragt sein Wort ab (Antwort wandert in den Fragenkatalog)
-              if (latest.current.corporate) {
-                const v = info.vocab;
-                setWord(null);
-                setQuiz((q) => ({ key: v, x, y, n: (q?.n ?? 0) + 1 }));
-                return;
-              }
               setWord({ key: info.vocab, x, y });
               // angeklickte Wörter wandern in den Fragenkatalog
               learnWord(info.vocab, latest.current.lang, latest.current.roomId);
@@ -294,7 +263,6 @@ export default function RoomViewer({ roomId, onClose, onSwitch, initialSpot }: {
       .then(() => {
         if (!alive) return;
         eng.setMode(latest.current.mode === "design" ? "customize" : "explore");
-        setPool(eng.vocabInRoom());
         if (roomId === "zukunft") {
           const c = cityOf(getSituationState());
           eng.setCity(c.pieces, c.scenario);
@@ -448,8 +416,7 @@ export default function RoomViewer({ roomId, onClose, onSwitch, initialSpot }: {
         el.blur();
         return;
       }
-      if (quiz) setQuiz(null);
-      else if (word) setWord(null);
+      if (word) setWord(null);
       else if (citySel) engineRef.current?.cityDeselect();
       else if (inspecting === "recall" || recallOpen) {
         setRecallOpen(false);
@@ -466,7 +433,7 @@ export default function RoomViewer({ roomId, onClose, onSwitch, initialSpot }: {
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [word, quiz, inspecting, selected, mode, onClose, leaveInspect, tutorOpen, recallOpen, shelfOpen, citySel, board]);
+  }, [word, inspecting, selected, mode, onClose, leaveInspect, tutorOpen, recallOpen, shelfOpen, citySel, board]);
 
 
   useEffect(() => {
@@ -487,11 +454,7 @@ export default function RoomViewer({ roomId, onClose, onSwitch, initialSpot }: {
     }
     if (status === "approved") {
       engineRef.current?.tutorGesture("cheer");
-      const all = allApproved(getSituationState(), roomId);
-      if (corporate) {
-        if (all) setCelebrate(roomId);
-        say(all ? t("Alle vier bestanden – stark gemacht!", "All four passed – great work!") : tv("„{title}“: bestanden. Stark gemacht!", "“{title}”: passed. Well done!", { title }));
-      } else if (isUnlocked(getSituationState(), roomId)) {
+      if (isUnlocked(getSituationState(), roomId)) {
         setCelebrate(roomId);
         say(t("Alle vier bestanden – der Raum gehört dir!", "All four passed – the room is yours!"));
       } else say(tv("„{title}“: bestanden. Stark gemacht!", "“{title}”: passed. Well done!", { title }));
@@ -501,14 +464,14 @@ export default function RoomViewer({ roomId, onClose, onSwitch, initialSpot }: {
     approveAll(roomId);
     setCelebrate(roomId);
     engineRef.current?.tutorGesture("cheer");
-    say(corporate ? t("Alle vier bestanden – stark gemacht!", "All four passed – great work!") : t("Alle vier bestanden – der Raum gehört dir!", "All four passed – the room is yours!"));
+    say(t("Alle vier bestanden – der Raum gehört dir!", "All four passed – the room is yours!"));
   };
 
   const spotTask = useMemo(() => {
     const map: Record<string, RoomTask> = {};
-    roomById(roomId).tasks.forEach((task) => (map[task.spot] = task));
+    room.tasks.forEach((task) => (map[task.spot] = task));
     return map;
-  }, [roomId]);
+  }, [room]);
 
   const approvedCount = room.tasks.filter((task) => tasks[task.id] === "approved").length;
   const waiting = room.tasks.filter((task) => tasks[task.id] === "submitted").length;
@@ -516,8 +479,6 @@ export default function RoomViewer({ roomId, onClose, onSwitch, initialSpot }: {
   const inspectTask = inspecting ? spotTask[inspecting] : null;
   const spotIndex = inspecting ? room.spots.findIndex((s) => s.id === inspecting) : -1;
   const isModel = roomId === "zukunft" && inspecting === "modell";
-  // Spots der Corporate-Räume mit eigenem Werkzeug im Objekt-Panel
-  const corpPanel = corporate && inspecting && ["workflow", "leitstand", "linie", "cobot", "roboter", "monitor", "patient", "tele", "debrief"].includes(inspecting) ? inspecting : null;
 
   const nextSpot = () => {
     const next = room.spots[(spotIndex + 1) % room.spots.length];
@@ -549,8 +510,7 @@ export default function RoomViewer({ roomId, onClose, onSwitch, initialSpot }: {
     engineRef.current?.talkToTutor();
   };
 
-  const hoverHidden = corporate && !!hover?.vocab && !known.includes(hover.vocab) && !hover.tutor;
-  const hoverWord = hover?.vocab && !hoverHidden ? VOCAB[hover.vocab] : null;
+  const hoverWord = hover?.vocab ? VOCAB[hover.vocab] : null;
   const hoverSpot = hover?.spot ? room.spots.find((s) => s.id === hover.spot) : null;
   const other = (k: VocabKey) => VOCAB[k][lang === locale ? (locale === "de" ? "en" : "de") : locale];
 
@@ -643,7 +603,7 @@ export default function RoomViewer({ roomId, onClose, onSwitch, initialSpot }: {
 
       {/* Wort unter dem Zeiger */}
       <div ref={hoverRef} aria-hidden="true" data-sr-hud className="pointer-events-none absolute left-0 top-0 z-10">
-        {ready && !touch && (hoverWord || hoverSpot || hoverHidden) && !word && !quiz && (
+        {ready && !touch && (hoverWord || hoverSpot) && !word && (
           <div className="ml-4 mt-4 rounded-xl bg-[#1C120C]/88 px-3 py-2 text-white shadow-lg backdrop-blur">
             {hover?.tutor && <p className="text-[0.72rem] font-semibold uppercase tracking-[0.14em] text-[#F6A160]">{t("Lenguini · dein Tutor", "Lenguini · your tutor")}</p>}
             {hoverWord && (
@@ -652,8 +612,6 @@ export default function RoomViewer({ roomId, onClose, onSwitch, initialSpot }: {
                 <span className="ml-2 text-[0.75rem] font-medium text-white/55">{lang === locale ? hoverWord[locale === "de" ? "en" : "de"] : hoverWord[locale]}</span>
               </p>
             )}
-            {hoverHidden && !hoverSpot && <p className="text-[0.95rem] font-semibold leading-tight">{t("Was ist das?", "What’s this?")}</p>}
-            {hoverHidden && !hoverSpot && <p className="mt-0.5 text-[0.72rem] font-semibold uppercase tracking-[0.14em] text-[#F6A160]">{t("Klicken: Vokabel-Check", "Click: vocab check")}</p>}
             {hoverSpot && <p className="mt-0.5 text-[0.72rem] font-semibold uppercase tracking-[0.14em] text-[#F6A160]">{t("Klicken: Aufgabe ansehen", "Click: view task")}</p>}
             {hover?.spot === "whiteboard" && <p className="mt-0.5 text-[0.72rem] font-semibold uppercase tracking-[0.14em] text-[#F6A160]">{t("Klicken: Whiteboard öffnen", "Click: open the whiteboard")}</p>}
             {hover?.tutor && <p className="mt-0.5 text-[0.72rem] text-white/65">{t("Klicken: Tipps und Bewertung", "Click: tips and assessment")}</p>}
@@ -679,9 +637,6 @@ export default function RoomViewer({ roomId, onClose, onSwitch, initialSpot }: {
         </button>
       )}
 
-      {/* Vokabel-Check (Corporate Education): das angeklickte Ding fragt sein Wort ab */}
-      {quiz && <VocabQuiz key={`${quiz.key}-${quiz.n}`} k={quiz.key} x={quiz.x} y={quiz.y} seed={quiz.n} pool={pool} lang={lang} roomId={roomId} onClose={() => setQuiz(null)} />}
-
       {/* Kopfzeile */}
       {/* Desktop und Tablet: Titel, Modus und Werkzeuge, Sprache und Schließen (bricht bei Bedarf
           um, der Schließen-Knopf bleibt sichtbar). Handy: nur Titel, Sprache und Schließen – Modus
@@ -693,7 +648,7 @@ export default function RoomViewer({ roomId, onClose, onSwitch, initialSpot }: {
             <p className="max-w-[16rem] truncate text-[0.98rem] font-semibold leading-tight phone:max-w-none">{t(room.title.de, room.title.en)}</p>
           </div>
           <div className="ml-2 hidden items-center gap-1 border-l border-[#1C120C]/10 pl-3 lg:flex" role="group" aria-label={t("Raum wechseln", "Switch room")}>
-            {siblings.map((r) => (
+            {ROOMS.map((r) => (
               <button
                 key={r.id}
                 type="button"
@@ -865,8 +820,8 @@ export default function RoomViewer({ roomId, onClose, onSwitch, initialSpot }: {
             {id === "tutor" && waiting > 0 && <span className="absolute right-2 top-0.5 flex h-4 min-w-4 items-center justify-center rounded-[2px] bg-[#F26A21] px-1 text-[0.6rem] font-bold text-white">{waiting}</span>}
           </button>
         ))}
-        <div className={`col-span-3 mt-1 grid ${siblings.length > 3 ? "grid-cols-6" : "grid-cols-3"} gap-1 border-t border-[#1C120C]/10 pt-2`} role="group" aria-label={t("Raum wechseln", "Switch room")}>
-          {siblings.map((r) => (
+        <div className="col-span-3 mt-1 grid grid-cols-6 gap-1 border-t border-[#1C120C]/10 pt-2" role="group" aria-label={t("Raum wechseln", "Switch room")}>
+          {ROOMS.map((r) => (
             <button key={r.id} type="button" onClick={() => { setMenu(false); onSwitch(r.id); }} aria-current={r.id === roomId} aria-label={t(r.title.de, r.title.en)} className={`h-10 rounded-lg text-sm font-bold ${r.id === roomId ? "bg-[#1C120C] text-white" : "text-[#1C120C]/60"}`}>
               {r.letter}
             </button>
@@ -906,27 +861,7 @@ export default function RoomViewer({ roomId, onClose, onSwitch, initialSpot }: {
                 <TaskCard key={task.id} index={i} task={task} status={tasks[task.id] ?? "open"} tutor={false} onGrade={grade} onShow={() => engineRef.current?.inspect(task.spot)} onBoard={() => openBoard(task.id)} />
               ))}
             </ol>
-            {corporate && pool.length > 0 && (
-              <div className="mt-5">
-                <div className="flex items-baseline justify-between text-[0.78rem] font-semibold">
-                  <span>{t("Vokabel-Check", "Vocab check")}</span>
-                  <span className="text-[#1C120C]/60">{tv("{n} von {total} gewusst", "{n} of {total} known", { n: pool.filter((k) => known.includes(k)).length, total: pool.length })}</span>
-                </div>
-                <div className="mt-1 h-1.5 overflow-hidden rounded-[2px] bg-[#1C120C]/8">
-                  <div className="h-full bg-[#6f8a5c] transition-[width] duration-500" style={{ width: `${(pool.filter((k) => known.includes(k)).length / pool.length) * 100}%` }} />
-                </div>
-                <p className="mt-1.5 text-[0.76rem] leading-5 text-[#1C120C]/55">{t("Klick im Raum auf ein Ding – es fragt dich sein Fachwort ab.", "Click on a thing in the room – it asks you for its word.")}</p>
-              </div>
-            )}
-            {corporate ? (
-              <div className="mt-5 rounded-xl bg-[#1C120C] p-4 text-white">
-                <p className="font-semibold">{t("Gestalten ist hier von Anfang an frei.", "Design is open from the start here.")}</p>
-                <p className="mt-1 text-[0.84rem] text-white/70">{t("Bau den Raum so um, wie dein Team arbeiten will.", "Rebuild the room the way your team wants to work.")}</p>
-                <button type="button" onClick={() => setMode("design")} className={`${CHIP} mt-3 bg-[#F26A21] text-white hover:bg-[#ff7a33]`}>
-                  {t("Jetzt gestalten", "Design it now")}
-                </button>
-              </div>
-            ) : unlocked ? (
+            {unlocked ? (
               <div className="mt-5 rounded-xl bg-[#1C120C] p-4 text-white">
                 <p className="font-semibold">{t("Freigeschaltet. Der Raum gehört dir.", "Unlocked. The room is yours.")}</p>
                 <button type="button" onClick={() => setMode("design")} className={`${CHIP} mt-3 bg-[#F26A21] text-white hover:bg-[#ff7a33]`}>
@@ -999,7 +934,7 @@ export default function RoomViewer({ roomId, onClose, onSwitch, initialSpot }: {
         </div>
       )}
       {inspectSpot && (
-        <aside data-sr-hud data-sr-panel className={`${PANEL} absolute bottom-4 right-4 top-[8.5rem] phone:inset-x-2 phone:bottom-2 phone:top-auto phone:z-[7] phone:max-h-[58%] [@media(max-height:520px)]:!max-h-[84%] phone:w-auto ${details && mode !== "project" ? "" : "phone:hidden"} flex ${isModel || corpPanel ? "w-[26rem]" : "w-[24rem]"} flex-col overflow-hidden`}>
+        <aside data-sr-hud data-sr-panel className={`${PANEL} absolute bottom-4 right-4 top-[8.5rem] phone:inset-x-2 phone:bottom-2 phone:top-auto phone:z-[7] phone:max-h-[58%] [@media(max-height:520px)]:!max-h-[84%] phone:w-auto ${details && mode !== "project" ? "" : "phone:hidden"} flex ${isModel ? "w-[26rem]" : "w-[24rem]"} flex-col overflow-hidden`}>
           <div className="overflow-y-auto p-5">
             <div className="flex items-start justify-between gap-3">
               <p className="text-[0.7rem] font-semibold uppercase tracking-[0.2em] text-[#C65220]/80">
@@ -1033,14 +968,6 @@ export default function RoomViewer({ roomId, onClose, onSwitch, initialSpot }: {
                 }}
               />
             )}
-            {corpPanel === "workflow" && <WorkflowPanel />}
-            {corpPanel === "leitstand" && <LinePanel onSay={say} />}
-            {corpPanel === "linie" && <LinePanel onSay={say} />}
-            {corpPanel === "cobot" && <CobotPanel onSay={say} />}
-            {corpPanel === "roboter" && <RobotPanel onSay={say} />}
-            {(corpPanel === "monitor" || corpPanel === "patient") && <SimPanel onSay={say} />}
-            {corpPanel === "tele" && <TelePanel onSay={say} />}
-            {corpPanel === "debrief" && <DebriefPanel />}
             {inspectTask && (
               <div className="mt-5">
                 <TaskCard index={room.tasks.indexOf(inspectTask)} task={inspectTask} status={tasks[inspectTask.id] ?? "open"} tutor={false} onGrade={grade} onBoard={() => openBoard(inspectTask.id)} expanded />
@@ -1076,8 +1003,8 @@ export default function RoomViewer({ roomId, onClose, onSwitch, initialSpot }: {
           <div className={`${PANEL} pointer-events-auto flex items-center gap-4 px-5 py-4`}>
             <span className="flex h-10 w-10 items-center justify-center rounded-[2px] bg-[#F26A21] text-lg text-white">✓</span>
             <div>
-              <p className="font-semibold">{corporate ? t("Alle Aufgaben bestanden – stark gemacht!", "All tasks passed – great work!") : t("Alle Aufgaben bestanden – der Raum ist freigeschaltet.", "All tasks passed – the room is unlocked.")}</p>
-              <p className="text-sm text-[#6B3B24]">{corporate ? t("Bau den Raum weiter um – für dein Team.", "Keep rebuilding the room – for your team.") : t("Wände, Boden, Licht, Bilder, Möbel: jetzt gehört er dir.", "Walls, floor, light, pictures, furniture: now it’s yours.")}</p>
+              <p className="font-semibold">{t("Alle Aufgaben bestanden – der Raum ist freigeschaltet.", "All tasks passed – the room is unlocked.")}</p>
+              <p className="text-sm text-[#6B3B24]">{t("Wände, Boden, Licht, Bilder, Möbel: jetzt gehört er dir.", "Walls, floor, light, pictures, furniture: now it’s yours.")}</p>
             </div>
             <button
               type="button"
@@ -1598,9 +1525,9 @@ function DesignPanel({ roomId, look, selected, onRotate, onRemove, onAdd }: { ro
           ) : (
             <p className="text-[0.82rem] leading-5 text-[#1C120C]/60">{t("Klicke ein Möbelstück im Raum an, um es zu verschieben, zu drehen oder zu entfernen.", "Click a piece of furniture in the room to move, rotate or remove it.")}</p>
           )}
-          <div className={`mt-3 grid gap-2 ${CATALOG_OF[roomId] ? "grid-cols-2" : "grid-cols-3"}`}>
-            {(CATALOG_OF[roomId] ? CATALOG.filter((c) => CATALOG_OF[roomId]!.includes(c.kind)) : CATALOG.slice(0, 6)).map((c) => (
-              <button key={c.kind} type="button" onClick={() => onAdd(c.kind)} className={`${CHIP} truncate bg-[#1C120C]/6 text-left hover:bg-[#1C120C]/12`}>
+          <div className="mt-3 grid grid-cols-3 gap-2">
+            {CATALOG.map((c) => (
+              <button key={c.kind} type="button" onClick={() => onAdd(c.kind)} className={`${CHIP} bg-[#1C120C]/6 hover:bg-[#1C120C]/12`}>
                 + {t(c.de, c.en)}
               </button>
             ))}

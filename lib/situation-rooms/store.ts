@@ -2,9 +2,6 @@ import { useSyncExternalStore } from "react";
 import { ROOMS, type RoomId } from "./rooms";
 import type { TargetLang, VocabKey } from "./vocab";
 import { START_CITY, type CityPiece, type Scenario } from "./city";
-import { startFlow, type FlowState } from "./workflow";
-import { START_LINE, type LineState } from "./production";
-import type { SimState } from "./simulation";
 
 /**
  * Fortschritt und Gestaltung der Situation Rooms, gespeichert im Browser (localStorage).
@@ -15,23 +12,7 @@ import type { SimState } from "./simulation";
 export type TaskStatus = "open" | "submitted" | "revise" | "approved";
 export type FloorId = "eiche" | "nuss" | "beton" | "terrazzo" | "fischgrat" | "studio";
 export type LightId = "morgen" | "mittag" | "abend" | "nacht";
-export type CatalogKind =
-  | "pflanze"
-  | "leuchte"
-  | "sessel"
-  | "regal"
-  | "skulptur"
-  | "tisch"
-  // Corporate Education
-  | "stehtisch"
-  | "kabine"
-  | "roboter"
-  | "palette"
-  | "fts"
-  | "werkbank"
-  | "infusion"
-  | "rollstuhl"
-  | "nachttisch";
+export type CatalogKind = "pflanze" | "leuchte" | "sessel" | "regal" | "skulptur" | "tisch";
 
 export interface Placement {
   x: number;
@@ -100,12 +81,6 @@ interface State {
   lang: TargetLang | null;
   city?: { pieces: CityPiece[]; scenario: Scenario };
   recall?: RecallState;
-  /** Corporate Education: Workflow-Wand (Büro), Linie (Smart Factory), Simulation (Klinik) */
-  flow?: FlowState;
-  line?: LineState;
-  sim?: SimState | null;
-  /** Vokabel-Check: gewusste Wörter je Raum und Sprache („office:en“) */
-  quiz?: Record<string, VocabKey[]>;
 }
 
 const KEY = "lenguini-situation-rooms";
@@ -191,18 +166,11 @@ export function tasksOf(s: State, id: RoomId): Record<string, TaskStatus> {
   return s.progress[id]?.tasks ?? {};
 }
 
-/** Alle Aufgaben des Raums bestanden? */
-export function allApproved(s: State, id: RoomId): boolean {
+export function isUnlocked(s: State, id: RoomId): boolean {
   const room = ROOMS.find((r) => r.id === id);
   if (!room) return false;
   const t = tasksOf(s, id);
   return room.tasks.every((task) => t[task.id] === "approved");
-}
-
-export function isUnlocked(s: State, id: RoomId): boolean {
-  // Corporate Education: frei gestaltbar von Anfang an
-  if (ROOMS.find((r) => r.id === id)?.group === "corporate") return true;
-  return allApproved(s, id);
 }
 
 export function setTaskStatus(id: RoomId, taskId: string, status: TaskStatus) {
@@ -303,60 +271,4 @@ export function setRecallMark(cardId: string, mark: RecallMark) {
 
 export function removeRecallCard(id: string) {
   patchRecall((r) => ({ cards: r.cards.filter((c) => c.id !== id) }));
-}
-
-// ── Corporate Education ───────────────────────────────────────────────────
-
-export function flowOf(s: State): FlowState {
-  return s.flow ?? startFlow();
-}
-
-export function setFlow(flow: FlowState) {
-  load();
-  commit({ ...state, flow });
-}
-
-export function lineOf(s: State): LineState {
-  return s.line ? { ...START_LINE, ...s.line, modes: { ...START_LINE.modes, ...s.line.modes } } : START_LINE;
-}
-
-export function setLine(patch: Partial<LineState>) {
-  load();
-  commit({ ...state, line: { ...lineOf(state), ...patch } });
-}
-
-export function resetLine() {
-  load();
-  const next = { ...state };
-  delete next.line;
-  commit(next);
-}
-
-export function simOf(s: State): SimState | null {
-  return s.sim ?? null;
-}
-
-export function setSim(sim: SimState | null) {
-  load();
-  commit({ ...state, sim });
-}
-
-export function knownOf(s: State, room: RoomId, lang: TargetLang): VocabKey[] {
-  return s.quiz?.[`${room}:${lang}`] ?? [];
-}
-
-/** Vokabel-Check: Wort gewusst (je Raum und Sprache einmal) */
-export function markKnown(room: RoomId, lang: TargetLang, key: VocabKey) {
-  load();
-  const k = `${room}:${lang}`;
-  const list = state.quiz?.[k] ?? [];
-  if (list.includes(key)) return;
-  commit({ ...state, quiz: { ...(state.quiz ?? {}), [k]: [...list, key] } });
-}
-
-export function resetKnown(room: RoomId, lang: TargetLang) {
-  load();
-  const quiz = { ...(state.quiz ?? {}) };
-  delete quiz[`${room}:${lang}`];
-  commit({ ...state, quiz });
 }

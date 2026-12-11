@@ -6,9 +6,6 @@ import { buildFrieden } from "./frieden";
 import { buildZukunft } from "./zukunft";
 import { buildBestseller } from "./bestseller";
 import { buildStudio } from "./studio";
-import { buildOffice } from "./office";
-import { buildFactory } from "./factory";
-import { buildKlinik } from "./klinik";
 
 export const BUILDERS: Record<RoomId, RoomBuilder> & Record<string, RoomBuilder> = {
   job: buildJob,
@@ -17,9 +14,6 @@ export const BUILDERS: Record<RoomId, RoomBuilder> & Record<string, RoomBuilder>
   bestseller: buildBestseller,
   studio: buildStudio,
   business: buildBusiness,
-  office: buildOffice,
-  factory: buildFactory,
-  klinik: buildKlinik,
 };
 
 /**

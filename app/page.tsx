@@ -1547,7 +1547,6 @@ export default function Home() {
   // beide bei der nächsten Sektion-Umbenennung leicht auseinander.
   const navLinks: Array<[string, string]> = [
     ["#warum", t("Konzept", "Concept")],
-    ["#corporate", t("Unternehmen", "Companies")],
     ["#konzept", t("Lerntechniken", "Learning techniques")],
     ["#sprachen", t("Sprachen", "Languages")],
     ["#konditionen", t("Konditionen", "Pricing")],
@@ -1688,20 +1687,6 @@ export default function Home() {
           </h2>
 
           <SituationRooms />
-        </div>
-      </section>
-
-      {/* Corporate Education: drei Situation Rooms für Unternehmen – Büro 2035, Smart Factory und die
-          Gesundheitsstation der Zukunft (Simulationszentrum). Gleiche Bühne, eigene Raumwahl 1–3. */}
-      <section id="corporate" className="relative overflow-x-clip px-6 py-16 text-[#1C120C] sm:py-24 lg:py-28">
-        <div className="relative mx-auto max-w-7xl">
-          <p className="font-serif text-xl italic text-[#C65220]">{t("Für Unternehmen", "For companies")}</p>
-          <h2 className="mt-6 max-w-5xl font-semibold tracking-[-0.04em] text-[#1C120C]">
-            <span className={`block pb-[0.14em] text-[2.4rem] leading-[1.02] sm:text-6xl lg:text-7xl ${RED_GRADIENT}`}>Corporate Education</span>
-            <span className="-mt-[0.1em] block text-[1.5rem] leading-[1.1] sm:text-3xl lg:text-[2.6rem]">{t("Situation Rooms für die Arbeitswelt von morgen", "Situation Rooms for tomorrow’s world of work")}</span>
-          </h2>
-
-          <SituationRooms group="corporate" />
         </div>
       </section>
 
