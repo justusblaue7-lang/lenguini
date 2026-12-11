@@ -275,15 +275,24 @@ const BRIGHT_FRAG = /* glsl */ `
 uniform sampler2D tSrc;
 uniform vec2 uScale;
 uniform vec2 uTx;
+uniform float uStep;
 uniform float uExp;
 varying vec2 vUv;
-vec3 tap(vec2 o) {
-  vec3 c = min(texture2D(tSrc, min(vUv * uScale + o * uTx, uScale - uTx)).rgb, vec3(40.0));
+// 3×3 gefilterte Proben decken die ganze Fläche eines kleinen Bildpunkts ab; das Gewicht 1/(1+Helligkeit)
+// nimmt einzelnen Glanzpunkten die Übermacht – sonst blitzen sie beim Gehen auf und verschwinden wieder
+vec3 tap(vec2 o, inout float ws) {
+  vec3 c = min(texture2D(tSrc, clamp(vUv * uScale + o * uTx, uTx, uScale - uTx)).rgb, vec3(40.0));
   float l = dot(c, vec3(0.2126, 0.7152, 0.0722)) * uExp;
-  return c * smoothstep(1.1, 3.2, l) / (1.0 + l * 0.08);
+  float w = 1.0 / (1.0 + l);
+  ws += w;
+  return c * smoothstep(1.1, 3.2, l) / (1.0 + l * 0.08) * w;
 }
 void main() {
-  gl_FragColor = vec4((tap(vec2(-1.0)) + tap(vec2(1.0, -1.0)) + tap(vec2(-1.0, 1.0)) + tap(vec2(1.0))) * 0.25, 1.0);
+  float ws = 0.0;
+  vec3 s = vec3(0.0);
+  for (int y = -1; y <= 1; y++)
+    for (int x = -1; x <= 1; x++) s += tap(vec2(float(x), float(y)) * uStep, ws);
+  gl_FragColor = vec4(s / ws, 1.0);
 }`;
 const BLUR_FRAG = /* glsl */ `
 uniform sampler2D tSrc;
@@ -330,6 +339,10 @@ export interface FrameOpts {
   window?: WindowLight;
   /** Bildnummer (dreht das Probenmuster der Verdeckung) */
   frame?: number;
+  /** Bildschirmbild: jedes Bild gleich gerechnet (kein Korn, das von Bild zu Bild wechselt) */
+  steady?: boolean;
+  /** nur dieser Ausschnitt braucht neues Fensterlicht (es bewegt sich nur Lenguini) */
+  winRect?: [number, number, number, number];
 }
 
 export class SketchPipeline {
@@ -465,7 +478,7 @@ export class SketchPipeline {
     this.outScene.add(out);
 
     const fx = { vertexShader: COMP_VERT, depthTest: false, depthWrite: false, blending: THREE.NoBlending };
-    this.brightMat = new THREE.ShaderMaterial({ ...fx, fragmentShader: BRIGHT_FRAG, uniforms: { tSrc: { value: this.rtColor.texture }, uScale: { value: new THREE.Vector2(1, 1) }, uTx: { value: new THREE.Vector2() }, uExp: { value: 1 } } });
+    this.brightMat = new THREE.ShaderMaterial({ ...fx, fragmentShader: BRIGHT_FRAG, uniforms: { tSrc: { value: this.rtColor.texture }, uScale: { value: new THREE.Vector2(1, 1) }, uTx: { value: new THREE.Vector2() }, uStep: { value: 1 }, uExp: { value: 1 } } });
     this.blurMat = new THREE.ShaderMaterial({ ...fx, fragmentShader: BLUR_FRAG, uniforms: { tSrc: { value: null }, uDir: { value: new THREE.Vector2() } } });
     const small = { type: THREE.HalfFloatType, depthBuffer: false, stencilBuffer: false };
     for (let i = 0; i < 3; i++) this.bloom.push({ a: new THREE.WebGLRenderTarget(1, 1, small), b: new THREE.WebGLRenderTarget(1, 1, small) });
@@ -482,6 +495,7 @@ export class SketchPipeline {
     const b = this.brightMat.uniforms;
     (b.uScale.value as THREE.Vector2).set(vw / this.fullW, vh / this.fullH);
     (b.uTx.value as THREE.Vector2).set(1 / this.fullW, 1 / this.fullH);
+    b.uStep.value = Math.max(1, vw / this.bloom[0].a.width / 3);
     b.uExp.value = this.comp.uniforms.uExposure.value;
     this.fxMesh.material = this.brightMat;
     r.setRenderTarget(this.bloom[0].a);
@@ -544,19 +558,23 @@ export class SketchPipeline {
     }
     scene.background = null;
 
-    // 1 Normalen + Tiefe (nur feste Körper): erst einseitige, dann beidseitige Flächen
-    camera.layers.set(LAYER_SOLID);
-    scene.overrideMaterial = this.ndMat;
-    r.setClearColor(0x000000, 1);
-    r.setRenderTarget(this.rtND);
-    r.render(scene, camera);
-    camera.layers.set(LAYER_DOUBLE);
-    scene.overrideMaterial = this.ndMatDouble;
-    r.autoClear = false;
-    r.render(scene, camera);
-    r.autoClear = true;
-    scene.overrideMaterial = null;
-    if (o.window) o.window.shade(r, camera, this.rtND.texture, this.comp.uniforms.uFar.value, vw, vh, o.frame ?? 0, o.region?.only ? o.region.rect : undefined);
+    // 1 Normalen + Tiefe (nur feste Körper): erst einseitige, dann beidseitige Flächen – nur, wenn
+    // etwas sie braucht (Fensterlicht, Verdeckung, Spiegelungen, Markierung)
+    const needND = !o.steady || !!o.window || o.mark || (this.comp.uniforms.uAO.value as number) > 0 || ROOM_ENV.uSsr.value > 0;
+    if (needND) {
+      camera.layers.set(LAYER_SOLID);
+      scene.overrideMaterial = this.ndMat;
+      r.setClearColor(0x000000, 1);
+      r.setRenderTarget(this.rtND);
+      r.render(scene, camera);
+      camera.layers.set(LAYER_DOUBLE);
+      scene.overrideMaterial = this.ndMatDouble;
+      r.autoClear = false;
+      r.render(scene, camera);
+      r.autoClear = true;
+      scene.overrideMaterial = null;
+    }
+    if (o.window) o.window.shade(r, camera, this.rtND.texture, this.comp.uniforms.uFar.value, vw, vh, o.frame ?? 0, o.region?.only ? o.region.rect : o.winRect, o.steady);
 
     // 2 Farbe
     camera.layers.set(LAYER_SOLID);
@@ -593,6 +611,9 @@ export class SketchPipeline {
     u.uMark.value = o.mark ? 1 : 0;
     u.uFade.value = o.fade;
     u.uFrame.value = o.frame ?? 0;
+    // feste Körnung von höchstens einer 8-Bit-Stufe: Verläufe stufen nicht, nichts „rieselt“
+    const grain = u.uGrain.value as number;
+    if (o.steady) u.uGrain.value = Math.min(grain, 1 / 255);
     const tanY = Math.tan(THREE.MathUtils.degToRad(camera.fov) / 2) / camera.zoom;
     (u.uTanFov.value as THREE.Vector2).set(tanY * camera.aspect, tanY);
     this.comp.blendAlpha = o.blend ?? 1;
@@ -623,6 +644,7 @@ export class SketchPipeline {
       r.render(this.outScene, this.quadCam);
     }
     r.autoClear = true;
+    u.uGrain.value = grain;
     if (jit) {
       camera.projectionMatrix.elements[8] -= (jit[0] * 2) / vw;
       camera.projectionMatrix.elements[9] -= (jit[1] * 2) / vh;

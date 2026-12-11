@@ -41,16 +41,35 @@ const PARS = /* glsl */ `
 uniform float uWinOn;
 uniform highp sampler2D uWinE, uWinD;
 uniform highp sampler3D uGridB;
+// Das Licht liegt in halber Auflösung vor: die bis zu vier nächsten Proben mischen, aber nur solche
+// auf derselben Fläche (gleiche Tiefe) – Kanten bleiben scharf.
 // false: hier liegt im Bild eine andere Fläche (Fellspitzen vor der Wand, Glas) – dann gilt das Raster
 bool srWindowLight(vec3 n, vec3 n0, float z, out vec3 e) {
-  vec4 d = texelFetch(uWinD, ivec2(gl_FragCoord.xy), 0);
+  vec2 hp = gl_FragCoord.xy * 0.5 - 0.5;
+  ivec2 b = ivec2(floor(hp));
+  vec2 f = hp - vec2(b);
+  ivec2 lim = textureSize(uWinD, 0) - 1;
+  float tol = 0.1 + 0.03 * z;
+  vec3 dsum = vec3(0.0);
+  float ws = 0.0;
   e = vec3(0.0);
-  if (abs(d.w - z) > 0.1 + 0.03 * z) return false;
-  e = texelFetch(uWinE, ivec2(gl_FragCoord.xy), 0).rgb;
+  for (int i = 0; i < 4; i++) {
+    ivec2 o = ivec2(i & 1, i >> 1);
+    ivec2 q = clamp(b + o, ivec2(0), lim);
+    vec4 d = texelFetch(uWinD, q, 0);
+    if (abs(d.w - z) > tol) continue;
+    float w = max((o.x == 1 ? f.x : 1.0 - f.x) * (o.y == 1 ? f.y : 1.0 - f.y), 1e-3);
+    e += texelFetch(uWinE, q, 0).rgb * w;
+    dsum += d.xyz * w;
+    ws += w;
+  }
+  if (ws <= 0.0) return false;
+  e /= ws;
+  dsum /= ws;
   // Struktur der Oberfläche (Normalenbild) gegen die Hauptrichtung des Lichts
-  float l = length(d.xyz), y = dot(e, vec3(0.2126, 0.7152, 0.0722));
+  float l = length(dsum), y = dot(e, vec3(0.2126, 0.7152, 0.0722));
   if (l > 1e-4 && y > 1e-4) {
-    vec3 w = d.xyz / l;
+    vec3 w = dsum / l;
     e *= clamp(mix(1.0, max(dot(n, w), 0.0) / max(dot(n0, w), 0.2), min(l / y, 1.0)), 0.35, 1.8);
   }
   return true;
@@ -67,6 +86,11 @@ export function patchLightChunks() {
   if (patched) return;
   patched = true;
   const c = THREE.ShaderChunk as unknown as Record<string, string>;
+  // Schattenränder ohne Rauschmuster je Bildpunkt: das Muster stünde fest auf dem Bildschirm und
+  // liefe beim Gehen über die Kanten (Flimmern) – dieselbe Probenanordnung überall bleibt ruhig
+  const ign = "float phi = interleavedGradientNoise( gl_FragCoord.xy ) * PI2;";
+  if (!c.shadowmap_pars_fragment.includes(ign)) console.warn("[engine] Schatten-Rauschen nicht gefunden");
+  c.shadowmap_pars_fragment = c.shadowmap_pars_fragment.split(ign).join("float phi = 0.0;");
   const call = "getLightProbeGridIrradiance( probesSH[ i ], probesMin[ i ], probesMax[ i ], probesResolution[ i ], probeWorldPos, probeWorldNormal );";
   c.lights_fragment_begin = c.lights_fragment_begin.replace(
     `if ( probeGrid == UNROLLED_LOOP_INDEX ) irradiance += ${call}`,
@@ -94,17 +118,19 @@ layout(location = 1) out vec4 oD;
 uniform highp sampler2D tND, tDat;
 uniform highp sampler2DArray tMaps;
 uniform mat4 uCam;
-uniform vec2 uTan, uRes;
+uniform vec2 uTan, uRes, uFull;
 uniform float uFar, uCyc, uR;
 uniform int uGroup;
 uniform int uN;
 void main() {
-  vec4 nd = texelFetch(tND, ivec2(gl_FragCoord.xy), 0);
+  // halbe Auflösung: je Probe der Bildpunkt oben links ihres 2×2-Blocks
+  ivec2 fp = ivec2(gl_FragCoord.xy) * 2;
+  vec4 nd = texelFetch(tND, fp, 0);
   oE = vec4(0.0);
   oD = vec4(0.0, 0.0, 0.0, 1e4);
   if (dot(nd.xyz, nd.xyz) < 0.25) return;
   float z = nd.w * uFar;
-  vec3 p = (uCam * vec4((gl_FragCoord.xy / uRes * 2.0 - 1.0) * uTan * z, -z, 1.0)).xyz;
+  vec3 p = (uCam * vec4(((vec2(fp) + 0.5) / uFull * 2.0 - 1.0) * uTan * z, -z, 1.0)).xyz;
   vec3 n = normalize(mat3(uCam) * nd.xyz);
   float h = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))));
   int base = (uGroup + int(h * 64.0 / float(uN))) * uN;
@@ -159,7 +185,7 @@ export class WindowLight {
     glslVersion: THREE.GLSL3,
     vertexShader: "void main() { gl_Position = vec4(position.xy, 0.0, 1.0); }",
     fragmentShader: SHADE_FRAG,
-    uniforms: { tND: { value: null }, tDat: { value: null }, tMaps: { value: null }, uCam: { value: new THREE.Matrix4() }, uTan: { value: new THREE.Vector2() }, uRes: { value: new THREE.Vector2() }, uFar: { value: 1 }, uCyc: { value: 0 }, uGroup: { value: 0 }, uR: { value: 0.0032 }, uN: { value: 8 } },
+    uniforms: { tND: { value: null }, tDat: { value: null }, tMaps: { value: null }, uCam: { value: new THREE.Matrix4() }, uTan: { value: new THREE.Vector2() }, uRes: { value: new THREE.Vector2() }, uFull: { value: new THREE.Vector2() }, uFar: { value: 1 }, uCyc: { value: 0 }, uGroup: { value: 0 }, uR: { value: 0.0032 }, uN: { value: 8 } },
     depthTest: false,
     depthWrite: false,
     blending: THREE.CustomBlending,
@@ -193,8 +219,13 @@ export class WindowLight {
    * Richtungen, jedes weitere verfeinert (Schattenränder, Kanten). Bleibt die Kamera stehen (Umriss
    * beim Überfahren), läuft das Mitteln einfach weiter. `rect`: nur dieser Ausschnitt, neu gerechnet.
    */
-  shade(ren: THREE.WebGLRenderer, cam: THREE.PerspectiveCamera, nd: THREE.Texture, far: number, w: number, h: number, frame: number, rect?: [number, number, number, number]) {
+  shade(ren: THREE.WebGLRenderer, cam: THREE.PerspectiveCamera, nd: THREE.Texture, far: number, w: number, h: number, frame: number, rect?: [number, number, number, number], steady = false) {
     if (!this.rt) return;
+    // in halber Auflösung gerechnet (ein Viertel der Arbeit); die Materialien mischen kantentreu hoch
+    const fw = w;
+    const fh = h;
+    w = Math.ceil(fw / 2);
+    h = Math.ceil(fh / 2);
     if (!this.acc || this.acc.width !== w || this.acc.height !== h) {
       this.acc?.dispose();
       this.acc = new THREE.WebGLRenderTarget(w, h, { count: 2, type: THREE.HalfFloatType, depthBuffer: false, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter });
@@ -206,7 +237,7 @@ export class WindowLight {
     this.seen.copy(cam.matrixWorld);
     this.fov = cam.fov;
     if (rect && !this.total) rect = undefined;
-    if (!rect && this.total >= WIN_K * 24) return;
+    if (!rect && this.total >= WIN_K * (steady ? 1 : 24)) return;
     const n = rect || !this.total ? WIN_K : 8;
     const u = this.shadeMat.uniforms;
     u.tND.value = nd;
@@ -215,8 +246,10 @@ export class WindowLight {
     const t = Math.tan(THREE.MathUtils.degToRad(cam.fov) / 2) / cam.zoom;
     (u.uTan.value as THREE.Vector2).set(t * cam.aspect, t);
     (u.uRes.value as THREE.Vector2).set(w, h);
+    (u.uFull.value as THREE.Vector2).set(fw, fh);
     u.uFar.value = far;
-    u.uCyc.value = rect ? frame % 64 : Math.floor(this.total / WIN_K);
+    // Bildschirm: immer dasselbe Muster – ein neu gerechneter Ausschnitt gleicht dem alten aufs Pixel
+    u.uCyc.value = steady ? 0 : rect ? frame % 64 : Math.floor(this.total / WIN_K);
     u.uGroup.value = rect ? 0 : this.total / 8;
     u.uN.value = n;
     if (!rect) this.total += n;

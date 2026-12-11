@@ -179,10 +179,10 @@ export const buildBestseller: RoomBuilder = (ctx) => {
   const art = picture(1.0, 1.25, { frame: brass, art: ctx.artSlot(1.0 / 1.25, 9), ornate: true });
   mount(ctx.root, item(art, { vocab: "painting", block: false, noBlob: true }), S, "s", 2.6, 1.3, 0.0);
 
-  // Teppich mit Kreismuster
+  // gewebter Kelim, etwas verblasst
   const rug = group();
-  M(G.circle(1.9, 64), mat("#ffffff", { map: roundRug(), surf: "rug" }), [0, 0.005, 0], [-Math.PI / 2, 0, 0], rug, { noShadow: true });
-  ctx.place(item(rug, { vocab: "rug", block: false, noBlob: true }), 0.3, -0.2, 0);
+  M(G.plane(2.9, 1.95), mat("#ffffff", { map: kilim(), surf: "rug" }), [0, 0.005, 0], [-Math.PI / 2, 0, 0], rug, { noShadow: true });
+  ctx.place(item(rug, { vocab: "rug", block: false, noBlob: true }), 0.3, -0.2, 0.04);
 
   // Schreibtisch mit Lampe, Büchern, Manuskript, Feder, Brief
   const dx = -2.05;
@@ -303,42 +303,60 @@ export const buildBestseller: RoomBuilder = (ctx) => {
   };
 };
 
-/** Runder Teppich mit Kreisornament (wie in der Vorlage). */
-function roundRug() {
+/** Kelim: waagrechte Bänder mit gestuften Rauten, Fransen an den Enden, an den Laufwegen verblasst. */
+function kilim() {
   return canvasTex(
     1024,
-    1024,
+    690,
     (g, w, h) => {
-      const c = w / 2;
-      g.fillStyle = "#6e2a1f";
-      g.beginPath();
-      g.arc(c, c, c, 0, Math.PI * 2);
-      g.fill();
-      const rings: [number, string, number][] = [
-        [0.94, "#c9a35a", 10],
-        [0.86, "#e7c9a0", 4],
-        [0.62, "#c9a35a", 6],
-        [0.4, "#e7c9a0", 4],
-        [0.22, "#c9a35a", 8],
-      ];
-      for (const [rr, col, lw] of rings) {
-        g.strokeStyle = col;
-        g.lineWidth = lw;
+      const r = rng(12);
+      const fr = 26;
+      g.fillStyle = "#e8dcc4";
+      g.fillRect(0, 0, w, h);
+      const field = ["#7c3022", "#2f3d52", "#b58a3e", "#efe3cc", "#5f6b4a"];
+      let x = fr;
+      let k = 0;
+      while (x < w - fr) {
+        const bw = 18 + Math.floor(r() * 70);
+        const col = field[k % 2 ? 0 : (k / 2) % field.length | 0];
+        g.fillStyle = col;
+        g.fillRect(x, 0, Math.min(bw, w - fr - x), h);
+        // gestufte Rauten in breiten Bändern
+        if (bw > 50) {
+          const motif = field[(k + 2) % field.length];
+          g.fillStyle = motif;
+          for (let y = 30; y < h - 30; y += 74) {
+            const cx = x + bw / 2;
+            for (let s = 0; s < 4; s++) g.fillRect(cx - (4 - s) * 5, y + s * 8, (4 - s) * 10, 8);
+            for (let s = 0; s < 4; s++) g.fillRect(cx - (s + 1) * 5, y + 32 + s * 8, (s + 1) * 10, 8);
+          }
+        }
+        x += bw;
+        k++;
+      }
+      // Kettfäden und Abnutzung
+      for (let y = 0; y < h; y += 3) {
+        g.fillStyle = `rgba(255,255,255,${0.02 + r() * 0.03})`;
+        g.fillRect(0, y, w, 1);
+      }
+      const wear = g.createRadialGradient(w * 0.55, h * 0.5, 20, w * 0.55, h * 0.5, w * 0.45);
+      wear.addColorStop(0, "rgba(240,225,200,0.22)");
+      wear.addColorStop(1, "rgba(240,225,200,0)");
+      g.fillStyle = wear;
+      g.fillRect(0, 0, w, h);
+      // Fransen
+      g.fillStyle = "#e8dcc4";
+      g.fillRect(0, 0, fr, h);
+      g.fillRect(w - fr, 0, fr, h);
+      g.strokeStyle = "rgba(120,100,70,0.5)";
+      g.lineWidth = 1.5;
+      for (let y = 4; y < h; y += 7) {
         g.beginPath();
-        g.arc(c, c, rr * c, 0, Math.PI * 2);
+        g.moveTo(0, y);
+        g.lineTo(fr, y + (r() - 0.5) * 3);
+        g.moveTo(w - fr, y);
+        g.lineTo(w, y + (r() - 0.5) * 3);
         g.stroke();
-      }
-      g.fillStyle = "#8a3a26";
-      for (let i = 0; i < 16; i++) {
-        const a = (i / 16) * Math.PI * 2;
-        g.beginPath();
-        g.ellipse(c + Math.cos(a) * c * 0.74, c + Math.sin(a) * c * 0.74, 34, 14, a, 0, Math.PI * 2);
-        g.fill();
-      }
-      const r = rng(4);
-      for (let i = 0; i < 5000; i++) {
-        g.fillStyle = `rgba(0,0,0,${r() * 0.06})`;
-        g.fillRect(r() * w, r() * h, 2, 2);
       }
     },
     { wrap: false },

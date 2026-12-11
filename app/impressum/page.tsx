@@ -86,8 +86,16 @@ export default function ImpressumPage() {
         Darlin, jeweils{" "}
         <LegalLink href="https://creativecommons.org/licenses/by/2.0/">CC BY 2.0</LegalLink>;
         Freiburg – Arnold Plesse, Amsterdam – Gabriele Giuseppini, jeweils{" "}
-        <LegalLink href="https://creativecommons.org/licenses/by/3.0/">CC BY 3.0</LegalLink>.
+        <LegalLink href="https://creativecommons.org/licenses/by/3.0/">CC BY 3.0</LegalLink>;
+        Dom und Campanile von Florenz, gesehen von der Loggia dei Lanzi (Fernsicht
+        im Filmset, Himmel freigestellt) – Etienne (Li),{" "}
+        <LegalLink href="https://creativecommons.org/licenses/by-sa/3.0/">CC BY-SA 3.0</LegalLink>.
         Bearbeitete Fassungen der CC-BY-SA-Fotos stehen unter derselben Lizenz.
+      </P>
+      <P>
+        Handschriften auf Karten und Notizen: Caveat, Kalam und Nanum Pen Script
+        (SIL Open Font License 1.1), Permanent Marker (Apache License 2.0).
+        Bauteile der Werkbank-Physik: Rapier (Apache License 2.0).
       </P>
       <P>
         Gemeinfrei oder CC0: NASA, National Park Service, NOAA National Marine

@@ -12,6 +12,41 @@ export const SERIF = "'Iowan Old Style', 'Palatino Linotype', Palatino, Georgia,
 export const HAND = "'Bradley Hand', 'Segoe Print', 'Ink Free', 'Chalkboard SE', 'Marker Felt', cursive";
 
 export const INK = "#1C120C";
+
+/**
+ * Echte Handschriften für Karten und Notizen (selbst gehostet, public/situation-rooms/fonts):
+ * Filzstift (Permanent Marker, Apache 2.0), Fineliner (Caveat, OFL), Kugelschreiber (Kalam, OFL),
+ * schnelle Notiz (Nanum Pen Script, OFL). Vor dem Zeichnen `loadHands()` abwarten.
+ */
+export const HANDS = {
+  marker: "'SR Marker', 'Marker Felt', cursive",
+  fine: "'SR Caveat', 'Bradley Hand', cursive",
+  ball: "'SR Kalam', 'Segoe Print', cursive",
+  quick: "'SR Nanum Pen', 'Bradley Hand', cursive",
+};
+let handsP: Promise<void> | null = null;
+export function loadHands(): Promise<void> {
+  if (handsP) return handsP;
+  if (typeof FontFace === "undefined" || typeof document === "undefined") return (handsP = Promise.resolve());
+  const list: [string, string][] = [
+    ["SR Marker", "permanent-marker"],
+    ["SR Caveat", "caveat"],
+    ["SR Kalam", "kalam"],
+    ["SR Nanum Pen", "nanum-pen"],
+  ];
+  handsP = Promise.all(
+    list.map(async ([fam, file]) => {
+      try {
+        const f = new FontFace(fam, `url(/situation-rooms/fonts/${file}.woff2)`);
+        await f.load();
+        document.fonts.add(f);
+      } catch {
+        // dann eben die Systemschrift
+      }
+    }),
+  ).then(() => undefined);
+  return handsP;
+}
 export const ORANGE = "#F26A21";
 
 /** Deterministischer Zufall (mulberry32): jeder Raum sieht bei jedem Besuch gleich aus. */
@@ -374,31 +409,56 @@ export function ornamentCarpet(seed = 21, field = "#A8431A", gold = "#D9A445", c
       // Medaillon
       const cx = w / 2;
       const cy = h / 2;
-      for (const [rad, col] of [
-        [330, dark],
-        [318, gold],
-        [300, field],
-        [250, cream],
-        [238, dark],
-        [160, gold],
-        [148, field],
-        [70, gold],
-      ] as [number, string][]) {
+      // Medaillon als gestufte Raute (wie bei geknüpften Teppichen), mit Anhängern oben und unten
+      const lozenge = (rx: number, ry: number, col: string, step: number) => {
         g.fillStyle = col;
         g.beginPath();
-        g.ellipse(cx, cy, rad * 1.35, rad, 0, 0, Math.PI * 2);
+        const n = Math.max(4, Math.round(ry / step));
+        // rechte Hälfte von oben nach unten treppenförmig, dann links zurück
+        for (let k = 0; k <= 2 * n; k++) {
+          const t = k / n - 1;
+          const y = cy + t * ry;
+          const x = rx * (1 - Math.abs(t));
+          if (k === 0) g.moveTo(cx, y);
+          else g.lineTo(cx + x, y - (ry / n) * 0.5);
+          g.lineTo(cx + x, y);
+        }
+        for (let k = 2 * n; k >= 0; k--) {
+          const t = k / n - 1;
+          const y = cy + t * ry;
+          const x = rx * (1 - Math.abs(t));
+          g.lineTo(cx - x, y);
+          g.lineTo(cx - x, y - (ry / n) * 0.5);
+        }
+        g.closePath();
         g.fill();
+      };
+      for (const [rx, ry, col] of [
+        [440, 330, dark],
+        [420, 312, gold],
+        [396, 292, field],
+        [300, 222, cream],
+        [282, 208, dark],
+        [190, 140, gold],
+        [172, 126, field],
+        [70, 52, gold],
+        [34, 26, dark],
+      ] as [number, number, string][])
+        lozenge(rx, ry, col, 18);
+      // Anhänger
+      for (const sy of [-1, 1]) {
+        g.fillStyle = gold;
+        g.fillRect(cx - 18, cy + sy * 330 - (sy > 0 ? 0 : 60), 36, 60);
+        g.fillStyle = dark;
+        g.fillRect(cx - 54, cy + sy * 390 - 18, 108, 36);
       }
+      // kleine Blüten im Feld des Medaillons
       g.fillStyle = cream;
-      for (let i = 0; i < 16; i++) {
-        const a = (i / 16) * Math.PI * 2;
-        g.save();
-        g.translate(cx + Math.cos(a) * 205 * 1.35, cy + Math.sin(a) * 205);
-        g.rotate(a);
+      for (let i = 0; i < 8; i++) {
+        const a = (i / 8) * Math.PI * 2;
         g.beginPath();
-        g.ellipse(0, 0, 34, 12, 0, 0, Math.PI * 2);
+        g.arc(cx + Math.cos(a) * 240, cy + Math.sin(a) * 160, 9, 0, Math.PI * 2);
         g.fill();
-        g.restore();
       }
       // leicht ungleiche Farbbäder und Laufspuren
       for (let k = 0; k < 90; k++) {

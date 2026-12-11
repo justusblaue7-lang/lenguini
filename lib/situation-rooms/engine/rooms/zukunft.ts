@@ -1,11 +1,11 @@
 import * as THREE from "three";
-import { B, G, M, group, item, mat, glow, tube, bakeStatic, trackMat, type V3 } from "../kit";
+import { B, G, M, group, item, mat, glow, rod, tube, bakeStatic, trackMat, type V3 } from "../kit";
 import { shell, door, mount, type Opening } from "../architecture";
 import { barStool } from "../furniture";
 import { model } from "../models";
 import { potted, prop } from "./common";
 import { picture } from "../props";
-import { curvedSofa, glassTable, terrarium, floatingPlanter, ideaPedestal, telescope, livingWall, modelTable, airTaxi } from "../props-future";
+import { curvedSofa, glassTable, terrarium, floatingPlanter, ideaPedestal, telescope, livingWall, modelTable } from "../props-future";
 import { skyDome } from "./outside";
 import { backdrop, type BackdropSpec } from "../backdrop";
 import { cityMapTexture, riverResin, CELL } from "../city-pieces";
@@ -77,13 +77,16 @@ export const buildZukunft: RoomBuilder = (ctx) => {
   bakeStatic(ceil, 3);
   item(ceil, { vocab: "ceiling", block: false, noBlob: true });
   ctx.root.add(ceil);
-  for (const x of [-3.2, 3.2]) {
-    const ring = group();
-    M(G.torus(1.25, 0.05, 8, 72), orangeGlow, [0, 0, 0], [Math.PI / 2, 0, 0], ring, { soft: true });
-    M(G.torus(1.25, 0.09, 8, 72), white, [0, 0.04, 0], [Math.PI / 2, 0, 0], ring);
-    ring.position.set(x, H - 0.06, 1.8);
-    ctx.root.add(item(ring, { vocab: "ceiling", block: false, noBlob: true }));
-  }
+  // Langfeldleuchten (Aluprofil mit Opalabdeckung) an zwei Seilen
+  const linear = (x: number, y: number, z: number, len: number, drop: number) => {
+    const l = group();
+    B(l, len, 0.05, 0.09, chrome, 0, 0, 0);
+    B(l, len - 0.02, 0.006, 0.07, ctx.bulb, 0, -0.004, 0);
+    for (const s of [-1, 1]) rod(l, [s * len * 0.38, 0.05, 0], [s * len * 0.38, drop, 0], 0.003, dark, 4);
+    l.position.set(x, y, z);
+    ctx.root.add(item(l, { vocab: "pendantLamp", block: false, noBlob: true }));
+  };
+  for (const x of [-3.2, 3.2]) linear(x, H - 0.9, 1.8, 2.2, 0.85);
   ctx.lampLight([-3.2, H - 0.6, 1.8]);
   ctx.lampLight([3.2, H - 0.6, 1.8]);
 
@@ -140,41 +143,20 @@ export const buildZukunft: RoomBuilder = (ctx) => {
   skyDome(ctx);
   const SUN_AZ = ZUKUNFT_SUN_AZ;
   backdrop(ctx, ZUKUNFT_VIEW);
-  // Lufttaxis auf ihren Bahnen zwischen den Türmen
-  for (const [x, y, z, ry, sc] of [
-    [-26, 6, -58, 0.6, 2.2],
-    [34, 18, -120, -0.4, 2.6],
-    [-80, -14, -170, 0.2, 2.6],
-    [12, 30, -260, 1.2, 3.2],
-  ] as [number, number, number, number, number][]) {
-    const taxi = airTaxi({ body: mat("#f7f4ee"), glass: mat("#3a4650"), ring: dark, accent: ctx.accent });
-    taxi.position.set(x, y, z);
-    taxi.rotation.y = ry;
-    taxi.scale.setScalar(sc);
-    ctx.root.add(item(taxi, { vocab: "drone", block: false, noBlob: true }));
-  }
 
   // Stadtmodell in der Mitte
   const tableH = 0.86;
   const mapW = COLS * CELL + 0.4;
   const mapD = ROWS * CELL + 0.4;
-  const table = item(modelTable(3.1, 2.2, tableH, { top: white, base: white, led: orangeGlow, map: mat("#ffffff", { map: cityMapTexture(t) }) }, mapW, mapD), { vocab: "cityModel" });
+  const table = item(modelTable(3.1, 2.2, tableH, { top: white, base: white, led: white, map: mat("#ffffff", { map: cityMapTexture(t) }) }, mapW, mapD), { vocab: "cityModel" });
   const river = riverResin();
   river.position.y = tableH + 0.001;
   table.add(river);
   ctx.place(table, 0, 0.3, 0);
   ctx.city({ x: 0, z: 0.3, y: tableH + 0.002, ry: 0 });
   ctx.spot("modell", table, { eye: [0.0, 2.35, 2.6], look: [0, tableH, 0.2] });
-  // Hologrammring über dem Modell
-  const holo = group();
-  M(G.torus(1.15, 0.012, 8, 96), orangeGlow, [0, 0, 0], [Math.PI / 2, 0, 0], holo, { soft: true });
-  M(G.torus(0.92, 0.008, 8, 96), orangeGlow, [0, 0.08, 0], [Math.PI / 2 + 0.06, 0, 0], holo, { soft: true });
-  for (let i = 0; i < 6; i++) {
-    const a = (i / 6) * Math.PI * 2;
-    M(G.sph(0.03, 10, 8), orangeGlow, [Math.cos(a) * 1.15, 0, Math.sin(a) * 1.15], undefined, holo, { soft: true });
-  }
-  holo.position.set(0, 2.55, 0.3);
-  ctx.root.add(item(holo, { vocab: "hologram", block: false, noBlob: true }));
+  // Arbeitsleuchte über dem Modell (hängt vom Gewölbe)
+  linear(0, 2.75, 0.3, 2.6, 2.2);
   ctx.lampLight([0, 2.4, 0.3]);
   for (const [x, z, r] of [
     [-1.0, -1.15, 0.2],
@@ -231,7 +213,7 @@ export const buildZukunft: RoomBuilder = (ctx) => {
   ctx.spot("probleme", board, { eye: [-2.72, 1.5, -1.88], look: [-4.7, 1.24, -3.3], fit: { ...CITY_BOARD, max: 3.1 } });
 
   // Ideenlabor
-  const lab = item(ideaPedestal({ body: white, glow: orangeGlow, ring: chrome, beam: trackMat(new THREE.MeshBasicMaterial({ color: "#ffcf9e", transparent: true, opacity: 0.16, depthWrite: false })) }), { vocab: "invention" });
+  const lab = item(ideaPedestal({ body: white, glow: glow("#ffe4c2", { hdr: 0.9 }), ring: chrome, beam: glassTint }), { vocab: "invention" });
   ctx.place(lab, 4.6, -1.0, 0);
   ctx.spot("labor", lab, { eye: [3.5, 1.62, 0.95], look: [4.6, 1.3, -1.0] });
   ctx.lampLight([4.6, 1.9, -1.0]);

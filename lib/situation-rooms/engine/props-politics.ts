@@ -1,4 +1,5 @@
 import { canvasTex, rng, textBlock, HAND, INK, SANS, SERIF } from "./textures";
+import { fillRoom } from "../room-i18n";
 
 /**
  * Raum B – Politische Verhandlung: drei Parteien streiten im Rathaus von Lengione über neue
@@ -49,16 +50,6 @@ export function parties(t: T): Party[] {
       project: t("Sportpark mit freien Anlagen", "Sports park with free facilities"),
     },
   ];
-}
-
-function rr(g: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, r: number) {
-  g.beginPath();
-  g.moveTo(x + r, y);
-  g.arcTo(x + w, y, x + w, y + h, r);
-  g.arcTo(x + w, y + h, x, y + h, r);
-  g.arcTo(x, y + h, x, y, r);
-  g.arcTo(x, y, x + w, y, r);
-  g.closePath();
 }
 
 /** Emblem: flacher Tierkopf in einem Kreis (Radius r). */
@@ -330,7 +321,10 @@ function projectArt(g: CanvasRenderingContext2D, a: Animal, x: number, y: number
   g.restore();
 }
 
-/** Wahlplakat (Hochformat): Emblem, Partei, Liste, Projektbild, Slogan. */
+/**
+ * Wahlplakat (Hochformat) wie an der Laterne: Parteifarbe, Listenkästchen, große Parole, darunter
+ * das Projekt, unten das weiße Parteiband und das kleine Impressum. Kein Bildchen, kein Emblem.
+ */
 export function partyPosterTex(p: Party, t: T) {
   return canvasTex(
     1000,
@@ -338,34 +332,58 @@ export function partyPosterTex(p: Party, t: T) {
     (g, w, h) => {
       g.fillStyle = p.color;
       g.fillRect(0, 0, w, h);
-      // feine Druckstruktur
+      // Offsetdruck: feines Raster, leichte Wolken
       const r = rng(p.list.charCodeAt(0));
-      g.fillStyle = "rgba(255,255,255,0.035)";
-      for (let i = 0; i < 2400; i++) g.fillRect(r() * w, r() * h, 2, 2);
-      emblem(g, p.animal, 160, 150, 98);
+      for (let i = 0; i < 5200; i++) {
+        g.fillStyle = r() < 0.5 ? "rgba(255,255,255,0.03)" : "rgba(0,0,0,0.035)";
+        g.fillRect(r() * w, r() * h, 2, 2);
+      }
+      // Faltkanten des gefalteten Plakats
+      for (const y of [h * 0.5]) {
+        g.fillStyle = "rgba(255,255,255,0.07)";
+        g.fillRect(0, y - 1, w, 2);
+        g.fillStyle = "rgba(0,0,0,0.06)";
+        g.fillRect(0, y + 1, w, 2);
+      }
+      // Listenkästchen
       g.fillStyle = "#ffffff";
-      g.font = `800 66px ${SANS}`;
+      g.fillRect(70, 70, 150, 150);
+      g.fillStyle = p.color;
+      g.font = `900 120px ${SANS}`;
+      g.textAlign = "center";
+      g.textBaseline = "middle";
+      g.fillText(p.list, 145, 152);
+      g.textAlign = "left";
       g.textBaseline = "alphabetic";
-      g.fillText(p.name.toUpperCase(), 290, 140);
-      g.font = `600 38px ${SANS}`;
-      g.fillStyle = "rgba(255,255,255,0.85)";
-      g.fillText(`${t("Liste", "List")} ${p.list} · ${t("Für Lengione", "For Lengione")}`, 292, 196);
-      // Bildfeld
-      g.save();
-      rr(g, 64, 290, w - 128, 600, 26);
-      g.clip();
-      projectArt(g, p.animal, 64, 290, w - 128, 600, p);
-      g.restore();
-      // Projekt
-      g.fillStyle = p.accent === "#1C120C" ? "#ffffff" : p.accent;
-      g.font = `700 40px ${SANS}`;
-      g.fillText(p.project, 70, 960);
-      // Slogan
-      textBlock(g, p.slogan, 70, 1060, w - 140, 92, `800 84px ${SANS}`, "#ffffff");
-      g.fillStyle = "rgba(255,255,255,0.7)";
-      g.fillRect(70, 1300, w - 140, 4);
+      g.fillStyle = "#ffffff";
+      g.font = `700 36px ${SANS}`;
+      g.fillText(t("Liste", "List").toUpperCase(), 250, 110);
       g.font = `600 34px ${SANS}`;
-      g.fillText(t("Debatte heute Abend im Rathaus Lengione", "Debate tonight at Lengione town hall"), 70, 1356);
+      g.fillStyle = "rgba(255,255,255,0.85)";
+      g.fillText(t("Für Lengione", "For Lengione"), 250, 156);
+      // Parole
+      textBlock(g, p.slogan, 70, 400, w - 140, 128, `900 118px ${SANS}`, "#ffffff");
+      // Projekt
+      g.fillStyle = "rgba(255,255,255,0.9)";
+      g.fillRect(70, 960, 120, 8);
+      g.font = `600 46px ${SANS}`;
+      g.fillStyle = "#ffffff";
+      g.fillText(p.project, 70, 1036, w - 140);
+      // Parteiband
+      g.fillStyle = "#ffffff";
+      g.fillRect(0, 1140, w, 170);
+      g.fillStyle = p.color;
+      g.font = `900 72px ${SANS}`;
+      g.fillText(p.name.toUpperCase(), 70, 1222, w - 140);
+      g.font = `600 32px ${SANS}`;
+      g.fillStyle = "#3a3330";
+      g.fillText(t("Debatte heute Abend im Rathaus Lengione", "Debate tonight at Lengione town hall"), 72, 1278, w - 140);
+      // Impressum
+      g.font = `500 20px ${SANS}`;
+      g.fillStyle = "rgba(255,255,255,0.75)";
+      g.fillText(fillRoom(t("V.i.S.d.P.: {name}, Marktplatz 1, Lengione", "Promoted by {name}, Market Square 1, Lengione"), { name: p.name }), 70, 1368);
+      void emblem;
+      void projectArt;
     },
     { wrap: false },
   );

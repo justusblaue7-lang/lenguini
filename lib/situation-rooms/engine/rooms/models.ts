@@ -16,8 +16,8 @@ export const ROOM_MODELS: Record<RoomId, string[]> = {
   ],
   zukunft: ["pachira_aquatica_01", "fern_02", "calathea_orbifolia_01", "potted_plant_04", "binder_notebook"],
   studio: [
-    "sofa_02", "throw_pillows_01", "small_wooden_table_01", "wooden_bowl_01", "food_apple_01", "pachira_aquatica_01", "metal_stool_01", "wooden_ladder_02", "Megaphone_01",
-    "filmstrip_projector_8mm", "CoffeeCart_01", "wooden_crate_02", "vintage_video_camera",
+    "pachira_aquatica_01", "planter_pot_clay", "wooden_ladder_02", "Megaphone_01", "CoffeeCart_01", "magnifying_glass_01", "round_spectacles", "brass_candleholders",
+    "book_encyclopedia_set_01", "dining_chair_02", "treasure_chest", "marble_bust_01", "side_table_tall_01", "dutch_ship_medium", "Lantern_01", "metal_toolbox", "handsaw_wood", "measuring_tape_01",
   ],
   business: [
     "vintage_electric_kettle", "circuit_board", "retro_multimeter", "screwdrivers_02", "pliers", "lightbulb_01", "measuring_tape_01", "adjustable_wrench", "round_spectacles",

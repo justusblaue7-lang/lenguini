@@ -251,30 +251,12 @@ export function roundWindow(R: number, o: { frame: Mat; glass: Mat }) {
   const g = group();
   const bar = 0.045;
   M(G.torus(R, bar * 1.6, 10, 72), o.frame, [0, 0, 0], undefined, g);
-  M(G.torus(R * 0.38, bar, 8, 48), o.frame, [0, 0, 0], undefined, g);
-  M(G.torus(R * 0.14, bar * 0.9, 8, 32), o.frame, [0, 0, 0], undefined, g);
+  // Ochsenauge: Nabe und acht Speichen (kein Maßwerk)
+  M(G.torus(R * 0.16, bar, 8, 40), o.frame, [0, 0, 0], undefined, g);
   for (let i = 0; i < 8; i++) {
     const a = (i / 8) * Math.PI * 2;
-    const r0 = R * 0.38;
+    const r0 = R * 0.16;
     rod(g, [Math.cos(a) * r0, Math.sin(a) * r0, 0], [Math.cos(a) * R, Math.sin(a) * R, 0], bar * 0.8, o.frame, 8);
-  }
-  // vier Spitzbögen (Fischblasen) zwischen den Ringen
-  for (let i = 0; i < 4; i++) {
-    const a = (i / 4) * Math.PI * 2 + Math.PI / 4;
-    const pts: V3[] = [];
-    for (let k = 0; k <= 16; k++) {
-      const t = k / 16;
-      const rad = R * (0.4 + 0.52 * t);
-      const off = Math.sin(t * Math.PI) * 0.36;
-      pts.push([Math.cos(a + off) * rad, Math.sin(a + off) * rad, 0]);
-    }
-    for (let k = 16; k >= 0; k--) {
-      const t = k / 16;
-      const rad = R * (0.4 + 0.52 * t);
-      const off = -Math.sin(t * Math.PI) * 0.36;
-      pts.push([Math.cos(a + off) * rad, Math.sin(a + off) * rad, 0]);
-    }
-    M(tube(`rose-lens-${R}-${i}`, pts, bar * 0.7, 64, true), o.frame, [0, 0, 0], undefined, g);
   }
   M(G.circle(R, 72), o.glass, [0, 0, -0.03], undefined, g, { soft: true, noPick: true });
   return g;

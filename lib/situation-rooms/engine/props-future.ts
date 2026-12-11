@@ -128,7 +128,12 @@ export function floatingPlanter(r: number, o: { body: Mat; soil: Mat; leaf: Mat;
     g,
   );
   M(G.circle(r * 0.9, 40), o.soil, [0, 0.062, 0], [-Math.PI / 2, 0, 0], g, { noShadow: true });
-  M(G.torus(r * 0.5, 0.02, 8, 48), o.glow, [0, -0.15, 0], [Math.PI / 2, 0, 0], g, { soft: true });
+  // hängt an vier Stahlseilen (kein Leuchtring, kein Schweben)
+  for (let k = 0; k < 4; k++) {
+    const a = (k / 4) * Math.PI * 2 + Math.PI / 4;
+    rod(g, [Math.cos(a) * r * 0.95, 0.04, Math.sin(a) * r * 0.95], [0, 2.6, 0], 0.003, o.stem, 4);
+  }
+  void o.glow;
   if (!tree) {
     tree = plantFig(r * 2.1, { pot: o.soil, leaf: o.leaf, stem: o.stem, seed });
     tree.scale.setScalar(0.9);
@@ -138,7 +143,10 @@ export function floatingPlanter(r: number, o: { body: Mat; soil: Mat; leaf: Mat;
   return g;
 }
 
-/** Sockel des Ideenlabors: weiße Säule, leuchtendes Oktaeder, zwei Umlaufringe, Lichtkegel. */
+/**
+ * Sockel des Ideenlabors: weiße Säule mit Glasvitrine, darin ein Fragezeichen aus Acryl, das von
+ * unten durch die Kante leuchtet (wie ein Museumsschild) – Platz für die eigene Erfindung.
+ */
 export function ideaPedestal(o: { body: Mat; glow: Mat; ring: Mat; beam: Mat }) {
   const g = group();
   M(
@@ -157,11 +165,30 @@ export function ideaPedestal(o: { body: Mat; glow: Mat; ring: Mat; beam: Mat }) 
     undefined,
     g,
   );
-  M(G.circle(0.26, 40), o.glow, [0, 0.975, 0], [-Math.PI / 2, 0, 0], g, { soft: true });
-  M(G.custom("idea-oct-big", () => new THREE.OctahedronGeometry(0.15, 0)), o.glow, [0, 1.42, 0], [0.4, 0.5, 0.1], g, { soft: true });
-  M(G.torus(0.27, 0.009, 8, 64), o.ring, [0, 1.42, 0], [Math.PI / 2 + 0.35, 0.2, 0], g);
-  M(G.torus(0.33, 0.007, 8, 64), o.ring, [0, 1.42, 0], [Math.PI / 2 - 0.5, -0.4, 0], g);
-  M(G.cyl(0.05, 0.24, 0.42, 32, true), o.beam, [0, 1.19, 0], undefined, g, { soft: true, noShadow: true });
+  // Glashaube mit schmalen Kanten
+  const s = 0.42;
+  const y0 = 0.97;
+  M(G.box(s, s, s), o.beam, [0, y0 + s / 2, 0], undefined, g, { soft: true, noShadow: true });
+  for (const [x, z] of [
+    [-1, -1],
+    [1, -1],
+    [-1, 1],
+    [1, 1],
+  ])
+    B(g, 0.008, s, 0.008, o.ring, (x * s) / 2, y0, (z * s) / 2);
+  for (const y of [y0, y0 + s - 0.008]) {
+    B(g, s, 0.008, 0.008, o.ring, 0, y, -s / 2);
+    B(g, s, 0.008, 0.008, o.ring, 0, y, s / 2);
+    B(g, 0.008, 0.008, s, o.ring, -s / 2, y, 0);
+    B(g, 0.008, 0.008, s, o.ring, s / 2, y, 0);
+  }
+  // Fragezeichen: Bogen, Hals, Punkt – auf schwarzem Fuß mit Leuchtleiste
+  B(g, 0.16, 0.03, 0.06, mat("#1f1c1a"), 0, y0, 0);
+  const q = group(g, [0, y0 + 0.03, 0]);
+  // Bogen gegen den Uhrzeigersinn von unten (−100°) über rechts und oben bis links (160°)
+  M(G.torus(0.055, 0.012, 10, 40, (260 * Math.PI) / 180), o.glow, [0, 0.2, 0], [0, 0, (-100 * Math.PI) / 180], q);
+  M(G.cyl(0.012, 0.012, 0.06, 12), o.glow, [-0.0096, 0.116, 0], undefined, q);
+  M(G.sph(0.016, 14, 10), o.glow, [0, 0.03, 0], undefined, q);
   return g;
 }
 

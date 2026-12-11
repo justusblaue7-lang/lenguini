@@ -10,6 +10,7 @@ export const BACKDROP_OF: Partial<Record<RoomId, string>> = {
   frieden: "lake",
   zukunft: "zukunft",
   business: "fleet",
+  studio: "florenz",
 };
 
 /** Bildbreiten je Gerätestufe */
@@ -19,6 +20,7 @@ const WIDTHS: Record<string, { high: number; mid: number; phone: number }> = {
   fleet: { high: 4096, mid: 4096, phone: 2048 },
   sky: { high: 4096, mid: 4096, phone: 2048 },
   zukunft: { high: 8192, mid: 4096, phone: 4096 },
+  florenz: { high: 3840, mid: 3840, phone: 2048 },
 };
 
 export function backdropFile(name: string, mood: "day" | "dusk" | "night") {

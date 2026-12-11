@@ -6,7 +6,6 @@ import { shell, gridWindow, door, mount, type Opening } from "../architecture";
 import { arcLamp, table } from "../furniture";
 import { workbench, pegboard, printer3d, protoBottle, laptop, sheet, cup, nameTent } from "../props";
 import {
-  neonSign,
   chalkTex,
   cuttingMatTex,
   materialLibrary,
@@ -161,8 +160,7 @@ export const buildBusiness: RoomBuilder = (ctx) => {
   mount(ctx.root, item(extinguisher({ red: mat("#c8372d"), dark }), { vocab: "extinguisher", block: false, noBlob: true }), S, "e", 4.85, 0.55, 0);
 
   // ---- Nordwand: „step-by-step“ über dem Ideen-Generator -----------------------------------
-  const neon = neonSign("step-by-step", 3.4, { color: "#ff7a2e", mount: steelLight, hdr: 1.7 });
-  mount(ctx.root, item(neon, { vocab: "neonSign", block: false, noBlob: true }), S, "n", -0.6, 3.15, 0.0);
+
   const wall = item(ideaGenerator(ctx, t, oak), { vocab: "idea", block: false, noBlob: true });
   mount(ctx.root, wall, S, "n", -0.6, 0.85, 0.0);
   ctx.spot("interviews", wall, { eye: [-0.6, 1.7, -1.5], look: [-0.6, 2.02, -D / 2], fit: { ...IDEA_WALL, max: 4.7 } });

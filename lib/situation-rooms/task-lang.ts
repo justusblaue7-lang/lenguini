@@ -220,8 +220,8 @@ const T: Record<RoomId, { brief: ES_FR; tasks: Record<string, TaskES_FR> }> = {
   },
   studio: {
     brief: {
-      es: "En el plató está el decorado de tu serie: un piso de noche. Cámara, luz, sonido, vestuario y atrezo te esperan. Desarrollas la serie en español y escribes el guion del primer episodio.",
-      fr: "Dans le studio se trouve le décor de ta série : un appartement la nuit. Caméra, lumière, son, costumes et accessoires t’attendent. Tu développes la série en français et tu écris le scénario du premier épisode.",
+      es: "En una azotea en pleno centro de Florencia está el decorado de tu serie: el desván de un cartógrafo, cuyos arcos enmarcan la cúpula de la catedral y el campanario. Cámara, luz, sonido, vestuario y atrezo te esperan. Desarrollas la serie en español y escribes el guion del primer episodio.",
+      fr: "Sur un toit-terrasse au cœur de Florence se dresse le décor de ta série : la mansarde d’un cartographe, dont les arcs encadrent la coupole de la cathédrale et le campanile. Caméra, lumière, son, costumes et accessoires t’attendent. Tu développes la série en français et tu écris le scénario du premier épisode.",
     },
     tasks: {
       logline: {

@@ -17,8 +17,8 @@ import { fluid } from "@/lib/fluid";
  */
 const RoomViewer = dynamic(() => import("./RoomViewer"), { ssr: false });
 
-/** Raum, den die Seite zuerst zeigt: die politische Verhandlung */
-const START_ROOM: RoomId = "frieden";
+/** Raum, den die Seite zuerst zeigt: der erste Raum (A) */
+const START_ROOM: RoomId = ROOMS[0].id;
 /** So lange steht jedes große Bild, bis das nächste kommt (sechs Räume in 30 Sekunden) */
 const SLIDE_MS = 5000;
 

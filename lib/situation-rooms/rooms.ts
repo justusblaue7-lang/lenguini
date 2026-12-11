@@ -489,14 +489,14 @@ export const ROOMS: RoomInfo[] = [
     id: "studio",
     letter: "E",
     title: { de: "Der nächste Netflix-Hit", en: "The next Netflix hit" },
-    place: { de: "Das Filmstudio", en: "The film studio" },
+    place: { de: "Ein Dach in Florenz", en: "A rooftop in Florence" },
     teaser: {
       de: "Vom ersten Satz bis zur ersten Klappe am Set.",
       en: "From the first sentence to the first clap on set.",
     },
     brief: {
-      de: "In der Studiohalle steht das Set deiner Serie: eine Wohnung bei Nacht. Kamera, Licht, Ton, Kostüme und Requisiten warten. Du entwickelst die Serie in der Zielsprache und schreibst das Skript für die erste Folge.",
-      en: "In the sound stage stands the set of your series: an apartment at night. Camera, lights, sound, costumes and props are waiting. You develop the series in your target language and write the script for the first episode.",
+      de: "Auf einer Dachterrasse mitten in Florenz steht das Set deiner Serie: die Dachstube eines Kartografen, durch deren Bögen man Dom und Campanile sieht. Kamera, Licht, Ton, Kostüme und Requisiten warten. Du entwickelst die Serie in der Zielsprache und schreibst das Skript für die erste Folge.",
+      en: "On a roof terrace in the middle of Florence stands the set of your series: a cartographer’s attic whose arches frame the cathedral dome and bell tower. Camera, lights, sound, costumes and props are waiting. You develop the series in your target language and write the script for the first episode.",
     },
     greeting: {
       de: "Willkommen am Set, Regisseur! Kamera, Licht und Requisiten sind bereit. Fehlt nur noch deine Geschichte. Ich sitze im Regiestuhl, falls du einen Tipp brauchst.",

@@ -220,12 +220,13 @@ vec3 cloth = uShirt * (0.9 + 0.22 * hash3(floor(vLocal * 220.0)));
 if (vF0.w > 0.5) cloth = mix(uTrim, cloth, aaStep(0.017, vF0.z));
 ${
   print
-    ? `if (vF1.z < -1.5 && vF0.z > 0.02 && vObjN.z > 0.2) {
+    ? `{
+  // außerhalb jeder Verzweigung abtasten: in einer Verzweigung sind die Ableitungen für die
+  // Mip-Stufe undefiniert – der Rand des Drucks flimmerte von Bild zu Bild
   vec2 puv = (vLocal.xy - uPrintR.xy) / (2.0 * uPrintR.zw) + 0.5;
-  if (puv.x > 0.0 && puv.x < 1.0 && puv.y > 0.0 && puv.y < 1.0) {
-    vec4 pc = texture2D(uPrint, puv);
-    cloth = mix(cloth, pc.rgb, pc.a);
-  }
+  vec4 pc = texture(uPrint, puv);
+  float inPrint = step(-1.5, -vF1.z) * step(0.02, vF0.z) * step(0.2, vObjN.z) * step(0.0, puv.x) * step(puv.x, 1.0) * step(0.0, puv.y) * step(puv.y, 1.0);
+  cloth = mix(cloth, pc.rgb, pc.a * inPrint);
 }`
     : ""
 }

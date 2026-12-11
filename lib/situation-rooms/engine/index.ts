@@ -10,7 +10,7 @@ import { loadGi, ProbeGrid } from "./gi";
 import { patchLightChunks, WIN, WindowLight } from "./window-light";
 import { loadModels, model, releaseModels } from "./models";
 import { CATALOG_MODELS, ROOM_MODELS } from "./rooms/models";
-import { setTextureScale, blobTexture, artwork, imageTexture, canvasTex, setMaxAnisotropy, rng, SANS, SERIF, ART_STYLES } from "./textures";
+import { setTextureScale, blobTexture, artwork, imageTexture, canvasTex, setMaxAnisotropy, rng, SANS, SERIF, ART_STYLES, loadHands } from "./textures";
 import { arcLamp, loungeChair, plantFig, shelving, coffeeTable } from "./furniture";
 import { studioFloorTexture } from "./props-studio";
 import type { CitySpec, Mood, PlanRect, RoomCtx, RoomDef, SpotView, PlaceOpts, TutorSpec } from "./ctx";
@@ -85,7 +85,7 @@ const FLOOR_SCANS: Partial<Record<FloorId, { name: string; repeat: number; rough
 };
 
 /** Grundstimmung je Raum (nur zum Vorausladen; gültig ist `defaults.light` im Bauplan) */
-const DEFAULT_LIGHT: Partial<Record<RoomId, LightId>> = { bestseller: "nacht", studio: "nacht" };
+const DEFAULT_LIGHT: Partial<Record<RoomId, LightId>> = { bestseller: "nacht", studio: "abend" };
 
 interface Spot {
   obj: THREE.Object3D;
@@ -247,6 +247,7 @@ export class RoomViewer {
     this.reduced = opts.reducedMotion;
     const q = quality();
     this.maxAccum = q.accum;
+    this.initSteady();
     setTextureScale(q.tex);
     setBevel(q.tier !== "phone");
     setSegmentScale(q.tier === "high" ? 1.6 : q.tier === "mid" ? 1.25 : 1);
@@ -315,7 +316,7 @@ export class RoomViewer {
     void loadGi(id, look.light ?? DEFAULT_LIGHT[id] ?? "mittag");
     prefetchBackdropFor(id);
     releaseModels(ROOM_MODELS[id]);
-    await Promise.race([loadModels([...ROOM_MODELS[id], ...(look.added.length ? CATALOG_MODELS : [])]), new Promise((r) => setTimeout(r, 20000))]);
+    await Promise.race([Promise.all([loadModels([...ROOM_MODELS[id], ...(look.added.length ? CATALOG_MODELS : [])]), loadHands()]), new Promise((r) => setTimeout(r, 20000))]);
     if (this.disposed || seq !== this.loadSeq) return;
     this.ev.onInspect?.(null);
     this.ev.onSelect?.(null);
@@ -451,9 +452,12 @@ export class RoomViewer {
       if (box.isEmpty()) s.obj.getWorldPosition(s.anchor).add(new THREE.Vector3(0, 1.1, 0));
       else s.anchor.set((box.min.x + box.max.x) / 2, box.max.y + 0.18, (box.min.z + box.max.z) / 2);
     });
-    const lamps = lampPositions.map((p) => {
+    // Schatten nur von den ersten (wichtigsten) Lampen: jeder Schattenwurf kostet in jedem Bild
+    // auf der ganzen Fläche, die die Lampe erreicht
+    const shadowLamps = quality().tier === "high" ? 2 : quality().tier === "mid" ? 1 : 0;
+    const lamps = lampPositions.map((p, i) => {
       const l = new THREE.PointLight("#ffd2a1", 0, 9, 1.6);
-      if (quality().tier !== "phone") {
+      if (i < shadowLamps) {
         // Lampen werfen Schatten; der eigene Schirm (näher als 28 cm) zählt nicht
         l.castShadow = true;
         l.shadow.mapSize.setScalar(quality().tier === "high" ? 1024 : 512);
@@ -534,11 +538,14 @@ export class RoomViewer {
     this.win.draw(this.pipe.renderer, this.scene, 64);
     this.captureEnv();
     this.pipe.renderer.compile(this.scene, this.camera);
+    this.warmTextures();
+    this.warmPipeline();
+    this.sweepRender();
     if (!look.added.length) setTimeout(() => void loadModels(CATALOG_MODELS), 4000);
     this.dirty = true;
     this.feedsDirty = true;
     this.syncCamera();
-    this.renderNow(1);
+    this.renderSteady();
     this.emitPlan();
   }
 
@@ -1066,7 +1073,11 @@ export class RoomViewer {
     r.accent.color.set(look.accent ?? d.accent);
     const fid = look.floor ?? d.floor;
     if (r.floor.userData.floorId !== fid) this.applyFloor(r, fid);
-    if (!prev || prev.light !== look.light) this.applyMood(look.light ?? d.light ?? "mittag");
+    if (!prev || prev.light !== look.light) {
+      this.applyMood(look.light ?? d.light ?? "mittag");
+      // neues Licht: Shader jetzt (beim Klick) übersetzen, nicht erst beim Umdrehen
+      if (prev) this.sweepPending = true;
+    }
 
 
     // Hauptbild
@@ -1788,6 +1799,7 @@ export class RoomViewer {
     this.lastT = now;
     if (!this.room || this.suspended || this.lost) return;
     if (this.envDirty && !this.tween && this.vel.lengthSq() < 0.01) this.captureEnv();
+    if (this.sweepPending) this.sweepRender();
     if (this.feedsDirty) this.renderFeeds();
     const active = this.update(dt, now);
     this.syncCamera();
@@ -1803,33 +1815,164 @@ export class RoomViewer {
       const visible = ndc.z < 1 && Math.abs(ndc.x) < 1.1 && Math.abs(ndc.y) < 1.1;
       anim = tg.update(dt, now, this.eye, visible);
     }
-    const moved = !this.camera.matrixWorld.equals(this.lastMatrix);
+    // Jedes Bild entsteht gleich – beim Gehen wie im Stand. Steht alles still, wird nichts gezeichnet
+    // (das letzte Bild bleibt stehen): kein Nachmitteln, kein Umschalten, kein Flackern.
+    const moved = !this.camera.matrixWorld.equals(this.lastMatrix) || this.camera.fov !== this.lastFov;
     if (active || moved) {
       this.lastActive = now;
-      this.frameTimes.push(interval);
-      if (this.frameTimes.length > 24) this.frameTimes.shift();
-      if (this.frameTimes.length >= 12) {
-        const avg = this.frameTimes.reduce((a, b) => a + b, 0) / this.frameTimes.length;
-        if (avg > 24) this.pipe.scale = Math.max(0.55, this.pipe.scale - 0.06);
-        else if (avg < 15) this.pipe.scale = Math.min(1, this.pipe.scale + 0.03);
-      }
-      this.renderNow(this.pipe.scale, false, false, this.maxAccum, true);
+      this.watchSpeed(interval);
+      this.renderSteady();
     } else if (this.win.pending) {
-      // Möbel verschoben oder Stimmung gewechselt: Schattenkarten des Fensterlichts nachziehen
-      this.win.draw(this.pipe.renderer, this.scene, 8);
-      this.renderNow(1);
+      // Möbel verschoben oder Stimmung gewechselt: Schattenkarten des Fensterlichts nachziehen,
+      // das neue Licht erst zeigen, wenn alle fertig sind
+      if (this.win.draw(this.pipe.renderer, this.scene, 8)) this.renderSteady();
     } else if (this.dirty) {
-      this.renderNow(1);
-    } else if (this.renderedScale < 1 && now - this.lastActive > 160) {
-      this.renderNow(1);
-      this.frameTimes.length = 0;
+      this.renderSteady();
     } else if (anim) {
-      this.renderNow(1, true, true);
-    } else if ((this.accumN < this.maxAccum || this.regN < this.maxAccum) && now - this.lastActive > 90) {
-      // im Stand: weitere versetzte Bilder dazumitteln
-      this.renderNow(1, true);
+      this.renderSteady(true);
     }
   };
+
+  /**
+   * Alle Bilder schon beim Betreten auf die Grafikkarte laden. Sonst lädt three.js eine Textur erst,
+   * wenn ihr Objekt zum ersten Mal ins Bild kommt – beim Umdrehen hängt das Bild dann 30–50 ms.
+   */
+  private warmTextures() {
+    const ren = this.pipe.renderer;
+    const seen = new Set<THREE.Texture>();
+    const take = (v: unknown) => {
+      const t = v as THREE.Texture | null;
+      if (!t || !(t as THREE.Texture).isTexture || seen.has(t) || (t as THREE.Texture & { isRenderTargetTexture?: boolean }).isRenderTargetTexture) return;
+      seen.add(t);
+      const img = t.image as { width?: number } | null;
+      if (img && (img.width ?? 0) > 0) ren.initTexture(t);
+    };
+    this.scene.traverse((o) => {
+      const mats = (o as THREE.Mesh).material;
+      if (!mats) return;
+      for (const m of Array.isArray(mats) ? mats : [mats]) {
+        for (const v of Object.values(m)) take(v);
+        const u = (m as THREE.ShaderMaterial).uniforms;
+        if (u) for (const k in u) take(u[k]?.value);
+        const su = m.userData?.srScan as Record<string, { value: unknown }> | undefined;
+        if (su) for (const k in su) take(su[k]?.value);
+      }
+    });
+  }
+
+  /**
+   * Alle Durchgänge einmal unsichtbar zeichnen (Normalen, Markierung, Überstrahlen): sonst entstehen
+   * ihre Shader erst beim ersten Überfahren eines Objekts – ein spürbarer Hänger mitten im Gehen.
+   */
+  private warmPipeline() {
+    const dummy = new THREE.Mesh(G.box(0.01, 0.01, 0.01), new THREE.MeshBasicMaterial());
+    dummy.layers.set(LAYER_MARK);
+    dummy.position.copy(this.eye).add(new THREE.Vector3(0, 0, -1).applyQuaternion(this.camera.quaternion));
+    this.scene.add(dummy);
+    dummy.updateMatrixWorld(true);
+    this.pipe.render(this.scene, this.camera, { mark: true, fade: 0, direct: true, steady: true, frame: 0 });
+    this.scene.remove(dummy);
+    (dummy.material as THREE.Material).dispose();
+  }
+
+  /**
+   * Einmal rundum zeichnen (unsichtbar): Jedes Objekt kommt so schon beim Laden ins Bild – Shader,
+   * Geometrie und Texturen sind fertig, bevor jemand losgeht. three.js übersetzt einen Shader sonst
+   * erst, wenn sein Objekt zum ersten Mal sichtbar wird (30–50 ms Hänger beim Umdrehen).
+   */
+  private sweepPending = false;
+  private sweepRender() {
+    if (!this.room) return;
+    this.sweepPending = false;
+    const c = this.camera;
+    const fov = c.fov;
+    c.fov = 100;
+    c.updateProjectionMatrix();
+    for (const pitch of [-0.75, 0.15, 0.95])
+      for (let k = 0; k < 4; k++) {
+        c.position.copy(this.eye);
+        c.rotation.set(pitch, this.yaw + (k * Math.PI) / 2, 0, "YXZ");
+        c.updateMatrixWorld();
+        this.pipe.render(this.scene, c, { mark: false, fade: 0, direct: true, steady: true, frame: 0 });
+      }
+    c.fov = fov;
+    c.updateProjectionMatrix();
+    this.syncCamera();
+    this.dirty = true;
+  }
+
+  /** Darstellung je Gerät – gilt für jedes Bild gleich */
+  private steady = { win: true, ao: 0, dpr: 2 };
+  private lastFov = 0;
+  private speed: number[] = [];
+
+  /** Gespeicherte Stufe (ein Gerät, das einmal zu langsam war, startet gleich passend) */
+  private initSteady() {
+    const q = quality();
+    // Fensterlicht (64 Himmelsrichtungen je Bildpunkt) kostet in jedem Bild etwa so viel wie der ganze
+    // Rest – es bleibt den Standbildern (Vorschaubilder) vorbehalten; im Raum gilt das Sondenraster
+    // Auflösung gedeckelt: schnelle Rechner 1,25 (Retina sonst 2), schwächere 1, Handys 1,5 (kleine Fläche)
+    this.steady = { win: false, ao: 0, dpr: q.tier === "high" ? 1.25 : q.tier === "mid" ? 1 : 1.5 };
+    try {
+      const s = JSON.parse(localStorage.getItem(`sr-speed-${q.tier}`) ?? "null") as { win?: boolean; dpr?: number } | null;
+      if (s && typeof s.dpr === "number") this.steady = { ...this.steady, win: this.steady.win && s.win !== false, dpr: Math.min(this.steady.dpr, Math.max(1, s.dpr)) };
+    } catch {
+      // ohne Speicher: Grundeinstellung
+    }
+  }
+
+  /**
+   * Bildtakt beim Gehen beobachten. Bleibt er dauerhaft unter etwa 48 Bildern je Sekunde, geht die
+   * Darstellung einmalig eine Stufe zurück (erst das Fensterlicht, dann die Auflösung) – nie hin und her.
+   */
+  private watchSpeed(interval: number) {
+    if (!(interval > 4 && interval < 250)) return;
+    this.speed.push(interval);
+    if (this.speed.length < 90) return;
+    const med = [...this.speed].sort((a, b) => a - b)[45];
+    this.speed.length = 0;
+    if (med < 21) return;
+    if (this.steady.win && quality().tier !== "high") this.steady.win = false;
+    else if (this.steady.dpr > 1) {
+      this.steady.dpr = Math.max(1, this.steady.dpr - 0.25);
+      this.cssW = 0;
+      this.resize();
+    } else if (this.steady.win) this.steady.win = false;
+    else return;
+    try {
+      localStorage.setItem(`sr-speed-${quality().tier}`, JSON.stringify({ win: this.steady.win, dpr: this.steady.dpr }));
+    } catch {
+      // ohne Speicher
+    }
+  }
+
+  /**
+   * Ein Bild für den Bildschirm: volle (gedeckelte) Auflösung, Kantenglättung über MSAA, Licht aus
+   * Fenstern und Sonne fest – ohne Zufallsmuster, die von Bild zu Bild wechseln. `animOnly`: nur
+   * Lenguini bewegt sich; das Fensterlicht wird nur in seinem Ausschnitt neu gerechnet.
+   */
+  private renderSteady(animOnly = false) {
+    const r = this.room;
+    if (!r) return;
+    const mark = !!(this.hovered || this.selected || this.inspecting || this.citySel);
+    const win = this.steady.win && this.win.ready && !!this.grid.still;
+    if (this.sunOff) this.jitterSun(null);
+    this.pipe.scale = 1;
+    // Fell: feste Schalenzahl (vorher im Stand mehr als beim Gehen – sichtbarer Sprung)
+    r.tiger?.setFur(0.4);
+    this.blobMat.opacity = win ? 0.1 : 0.26;
+    this.pipe.comp.uniforms.uAO.value = this.steady.ao;
+    WIN.uWinOn.value = win ? 1 : 0;
+    ROOM_ENV.uSsr.value = 0;
+    const rect = animOnly && win ? this.tigerRect() : null;
+    this.pipe.render(this.scene, this.camera, { mark, fade: this.fade, direct: true, steady: true, frame: 0, window: win ? this.win : undefined, winRect: rect ?? undefined });
+    this.accumN = 0;
+    this.renderedScale = 1;
+    this.lastMatrix.copy(this.camera.matrixWorld);
+    this.lastFov = this.camera.fov;
+    this.dirty = false;
+    this.updateOverlays();
+  }
 
   /**
    * Ein Bild zeichnen. `accumulate`: mit Subpixel-Versatz ins Vorhandene mitteln (im Stand);
@@ -1946,7 +2089,8 @@ export class RoomViewer {
     // Auf Handys und Tablets ist die Seite herausgezoomt (Layoutbreite 1440): echte Pixeldichte =
     // DPR × Zoom – nie mehr Pixel rechnen, als der Bildschirm hat (auch unter 1 CSS-Pixel je Pixel)
     const zoom = window.visualViewport?.scale ?? 1;
-    const dpr = Math.min(2, Math.max(0.5, (window.devicePixelRatio || 1) * Math.min(1, zoom)));
+    // gedeckelt je Gerät (Retina rechnet mit 1,5 statt 2: flüssig statt gestochen, Kanten glättet MSAA)
+    const dpr = Math.min(this.steady.dpr, Math.max(0.5, (window.devicePixelRatio || 1) * Math.min(1, zoom)));
     this.pipe.setSize(w, h, dpr);
     this.camera.aspect = w / h;
     // Hochformat: die Breite des Blicks bleibt wie im Querformat (62° waagrecht), statt den Raum

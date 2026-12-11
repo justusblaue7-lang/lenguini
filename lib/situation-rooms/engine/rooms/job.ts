@@ -1,7 +1,7 @@
 import * as THREE from "three";
 import { B, G, M, bake, group, item, mat, glow } from "../kit";
 import { shell, gridWindow, door, mount, stair, curtain, slatWall, type Opening } from "../architecture";
-import { coffeeTable, barStool, pendantPetal, desk, officeChair, shelving, vase, books } from "../furniture";
+import { coffeeTable, barStool, pendantDome, desk, officeChair, shelving, vase, books } from "../furniture";
 import { model } from "../models";
 import { bookOpen, laptop, sheet, kitchenIsland, picture, cup } from "../props";
 import { documentTex, wovenRug } from "../textures";
@@ -38,7 +38,7 @@ export const buildJob: RoomBuilder = (ctx) => {
   const oakLight = mat("#dcbb92");
   const cream = mat("#efe7da");
   const white = mat("#f7f3ec");
-  const copper = mat("#c8743e", { side: THREE.DoubleSide });
+  const copper = mat("#b5693a", { side: THREE.DoubleSide, surf: "copper" });
   const glassRail = mat("#dfe8ea", { transparent: true, opacity: 0.28, side: THREE.DoubleSide });
   const lampM = { body: copper, bulb: ctx.bulb, cord: black };
 
@@ -138,7 +138,8 @@ export const buildJob: RoomBuilder = (ctx) => {
     [0.1, 3.0, 3.5, 4],
     [1.9, 1.9, 3.3, 5],
   ] as [number, number, number, number][])
-    ctx.place(item(pendantPetal(0.36, drop, lampM, seed), { vocab: "pendantLamp", block: false, noBlob: true }), x, z, seed, { y: H });
+    // schlichte Kuppelschirme aus gedrücktem Kupfer, in verschiedenen Höhen
+    ctx.place(item(pendantDome(0.21 + (seed % 2) * 0.04, drop + 0.25, lampM), { vocab: "pendantLamp", block: false, noBlob: true }), x, z, seed, { y: H });
   ctx.lampLight([0.7, 3.4, 2.2]);
 
   // Gesprächsecke an der Fassade

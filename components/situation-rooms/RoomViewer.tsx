@@ -44,6 +44,8 @@ import { useRoomT, useRoomTv } from "./room-t";
 const Whiteboard = dynamic(() => import("./whiteboard/Whiteboard").then((m) => m.Whiteboard), { ssr: false });
 // … und den PDF-Leser erst, wenn jemand einen Text aus dem Regal liest
 const PdfReader = dynamic(() => import("./PdfReader").then((m) => m.PdfReader), { ssr: false });
+// Werkbank der Ideenwerkstatt (3D-Baukasten mit Physik) erst beim Öffnen laden
+const Workbench = dynamic(() => import("./workbench/Workbench").then((m) => m.Workbench), { ssr: false });
 
 /**
  * Der begehbare Situation Room im Vollbild: Raum (Canvas), Aufgaben, Inspektion, Wörter im Raum,
@@ -74,7 +76,7 @@ const LIGHTS: { id: LightId; de: string; en: string }[] = [
   { id: "abend", de: "Abend", en: "Evening" },
   { id: "nacht", de: "Nacht", en: "Night" },
 ];
-const ROOM_LIGHT: Record<RoomId, LightId> = { job: "mittag", frieden: "mittag", zukunft: "mittag", bestseller: "nacht", studio: "mittag", business: "mittag" };
+const ROOM_LIGHT: Record<RoomId, LightId> = { job: "mittag", frieden: "mittag", zukunft: "mittag", bestseller: "nacht", studio: "abend", business: "mittag" };
 const CATALOG: { kind: CatalogKind; de: string; en: string }[] = [
   { kind: "pflanze", de: "Pflanze", en: "Plant" },
   { kind: "leuchte", de: "Leuchte", en: "Lamp" },
@@ -162,6 +164,7 @@ export default function RoomViewer({ roomId, onClose, onSwitch, initialSpot }: {
   const [engineTick, setEngineTick] = useState(0);
   const [loadedKey, setLoadedKey] = useState("");
   const [board, setBoard] = useState(false);
+  const [bench, setBench] = useState(false);
   const [boardTask, setBoardTask] = useState<string | null>(null);
   const [recallOpen, setRecallOpen] = useState(false);
   const [shelfOpen, setShelfOpen] = useState(false);
@@ -215,6 +218,8 @@ export default function RoomViewer({ roomId, onClose, onSwitch, initialSpot }: {
               }
               // Die Kamera fliegt vor die Tafel, dann öffnet sich das Whiteboard
               if (spot === "whiteboard") window.setTimeout(() => setBoard(true), latest.current.reduced ? 0 : 480);
+              // … vor die Werkbank der Ideenwerkstatt, dann öffnet sich der Baukasten
+              if (spot === "prototypen" && latest.current.roomId === "business") window.setTimeout(() => setBench(true), latest.current.reduced ? 0 : 480);
               // … vor den Karteischrank, dann öffnet sich der Fragenkatalog
               if (spot === "recall") window.setTimeout(() => setRecallOpen(true), latest.current.reduced ? 0 : 420);
               // … vor das Bücherregal, dann öffnet sich das Regal mit den Texten
@@ -296,13 +301,13 @@ export default function RoomViewer({ roomId, onClose, onSwitch, initialSpot }: {
 
   // Solange das Whiteboard oder ein Text offen ist, ruht der Raum (spart Akku und GPU)
   useEffect(() => {
-    if (!board && !reading) return;
+    if (!board && !reading && !bench) return;
     const id = window.setTimeout(() => engineRef.current?.suspend(true), 320);
     return () => {
       window.clearTimeout(id);
       engineRef.current?.suspend(false);
     };
-  }, [board, reading]);
+  }, [board, reading, bench]);
 
   const closeBoard = (doc: BoardDoc) => {
     setBoard(false);
@@ -408,7 +413,7 @@ export default function RoomViewer({ roomId, onClose, onSwitch, initialSpot }: {
   };
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.key !== "Escape" || board) return;
+      if (e.key !== "Escape" || board || bench) return;
       e.preventDefault();
       // Escape in einem Eingabefeld verlässt nur das Feld
       const el = e.target as HTMLElement | null;
@@ -433,7 +438,7 @@ export default function RoomViewer({ roomId, onClose, onSwitch, initialSpot }: {
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [word, inspecting, selected, mode, onClose, leaveInspect, tutorOpen, recallOpen, shelfOpen, citySel, board]);
+  }, [word, inspecting, selected, mode, onClose, leaveInspect, tutorOpen, recallOpen, shelfOpen, citySel, board, bench]);
 
 
   useEffect(() => {
@@ -951,6 +956,11 @@ export default function RoomViewer({ roomId, onClose, onSwitch, initialSpot }: {
               <span className="text-[0.95rem] font-semibold">{VOCAB[inspectSpot.vocab][lang]}</span>
               <span className="text-xs text-[#1C120C]/50">{other(inspectSpot.vocab)}</span>
             </button>
+            {inspectSpot.id === "prototypen" && roomId === "business" && (
+              <button type="button" onClick={() => setBench(true)} className={`${CHIP} mt-3 bg-[#F26A21] text-white hover:bg-[#C65220]`}>
+                {t("An der Werkbank bauen", "Build at the workbench")}
+              </button>
+            )}
             {isModel && (
               <CityPanel
                 pieces={city.pieces}
@@ -1028,6 +1038,18 @@ export default function RoomViewer({ roomId, onClose, onSwitch, initialSpot }: {
 
       {/* Whiteboard des Raums */}
       {board && <Whiteboard key={roomId} roomId={roomId} letter={room.letter} title={t(room.title.de, room.title.en)} t={t} focusTask={boardTask} onClose={closeBoard} />}
+
+      {/* Werkbank der Ideenwerkstatt */}
+      {bench && (
+        <Workbench
+          t={t}
+          lang={lang}
+          onClose={() => {
+            setBench(false);
+            if (inspecting === "prototypen") leaveInspect();
+          }}
+        />
+      )}
     </div>
     </TaskLang.Provider>,
     document.body,
