@@ -956,7 +956,7 @@ export default function RoomViewer({ roomId, onClose, onSwitch, initialSpot }: {
               <span className="text-[0.95rem] font-semibold">{VOCAB[inspectSpot.vocab][lang]}</span>
               <span className="text-xs text-[#1C120C]/50">{other(inspectSpot.vocab)}</span>
             </button>
-            {inspectSpot.id === "prototypen" && roomId === "business" && (
+            {(inspectSpot.id === "prototypen" || inspectSpot.id === "zerlegt") && roomId === "business" && (
               <button type="button" onClick={() => setBench(true)} className={`${CHIP} mt-3 bg-[#F26A21] text-white hover:bg-[#C65220]`}>
                 {t("An der Werkbank bauen", "Build at the workbench")}
               </button>
@@ -1046,7 +1046,7 @@ export default function RoomViewer({ roomId, onClose, onSwitch, initialSpot }: {
           lang={lang}
           onClose={() => {
             setBench(false);
-            if (inspecting === "prototypen") leaveInspect();
+            if (inspecting === "prototypen" || inspecting === "zerlegt") leaveInspect();
           }}
         />
       )}
