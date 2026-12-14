@@ -166,7 +166,8 @@ export class Sim {
   /** Träger des Auftriebs im Wasser (Fallprobe: schwerstes Teil der fest verbundenen Gruppe) */
   private carrier = new Map<number, Body>();
   private joints: { link: SimLink; joint: RAPIER_NS.ImpulseJoint; broken: boolean }[] = [];
-  private drives: { joint: RAPIER_NS.RevoluteImpulseJoint; vmax: number; factor: number; sign: number }[] = [];
+  /** angetriebene Räder; `side`: links (−1) oder rechts (+1) der Mitte – zum Lenken wie ein Kettenfahrzeug */
+  private drives: { joint: RAPIER_NS.RevoluteImpulseJoint; vmax: number; factor: number; sign: number; at: THREE.Vector3; side: number }[] = [];
   private steers: { joint: RAPIER_NS.RevoluteImpulseJoint; max: number; sign: number }[] = [];
   private rotors: Rotor[] = [];
   private aero: Aero[] = [];
@@ -322,7 +323,7 @@ export class Sim {
         // ferngesteuert dreht jedes Rad bei Gas nach vorn (wie ein Fahrtregler, der richtig herum angeschlossen ist)
         const roll = new THREE.Vector3().crossVectors(UP, l.axis).setY(0);
         const fwd = o.remote && o.control && o.forward ? Math.sign(roll.dot(o.forward)) : 0;
-        this.drives.push({ joint: rj, vmax, factor: motorDef.motor.torque, sign: fwd || MOTOR_SIGN * motor.dir });
+        this.drives.push({ joint: rj, vmax, factor: motorDef.motor.torque, sign: fwd || MOTOR_SIGN * motor.dir, at: l.anchor.clone(), side: 0 });
       }
       if (kind === "steer") {
         const rj = joint as RAPIER_NS.RevoluteImpulseJoint;
@@ -341,6 +342,15 @@ export class Sim {
         pj.configureMotorPosition(0, sp.k, sp.c);
       }
       this.joints.push({ link: l, joint, broken: false });
+    }
+    // ohne Lenkung: angetriebene Räder links und rechts der Mitte lenken durch unterschiedliches Tempo
+    if (o.remote && o.forward && !this.steers.length && this.drives.length > 1) {
+      const lat = new THREE.Vector3().crossVectors(o.forward, UP).normalize();
+      const mid = this.drives.reduce((a, d) => a.add(d.at), new THREE.Vector3()).divideScalar(this.drives.length);
+      for (const d of this.drives) {
+        const off = d.at.clone().sub(mid).dot(lat);
+        d.side = Math.abs(off) > 0.01 ? Math.sign(off) : 0;
+      }
     }
 
     // Träger des Auftriebs: im Verbund der eigene Körper, bei der Fallprobe das schwerste Teil der festen Gruppe
@@ -454,7 +464,10 @@ export class Sim {
     const c = this.o.control;
     const remote = !!this.o.remote && !!c;
     // Antrieb und Lenkung nach Knüppel
-    for (const d of this.drives) d.joint.configureMotorVelocity(d.sign * d.vmax * (remote ? c!.throttle : 1), d.factor);
+    for (const d of this.drives) {
+      const cmd = remote ? THREE.MathUtils.clamp(c!.throttle - c!.steer * d.side * 0.8, -1, 1) : 1;
+      d.joint.configureMotorVelocity(d.sign * d.vmax * cmd, d.factor);
+    }
     for (const s of this.steers) s.joint.configureMotorPosition(remote ? -c!.steer * s.max * s.sign : 0, 4, 0.15);
     if (remote) this.level = THREE.MathUtils.clamp(this.level + c!.throttle * dt * 0.7, 0, 1);
     else if (this.rotors.some((r) => r.tmax > 0)) this.level = 1;

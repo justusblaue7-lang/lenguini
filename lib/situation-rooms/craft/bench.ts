@@ -1,15 +1,16 @@
 import * as THREE from "three";
 import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
-import { PART, CONN, buildPart, craftMats, defFor, shapeHalf, type Conn, type CraftMats, type Look, type PartDef, type V3 } from "./parts";
+import { PART, CONN, SCALE, buildPart, craftMats, defFor, shapeHalf, type Conn, type CraftMats, type Look, type PartDef, type Pattern, type V3 } from "./parts";
 import { analyse, type CircuitResult, type Wire, type WireEnd } from "./circuit";
 import { FIELD, physics, Sim, wheelForward, type Control, type LinkKind, type SimLink, type SimPart, type TestKind } from "./sim";
 
 /**
- * Die Werkbank in 3D: Teile aus dem Inventar auf eine Fläche setzen, zuschneiden, lackieren,
- * beschriften, mit Schraube, Heißkleber oder Klebeband verbinden, verkabeln, drehen, lösen,
- * zerlegen – und prüfen: auf der Werkbank (stehen, rollen, Strom, Fallprobe, Wasser) oder auf dem
- * Testgelände im Hof (fahren, fliegen) mit der Fernsteuerung. Fertige Produkte lassen sich als
- * 3D-Modell, Druckdatei und Foto herunterladen. Gezeichnet wird nur, wenn sich etwas ändert.
+ * Die Werkbank in 3D: Dinge aus dem Alltag auf eine Fläche setzen, größer oder kleiner machen,
+ * färben, mit Mustern versehen, beschriften, kleben, schrauben oder kleben (Band), drehen, lösen,
+ * zerlegen – und prüfen: auf der Werkbank (stehen, rollen, Licht, Fallprobe, Wasser) oder auf dem
+ * Testgelände im Hof (fahren). Lampen und Motoren schließen sich von selbst an; Lampen leuchten
+ * schon beim Bauen. Fertige Produkte lassen sich als 3D-Modell, Druckdatei und Foto herunterladen.
+ * Gezeichnet wird nur, wenn sich etwas ändert.
  */
 
 export interface Placed {
@@ -28,9 +29,11 @@ export interface Placed {
   turn?: number;
   at?: V3;
   nrm?: V3;
-  /** Zuschnitt, Farbe, Beschriftung */
+  /** Zuschnitt, Größe (Faktor), Farbe, Muster, Beschriftung */
   dim?: V3;
+  scale?: number;
   color?: string;
+  pattern?: Pattern;
   text?: string;
 }
 export interface Product {
@@ -51,8 +54,9 @@ export interface BenchDoc {
   /** letztes Ergebnis je Prüfung */
   tests?: Partial<Record<TestKind, boolean>>;
 }
-export type Mode = "bauen" | "waehlen" | "kabel";
-export type Template = "lampe" | "fahrzeug" | "floss" | "auto" | "drohne" | "flugzeug" | "leuchte" | "vase";
+export type Template = "stifte" | "kraeuter" | "roboter" | "fahrzeug" | "leuchte" | "lampe" | "windlicht" | "vase" | "floss";
+/** Aussehen des nächsten oder ausgewählten Teils */
+export type PartLook = Look & { dim?: V3; scale?: number };
 
 export interface BenchStats {
   count: number;
@@ -68,10 +72,13 @@ export interface Selection {
   conn?: Conn;
   kind?: LinkKind;
   dim?: V3;
+  scale?: number;
   color?: string;
+  pattern?: Pattern;
   text?: string;
-  /** Zuschnitt möglich (nichts angebaut, Lage bekannt) */
+  /** Zuschnitt bzw. Größe änderbar (nichts angebaut, Lage bekannt) */
   canResize: boolean;
+  canScale: boolean;
 }
 
 export interface TestReport {
@@ -123,7 +130,9 @@ export interface BomRow {
   id: string;
   def: PartDef;
   dim?: V3;
+  scale?: number;
   color?: string;
+  pattern?: Pattern;
   count: number;
   unit: number;
 }
@@ -131,7 +140,7 @@ export interface BomRow {
 export interface BenchEvents {
   onChange?: (s: BenchStats, doc: BenchDoc) => void;
   onSelect?: (s: Selection | null) => void;
-  onHint?: (h: "ungueltig" | "kabelZiel" | null) => void;
+  onHint?: (h: "ungueltig" | null) => void;
   onTelemetry?: (t: Telemetry) => void;
 }
 
@@ -195,17 +204,14 @@ export class BenchView {
   private table: THREE.Mesh;
   private ghost: THREE.Group | null = null;
   private ghostDef: PartDef | null = null;
-  private ghostLook: Look & { dim?: V3 } = {};
+  private ghostLook: PartLook = {};
   private ghostOk = false;
   private ghostPose: { pos: THREE.Vector3; quat: THREE.Quaternion; parent: number | null; anchor: THREE.Vector3; axis: THREE.Vector3 } | null = null;
   private face = 0;
   private turn = 0;
-  conn: Conn = "schraube";
-  mode: Mode = "bauen";
+  conn: Conn = "kleber";
   private selected: number | null = null;
-  private wireStart: WireEnd | null = null;
   private wireGroup = new THREE.Group();
-  private termGroup = new THREE.Group();
   private exploded = 0;
   private explodeTarget = 0;
   private sim: Sim | null = null;
@@ -226,7 +232,7 @@ export class BenchView {
   private disposed = false;
   private ro: ResizeObserver;
   private outline: THREE.BoxHelper | null = null;
-  /** Knüppel der Fernsteuerung (Tasten, Touch) */
+  /** Steuerung beim Fahren (Tasten, Touch) */
   readonly control: Control = { throttle: 0, steer: 0, pitch: 0, roll: 0, yaw: 0 };
 
   constructor(
@@ -326,7 +332,7 @@ export class BenchView {
     bench.add(floor);
     this.scene.add(bench);
     this.table = top;
-    this.scene.add(this.group, this.wireGroup, this.termGroup);
+    this.scene.add(this.group, this.wireGroup);
 
     canvas.addEventListener("pointerdown", this.onDown);
     canvas.addEventListener("pointermove", this.onMove);
@@ -364,6 +370,13 @@ export class BenchView {
   private clean(d: BenchDoc): BenchDoc {
     const parts = (d.parts ?? []).filter((p) => PART.has(p.id));
     const ids = new Set(parts.map((p) => p.uid));
+    // Teil, dessen Unterlage es nicht mehr gibt (ältere Stände): liegt danach auf der Werkbank
+    for (const p of parts)
+      if (p.parent !== null && !ids.has(p.parent)) {
+        p.parent = null;
+        p.conn = p.kind = undefined;
+        p.anchor = p.axis = undefined;
+      }
     return {
       v: 1,
       next: Math.max(d.next ?? 1, ...parts.map((p) => p.uid + 1), 1),
@@ -417,7 +430,7 @@ export class BenchView {
   }
 
   private defOf(p: Placed) {
-    return defFor(p.id, p.dim) ?? PART.get(p.id)!;
+    return defFor(p.id, p.dim, p.scale) ?? PART.get(p.id)!;
   }
 
   private rebuild() {
@@ -425,18 +438,17 @@ export class BenchView {
     this.meshes.clear();
     for (const p of this.doc.parts) {
       const def = this.defOf(p);
-      const g = buildPart(def, this.mats, { color: p.color, text: p.text });
+      const g = buildPart(def, this.mats, { color: p.color, text: p.text, pattern: p.pattern });
       g.position.set(...p.pos);
       g.quaternion.set(...p.quat);
       g.traverse((o) => (o.userData.uid = p.uid));
       this.group.add(g);
       this.meshes.set(p.uid, g);
     }
-    this.lit.clear();
-    this.applyLit();
+    this.rewire();
+    this.lightUp();
     this.exploded = this.explodeTarget = 0;
     this.drawWires();
-    this.drawTerminals();
     this.save();
     this.emitChange();
     this.dirty = true;
@@ -475,7 +487,7 @@ export class BenchView {
     for (const p of this.doc.parts) {
       const d = this.defOf(p);
       grams += d.mass * 1000;
-      euro += d.price + (p.parent !== null && p.kind === "fix" ? (CONN.get(p.conn ?? "schraube")?.price ?? 0) : 0);
+      euro += d.price + (p.parent !== null && p.kind === "fix" ? (CONN.get(p.conn ?? "kleber")?.price ?? 0) : 0);
       const g = this.meshes.get(p.uid);
       if (g) box.expandByObject(g);
     }
@@ -490,11 +502,11 @@ export class BenchView {
     const conns = new Map<Conn, number>();
     for (const p of this.doc.parts) {
       const def = this.defOf(p);
-      const key = `${p.id}|${p.dim?.join(",") ?? ""}|${p.color ?? ""}|${p.text ?? ""}`;
+      const key = `${p.id}|${p.dim?.join(",") ?? ""}|${p.scale ?? ""}|${p.color ?? ""}|${p.pattern ?? ""}|${p.text ?? ""}`;
       const r = rows.get(key);
       if (r) r.count++;
-      else rows.set(key, { id: p.id, def, dim: p.dim, color: p.color, count: 1, unit: def.price });
-      if (p.parent !== null && p.kind === "fix") conns.set(p.conn ?? "schraube", (conns.get(p.conn ?? "schraube") ?? 0) + 1);
+      else rows.set(key, { id: p.id, def, dim: p.dim, scale: def.scale, color: p.color, pattern: p.pattern, count: 1, unit: def.price });
+      if (p.parent !== null && p.kind === "fix") conns.set(p.conn ?? "kleber", (conns.get(p.conn ?? "kleber") ?? 0) + 1);
     }
     return { parts: [...rows.values()], conns: [...conns.entries()].map(([c, n]) => ({ conn: c, count: n, unit: CONN.get(c)!.price })), wires: { count: this.doc.wires.length, unit: 0.15 } };
   }
@@ -512,28 +524,20 @@ export class BenchView {
   // Bauen
   // -------------------------------------------------------------------------
 
-  setMode(m: Mode) {
-    this.mode = m;
-    if (m !== "bauen") this.setGhost(null);
-    this.wireStart = null;
-    this.drawTerminals();
-    this.dirty = true;
-  }
-
-  setGhost(id: string | null, look: Look & { dim?: V3 } = {}) {
+  setGhost(id: string | null, look: PartLook = {}) {
     if (this.ghost) {
       this.scene.remove(this.ghost);
       this.ghost = null;
     }
     this.ghostLook = { ...look };
-    this.ghostDef = id ? (defFor(id, look.dim) ?? null) : null;
+    this.ghostDef = id ? (defFor(id, look.dim, look.scale) ?? null) : null;
     this.ghostPose = null;
+    this.ev.onHint?.(null);
     if (!id) {
       this.face = 0;
       this.turn = 0;
     }
     if (this.ghostDef) {
-      this.mode = "bauen";
       this.select(null);
       const g = buildPart(this.ghostDef, this.mats, look);
       g.traverse((o) => {
@@ -559,8 +563,8 @@ export class BenchView {
     this.dirty = true;
   }
 
-  /** Zuschnitt, Farbe oder Schrift des nächsten Teils ändern (Lage bleibt) */
-  setGhostLook(look: Look & { dim?: V3 }) {
+  /** Zuschnitt, Größe, Farbe, Muster oder Schrift des nächsten Teils ändern (Lage bleibt) */
+  setGhostLook(look: PartLook) {
     const id = this.ghostDef?.id;
     if (!id) return;
     const face = this.face;
@@ -682,8 +686,8 @@ export class BenchView {
    * Teil anbauen (auch für Vorlagen und Werkzeuge): Fläche `face` auf Punkt P (Welt) des Teils
    * `parent` (null = Werkbank) mit Normale N. Gibt die neue Nummer zurück oder null (kein Platz).
    */
-  addAt(id: string, parent: number | null, P: THREE.Vector3, N: THREE.Vector3, face = 0, turn = 0, conn: Conn = this.conn, look: Look & { dim?: V3 } = {}) {
-    const def = defFor(id, look.dim);
+  addAt(id: string, parent: number | null, P: THREE.Vector3, N: THREE.Vector3, face = 0, turn = 0, conn: Conn = this.conn, look: PartLook = {}) {
+    const def = defFor(id, look.dim, look.scale);
     if (!def) return null;
     const { pos, quat, ok } = this.poseFor(def, face, turn, P, N);
     if (!ok) return null;
@@ -700,7 +704,7 @@ export class BenchView {
     this.updateGhost();
   }
 
-  private commit(def: PartDef, pos: THREE.Vector3, quat: THREE.Quaternion, parent: number | null, anchor: THREE.Vector3, axis: THREE.Vector3, conn: Conn, face: number, turn: number, look: Look & { dim?: V3 }) {
+  private commit(def: PartDef, pos: THREE.Vector3, quat: THREE.Quaternion, parent: number | null, anchor: THREE.Vector3, axis: THREE.Vector3, conn: Conn, face: number, turn: number, look: PartLook) {
     const uid = this.doc.next++;
     const kind: LinkKind = def.spin ? "spin" : def.steer ? "steer" : def.spring ? "spring" : "fix";
     const has = parent !== null;
@@ -719,7 +723,9 @@ export class BenchView {
       at: anchor.toArray() as V3,
       nrm: axis.toArray() as V3,
       dim: def.resize && def.shape.kind === "box" && look.dim ? (def.shape.size.slice() as V3) : undefined,
+      scale: def.scale,
       color: def.paint && look.color ? look.color : undefined,
+      pattern: def.paint && look.pattern ? look.pattern : undefined,
       text: def.text ? (look.text ?? "") : undefined,
     });
     this.liftTree(this.rootOf(uid));
@@ -744,74 +750,42 @@ export class BenchView {
     return p ? { pos: V(p.pos), quat: Q(p.quat), id: p.id } : null;
   }
 
-  /** Kabel ziehen (Vorlagen, Werkzeuge) */
-  addWire(a: WireEnd, b: WireEnd) {
-    this.doc.wires.push({ a, b });
-    this.drawWires();
-    this.save();
-    this.emitChange();
-  }
-
   /**
-   * Alles anschließen: jeder Verbraucher ohne Kabel bekommt zwei Kabel zur stärksten Stromquelle.
-   * Motoren werden so gepolt, dass Räder auf beiden Seiten in dieselbe Richtung fahren und
-   * Propeller abwechselnd links und rechts herum drehen (sonst dreht sich die Drohne um sich selbst).
+   * Strom schließt sich von selbst an: die stärkste Batterie (sonst die Solarzelle) versorgt alle
+   * Lampen, Motoren und die Heizplatte; ist ein Schalter verbaut, sitzt er davor. Motoren werden so
+   * gepolt, dass Räder auf beiden Seiten in dieselbe Richtung fahren.
    */
-  autoWire() {
-    const order = ["lipo", "akkupack", "batterie", "solar"];
-    const src = this.doc.parts.filter((p) => this.defOf(p).elec?.kind === "battery" || this.defOf(p).elec?.kind === "solar").sort((a, b) => order.indexOf(a.id) - order.indexOf(b.id))[0];
-    if (!src) return 0;
-    const wired = new Set<number>();
-    for (const w of this.doc.wires) {
-      wired.add(w.a.uid);
-      wired.add(w.b.uid);
-    }
-    const loads = this.doc.parts.filter((p) => {
-      const k = this.defOf(p).elec?.kind;
-      return (k === "led" || k === "lamp" || k === "motor" || k === "heater") && !wired.has(p.uid);
-    });
-    if (!loads.length) return 0;
-    this.snapshot();
-    // Propeller-Motoren nach Winkel um ihre Mitte sortieren, abwechselnd polen
-    const rotorOf = (m: Placed) => this.doc.parts.find((c) => c.parent === m.uid && PART.get(c.id)?.thrust);
-    const rot = loads.filter((p) => rotorOf(p));
-    const c = new THREE.Vector3();
-    rot.forEach((p) => c.add(V(p.pos)));
-    c.divideScalar(Math.max(1, rot.length));
-    const ang = new Map(rot.map((p) => [p.uid, Math.atan2(p.pos[2] - c.z, p.pos[0] - c.x)]));
-    const rotOrder = [...rot].sort((a, b) => ang.get(a.uid)! - ang.get(b.uid)!).map((p) => p.uid);
-    // Rad-Motoren: alle fahren in dieselbe Richtung wie der erste
-    let f0: THREE.Vector3 | null = null;
-    let n = 0;
-    for (const p of loads) {
-      let rev = false;
-      if (this.defOf(p).elec?.kind === "motor") {
-        const ri = rotOrder.indexOf(p.uid);
-        if (ri >= 0) rev = ri % 2 === 1;
-        else {
-          const wheel = this.doc.parts.find((ch) => ch.parent === p.uid && ch.kind === "spin" && ch.axis);
-          if (wheel) {
-            const f = new THREE.Vector3().crossVectors(V(wheel.axis), UP).multiplyScalar(-1);
-            if (!f0) f0 = f.lengthSq() > 1e-6 ? f : new THREE.Vector3(1, 0, 0);
-            rev = f.dot(f0) < 0;
-          }
-        }
+  private rewire() {
+    const parts = this.doc.parts;
+    const kind = (p: Placed) => this.defOf(p).elec?.kind;
+    const src = parts.filter((p) => kind(p) === "battery").sort((x, y) => this.defOf(y).elec!.volt - this.defOf(x).elec!.volt)[0] ?? parts.find((p) => kind(p) === "solar");
+    const loads = parts.filter((p) => ["led", "lamp", "motor", "heater"].includes(kind(p) ?? ""));
+    const wires: Wire[] = [];
+    if (src && loads.length) {
+      const sw = parts.find((p) => kind(p) === "switch");
+      let plus: WireEnd = { uid: src.uid, t: 0 };
+      if (sw) {
+        wires.push({ a: plus, b: { uid: sw.uid, t: 0 } });
+        plus = { uid: sw.uid, t: 1 };
       }
-      const a: 0 | 1 = rev ? 1 : 0;
-      const b: 0 | 1 = rev ? 0 : 1;
-      this.doc.wires.push({ a: { uid: src.uid, t: 0 }, b: { uid: p.uid, t: a } }, { a: { uid: p.uid, t: b }, b: { uid: src.uid, t: 1 } });
-      n++;
+      let f0: THREE.Vector3 | null = null;
+      for (const p of loads) {
+        let rev = false;
+        const wheel = kind(p) === "motor" ? parts.find((ch) => ch.parent === p.uid && ch.kind === "spin" && ch.axis) : undefined;
+        if (wheel) {
+          const f = new THREE.Vector3().crossVectors(V(wheel.axis), UP).multiplyScalar(-1);
+          if (!f0) f0 = f.lengthSq() > 1e-6 ? f : new THREE.Vector3(1, 0, 0);
+          rev = f.dot(f0) < 0;
+        }
+        wires.push({ a: plus, b: { uid: p.uid, t: rev ? 1 : 0 } }, { a: { uid: p.uid, t: rev ? 0 : 1 }, b: { uid: src.uid, t: 1 } });
+      }
     }
-    this.drawWires();
-    this.drawTerminals();
-    this.save();
-    this.emitChange();
-    return n;
+    this.doc.wires = wires;
   }
 
   /**
-   * Beispiele: fertige Aufbauten zum Ansehen, Prüfen und Weiterbauen. Gebaut wird mit denselben
-   * Handgriffen wie von Hand (Fläche auf Fläche, Verbindungen, Kabel).
+   * Beispiele: fertige Produkte zum Ansehen, Prüfen und Weiterbauen. Gebaut wird mit denselben
+   * Handgriffen wie von Hand (Fläche auf Fläche, kleben, schrauben); Strom schließt sich selbst an.
    */
   template(name: Template) {
     this.stopTest();
@@ -825,131 +799,130 @@ export class BenchView {
       return P3(x, y, z).applyQuaternion(p.quat).add(p.pos);
     };
     const dirOf = (uid: number, x: number, y: number, z: number) => P3(x, y, z).applyQuaternion(this.partPose(uid)!.quat).normalize();
-    const add = (id: string, parent: number | null, P: THREE.Vector3, N: THREE.Vector3, face = 0, turn = 0, conn: Conn = "schraube", look: Look & { dim?: V3 } = {}) => {
+    const add = (id: string, parent: number | null, P: THREE.Vector3, N: THREE.Vector3, face = 0, turn = 0, conn: Conn = "kleber", look: PartLook = {}) => {
       const u = this.addAt(id, parent, P, N, face, turn, conn, look);
       this.history.length = keep;
       return u ?? -1;
     };
-    const wire = (a: number, ta: 0 | 1, b: number, tb: 0 | 1) => this.doc.wires.push({ a: { uid: a, t: ta }, b: { uid: b, t: tb } });
     const up = P3(0, 1, 0);
     const down = P3(0, -1, 0);
     switch (name) {
-      case "lampe": {
-        // Lenguinis Idee: aus dem alten Wasserkocher wird eine Leselampe
-        const base = add("brett", null, P3(0, 0, 0), up);
-        const body = add("kanne", base, at(base, 0.07, 0.009, 0), up, 0, 0, "kleber");
-        const led = add("led", body, at(body, 0, 0.095, 0), up, 0);
-        const bat = add("batterie", base, at(base, -0.12, 0.009, 0.04), up, 0, 0, "band");
-        const sw = add("thermostat", base, at(base, -0.12, 0.009, -0.05), up, 0);
-        wire(bat, 0, sw, 0);
-        wire(sw, 1, led, 0);
-        wire(led, 1, bat, 1);
+      case "stifte": {
+        // Stiftehalter: drei bemalte Dosen auf einem Brett, darin Stifte
+        const base = add("brett", null, P3(0, 0, 0), up, 0, 0, "kleber", { dim: [0.28, 0.018, 0.13] });
+        const cans: [number, number, string, Pattern | undefined][] = [
+          [-0.085, 1, "#e2621f", undefined],
+          [0, 1.2, "#2d6a70", "streifen"],
+          [0.085, 0.85, "#e3b322", "punkte"],
+        ];
+        const pens = ["#a8352a", "#2d5a87", "#4d7744", "#232323", "#e2621f"];
+        let k = 0;
+        for (const [x, sc, color, pattern] of cans) {
+          const can = add("dose", base, at(base, x, 0.009, -0.01), up, 0, 0, "kleber", { scale: sc, color, pattern });
+          const floor = -0.05 * sc;
+          for (const [dx, lean] of [
+            [-0.012, -0.15],
+            [0.012, 0.17],
+          ]) {
+            if (x > 0 && dx > 0) continue;
+            add("bleistift", can, at(can, dx, floor, 0.004), P3(lean, 1, 0.08).normalize(), 0, 0, "kleber", { color: pens[k++ % pens.length] });
+          }
+        }
+        add("radiergummi", base, at(base, 0.1, 0.009, 0.05), up, 0, 0.3, "kleber", { color: "#dea7a0" });
+        add("schild", base, at(base, -0.06, 0, 0.065), P3(0, 0, 1), 0, 0, "kleber", { dim: [0.1, 0.003, 0.014], text: "ATELIER", color: "#232323" });
+        break;
+      }
+      case "kraeuter": {
+        // Kräutergarten: drei Einmachgläser mit Pflanzen auf einem Brett, vorn ein Schild
+        const base = add("brett", null, P3(0, 0, 0), up, 0, 0, "kleber", { dim: [0.42, 0.02, 0.14], color: "#9fb495" });
+        for (const x of [-0.13, 0, 0.13]) {
+          const jar = add("einmachglas", base, at(base, x, 0.01, 0), up);
+          add("pflanze", jar, at(jar, 0, -0.058, 0), up, 0, x * 9, "kleber", { scale: x === 0 ? 0.85 : 1 });
+        }
+        add("schild", base, at(base, 0, 0, 0.07), P3(0, 0, 1), 0, 0, "kleber", { dim: [0.16, 0.003, 0.016], text: "HERBA", color: "#f1eee7" });
+        break;
+      }
+      case "roboter": {
+        // Dosenroboter: Baumscheibe, Dose als Körper, kleinere Dose als Kopf, Knöpfe als Augen, Klammern als Arme
+        const foot = add("holzscheibe", null, P3(0, 0, 0), up);
+        const body = add("dose", foot, at(foot, 0, 0.0125, 0), up, 0, 0, "kleber", { scale: 1.5 });
+        const head = add("dose", body, at(body, 0, 0.0825, 0), up, 0, 0, "kleber", { scale: 0.9, color: "#e2621f" });
+        const r = 0.037 * 0.9;
+        for (const s of [1, -1]) {
+          const ex = 0.012 * s;
+          const ez = Math.sqrt(r * r - ex * ex);
+          add("knauf", head, at(head, ex, 0.012, ez), dirOf(head, ex, 0, ez), 0, 0, "kleber", { scale: 0.55, color: "#f1eee7" });
+          add("waescheklammer", body, at(body, 0.0555 * s, 0.03, 0), dirOf(body, s, 0, 0), 1, 0, "kleber", { color: "#e3b322" });
+        }
+        const ant = add("bleistift", head, at(head, 0, 0.0495, 0), up, 0, 0, "kleber", { scale: 0.5, color: "#232323" });
+        add("kugel", ant, at(ant, 0, 0.04375, 0), up, 0, 0, "kleber", { scale: 0.5, color: "#a8352a" });
+        add("schild", body, at(body, 0, -0.02, 0.0555), P3(0, 0, 1), 0, 0, "kleber", { dim: [0.05, 0.003, 0.02], text: "HI!", color: "#f1eee7" });
         break;
       }
       case "fahrzeug": {
-        const base = add("brett", null, P3(0, 0, 0), up);
-        // vorn zwei freie Räder, hinten je ein Motor mit Rad auf der Welle
-        for (const s of [1, -1]) add("rad", base, at(base, 0.14, 0, 0.1 * s), P3(0, 0, s));
-        const motors: number[] = [];
+        // Schuhkarton-Flitzer: hinten zwei Motoren mit Rädern, vorn zwei freie Räder, oben Batterien und Schalter
+        const box = add("schuhkarton", null, P3(0, 0, 0), up, 0, 0, "kleber", { color: "#a8352a" });
         for (const s of [1, -1]) {
-          const m = add("motor", base, at(base, -0.12, 0, 0.1 * s), P3(0, 0, s), 1);
-          motors.push(m);
-          add("rad", m, at(m, 0.025, 0, 0), dirOf(m, 1, 0, 0));
+          add("rad", box, at(box, 0.1, -0.03, 0.1 * s), P3(0, 0, s), 0, 0, "schraube", { color: "#e3b322" });
+          const m = add("motor", box, at(box, -0.1, -0.03, 0.1 * s), P3(0, 0, s), 1, 0, "schraube");
+          add("rad", m, at(m, 0.025, 0, 0), dirOf(m, 1, 0, 0), 0, 0, "schraube", { color: "#e3b322" });
+          add("led", box, at(box, 0.16, 0.02, 0.06 * s), P3(1, 0, 0));
+          add("schild", box, at(box, 0.02, 0.005, 0.1 * s), P3(0, 0, s), 0, 0, "kleber", { dim: [0.05, 0.003, 0.05], text: "7", color: "#f1eee7" });
         }
-        add("akkupack", base, at(base, -0.02, 0.009, 0), up, 0, Math.PI / 2, "band");
-        this.autoWireSilent();
-        break;
-      }
-      case "floss": {
-        // Floß: zwei leere Flaschen unter einem Brett, obendrauf eine Dose als Ladung
-        const base = add("brett", null, P3(0, 0, 0), up);
-        for (const s of [1, -1]) add("flasche", base, at(base, 0, -0.009, 0.055 * s), down, 2, 0, "band");
-        add("dose", base, at(base, 0.08, 0.009, 0), up, 0, 0, "kleber");
-        break;
-      }
-      case "auto": {
-        // Ferngesteuerter Wagen (Maßstab etwa 1:12): Lenkservos vorn, gefederte Hinterachse mit Getriebemotoren
-        const ch = add("chassis", null, P3(0, 0, 0), up);
-        for (const s of [1, -1]) {
-          const sv = add("lenkservo", ch, at(ch, 0.1, 0, 0.065 * s), P3(0, 0, s));
-          add("rad", sv, at(sv, 0, 0, 0.01), dirOf(sv, 0, 0, 1));
-          const fb = add("federbein", ch, at(ch, -0.1, 0, 0.065 * s), P3(0, 0, s));
-          const m = add("getriebemotor", fb, at(fb, 0, 0, 0.013), dirOf(fb, 0, 0, 1), 1);
-          add("rad", m, at(m, 0.018, 0, 0.0095), dirOf(m, 0, 0, 1));
-        }
-        const bat = add("lipo", ch, at(ch, 0, 0.015, 0), up, 0, 0, "band");
-        add("empfaenger", ch, at(ch, 0.11, 0.015, 0), up, 0, 0, "band");
-        const body = add("karosserie", bat, at(bat, 0, 0.012, 0), up, 0, 0, "schraube", { dim: [0.3, 0.06, 0.13], color: "#e2621f" });
-        for (const s of [1, -1]) {
-          add("scheinwerfer", body, at(body, 0.15, -0.008, 0.042 * s), dirOf(body, 1, 0, 0));
-          add("ruecklicht", body, at(body, -0.15, -0.008, 0.042 * s), dirOf(body, -1, 0, 0), 0, Math.PI / 2);
-        }
-        this.autoWireSilent();
-        break;
-      }
-      case "drohne": {
-        // Quadrocopter in Plus-Anordnung: Carbonplatte, vier Arme, Brushless-Motoren, Flugsteuerung
-        const plate = add("carbon", null, P3(0, 0, 0), up, 0, 0, "schraube", { dim: [0.1, 0.003, 0.1] });
-        for (const [x, z] of [
-          [1, 0],
-          [0, 1],
-          [-1, 0],
-          [0, -1],
-        ]) {
-          const arm = add("carbonrohr", plate, at(plate, 0.05 * x, 0, 0.05 * z), P3(x, 0, z), 1, 0, "schraube", { dim: [0.16, 0.01, 0.01] });
-          const m = add("brushless", arm, at(arm, 0.07, 0.005, 0), up);
-          add("propeller", m, at(m, 0, 0.015, 0), up);
-        }
-        add("lipo", plate, at(plate, 0, -0.0015, 0), down, 3, 0, "band");
-        const fc = add("flugsteuerung", plate, at(plate, 0, 0.0015, 0), up);
-        add("empfaenger", fc, at(fc, 0, 0.004, 0), up, 0, 0, "band");
-        this.autoWireSilent();
-        break;
-      }
-      case "flugzeug": {
-        // Hochdecker mit Zugpropeller, Höhen-, Seiten- und Querrudern (Start aus der Hand)
-        const fus = add("carbonrohr", null, P3(0, 0, 0), up, 0, 0, "schraube", { dim: [0.65, 0.01, 0.01] });
-        const wing = add("tragflaeche", fus, at(fus, 0.08, 0.005, 0), up, 0, Math.PI / 2, "schraube", { dim: [0.8, 0.014, 0.13], color: "#f1eee7" });
-        for (const s of [1, -1]) add("ruder", wing, at(wing, 0.3 * s, 0, -0.065), dirOf(wing, 0, 0, -1), 2, 0, "schraube", { dim: [0.16, 0.004, 0.04], color: "#f1eee7" });
-        const tail = add("ruder", fus, at(fus, -0.28, 0.005, 0), up, 0, Math.PI / 2, "schraube", { dim: [0.3, 0.004, 0.08], color: "#f1eee7" });
-        add("ruder", tail, at(tail, 0, 0.002, 0.02), up, 2, 0, "schraube", { dim: [0.1, 0.004, 0.09], color: "#e2621f" });
-        const m = add("brushless", fus, at(fus, 0.325, 0, 0), P3(1, 0, 0));
-        add("propgross", m, at(m, 0, 0.015, 0), dirOf(m, 0, 1, 0));
-        add("lipo", fus, at(fus, 0.12, -0.005, 0), down, 3, 0, "band");
-        add("empfaenger", fus, at(fus, 0.0, -0.005, 0), down, 3, 0, "band");
-        this.autoWireSilent();
+        add("akkupack", box, at(box, -0.07, 0.06, 0), up, 0, Math.PI / 2, "band");
+        add("schalter", box, at(box, 0.06, 0.06, 0), up, 0, 0, "schraube");
         break;
       }
       case "leuchte": {
-        // Tischleuchte als Produkt: Eichenfuß, Stab, Leinenschirm, Schalter, Schild
+        // Tischleuchte: Fuß, Stab, Stoffschirm, Schalter, Schild
         const base = add("brett", null, P3(0, 0, 0), up, 0, 0, "schraube", { dim: [0.16, 0.025, 0.16] });
         const stem = add("leiste", base, at(base, 0.02, 0.0125, -0.02), up, 1, 0, "schraube", { dim: [0.3, 0.016, 0.016], color: "#232323" });
-        const led = add("led", stem, at(stem, 0.15, 0, 0), up);
-        add("lampenschirm", stem, at(stem, 0.15, 0, 0), up, 0, 0, "kleber");
-        const bat = add("akkupack", base, at(base, -0.035, 0.0125, 0.035), up, 0, 0, "band");
-        const sw = add("schalter", base, at(base, 0.05, 0.0125, 0.05), up);
+        add("led", stem, at(stem, 0.15, 0, 0), up);
+        add("lampenschirm", stem, at(stem, 0.15, 0, 0), up, 0, 0, "kleber", { color: "#e3b322" });
+        add("akkupack", base, at(base, -0.035, 0.0125, 0.035), up, 0, 0, "band");
+        add("schalter", base, at(base, 0.05, 0.0125, 0.05), up, 0, 0, "schraube");
         add("schild", base, at(base, 0, 0, 0.08), P3(0, 0, 1), 0, 0, "kleber", { dim: [0.09, 0.003, 0.02], text: "LUMA", color: "#232323" });
-        wire(bat, 0, sw, 0);
-        wire(sw, 1, led, 0);
-        wire(led, 1, bat, 1);
+        break;
+      }
+      case "lampe": {
+        // aus dem alten Wasserkocher wird eine Leselampe (der Thermostat dient als Schalter)
+        const base = add("brett", null, P3(0, 0, 0), up, 0, 0, "schraube");
+        const body = add("kanne", base, at(base, 0.07, 0.009, 0), up);
+        add("led", body, at(body, 0, 0.095, 0), up);
+        add("batterie", base, at(base, -0.12, 0.009, 0.04), up, 0, 0, "band");
+        add("thermostat", base, at(base, -0.12, 0.009, -0.05), up, 0, 0, "schraube");
+        break;
+      }
+      case "windlicht": {
+        // Solar-Windlicht: Einmachglas auf einer Baumscheibe, innen eine LED, auf dem Deckel die Solarzelle
+        const base = add("holzscheibe", null, P3(0, 0, 0), up, 0, 0, "kleber", { scale: 1.4 });
+        const jar = add("einmachglas", base, at(base, 0, 0.0175, 0), up);
+        add("led", jar, at(jar, 0, -0.058, 0), up);
+        add("solar", jar, at(jar, 0, 0.065, 0), up, 0, 0, "kleber", { dim: [0.06, 0.004, 0.06] });
+        add("tannenzapfen", base, at(base, 0.076, 0.0175, 0.03), up);
+        add("blatt", base, at(base, -0.07, 0.0175, 0.035), up, 0, 0.9, "kleber");
+        add("blatt", base, at(base, -0.06, 0.0185, -0.05), up, 0, -0.5, "kleber", { color: "#e2621f" });
         break;
       }
       case "vase": {
         // Vase auf lackiertem Sockel mit Namensschild
         const base = add("klotz", null, P3(0, 0, 0), up, 0, 0, "schraube", { dim: [0.14, 0.05, 0.14], color: "#2d6a70" });
-        add("vase", base, at(base, 0, 0.025, 0), up, 0, 0, "kleber", { color: "#f1eee7" });
+        add("vase", base, at(base, 0, 0.025, 0), up, 0, 0, "kleber", { color: "#f1eee7", pattern: "streifen" });
         add("schild", base, at(base, 0, 0, 0.07), P3(0, 0, 1), 0, 0, "kleber", { dim: [0.1, 0.003, 0.026], text: "FLORA", color: "#e3b322" });
+        break;
+      }
+      case "floss": {
+        // Floß: zwei leere Flaschen unter einem Brett, Mast mit Segel, eine Dose als Ladung
+        const base = add("brett", null, P3(0, 0, 0), up, 0, 0, "kleber");
+        for (const s of [1, -1]) add("flasche", base, at(base, 0, -0.009, 0.055 * s), down, 2, 0, "band");
+        add("dose", base, at(base, 0.12, 0.009, 0), up, 0, 0, "kleber", { color: "#2d6a70" });
+        const mast = add("rundstab", base, at(base, -0.04, 0.009, 0), up, 1, 0, "kleber", { dim: [0.3, 0.012, 0.012] });
+        add("stoff", mast, at(mast, 0.04, 0, 0.006), dirOf(mast, 0, 0, 1), 1, Math.PI / 2, "kleber", { dim: [0.16, 0.2, 0.002], color: "#a8352a" });
         break;
       }
     }
     this.history.length = keep;
     this.rebuild();
-  }
-
-  private autoWireSilent() {
-    const keep = this.history.length;
-    this.autoWire();
-    this.history.length = keep;
   }
 
   private moveTree(tree: Set<number>, d: THREE.Vector3) {
@@ -979,7 +952,21 @@ export class BenchView {
     if (p) {
       const def = this.defOf(p);
       const leaf = !this.doc.parts.some((q) => q.parent === p.uid);
-      this.ev.onSelect?.({ uid: p.uid, def, parent: p.parent, conn: p.conn, kind: p.kind, dim: def.shape.kind === "box" ? def.shape.size : undefined, color: p.color, text: p.text, canResize: !!def.resize && leaf && !!p.at && !!p.nrm });
+      const free = leaf && !!p.at && !!p.nrm;
+      this.ev.onSelect?.({
+        uid: p.uid,
+        def,
+        parent: p.parent,
+        conn: p.conn,
+        kind: p.kind,
+        dim: def.shape.kind === "box" ? def.shape.size : undefined,
+        scale: def.scale ?? 1,
+        color: p.color,
+        pattern: p.pattern,
+        text: p.text,
+        canResize: !!def.resize && free,
+        canScale: !def.resize && free,
+      });
     } else this.ev.onSelect?.(null);
     this.dirty = true;
   }
@@ -1072,6 +1059,7 @@ export class BenchView {
     const def = this.defOf(p);
     this.snapshot();
     if ("color" in look && def.paint) p.color = look.color || undefined;
+    if ("pattern" in look && def.paint) p.pattern = look.pattern || undefined;
     if ("text" in look && def.text) p.text = look.text ?? "";
     const keep = p.uid;
     this.rebuild();
@@ -1090,6 +1078,25 @@ export class BenchView {
     p.pos = pos.toArray() as V3;
     p.quat = quat.toArray() as [number, number, number, number];
     p.dim = def.shape.kind === "box" ? (def.shape.size.slice() as V3) : undefined;
+    this.liftTree(this.rootOf(p.uid));
+    const keep = p.uid;
+    this.rebuild();
+    this.select(keep);
+    return true;
+  }
+
+  /** ausgewähltes Teil größer oder kleiner machen: die Anbaufläche bleibt, wo sie ist */
+  scaleSelected(scale: number) {
+    const p = this.selected !== null ? this.part(this.selected) : undefined;
+    if (!p || !p.at || !p.nrm || this.doc.parts.some((q) => q.parent === p.uid)) return false;
+    const def = defFor(p.id, null, THREE.MathUtils.clamp(scale, SCALE.min, SCALE.max));
+    if (!def || def.resize) return false;
+    const { pos, quat, ok } = this.poseFor(def, p.face ?? 0, p.turn ?? 0, V(p.at), V(p.nrm), p.uid);
+    if (!ok) return false;
+    this.snapshot();
+    p.pos = pos.toArray() as V3;
+    p.quat = quat.toArray() as [number, number, number, number];
+    p.scale = def.scale;
     this.liftTree(this.rootOf(p.uid));
     const keep = p.uid;
     this.rebuild();
@@ -1172,67 +1179,6 @@ export class BenchView {
     this.dirty = true;
   }
 
-  private drawTerminals() {
-    this.termGroup.clear();
-    if (this.mode !== "kabel") return;
-    for (const p of this.doc.parts) {
-      const def = this.defOf(p);
-      if (!def.terminals) continue;
-      for (const t of [0, 1] as const) {
-        const pos = this.termPos({ uid: p.uid, t });
-        if (!pos) continue;
-        const on = this.wireStart?.uid === p.uid && this.wireStart.t === t;
-        const s = new THREE.Mesh(new THREE.SphereGeometry(on ? 0.007 : 0.005, 12, 8), new THREE.MeshBasicMaterial({ color: t === 0 ? "#d2442f" : "#1d1d1d", depthTest: false }));
-        s.position.copy(pos);
-        s.renderOrder = 10;
-        s.userData.term = { uid: p.uid, t };
-        this.termGroup.add(s);
-      }
-    }
-    this.dirty = true;
-  }
-
-  private clickWire() {
-    this.raycaster.setFromCamera(this.pointer, this.camera);
-    let end: WireEnd | null = null;
-    const th = this.raycaster.intersectObjects(this.termGroup.children, false)[0];
-    if (th) end = th.object.userData.term as WireEnd;
-    else {
-      const hit = this.raycast(this.pointer, false);
-      if (hit?.uid != null) {
-        const def = this.defOf(this.part(hit.uid)!);
-        if (def.terminals) {
-          const d0 = this.termPos({ uid: hit.uid, t: 0 })!.distanceTo(hit.point);
-          const d1 = this.termPos({ uid: hit.uid, t: 1 })!.distanceTo(hit.point);
-          end = { uid: hit.uid, t: d0 <= d1 ? 0 : 1 };
-        }
-      }
-    }
-    if (!end) {
-      this.wireStart = null;
-      this.drawTerminals();
-      return;
-    }
-    if (!this.wireStart) {
-      this.wireStart = end;
-      this.ev.onHint?.("kabelZiel");
-    } else {
-      const a = this.wireStart;
-      this.wireStart = null;
-      this.ev.onHint?.(null);
-      if (a.uid !== end.uid || a.t !== end.t) {
-        const same = (x: Wire) => (x.a.uid === a.uid && x.a.t === a.t && x.b.uid === end!.uid && x.b.t === end!.t) || (x.b.uid === a.uid && x.b.t === a.t && x.a.uid === end!.uid && x.a.t === end!.t);
-        this.snapshot();
-        if (this.doc.wires.some(same)) this.doc.wires = this.doc.wires.filter((x) => !same(x));
-        else this.doc.wires.push({ a, b: end });
-        this.drawWires();
-        this.save();
-        this.emitChange();
-      }
-    }
-    this.drawTerminals();
-  }
-
   // -------------------------------------------------------------------------
   // Prüfen
   // -------------------------------------------------------------------------
@@ -1248,6 +1194,16 @@ export class BenchView {
         }),
       this.doc.wires,
     );
+  }
+
+  /** Lampen leuchten, sobald sie Strom haben – schon beim Bauen */
+  private lightUp() {
+    this.lit.clear();
+    for (const l of this.circuit().loads) {
+      const k = this.defOf(this.part(l.uid)!).elec!.kind;
+      if (l.on && (k === "led" || k === "lamp")) this.lit.add(l.uid);
+    }
+    this.applyLit();
   }
 
   private applyLit() {
@@ -1303,17 +1259,12 @@ export class BenchView {
     const field = FIELD_TESTS.includes(kind);
     const circuit = this.circuit();
     const motors = new Map<number, { volt: number; dir: 1 | -1 }>();
-    this.lit.clear();
+    this.lightUp();
     if (kind === "strom" || field)
-      for (const l of circuit.loads) {
-        if (!l.on) continue;
-        const def = this.defOf(this.part(l.uid)!);
-        if (def.elec!.kind === "motor") motors.set(l.uid, { volt: l.volt, dir: l.dir });
-        else this.lit.add(l.uid);
-      }
-    this.applyLit();
+      for (const l of circuit.loads) if (l.on && this.defOf(this.part(l.uid)!).elec!.kind === "motor") motors.set(l.uid, { volt: l.volt, dir: l.dir });
     const defs = new Map(this.doc.parts.map((p) => [p.uid, this.defOf(p)]));
-    const remote = this.doc.parts.some((p) => defs.get(p.uid)!.role === "receiver");
+    // auf dem Testgelände steuert man mit Pfeiltasten oder Knöpfen – ohne Empfänger
+    const remote = field;
 
     // Ausgangslage je Prüfung: auf dem Testgelände zur Startlinie gedreht (Fahrtrichtung +x)
     const box = new THREE.Box3();
@@ -1323,7 +1274,7 @@ export class BenchView {
     let water: { level: number; x0: number; x1: number; z0: number; z1: number } | undefined;
     const rawLinks: SimLink[] = this.doc.parts
       .filter((p) => p.parent !== null && p.anchor && p.axis)
-      .map((p) => ({ a: p.uid, b: p.parent!, kind: p.kind ?? "fix", conn: p.conn ?? "schraube", anchor: V(p.anchor), axis: V(p.axis), joint: UP.clone().applyQuaternion(Q(p.quat)) }));
+      .map((p) => ({ a: p.uid, b: p.parent!, kind: p.kind ?? "fix", conn: p.conn ?? "kleber", anchor: V(p.anchor), axis: V(p.axis), joint: UP.clone().applyQuaternion(Q(p.quat)) }));
     // Flugzeug: Propeller, die waagerecht ziehen
     const pull = new THREE.Vector3();
     for (const l of rawLinks) if (l.kind === "spin" && defs.get(l.a)!.thrust && motors.has(l.b) && Math.abs(l.axis.y) < 0.5) pull.add(l.axis);
@@ -1363,7 +1314,7 @@ export class BenchView {
       brake: kind === "stehen",
       rolling: kind === "rollen" ? 0.12 : field ? 0.05 : 0.6,
       field,
-      remote: field && remote,
+      remote,
       control: this.control,
       forward: field ? new THREE.Vector3(1, 0, 0) : undefined,
       level,
@@ -1439,7 +1390,7 @@ export class BenchView {
     const distance = Math.hypot(c1.x - c0.x, c1.z - c0.z);
     const wheels = this.doc.parts.filter((p) => p.kind === "spin" && !PART.get(p.id)?.thrust).length;
     const nm = (u: number) => this.names(this.defOf(this.part(u)!));
-    const remote = this.doc.parts.some((p) => PART.get(p.id)?.role === "receiver");
+    const remote = FIELD_TESTS.includes(kind);
     let r: TestReport;
     switch (kind) {
       case "stehen":
@@ -1538,10 +1489,8 @@ export class BenchView {
       g.position.set(...p.pos);
       g.quaternion.set(...p.quat);
     }
-    this.lit.clear();
-    this.applyLit();
+    this.lightUp();
     this.drawWires();
-    this.drawTerminals();
     this.dirty = true;
   }
 
@@ -1743,16 +1692,22 @@ export class BenchView {
     root.name = this.doc.product?.name || "Lenguini";
     for (const p of this.doc.parts) {
       const def = this.defOf(p);
-      const g = buildPart(def, this.mats, { color: p.color, text: p.text });
+      const g = buildPart(def, this.mats, { color: p.color, text: p.text, pattern: p.pattern });
       g.position.set(...p.pos);
       g.quaternion.set(...p.quat);
       g.name = `${p.uid} ${this.names(def)}`;
+      // Lampen, die gerade leuchten, leuchten auch im Foto und im 3D-Modell
+      if (this.lit.has(p.uid))
+        g.traverse((o) => {
+          if (!o.userData.bulb) return;
+          const m = ((o as THREE.Mesh).material as THREE.MeshStandardMaterial).clone();
+          m.color.set("#ff9f3a");
+          m.emissive.set("#ff9f3a");
+          m.emissiveIntensity = 1.6;
+          (o as THREE.Mesh).material = m;
+        });
       root.add(g);
     }
-    const wires = new THREE.Group();
-    wires.name = "Kabel";
-    this.wireMeshes(wires, false);
-    if (wires.children.length) root.add(wires);
     root.updateMatrixWorld(true);
     const b = new THREE.Box3().setFromObject(root);
     const c = b.getCenter(new THREE.Vector3());
@@ -1779,12 +1734,12 @@ export class BenchView {
     return new Blob([dv.buffer as ArrayBuffer], { type: "model/stl" });
   }
 
-  /** Produktfoto vor hellem Hintergrund (Leinwand) */
-  photo(w = 1600, h = 1200) {
+  /** Produktfoto vor einem Fotohintergrund (Leinwand oder Papier in einer Farbe) */
+  photo(w = 1600, h = 1200, bg = "#efebe4") {
     const scene = new THREE.Scene();
     scene.environment = this.scene.environment;
     scene.environmentIntensity = 0.7;
-    scene.background = new THREE.Color("#efebe4");
+    scene.background = new THREE.Color(bg);
     scene.add(new THREE.HemisphereLight("#ffffff", "#8a7a6a", 1.0));
     const obj = this.exportObject();
     scene.add(obj);
@@ -1881,7 +1836,7 @@ export class BenchView {
         this.sun.target.position.copy(this.orbit.target);
         this.sun.target.updateMatrixWorld();
         if (++this.telTick % 4 === 0)
-          this.ev.onTelemetry?.({ speed: tel.speed, height: Math.max(0, this.run.low), level: tel.level, time: this.sim.time, remote: this.doc.parts.some((p) => PART.get(p.id)?.role === "receiver"), flightCtl: this.sim.hasFlightCtl });
+          this.ev.onTelemetry?.({ speed: tel.speed, height: Math.max(0, this.run.low), level: tel.level, time: this.sim.time, remote: true, flightCtl: this.sim.hasFlightCtl });
       }
       this.dirty = true;
       if (this.sim.time >= this.simEnd) this.finishTest();
@@ -1978,7 +1933,7 @@ export class BenchView {
     const d = this.drag;
     if (d) {
       d.moved = Math.max(d.moved, Math.hypot(e.clientX - d.x, e.clientY - d.y));
-      if (d.moved > 4 && (d.button === 2 || d.button === 1 || !this.ghostDef || this.mode !== "bauen")) {
+      if (d.moved > 4 && (d.button === 2 || d.button === 1 || !this.ghostDef)) {
         this.orbit.theta = d.theta - (e.clientX - d.x) * 0.006;
         this.orbit.phi = THREE.MathUtils.clamp(d.phi - (e.clientY - d.y) * 0.005, 0.25, 1.52);
         this.userTurned = performance.now();
@@ -1997,7 +1952,6 @@ export class BenchView {
     if (!d || d.moved > 5 || e.button !== 0) return;
     this.pointer.copy(this.ndc(e));
     if (this.testing) return;
-    if (this.mode === "kabel") return this.clickWire();
     if (this.ghostDef) {
       this.updateGhost();
       return this.placeGhost();

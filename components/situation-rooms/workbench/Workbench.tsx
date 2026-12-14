@@ -3,16 +3,17 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { fillRoom } from "@/lib/situation-rooms/room-i18n";
 import type { TargetLang } from "@/lib/situation-rooms/vocab";
-import { CATS, CONNS, PAINTS, PARTS, PART, baseSize, type Cat, type Conn, type PartDef, type V3 } from "@/lib/situation-rooms/craft/parts";
-import type { BenchDoc, BenchStats, BenchView, Mode, Product, Selection, Telemetry, Template, TestReport } from "@/lib/situation-rooms/craft/bench";
+import { CATS, CONNS, PAINTS, PATTERNS, PARTS, PART, SCALE, baseSize, type Cat, type Conn, type PartDef, type Pattern, type V3 } from "@/lib/situation-rooms/craft/parts";
+import type { BenchDoc, BenchStats, BenchView, Product, Selection, Template, TestReport } from "@/lib/situation-rooms/craft/bench";
 import type { TestKind } from "@/lib/situation-rooms/craft/sim";
 
 /**
- * Werkbank der Ideenwerkstatt: Teile aus dem Inventar in 3D zusammensetzen, zuschneiden, lackieren,
- * beschriften, verbinden, verkabeln, zerlegen – und mit echter Physik prüfen: auf der Werkbank
- * (stehen, rollen, Strom, Fallprobe, Wasser) oder auf dem Testgelände im Hof (fahren, fliegen) mit
- * der Fernsteuerung. Aus dem Aufbau wird ein Produkt mit Kalkulation und Produktblatt; alles lässt
- * sich herunterladen (3D-Modell, Druckdatei, Foto, Produktblatt, Projektdatei).
+ * Werkbank der Ideenwerkstatt: Dinge aus dem Alltag in 3D zu einem neuen Produkt kombinieren –
+ * größer oder kleiner machen, färben, mit Mustern versehen, beschriften, kleben oder schrauben,
+ * zerlegen – und mit echter Physik prüfen: auf der Werkbank (stehen, rollen, einschalten,
+ * Fallprobe, Wasser) oder im Hof (fahren). Strom schließt sich von selbst an. Aus dem Aufbau wird
+ * ein Produkt mit Kalkulation und Produktblatt; alles lässt sich herunterladen (3D-Modell,
+ * Druckdatei, Foto, Produktblatt, Projektdatei).
  */
 interface Props {
   t: (de: string, en: string) => string;
@@ -29,26 +30,34 @@ const INPUT = "h-9 w-full rounded-[2px] border border-[#1C120C]/18 bg-white px-2
 const TESTS: { k: TestKind; de: string; en: string; sub: [string, string] }[] = [
   { k: "stehen", de: "Steht es?", en: "Does it stand?", sub: ["Drei Sekunden Schwerkraft", "Three seconds of gravity"] },
   { k: "rollen", de: "Rollt es?", en: "Does it roll?", sub: ["Ein kräftiger Schubs", "A firm push"] },
-  { k: "strom", de: "Strom an", en: "Power on", sub: ["Kabel, Lampen, Motoren", "Wires, lamps, motors"] },
-  { k: "fallen", de: "Fallprobe", en: "Drop test", sub: ["Aus einem Meter Höhe", "From one metre up"] },
+  { k: "strom", de: "Einschalten", en: "Switch on", sub: ["Lampen leuchten, Motoren drehen", "Lamps light up, motors turn"] },
+  { k: "fallen", de: "Hält es?", en: "Does it hold?", sub: ["Fallprobe aus einem Meter", "Drop test from one metre"] },
   { k: "wasser", de: "Schwimmt es?", en: "Does it float?", sub: ["Im Wasserbecken", "In the water tank"] },
-  { k: "fahren", de: "Fahren", en: "Drive", sub: ["Testgelände, Fernsteuerung", "Test yard, remote control"] },
-  { k: "fliegen", de: "Fliegen", en: "Fly", sub: ["Testgelände, Fernsteuerung", "Test yard, remote control"] },
+  { k: "fahren", de: "Fährt es?", en: "Does it drive?", sub: ["Im Hof, mit den Pfeiltasten", "In the yard, with the arrow keys"] },
 ];
 
-const EXAMPLES: { k: Template; de: string; en: string; group: "technik" | "gestalten" }[] = [
-  { k: "auto", de: "Ferngesteuertes Auto", en: "Remote-control car", group: "technik" },
-  { k: "drohne", de: "Drohne mit Flugsteuerung", en: "Drone with flight controller", group: "technik" },
-  { k: "flugzeug", de: "Flugzeug mit Rudern", en: "Plane with control surfaces", group: "technik" },
-  { k: "fahrzeug", de: "Fahrzeug mit zwei Motoren", en: "Vehicle with two motors", group: "technik" },
-  { k: "lampe", de: "Lampe aus dem Wasserkocher", en: "Lamp from the kettle", group: "technik" },
-  { k: "floss", de: "Floß aus Flaschen", en: "Raft made of bottles", group: "technik" },
-  { k: "leuchte", de: "Tischleuchte „Luma“", en: "Table lamp “Luma”", group: "gestalten" },
-  { k: "vase", de: "Vase auf Sockel", en: "Vase on a plinth", group: "gestalten" },
+const EXAMPLES: { k: Template; de: string; en: string; group: "zuhause" | "spielen" }[] = [
+  { k: "stifte", de: "Stiftehalter aus Dosen", en: "Pencil holder from tins", group: "zuhause" },
+  { k: "kraeuter", de: "Kräutergarten im Glas", en: "Herb garden in jars", group: "zuhause" },
+  { k: "windlicht", de: "Solar-Windlicht", en: "Solar lantern", group: "zuhause" },
+  { k: "leuchte", de: "Tischleuchte „Luma“", en: "Table lamp “Luma”", group: "zuhause" },
+  { k: "vase", de: "Vase auf Sockel", en: "Vase on a plinth", group: "zuhause" },
+  { k: "lampe", de: "Lampe aus dem Wasserkocher", en: "Lamp from the kettle", group: "zuhause" },
+  { k: "roboter", de: "Dosenroboter", en: "Tin-can robot", group: "spielen" },
+  { k: "fahrzeug", de: "Schuhkarton-Flitzer", en: "Shoebox racer", group: "spielen" },
+  { k: "floss", de: "Floß mit Segel", en: "Raft with a sail", group: "spielen" },
 ];
 
 const DEFAULT_PRODUCT: Product = { name: "", who: "", what: "", minutes: 30, wage: 15, margin: 40 };
-const FIELD: TestKind[] = ["fahren", "fliegen"];
+const FIELD: TestKind[] = ["fahren"];
+/** Fotohintergründe fürs Produktfoto */
+const BACKDROPS: { hex: string; de: string; en: string }[] = [
+  { hex: "#efebe4", de: "Leinen", en: "Linen" },
+  { hex: "#ffffff", de: "Weiß", en: "White" },
+  { hex: "#dfe7ea", de: "Himmel", en: "Sky" },
+  { hex: "#f2dccb", de: "Apricot", en: "Apricot" },
+  { hex: "#2a2a2a", de: "Dunkel", en: "Dark" },
+];
 
 /** Datei im Browser speichern */
 function saveBlob(blob: Blob, name: string) {
@@ -67,27 +76,29 @@ export function Workbench({ t, lang, onClose }: Props) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const viewRef = useRef<BenchView | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
-  const [cat, setCat] = useState<Cat>("material");
+  const [cat, setCat] = useState<Cat>("kueche");
   const [query, setQuery] = useState("");
   const [ghost, setGhostState] = useState<string | null>(null);
   const [gdim, setGdim] = useState<V3 | null>(null);
+  const [gscale, setGscale] = useState(1);
   const [gcolor, setGcolor] = useState<string | undefined>(undefined);
+  const [gpattern, setGpattern] = useState<Pattern | undefined>(undefined);
   const [gtext, setGtext] = useState("Lenguini");
-  const [mode, setModeState] = useState<Mode>("bauen");
-  const [conn, setConnState] = useState<Conn>("schraube");
+  const [conn, setConnState] = useState<Conn>("kleber");
   const [stats, setStats] = useState<BenchStats | null>(null);
   const [doc, setDocState] = useState<BenchDoc | null>(null);
   const [sel, setSel] = useState<Selection | null>(null);
   const [sdim, setSdim] = useState<V3 | null>(null);
-  const [hint, setHint] = useState<"ungueltig" | "kabelZiel" | null>(null);
+  const [sscale, setSscale] = useState(1);
+  const [hint, setHint] = useState<"ungueltig" | null>(null);
   const [running, setRunning] = useState<TestKind | null>(null);
   const [report, setReport] = useState<TestReport | null>(null);
-  const [tel, setTel] = useState<Telemetry | null>(null);
   const [thumbs, setThumbs] = useState<Record<string, string>>({});
   const [exploded, setExploded] = useState(false);
   const [ready, setReady] = useState(false);
   const [shown, setShown] = useState(false);
-  const [tab, setTab] = useState<"pruefen" | "produkt" | "download">("pruefen");
+  const [tab, setTab] = useState<"ideen" | "pruefen" | "produkt" | "download">("ideen");
+  const [bg, setBg] = useState(BACKDROPS[0].hex);
   const [product, setProduct] = useState<Product>(DEFAULT_PRODUCT);
   const [busy, setBusy] = useState<string | null>(null);
   const [note, setNote] = useState<string | null>(null);
@@ -118,9 +129,9 @@ export function Workbench({ t, lang, onClose }: Props) {
           onSelect: (s) => {
             setSel(s);
             setSdim(s?.dim ? [...s.dim] : null);
+            setSscale(s?.scale ?? 1);
           },
           onHint: setHint,
-          onTelemetry: setTel,
         },
         (d) => d.name[lang],
       );
@@ -149,20 +160,17 @@ export function Workbench({ t, lang, onClose }: Props) {
     };
   }, [lang]);
 
+  // nächstes Teil: Größe beginnt beim Original, Farbe und Muster bleiben wie ein Pinsel in der Hand
   const setGhost = (id: string | null) => {
     const def = id ? PART.get(id) : undefined;
     const dim = def ? baseSize(def) : null;
     setGdim(dim ? [...dim] : null);
-    const look = { dim: dim ?? undefined, color: def?.paint ? gcolor : undefined, text: def?.text ? gtext : undefined };
+    setGscale(1);
+    const look = { dim: dim ?? undefined, color: def?.paint ? gcolor : undefined, pattern: def?.paint ? gpattern : undefined, text: def?.text ? gtext : undefined };
     viewRef.current?.setGhost(id, look);
     setGhostState(id);
-    if (id) setModeState("bauen");
+    if (id) setSel(null);
     setReport(null);
-  };
-  const setMode = (m: Mode) => {
-    viewRef.current?.setMode(m);
-    setModeState(m);
-    if (m !== "bauen") setGhostState(null);
   };
   const setConn = (c: Conn) => {
     viewRef.current?.setConn(c);
@@ -201,19 +209,14 @@ export function Workbench({ t, lang, onClose }: Props) {
     return () => window.removeEventListener("keydown", onKey, true);
   }, [sel, onClose, running]);
 
-  // Fernsteuerung: Tasten während Fahren und Fliegen
+  // Steuern: Tasten während der Fahrt im Hof
   useEffect(() => {
     if (!running || !FIELD.includes(running)) return;
     const down = new Set<string>();
-    const fly = running === "fliegen";
     const apply = () => {
       const k = (...ks: string[]) => ks.some((x) => down.has(x));
       const ax = (pos: boolean, neg: boolean) => (pos ? 1 : 0) - (neg ? 1 : 0);
-      viewRef.current?.setControl(
-        fly
-          ? { throttle: ax(k("w"), k("s")), yaw: ax(k("d"), k("a")), pitch: ax(k("arrowup"), k("arrowdown")), roll: ax(k("arrowright"), k("arrowleft")), steer: 0 }
-          : { throttle: ax(k("w", "arrowup"), k("s", "arrowdown")), steer: ax(k("d", "arrowright"), k("a", "arrowleft")), pitch: 0, roll: 0, yaw: 0 },
-      );
+      viewRef.current?.setControl({ throttle: ax(k("w", "arrowup"), k("s", "arrowdown")), steer: ax(k("d", "arrowright"), k("a", "arrowleft")), pitch: 0, roll: 0, yaw: 0 });
     };
     const kd = (e: KeyboardEvent) => {
       const key = e.key.toLowerCase();
@@ -239,7 +242,6 @@ export function Workbench({ t, lang, onClose }: Props) {
     const v = viewRef.current;
     if (!v || running) return;
     setReport(null);
-    setTel(null);
     setRunning(k);
     setGhostState(null);
     setExploded(false);
@@ -284,10 +286,10 @@ export function Workbench({ t, lang, onClose }: Props) {
       case "strom": {
         const c = d.circuit;
         const names = d.names ?? {};
-        if (!c || (!c.sources.length && !c.loads.length)) return { title: t("Kein Stromkreis", "No circuit"), lines: [t("Es fehlen Stromquelle und Verbraucher (Batterie, Lampe, Motor).", "A power source and a load are missing (battery, lamp, motor).")] };
+        if (!c || (!c.sources.length && !c.loads.length)) return { title: t("Nichts zum Einschalten", "Nothing to switch on"), lines: [t("Unter „Licht & Bewegung“ gibt es Lampen, Motoren und Batterien. Sie schließen sich von selbst an.", "Under “Light & motion” you find lamps, motors and batteries. They connect themselves.")] };
         const lines: string[] = [];
         if (!c.sources.length) lines.push(t("Keine Stromquelle – eine Batterie oder Solarzelle fehlt.", "No power source – a battery or solar cell is missing."));
-        if (!c.wires) lines.push(t("Noch keine Kabel: Werkzeug „Verkabeln“ wählen und zwei Anschlüsse anklicken.", "No wires yet: choose the “Wire” tool and click two terminals."));
+        if (!c.loads.length) lines.push(t("Nichts, was leuchtet oder sich dreht: eine Lampe oder einen Motor anbauen.", "Nothing that lights up or turns: add a lamp or a motor."));
         for (const s of c.shorts) lines.push(fillRoom(t("Kurzschluss an {name}! Plus und Minus hängen direkt zusammen.", "Short circuit at {name}! Plus and minus are joined directly."), { name: names[s] ?? "" }));
         for (const s of c.sources) if (s.volt === 0) lines.push(fillRoom(t("{name} bekommt kein Licht (Oberseite nach oben drehen).", "{name} gets no light (turn the top face up)."), { name: names[s.uid] ?? "" }));
         for (const l of c.loads) {
@@ -300,7 +302,7 @@ export function Workbench({ t, lang, onClose }: Props) {
           else lines.push(fillRoom(t("{name}: kein geschlossener Stromkreis.", "{name}: no closed circuit."), { name: n }));
         }
         if ((d.distance ?? 0) > 0.05) lines.push(fillRoom(t("Der Aufbau fährt {cm} cm.", "The build drives {cm} cm."), { cm: cm(d.distance) }));
-        return { title: r.ok ? t("Strom fließt", "Current flows") : t("Strom fließt nicht", "No current"), lines };
+        return { title: r.ok ? t("Eingeschaltet", "Switched on") : t("Bleibt aus", "Stays off"), lines };
       }
       case "fallen":
         if (r.ok) return { title: t("Hält den Sturz aus", "Survives the drop"), lines: [fillRoom(t("Aufprall bis {n} N – alle Verbindungen halten.", "Impact up to {n} N – every joint holds."), { n: num.format(d.peak ?? 0) })] };
@@ -313,26 +315,14 @@ export function Workbench({ t, lang, onClose }: Props) {
         if (d.floats) return { title: t("Kentert", "Capsizes"), lines: [fillRoom(t("Schwimmt, legt sich aber um {deg}° auf die Seite.", "Floats but heels over by {deg}°."), { deg: num.format(d.tilt ?? 0) }), t("Tipp: Auftrieb (Flaschen) weiter außen, Gewicht in die Mitte.", "Tip: buoyancy (bottles) further out, weight in the middle.")] };
         return { title: t("Geht unter", "Sinks"), lines: [t("Zu schwer für sein Volumen. Leere Flaschen oder Dosen tragen.", "Too heavy for its volume. Empty bottles or cans give lift.")] };
       case "fahren": {
-        const lines: string[] = [fillRoom(t("Strecke {m} m, höchstens {kmh} km/h.", "Distance {m} m, top speed {kmh} km/h."), { m: num1.format(d.distance ?? 0), kmh: num1.format((d.maxSpeed ?? 0) * 3.6) })];
-        if (!d.drive) lines.push(t("Kein Antrieb: einen Motor mit Rad auf der Welle einbauen und anschließen.", "No drive: fit a motor with a wheel on its shaft and wire it up."));
-        if (d.drive && !d.remote) lines.push(t("Ohne Empfänger läuft der Motor mit Vollgas und lässt sich nicht steuern.", "Without a receiver the motor runs flat out and cannot be controlled."));
-        if (d.remote && !d.steer) lines.push(t("Ohne Lenkservo lässt es sich nicht lenken.", "Without a steering servo it cannot steer."));
+        const lines: string[] = [fillRoom(t("Gefahrene Strecke: {m} m.", "Distance driven: {m} m."), { m: num1.format(d.distance ?? 0) })];
+        if (!d.drive) lines.push(t("Kein Antrieb: einen Motor an die Seite setzen, ein Rad auf seine Welle und eine Batterie dazu.", "No drive: put a motor on the side, a wheel on its shaft and add a battery."));
         if (d.overturned) lines.push(t("Ist umgekippt. Tipp: Schwerpunkt tiefer, Spur breiter.", "It tipped over. Tip: lower centre of gravity, wider track."));
         if (d.cones) lines.push(fillRoom(t("{n} Pylonen umgefahren.", "{n} cones knocked over."), { n: d.cones }));
         return { title: r.ok ? t("Fährt", "Drives") : t("Fährt nicht richtig", "Does not drive properly"), lines };
       }
-      case "fliegen": {
-        const lines: string[] = [];
-        if ((d.airTime ?? 0) > 0.2) lines.push(fillRoom(t("{s} s in der Luft, bis {m} m hoch.", "{s} s in the air, up to {m} m high."), { s: num1.format(d.airTime ?? 0), m: num1.format(d.maxHeight ?? 0) }));
-        if (!d.rotors && !d.balloons && !d.lift) lines.push(t("Nichts erzeugt Auftrieb: Propeller an einem Motor, Tragflächen oder Ballons fehlen.", "Nothing creates lift: propellers on a motor, wings or balloons are missing."));
-        if ((d.rotors ?? 0) >= 3 && !d.flightCtl && !d.fcNeedsRemote) lines.push(t("Eine Drohne kippt ohne Flugsteuerung sofort – baue eine ein (mit Empfänger).", "A drone flips at once without a flight controller – fit one (with a receiver)."));
-        if (d.fcNeedsRemote) lines.push(t("Die Flugsteuerung braucht einen Empfänger, sonst bleiben die Motoren aus ihrer Kontrolle.", "The flight controller needs a receiver, otherwise it cannot control the motors."));
-        if ((d.rotors ?? 0) > 0 && !d.remote) lines.push(t("Ohne Empfänger laufen die Motoren mit Vollgas.", "Without a receiver the motors run flat out."));
-        if (d.crash) lines.push(t("Bruchlandung: Der Aufprall war zu hart.", "Crash landing: the impact was too hard."));
-        if (!r.ok && !d.crash && (d.airTime ?? 0) < 2) lines.push(t("Zum Bestehen: mindestens 2 s in der Luft und 0,5 m hoch.", "To pass: at least 2 s in the air and 0.5 m high."));
-        return { title: r.ok ? t("Fliegt", "Flies") : d.crash ? t("Abgestürzt", "Crashed") : t("Fliegt nicht", "Does not fly"), lines };
-      }
     }
+    return { title: testName(r.kind), lines: [] };
   };
 
   const statLine = (st: BenchStats) =>
@@ -345,6 +335,8 @@ export function Workbench({ t, lang, onClose }: Props) {
   const parent = sel?.parent != null ? sel : null;
   const ghostDef = ghost ? PART.get(ghost) : undefined;
   const field = running && FIELD.includes(running);
+  const paintName = (hex?: string) => (hex ? (PAINTS.find((p) => p.hex === hex)?.name[lang] ?? hex) : "");
+  const patternName = (k?: Pattern) => (k ? (PATTERNS.find((p) => p.id === k)?.name[lang] ?? k) : "");
 
   const shownParts = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -387,7 +379,7 @@ export function Workbench({ t, lang, onClose }: Props) {
       const base = fileBase();
       if (kind === "glb") saveBlob(await v.exportGLB(), `${base}.glb`);
       else if (kind === "stl") saveBlob(await v.exportSTL(), `${base}.stl`);
-      else if (kind === "png") saveBlob(await canvasBlob(v.photo(2000, 1500)), `${base}.png`);
+      else if (kind === "png") saveBlob(await canvasBlob(v.photo(2000, 1500, bg)), `${base}.png`);
       else if (kind === "json") saveBlob(new Blob([JSON.stringify(v.getDoc(), null, 1)], { type: "application/json" }), `${base}.json`);
       else {
         const { drawSheet } = await import("@/lib/situation-rooms/craft/sheet");
@@ -398,15 +390,15 @@ export function Workbench({ t, lang, onClose }: Props) {
         const rows: [string, string, string, string][] = [
           ...b.parts.map((r) => [
             `${r.count} ×`,
-            nameOf(r.def) + (r.color ? ` (${PAINTS.find((p) => p.hex === r.color)?.name[lang] ?? r.color})` : ""),
-            r.dim ? sizeLabel(r.dim) : "",
+            nameOf(r.def) + (r.color || r.pattern ? ` (${[paintName(r.color), patternName(r.pattern)].filter(Boolean).join(", ")})` : ""),
+            r.dim ? sizeLabel(r.dim) : r.scale ? `${num.format(r.scale * 100)} %` : "",
             r.unit ? money.format(r.unit * r.count) : t("vorhanden", "available"),
           ] as [string, string, string, string]),
           ...b.conns.map((c) => [`${c.count} ×`, connName(c.conn), "", money.format(c.unit * c.count)] as [string, string, string, string]),
           ...(b.wires.count ? [[`${b.wires.count} ×`, t("Kabel", "Wire"), "", money.format(b.wires.count * b.wires.unit)] as [string, string, string, string]] : []),
         ];
         const canvas = drawSheet({
-          photo: v.photo(2000, 1160),
+          photo: v.photo(2000, 1160, bg),
           kicker: t("Lenguini Ideenwerkstatt", "Lenguini idea workshop"),
           title: t("Produktblatt", "Product sheet"),
           date: new Date().toLocaleDateString(loc, { day: "numeric", month: "long", year: "numeric" }),
@@ -418,7 +410,6 @@ export function Workbench({ t, lang, onClose }: Props) {
             [t("Maße (L × B × H)", "Size (L × W × H)"), `${st.size[0]} × ${st.size[2]} × ${st.size[1]} cm`],
             [t("Gewicht", "Weight"), `${num.format(st.grams)} g`],
             [t("Teile", "Parts"), String(st.count)],
-            [t("Kabel", "Wires"), String(st.wires)],
           ],
           calcTitle: t("Kalkulation je Stück", "Costing per unit"),
           calc: [
@@ -462,15 +453,31 @@ export function Workbench({ t, lang, onClose }: Props) {
     setGdim(d);
     viewRef.current?.setGhostLook({ dim: d });
   };
+  const onGhostScale = (x: number) => {
+    setGscale(x);
+    viewRef.current?.setGhostLook({ scale: x });
+  };
   const onGhostColor = (hex: string | undefined) => {
     setGcolor(hex);
     viewRef.current?.setGhostLook({ color: hex });
   };
+  const onGhostPattern = (k: Pattern | undefined) => {
+    setGpattern(k);
+    viewRef.current?.setGhostLook({ pattern: k });
+  };
   const onSelColor = (hex: string | undefined) => viewRef.current?.setSelectedLook({ color: hex });
+  const onSelPattern = (k: Pattern | undefined) => viewRef.current?.setSelectedLook({ pattern: k });
+  const noRoom = () => setNote(t("So passt es nicht: Das Teil würde ein anderes durchdringen.", "That does not fit: the part would cut into another one."));
   const onSelDim = (d: V3) => {
     if (!viewRef.current?.resizeSelected(d)) {
       setSdim(sel?.dim ? [...sel.dim] : null);
-      setNote(t("So passt es nicht: Das Teil würde ein anderes durchdringen.", "That does not fit: the part would cut into another one."));
+      noRoom();
+    }
+  };
+  const onSelScale = (x: number) => {
+    if (!viewRef.current?.scaleSelected(x)) {
+      setSscale(sel?.scale ?? 1);
+      noRoom();
     }
   };
   const onControl = (c: Ctl) => viewRef.current?.setControl(c);
@@ -487,7 +494,7 @@ export function Workbench({ t, lang, onClose }: Props) {
       <header className="flex h-14 shrink-0 items-center gap-4 border-b border-[#1C120C]/12 bg-[#FBF8F3] px-4">
         <div className="min-w-0">
           <p className="text-[1.02rem] font-bold leading-tight">{t("Werkbank", "Workbench")}</p>
-          <p className="truncate text-[0.78rem] text-[#1C120C]/60">{t("Bauen, prüfen, zum Produkt machen", "Build, test, turn it into a product")}</p>
+          <p className="truncate text-[0.78rem] text-[#1C120C]/60">{t("Alltagsdinge kombinieren, gestalten, zum Produkt machen", "Combine everyday things, design them, turn them into a product")}</p>
         </div>
         {stats && (
           <p className="ml-auto hidden text-[0.8rem] tabular-nums text-[#1C120C]/70 md:block">
@@ -503,24 +510,24 @@ export function Workbench({ t, lang, onClose }: Props) {
 
       <div className="flex min-h-0 flex-1 max-md:flex-col">
         {/* Inventar */}
-        <aside className="flex w-[280px] shrink-0 flex-col border-r border-[#1C120C]/12 bg-[#FBF8F3] max-md:order-3 max-md:h-[34%] max-md:w-full max-md:border-r-0 max-md:border-t">
-          <div className="flex items-center gap-2 px-4 pt-3">
+        <aside className="flex w-[280px] shrink-0 flex-col overflow-hidden border-r border-[#1C120C]/12 bg-[#FBF8F3] max-md:order-3 max-md:h-[33%] max-md:w-full max-md:border-r-0 max-md:border-t">
+          <div className="flex items-center gap-2 px-4 pt-3 max-md:hidden">
             <p className={LABEL}>{t("Inventar", "Inventory")}</p>
             <span className="text-[0.7rem] text-[#1C120C]/45">{PARTS.length}</span>
           </div>
           <div className="px-3 pt-2">
-            <input type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder={t("Teil suchen …", "Search parts …")} className={`${INPUT} h-8 text-[0.8rem]`} />
+            <input type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder={t("Ding suchen …", "Search things …")} className={`${INPUT} h-8 text-[0.8rem]`} />
           </div>
           {!query && (
-            <div className="flex flex-wrap gap-1 px-3 pb-2 pt-2">
+            <div className="flex flex-wrap gap-1 px-3 pb-2 pt-2 max-md:flex-nowrap max-md:overflow-x-auto">
               {CATS.map((c) => (
-                <button key={c.id} type="button" onClick={() => setCat(c.id)} className={`rounded-[2px] px-2 py-1 text-[0.74rem] font-semibold ${cat === c.id ? "bg-[#1C120C] text-white" : "text-[#1C120C]/70 hover:bg-[#1C120C]/6"}`}>
+                <button key={c.id} type="button" onClick={() => setCat(c.id)} className={`shrink-0 whitespace-nowrap rounded-[2px] px-2 py-1 text-[0.74rem] font-semibold ${cat === c.id ? "bg-[#1C120C] text-white" : "text-[#1C120C]/70 hover:bg-[#1C120C]/6"}`}>
                   {c.name[lang]}
                 </button>
               ))}
             </div>
           )}
-          <div className={`grid min-h-0 flex-1 grid-cols-2 content-start gap-2 overflow-y-auto px-3 pb-3 max-md:grid-cols-4 ${query ? "pt-2" : ""}`}>
+          <div className={`grid min-h-0 flex-1 auto-rows-max grid-cols-2 content-start gap-2 overflow-y-auto px-3 pb-3 max-md:grid-cols-4 ${query ? "pt-2" : ""}`}>
             {shownParts.map((p) => (
               <button
                 key={p.id}
@@ -535,21 +542,22 @@ export function Workbench({ t, lang, onClose }: Props) {
                   )}
                 </span>
                 <span className="px-2 pb-1 pt-1 text-[0.74rem] font-semibold leading-tight">{nameOf(p)}</span>
-                <span className="px-2 pb-2 text-[0.7rem] tabular-nums text-[#1C120C]/55">{p.price ? money.format(p.price) : t("aus der Kiste", "from the box")}</span>
+                <span className="px-2 pb-2 text-[0.7rem] tabular-nums text-[#1C120C]/55">{p.price ? money.format(p.price) : t("gibt es zu Hause", "you have it at home")}</span>
               </button>
             ))}
             {!shownParts.length && <p className="col-span-2 py-6 text-center text-[0.8rem] text-[#1C120C]/55">{t("Kein Teil gefunden.", "No part found.")}</p>}
           </div>
-          {/* nächstes Teil: Zuschnitt, Farbe, Schrift */}
-          {ghostDef && (ghostDef.resize || ghostDef.paint || ghostDef.text) && (
-            <div className="max-h-[45%] shrink-0 overflow-y-auto border-t border-[#1C120C]/12 px-4 py-3">
+          {/* nächstes Teil: Größe, Farbe, Muster, Schrift */}
+          {ghostDef && (
+            <div className="max-h-[48%] shrink-0 overflow-y-auto border-t border-[#1C120C]/12 px-4 py-3">
               <p className={LABEL}>{t("Nächstes Teil", "Next part")}</p>
               <p className="mt-0.5 text-[0.86rem] font-bold">{nameOf(ghostDef)}</p>
-              {ghostDef.resize && gdim && (
-                <DimEditor def={ghostDef} dim={gdim} onInput={onGhostDim} t={t} fmt={num1} />
-              )}
+              {ghostDef.resize && gdim ? <DimEditor def={ghostDef} dim={gdim} onInput={onGhostDim} t={t} fmt={num1} /> : <SizeSlider value={gscale} onInput={onGhostScale} t={t} fmt={num} />}
               {ghostDef.paint && (
-                <Swatches value={gcolor} onPick={onGhostColor} t={t} lang={lang} />
+                <>
+                  <Swatches value={gcolor} onPick={onGhostColor} t={t} lang={lang} />
+                  <Patterns value={gpattern} onPick={onGhostPattern} t={t} lang={lang} />
+                </>
               )}
               {ghostDef.text && (
                 <input
@@ -572,74 +580,31 @@ export function Workbench({ t, lang, onClose }: Props) {
           <canvas ref={canvasRef} className="absolute inset-0 h-full w-full touch-none outline-none" />
           {!ready && <p className="absolute inset-0 grid place-items-center text-[0.9rem] text-[#1C120C]/55">{t("Werkbank wird aufgebaut …", "Setting up the workbench …")}</p>}
 
-          {/* Testgelände: Anzeige und Fernsteuerung */}
+          {/* Hof: Steuerung */}
           {field && (
-            <>
-              <div className="pointer-events-none absolute inset-x-3 top-3 flex justify-center">
-                <div className="flex flex-wrap items-baseline gap-x-5 gap-y-1 border border-[#1C120C]/12 bg-[#FBF8F3]/95 px-4 py-2 text-[0.82rem] tabular-nums">
-                  <span>
-                    <b className="text-[1.05rem]">{num1.format((tel?.speed ?? 0) * 3.6)}</b> km/h
-                  </span>
-                  <span>
-                    {t("Höhe", "Height")} <b>{num1.format(tel?.height ?? 0)}</b> m
-                  </span>
-                  {running === "fliegen" && !tel?.flightCtl && (
-                    <span>
-                      {t("Gas", "Throttle")} <b>{num.format((tel?.level ?? 0) * 100)}</b> %
-                    </span>
-                  )}
-                  <span className="text-[#1C120C]/60">{num.format(tel?.time ?? 0)} s</span>
-                </div>
+            <div className="pointer-events-none absolute inset-x-3 bottom-3 flex items-end justify-between gap-3">
+              <Pad
+                onControl={onControl}
+                items={[
+                  ["1 / 2", "▲", { throttle: 1 }],
+                  ["2 / 1", "◀", { steer: -1 }],
+                  ["2 / 3", "▶", { steer: 1 }],
+                  ["3 / 2", "▼", { throttle: -1 }],
+                ]}
+              />
+              <div className="pointer-events-auto flex flex-col items-center gap-1.5">
+                <p className="max-w-[26rem] border border-[#1C120C]/12 bg-[#FBF8F3]/95 px-3 py-1.5 text-center text-[0.76rem] max-md:hidden">{t("Pfeiltasten oder W/A/S/D: fahren und lenken", "Arrow keys or W/A/S/D: drive and steer")}</p>
+                <button type="button" className={BTN_GO} onClick={() => viewRef.current?.finishRun()}>
+                  {t("Fahrt beenden", "End drive")}
+                </button>
               </div>
-              <div className="pointer-events-none absolute inset-x-3 bottom-3 flex items-end justify-between gap-3">
-                <Pad
-                  onControl={onControl}
-                  items={
-                    running === "fliegen"
-                      ? [
-                          ["1 / 2", "▲", { throttle: 1 }],
-                          ["2 / 1", "↺", { yaw: -1 }],
-                          ["2 / 3", "↻", { yaw: 1 }],
-                          ["3 / 2", "▼", { throttle: -1 }],
-                        ]
-                      : [
-                          ["1 / 2", "▲", { throttle: 1 }],
-                          ["2 / 1", "◀", { steer: -1 }],
-                          ["2 / 3", "▶", { steer: 1 }],
-                          ["3 / 2", "▼", { throttle: -1 }],
-                        ]
-                  }
-                />
-                <div className="pointer-events-auto flex flex-col items-center gap-1.5">
-                  <p className="max-w-[26rem] border border-[#1C120C]/12 bg-[#FBF8F3]/95 px-3 py-1.5 text-center text-[0.76rem] max-md:hidden">
-                    {running === "fliegen"
-                      ? t("W/S: Gas bzw. steigen und sinken · A/D: drehen · ↑/↓: vor und zurück · ←/→: seitlich", "W/S: throttle or climb and sink · A/D: turn · ↑/↓: forward and back · ←/→: sideways")
-                      : t("W/S oder ↑/↓: Gas und Rückwärts · A/D oder ←/→: lenken", "W/S or ↑/↓: throttle and reverse · A/D or ←/→: steer")}
-                  </p>
-                  <button type="button" className={BTN_GO} onClick={() => viewRef.current?.finishRun()}>
-                    {running === "fliegen" ? t("Flug beenden", "End flight") : t("Fahrt beenden", "End drive")}
-                  </button>
-                </div>
-                {running === "fliegen" ? (
-                  <Pad
-                    onControl={onControl}
-                    items={[
-                      ["1 / 2", "↑", { pitch: 1 }],
-                      ["2 / 1", "←", { roll: -1 }],
-                      ["2 / 3", "→", { roll: 1 }],
-                      ["3 / 2", "↓", { pitch: -1 }],
-                    ]}
-                  />
-                ) : (
-                  <span />
-                )}
-              </div>
-            </>
+              <span />
+            </div>
           )}
 
           {!field && (
             <>
-              <div className="pointer-events-none absolute inset-x-3 bottom-[4.1rem] flex justify-center max-md:bottom-[6.6rem]">
+              <div className="pointer-events-none absolute inset-x-3 bottom-[4.1rem] flex justify-center max-md:hidden">
                 <p className="border border-[#1C120C]/12 bg-[#FBF8F3]/95 px-3 py-1.5 text-center text-[0.8rem]">
                   {running
                     ? t("Die Prüfung läuft …", "Test running …")
@@ -647,15 +612,11 @@ export function Workbench({ t, lang, onClose }: Props) {
                       ? t("Ziehen dreht die Ansicht · rechts „Zurück an die Werkbank“", "Drag to turn the view · “Back to the bench” on the right")
                       : hint === "ungueltig"
                         ? t("Hier ist kein Platz: Das Teil würde ein anderes durchdringen.", "No room here: the part would cut into another one.")
-                        : hint === "kabelZiel"
-                          ? t("Jetzt den zweiten Anschluss anklicken.", "Now click the second terminal.")
-                          : mode === "kabel"
-                            ? t("Anschluss anklicken – rot ist Plus, schwarz ist Minus. Gleiches Kabel noch einmal: entfernen.", "Click a terminal – red is plus, black is minus. Same wire again: remove it.")
-                            : ghost
-                              ? t("Klicken: aufsetzen · R: drehen · F: andere Seite · Esc: abbrechen", "Click: place · R: rotate · F: other side · Esc: cancel")
-                              : stats && stats.count === 0
-                                ? t("Wähle links ein Teil und setze es auf die Matte – oder lade rechts ein Beispiel.", "Pick a part on the left and place it on the mat – or load an example on the right.")
-                                : t("Teil anklicken zum Auswählen · Ziehen dreht die Ansicht · Mausrad zoomt", "Click a part to select it · drag to turn the view · scroll to zoom")}
+                        : ghost
+                          ? t("Klicken: aufsetzen · R: drehen · F: andere Seite · Esc: fertig", "Click: place · R: rotate · F: other side · Esc: done")
+                          : stats && stats.count === 0
+                            ? t("Wähle links ein Ding und setze es auf die Matte – oder hol dir rechts eine Idee.", "Pick a thing on the left and place it on the mat – or get an idea on the right.")
+                            : t("Teil anklicken zum Auswählen · Ziehen dreht die Ansicht · Mausrad zoomt", "Click a part to select it · drag to turn the view · scroll to zoom")}
                 </p>
               </div>
               <div className="absolute left-3 top-3 flex gap-1.5 max-md:top-14">
@@ -678,37 +639,12 @@ export function Workbench({ t, lang, onClose }: Props) {
               </div>
               <div className="pointer-events-none absolute inset-x-3 bottom-3 flex justify-center">
                 <div className="pointer-events-auto flex flex-wrap items-center justify-center gap-1 border border-[#1C120C]/12 bg-[#FBF8F3]/96 p-1.5">
-                  {(
-                    [
-                      ["bauen", t("Bauen", "Build")],
-                      ["waehlen", t("Auswählen", "Select")],
-                      ["kabel", t("Verkabeln", "Wire")],
-                    ] as [Mode, string][]
-                  ).map(([m, label]) => (
-                    <button key={m} type="button" onClick={() => setMode(m)} className={mode === m ? BTN_ON : BTN} disabled={!!running}>
-                      {label}
+                  <span className="px-1.5 text-[0.76rem] font-semibold text-[#1C120C]/60 max-md:hidden">{t("Verbinden mit", "Join with")}</span>
+                  {CONNS.map((c) => (
+                    <button key={c.id} type="button" onClick={() => setConn(c.id)} className={conn === c.id ? BTN_ON : BTN} disabled={!!running}>
+                      {c.name[lang]}
                     </button>
                   ))}
-                  <span className="mx-1.5 h-6 w-px bg-[#1C120C]/12" />
-                  {mode === "kabel" ? (
-                    <button
-                      type="button"
-                      className={BTN}
-                      disabled={!!running}
-                      onClick={() => {
-                        const n = viewRef.current?.autoWire() ?? 0;
-                        setNote(n ? fillRoom(t("{n} Verbraucher angeschlossen.", "{n} loads connected."), { n }) : t("Nichts anzuschließen: Es fehlt eine Stromquelle oder alles hat schon Kabel.", "Nothing to connect: a power source is missing or everything is wired already."));
-                      }}
-                    >
-                      {t("Alles anschließen", "Connect everything")}
-                    </button>
-                  ) : (
-                    CONNS.map((c) => (
-                      <button key={c.id} type="button" onClick={() => setConn(c.id)} className={conn === c.id ? BTN_ON : BTN} disabled={!!running} title={t("Verbinden mit", "Join with")}>
-                        {c.name[lang]}
-                      </button>
-                    ))
-                  )}
                 </div>
               </div>
             </>
@@ -716,7 +652,7 @@ export function Workbench({ t, lang, onClose }: Props) {
         </div>
 
         {/* Auswahl, Prüfen, Produkt, Download */}
-        <aside className="flex w-[320px] shrink-0 flex-col overflow-y-auto border-l border-[#1C120C]/12 bg-[#FBF8F3] max-md:order-2 max-md:max-h-[38%] max-md:w-full max-md:border-l-0 max-md:border-t">
+        <aside className="flex w-[320px] shrink-0 flex-col overflow-y-auto border-l border-[#1C120C]/12 bg-[#FBF8F3] max-md:order-2 max-md:max-h-[32%] max-md:w-full max-md:border-l-0 max-md:border-t">
           {sel && !running && (
             <section className="border-b border-[#1C120C]/10 p-4">
               <p className={LABEL}>{t("Ausgewählt", "Selected")}</p>
@@ -726,11 +662,7 @@ export function Workbench({ t, lang, onClose }: Props) {
                 {parent
                   ? sel.kind === "spin"
                     ? t("Dreht sich frei auf seiner Achse.", "Turns freely on its axle.")
-                    : sel.kind === "steer"
-                      ? t("Schwenkt beim Lenken um seine Hochachse.", "Swivels about its upright axis when steering.")
-                      : sel.kind === "spring"
-                        ? t("Federt entlang seiner Hochachse.", "Springs along its upright axis.")
-                        : fillRoom(t("Verbunden mit: {conn}", "Joined with: {conn}"), { conn: connName(sel.conn ?? "schraube") })
+                    : fillRoom(t("Verbunden mit: {conn}", "Joined with: {conn}"), { conn: connName(sel.conn ?? "kleber") })
                   : t("Liegt auf der Werkbank.", "Lies on the bench.")}
               </p>
               {parent && sel.kind === "fix" && (
@@ -754,10 +686,23 @@ export function Workbench({ t, lang, onClose }: Props) {
                   )}
                 </div>
               )}
+              {!sel.def.resize && (
+                <div className="mt-3">
+                  {sel.canScale ? (
+                    <SizeSlider value={sscale} onInput={setSscale} onCommit={onSelScale} t={t} fmt={num} />
+                  ) : (
+                    <p className="mt-1 text-[0.76rem] text-[#1C120C]/60">
+                      <b className="font-semibold text-[#1C120C]/75">{t("Größe", "Size")}</b>{" "}
+                      {num.format(sscale * 100)} % · {t("Erst die angebauten Teile entfernen, dann die Größe ändern.", "Remove the parts fitted to it first, then change the size.")}
+                    </p>
+                  )}
+                </div>
+              )}
               {sel.def.paint && (
                 <div className="mt-3">
-                  <p className={LABEL}>{t("Farbe", "Colour")}</p>
+                  <p className={LABEL}>{t("Farbe und Muster", "Colour and pattern")}</p>
                   <Swatches value={sel.color} onPick={onSelColor} t={t} lang={lang} />
+                  <Patterns value={sel.pattern} onPick={onSelPattern} t={t} lang={lang} />
                 </div>
               )}
               {sel.def.text && (
@@ -792,12 +737,13 @@ export function Workbench({ t, lang, onClose }: Props) {
           <div className="flex border-b border-[#1C120C]/10 px-2 pt-2" role="tablist">
             {(
               [
+                ["ideen", t("Ideen", "Ideas")],
                 ["pruefen", t("Prüfen", "Test")],
                 ["produkt", t("Produkt", "Product")],
                 ["download", t("Download", "Download")],
-              ] as ["pruefen" | "produkt" | "download", string][]
+              ] as ["ideen" | "pruefen" | "produkt" | "download", string][]
             ).map(([k, label]) => (
-              <button key={k} type="button" role="tab" aria-selected={tab === k} onClick={() => setTab(k)} className={`-mb-px border-b-2 px-3 py-2 text-[0.82rem] font-semibold ${tab === k ? "border-[#1C120C] text-[#1C120C]" : "border-transparent text-[#1C120C]/55 hover:text-[#1C120C]"}`}>
+              <button key={k} type="button" role="tab" aria-selected={tab === k} onClick={() => setTab(k)} className={`-mb-px border-b-2 px-2.5 py-2 text-[0.82rem] font-semibold ${tab === k ? "border-[#1C120C] text-[#1C120C]" : "border-transparent text-[#1C120C]/55 hover:text-[#1C120C]"}`}>
                 {label}
               </button>
             ))}
@@ -811,6 +757,44 @@ export function Workbench({ t, lang, onClose }: Props) {
                   ×
                 </button>
               </p>
+            )}
+
+            {tab === "ideen" && (
+              <>
+                <p className="text-[0.82rem] leading-snug text-[#1C120C]/75">
+                  {t(
+                    "Aus Dingen, die es zu Hause gibt, wird ein neues Produkt: Dose plus Farbe wird zum Stiftehalter, Einmachglas plus Pflanze zum Kräutergarten. Lade eine Idee, ändere Farben, Muster und Größen – oder fang ganz neu an.",
+                    "Things you have at home become a new product: a tin plus paint becomes a pencil holder, a jar plus a plant becomes a herb garden. Load an idea, change colours, patterns and sizes – or start from scratch.",
+                  )}
+                </p>
+                <section>
+                  {(["zuhause", "spielen"] as const).map((g) => (
+                    <div key={g} className="mt-1 first:mt-0">
+                      <p className="mb-1.5 text-[0.72rem] font-semibold text-[#1C120C]/55">{g === "zuhause" ? t("Für zu Hause", "For the home") : t("Zum Spielen", "To play with")}</p>
+                      <div className="grid gap-1.5">
+                        {EXAMPLES.filter((e) => e.group === g).map((e) => (
+                          <button
+                            key={e.k}
+                            type="button"
+                            disabled={!!running || !ready}
+                            className="rounded-[2px] border border-[#1C120C]/14 bg-white px-3 py-2 text-left text-[0.84rem] font-semibold hover:border-[#1C120C]/35 disabled:opacity-40"
+                            onClick={() => {
+                              if (stats?.count && !window.confirm(t("Den eigenen Aufbau durch das Beispiel ersetzen? (Rückgängig holt ihn zurück.)", "Replace your build with the example? (Undo brings it back.)"))) return;
+                              setReport(null);
+                              setExploded(false);
+                              viewRef.current?.template(e.k);
+                              // Produktname aus dem Beispiel, solange kein eigener eingetragen ist
+                              if (!product.name || EXAMPLES.some((x) => t(x.de, x.en) === product.name)) updateProduct({ name: t(e.de, e.en) });
+                            }}
+                          >
+                            {t(e.de, e.en)}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                  ))}
+                </section>
+              </>
             )}
 
             {tab === "pruefen" && (
@@ -852,34 +836,6 @@ export function Workbench({ t, lang, onClose }: Props) {
                       <TestButton key={x.k} x={x} st={tests[x.k]} active={running === x.k} disabled={!!running || !ready} onRun={() => void run(x.k)} t={t} />
                     ))}
                   </div>
-                </section>
-                <section>
-                  <p className={LABEL}>{t("Beispiele", "Examples")}</p>
-                  {(["technik", "gestalten"] as const).map((g) => (
-                    <div key={g} className="mt-2">
-                      <p className="mb-1 text-[0.72rem] font-semibold text-[#1C120C]/55">{g === "technik" ? t("Technik", "Engineering") : t("Gestalten", "Design")}</p>
-                      <div className="grid gap-1.5">
-                        {EXAMPLES.filter((e) => e.group === g).map((e) => (
-                          <button
-                            key={e.k}
-                            type="button"
-                            disabled={!!running || !ready}
-                            className="rounded-[2px] border border-[#1C120C]/14 bg-white px-3 py-2 text-left text-[0.84rem] font-semibold hover:border-[#1C120C]/35 disabled:opacity-40"
-                            onClick={() => {
-                              if (stats?.count && !window.confirm(t("Den eigenen Aufbau durch das Beispiel ersetzen? (Rückgängig holt ihn zurück.)", "Replace your build with the example? (Undo brings it back.)"))) return;
-                              setReport(null);
-                              setExploded(false);
-                              viewRef.current?.template(e.k);
-                              // Produktname aus dem Beispiel, solange kein eigener eingetragen ist
-                              if (!product.name || EXAMPLES.some((x) => t(x.de, x.en) === product.name)) updateProduct({ name: t(e.de, e.en) });
-                            }}
-                          >
-                            {t(e.de, e.en)}
-                          </button>
-                        ))}
-                      </div>
-                    </div>
-                  ))}
                 </section>
               </>
             )}
@@ -951,12 +907,21 @@ export function Workbench({ t, lang, onClose }: Props) {
 
             {tab === "download" && (
               <section className="grid gap-2">
-                <p className={LABEL}>{t("Herunterladen", "Download")}</p>
+                <p className={LABEL}>{t("Fotohintergrund", "Photo backdrop")}</p>
+                <div className="flex flex-wrap gap-1">
+                  {BACKDROPS.map((b) => (
+                    <button key={b.hex} type="button" onClick={() => setBg(b.hex)} className={`flex h-7 items-center gap-1.5 rounded-[2px] border px-1.5 text-[0.72rem] font-semibold ${bg === b.hex ? "border-[#1C120C]" : "border-[#1C120C]/18"} bg-white`}>
+                      <span className="h-4 w-4 border border-[#1C120C]/20" style={{ background: b.hex }} />
+                      {t(b.de, b.en)}
+                    </button>
+                  ))}
+                </div>
+                <p className={`${LABEL} mt-2`}>{t("Herunterladen", "Download")}</p>
                 {(
                   [
                     ["glb", t("3D-Modell (.glb)", "3D model (.glb)"), t("Für Blender, den 3D-Viewer von Windows oder eine Präsentation.", "For Blender, the Windows 3D viewer or a presentation.")],
                     ["stl", t("Druckdatei (.stl)", "Print file (.stl)"), t("Für den 3D-Drucker, in Millimetern.", "For the 3D printer, in millimetres.")],
-                    ["png", t("Produktfoto (.png)", "Product photo (.png)"), t("Freigestellt vor hellem Hintergrund.", "On a plain light background.")],
+                    ["png", t("Produktfoto (.png)", "Product photo (.png)"), t("Vor dem gewählten Hintergrund.", "On the chosen backdrop.")],
                     ["sheet", t("Produktblatt (.png)", "Product sheet (.png)"), t("A4 mit Kalkulation, Stückliste und Prüfungen.", "A4 with costing, bill of materials and tests.")],
                     ["json", t("Projektdatei (.json)", "Project file (.json)"), t("Zum Weiterbauen auf einem anderen Gerät.", "To keep building on another device.")],
                   ] as ["glb" | "stl" | "png" | "sheet" | "json", string, string][]
@@ -1016,7 +981,7 @@ function DimEditor({ def, dim, onInput, onCommit, t, fmt }: { def: PartDef; dim:
         return (
           <label key={k} className="grid grid-cols-[4.6rem_1fr_3.6rem] items-center gap-2 text-[0.76rem]">
             <span className="text-[#1C120C]/70">{labels[k]}</span>
-            <input type="range" min={r.min[k]} max={r.max[k]} step={step} value={dim[k]} onChange={(e) => onInput(val(e))} onPointerUp={(e) => onCommit?.(val(e))} onKeyUp={(e) => onCommit?.(val(e))} className="accent-[#1C120C]" />
+            <input type="range" min={r.min[k]} max={r.max[k]} step={step} value={dim[k]} onChange={(e) => onInput(val(e))} onPointerUp={(e) => onCommit?.(val(e))} onKeyUp={(e) => onCommit?.(val(e))} className="w-full min-w-0 accent-[#1C120C]" />
             <span className="text-right tabular-nums">{mm ? `${fmt.format(dim[k] * 1000)} mm` : `${fmt.format(dim[k] * 100)} cm`}</span>
           </label>
         );
@@ -1047,7 +1012,33 @@ function Swatches({ value, onPick, t, lang }: { value?: string; onPick: (hex: st
   );
 }
 
-/** Touch-Knüppel für Fahren und Fliegen */
+/** Größe des Teils (Prozent vom Original) */
+function SizeSlider({ value, onInput, onCommit, t, fmt }: { value: number; onInput: (x: number) => void; onCommit?: (x: number) => void; t: T; fmt: Intl.NumberFormat }) {
+  const val = (e: { target: EventTarget }) => Number((e.target as HTMLInputElement).value);
+  return (
+    <label className="mt-2 grid grid-cols-[4.6rem_1fr_3.6rem] items-center gap-2 text-[0.76rem]">
+      <span className="text-[#1C120C]/70">{t("Größe", "Size")}</span>
+      <input type="range" min={SCALE.min} max={SCALE.max} step={0.05} value={value} onChange={(e) => onInput(val(e))} onPointerUp={(e) => onCommit?.(val(e))} onKeyUp={(e) => onCommit?.(val(e))} className="w-full min-w-0 accent-[#1C120C]" />
+      <span className="text-right tabular-nums">{fmt.format(value * 100)} %</span>
+    </label>
+  );
+}
+
+/** Muster auf der Farbe */
+function Patterns({ value, onPick, t, lang }: { value?: Pattern; onPick: (k: Pattern | undefined) => void; t: T; lang: TargetLang }) {
+  const opts: [Pattern | undefined, string][] = [[undefined, t("Ohne Muster", "No pattern")], ...PATTERNS.map((p) => [p.id, p.name[lang]] as [Pattern, string])];
+  return (
+    <div className="mt-1.5 flex flex-wrap gap-1">
+      {opts.map(([k, label]) => (
+        <button key={k ?? "none"} type="button" onClick={() => onPick(k)} className={`h-6 rounded-[2px] border px-1.5 text-[0.68rem] font-semibold ${value === k ? "border-[#1C120C] bg-[#1C120C] text-white" : "border-[#1C120C]/20 bg-white"}`}>
+          {label}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+/** Touch-Knöpfe zum Fahren */
 function Pad({ items, onControl }: { items: [string, string, Ctl][]; onControl: (c: Ctl) => void }) {
   const zero = (c: Ctl) => Object.fromEntries(Object.keys(c).map((k) => [k, 0])) as Ctl;
   return (

@@ -94,7 +94,8 @@ export function drawSheet(d: SheetData) {
   y += 30;
   // Foto so groß, wie es die Stückliste (bis 14 Zeilen) zulässt
   const want = Math.min(d.bom.length, 14) + (d.bom.length > 14 ? 1 : 0);
-  const below = 54 + 14 + 38 * Math.max(d.facts.length, d.calc.length) + 58 + 46 + want * 31 + 52 + 14 + Math.ceil(d.tests.length / 2) * 36 + 70;
+  // gleiche Rechnung wie unten bei der Stückliste (Kopf, Zeilen, Reserve, Prüfungen)
+  const below = 54 + 14 + 38 * Math.max(d.facts.length, d.calc.length) + 58 + 46 + (want + 1) * 31 + 60 + 70 + Math.ceil(d.tests.length / 2) * 36;
   const ph = clamp(H - M - y - below, 360, 640);
   const pw = W - 2 * M;
   const sr = Math.max(pw / d.photo.width, ph / d.photo.height);
