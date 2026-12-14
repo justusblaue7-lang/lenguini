@@ -141,6 +141,8 @@ export interface BenchEvents {
   onChange?: (s: BenchStats, doc: BenchDoc) => void;
   onSelect?: (s: Selection | null) => void;
   onHint?: (h: "ungueltig" | null) => void;
+  /** Teil in der Hand (null = Hand leer, z. B. nach dem Aufsetzen) */
+  onGhost?: (id: string | null) => void;
   onTelemetry?: (t: Telemetry) => void;
 }
 
@@ -533,6 +535,7 @@ export class BenchView {
     this.ghostDef = id ? (defFor(id, look.dim, look.scale) ?? null) : null;
     this.ghostPose = null;
     this.ev.onHint?.(null);
+    this.ev.onGhost?.(id && PART.has(id) ? id : null);
     if (!id) {
       this.face = 0;
       this.turn = 0;
@@ -700,8 +703,10 @@ export class BenchView {
     const gp = this.ghostPose;
     if (!def || !gp || !this.ghostOk || this.exploded > 0) return;
     this.snapshot();
-    this.commit(def, gp.pos, gp.quat, gp.parent, gp.anchor, gp.axis, this.conn, this.face, this.turn, this.ghostLook);
-    this.updateGhost();
+    const uid = this.commit(def, gp.pos, gp.quat, gp.parent, gp.anchor, gp.axis, this.conn, this.face, this.turn, this.ghostLook);
+    // Hand ist danach leer: das nächste Teil wählt man selbst; das gerade gesetzte ist ausgewählt (drehen, entfernen …)
+    this.setGhost(null);
+    this.select(uid);
   }
 
   private commit(def: PartDef, pos: THREE.Vector3, quat: THREE.Quaternion, parent: number | null, anchor: THREE.Vector3, axis: THREE.Vector3, conn: Conn, face: number, turn: number, look: PartLook) {

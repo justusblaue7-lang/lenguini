@@ -701,7 +701,6 @@ const D: Record<string, [es: string, fr: string]> = {
   "Ding suchen …": ["Buscar objeto …", "Chercher un objet …"],
   "gibt es zu Hause": ["lo tienes en casa", "tu l’as à la maison"],
   "Pfeiltasten oder W/A/S/D: fahren und lenken": ["Flechas o W/A/S/D: conducir y girar", "Flèches ou W/A/S/D : rouler et tourner"],
-  "Klicken: aufsetzen · R: drehen · F: andere Seite · Esc: fertig": ["Clic: colocar · R: girar · F: otra cara · Esc: listo", "Clic : poser · R : tourner · F : autre face · Échap : terminé"],
   "Wähle links ein Ding und setze es auf die Matte – oder hol dir rechts eine Idee.": ["Elige un objeto a la izquierda y ponlo sobre la alfombrilla, o toma una idea a la derecha.", "Choisis un objet à gauche et pose-le sur le tapis – ou prends une idée à droite."],
   "Größe": ["Tamaño", "Taille"],
   "Erst die angebauten Teile entfernen, dann die Größe ändern.": ["Primero quita las piezas montadas encima y luego cambia el tamaño.", "Retire d’abord les pièces fixées dessus, puis change la taille."],
@@ -728,6 +727,7 @@ const D: Record<string, [es: string, fr: string]> = {
   "Dunkel": ["Oscuro", "Sombre"],
   "Lampen leuchten, Motoren drehen": ["Las lámparas se encienden, los motores giran", "Les lampes s’allument, les moteurs tournent"],
   "Fallprobe aus einem Meter": ["Prueba de caída desde un metro", "Test de chute d’un mètre"],
+  "Ausgewählt: rechts drehen, lösen oder entfernen (Entf) · links das nächste Ding wählen": ["Seleccionado: a la derecha puedes girarlo, soltarlo o quitarlo (Supr) · a la izquierda eliges el siguiente objeto", "Sélectionné : à droite, tourne-le, détache-le ou retire-le (Suppr) · à gauche, choisis l’objet suivant"],
   "Im Hof, mit den Pfeiltasten": ["En el patio, con las flechas", "Dans la cour, avec les flèches"],
 };
 

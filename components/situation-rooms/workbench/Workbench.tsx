@@ -132,6 +132,7 @@ export function Workbench({ t, lang, onClose }: Props) {
             setSscale(s?.scale ?? 1);
           },
           onHint: setHint,
+          onGhost: setGhostState,
         },
         (d) => d.name[lang],
       );
@@ -613,8 +614,10 @@ export function Workbench({ t, lang, onClose }: Props) {
                       : hint === "ungueltig"
                         ? t("Hier ist kein Platz: Das Teil würde ein anderes durchdringen.", "No room here: the part would cut into another one.")
                         : ghost
-                          ? t("Klicken: aufsetzen · R: drehen · F: andere Seite · Esc: fertig", "Click: place · R: rotate · F: other side · Esc: done")
-                          : stats && stats.count === 0
+                          ? t("Klicken: aufsetzen · R: drehen · F: andere Seite · Esc: abbrechen", "Click: place · R: rotate · F: other side · Esc: cancel")
+                          : sel
+                            ? t("Ausgewählt: rechts drehen, lösen oder entfernen (Entf) · links das nächste Ding wählen", "Selected: rotate, detach or remove it on the right (Del) · pick the next thing on the left")
+                            : stats && stats.count === 0
                             ? t("Wähle links ein Ding und setze es auf die Matte – oder hol dir rechts eine Idee.", "Pick a thing on the left and place it on the mat – or get an idea on the right.")
                             : t("Teil anklicken zum Auswählen · Ziehen dreht die Ansicht · Mausrad zoomt", "Click a part to select it · drag to turn the view · scroll to zoom")}
                 </p>
