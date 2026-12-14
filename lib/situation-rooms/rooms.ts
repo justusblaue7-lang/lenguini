@@ -48,7 +48,7 @@ export const ROOMS: RoomInfo[] = [
   {
     id: "job",
     letter: "A",
-    title: { de: "Der coolste Job", en: "The coolest job" },
+    title: { de: "Berufs-Atelier", en: "Career studio" },
     place: { de: "Das Atrium", en: "The atrium" },
     teaser: {
       de: "Herausfinden, was zu dir passt – und im Gespräch überzeugen.",
@@ -158,7 +158,7 @@ export const ROOMS: RoomInfo[] = [
   {
     id: "frieden",
     letter: "B",
-    title: { de: "Politische Verhandlung", en: "Political negotiation" },
+    title: { de: "Politik-Bankett", en: "Political banquet" },
     place: { de: "Das Rathaus von Lengione", en: "Lengione town hall" },
     teaser: {
       de: "Drei politische Parteien, die sich über den Bau von Sportstätten in Lengione uneinig sind.",
