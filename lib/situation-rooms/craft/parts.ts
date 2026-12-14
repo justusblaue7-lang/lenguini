@@ -27,7 +27,7 @@ export interface Face {
   n: V3;
 }
 
-export type ElecKind = "battery" | "solar" | "lamp" | "led" | "motor" | "switch" | "heater";
+export type ElecKind = "battery" | "solar" | "lamp" | "led" | "motor" | "switch";
 export type Finish = "wood" | "pla" | "glaze" | "fabric" | "plastic" | "wax";
 export type Pattern = "streifen" | "punkte" | "karo";
 
@@ -60,20 +60,10 @@ export interface PartDef {
   text?: boolean;
   /** offen oder hohl (Tasse, Dose, Topf, Lampenschirm): andere Dinge dürfen hinein */
   hollow?: boolean;
-  /** Motor: Leerlauf-Drehzahl je Volt (rad/s), Drehmoment-Faktor, Eignung für Propeller, Nennspannung */
-  motor?: { radPerVolt: number; torque: number; prop: number; vnom: number };
-  /** Propeller: größter Schub (N) */
-  thrust?: number;
-  /** Tragfläche (Anstellwinkel-Versatz in rad) */
-  wing?: number;
-  flap?: boolean;
-  steer?: number;
-  spring?: { travel: number; k: number; c: number };
-  role?: "receiver" | "flightctl";
+  /** Motor: Leerlauf-Drehzahl je Volt (rad/s), Drehmoment-Faktor */
+  motor?: { radPerVolt: number; torque: number };
   /** Heliumfüllung (m³) */
   gas?: number;
-  /** Lichtfarbe, wenn es leuchtet */
-  glow?: string;
   /** vergrößert oder verkleinert: Faktor und das Ding in Originalgröße */
   scale?: number;
   base?: PartDef;
@@ -354,21 +344,7 @@ export const PARTS: PartDef[] = [
   },
   { id: "ring", cat: "formen", name: N("der Ring", "ring", "el anillo", "l’anneau"), shape: hull([...ring(0.038, -0.008), ...ring(0.038, 0.008)], 0.0000379), mass: 0.013, price: 0.7, faces: upDown(0.016), paint: "pla" },
 
-  // ---------------------------------------------------------------- Licht & Bewegung (verbindet sich von selbst)
-  {
-    id: "batterie",
-    cat: "licht",
-    name: N("die Batterie (9 V)", "battery (9 V)", "la pila (9 V)", "la pile (9 V)"),
-    shape: { kind: "box", size: [0.026, 0.048, 0.017] },
-    mass: 0.045,
-    price: 2.5,
-    faces: boxFaces(0.026, 0.048, 0.017),
-    elec: { kind: "battery", volt: 9 },
-    terminals: [
-      [-0.006, 0.027, 0],
-      [0.006, 0.027, 0],
-    ],
-  },
+  // ---------------------------------------------------------------- Licht & Bewegung (schließt sich von selbst an)
   {
     id: "akkupack",
     cat: "licht",
@@ -448,32 +424,17 @@ export const PARTS: PartDef[] = [
     price: 3,
     faces: [{ p: [0, -0.015, 0], n: [0, -1, 0] }, { p: [-0.025, 0, 0], n: [-1, 0, 0] }, { p: [0, 0, -0.015], n: [0, 0, -1] }, { p: [0.025, 0, 0], n: [1, 0, 0] }],
     elec: { kind: "motor", volt: 1.5, max: 12 },
-    motor: { radPerVolt: 3, torque: 0.03, prop: 0.15, vnom: 6 },
+    motor: { radPerVolt: 3, torque: 0.03 },
     terminals: [
       [-0.027, 0.006, 0.006],
       [-0.027, 0.006, -0.006],
     ],
   },
   { id: "rad", cat: "licht", name: N("das Rad", "wheel", "la rueda", "la roue"), shape: { kind: "cyl", r: 0.05, h: 0.028 }, mass: 0.08, price: 2, faces: upDown(0.028), spin: true, friction: 1.4, paint: "plastic" },
-  { id: "radgross", cat: "licht", name: N("das große Rad", "large wheel", "la rueda grande", "la grande roue"), shape: { kind: "cyl", r: 0.1, h: 0.035 }, mass: 0.2, price: 4, faces: upDown(0.035), spin: true, friction: 1.4, paint: "plastic" },
   { id: "zahnrad", cat: "licht", name: N("das Zahnrad", "gear", "el engranaje", "l’engrenage"), shape: { kind: "cyl", r: 0.03, h: 0.008 }, mass: 0.03, price: 1.5, faces: upDown(0.008), spin: true, paint: "pla" },
 
   // ---------------------------------------------------------------- Aus dem zerlegten Wasserkocher
-  {
-    id: "heizplatte",
-    cat: "kocher",
-    name: N("die Heizplatte", "heating plate", "la placa calefactora", "la plaque chauffante"),
-    shape: { kind: "cyl", r: 0.08, h: 0.025 },
-    mass: 0.35,
-    price: 0,
-    faces: cylFaces(0.08, 0.025),
-    elec: { kind: "heater", volt: 180, max: 250 },
-    displace: 0.00022,
-    terminals: [
-      [-0.02, -0.0125, 0.05],
-      [0.02, -0.0125, 0.05],
-    ],
-  },
+  { id: "heizplatte", cat: "kocher", name: N("die Heizplatte", "heating plate", "la placa calefactora", "la plaque chauffante"), shape: { kind: "cyl", r: 0.08, h: 0.025 }, mass: 0.35, price: 0, faces: cylFaces(0.08, 0.025), displace: 0.00022 },
   { id: "kanne", cat: "kocher", name: N("der Kannenkörper", "kettle body", "el cuerpo del hervidor", "le corps de la bouilloire"), shape: { kind: "cyl", r: 0.075, h: 0.19 }, mass: 0.25, price: 0, faces: cylFaces(0.075, 0.19), displace: 0.0031, paint: "plastic" },
   { id: "deckel", cat: "kocher", name: N("der Deckel", "lid", "la tapa", "le couvercle"), shape: { kind: "cyl", r: 0.05, h: 0.012 }, mass: 0.05, price: 0, faces: upDown(0.012), paint: "plastic" },
   { id: "griff", cat: "kocher", name: N("der Griff", "handle", "el asa", "la poignée"), shape: { kind: "box", size: [0.03, 0.14, 0.04] }, mass: 0.08, price: 0, faces: boxFaces(0.03, 0.14, 0.04), paint: "plastic" },
@@ -506,15 +467,6 @@ export const CATS: { id: Cat; name: Record<Lang, string> }[] = [
   { id: "licht", name: N("Licht & Bewegung", "Light & motion", "Luz y movimiento", "Lumière et mouvement") },
   { id: "kocher", name: N("Wasserkocher", "Kettle", "Hervidor", "Bouilloire") },
 ];
-
-/** Verbindung beim Anbauen: Haltekraft in N (Fallprobe) und Preis je Stelle */
-export type Conn = "schraube" | "kleber" | "band";
-export const CONNS: { id: Conn; name: Record<Lang, string>; strength: number; price: number }[] = [
-  { id: "kleber", name: N("Kleben", "Glue", "Pegamento", "Colle"), strength: 95, price: 0.05 },
-  { id: "schraube", name: N("Schrauben", "Screw", "Tornillo", "Vis"), strength: 420, price: 0.1 },
-  { id: "band", name: N("Klebeband", "Tape", "Cinta adhesiva", "Ruban adhésif"), strength: 28, price: 0.03 },
-];
-export const CONN = new Map(CONNS.map((c) => [c.id, c]));
 
 /** Farben: gedeckte, echte Farbtöne */
 export const PAINTS: { id: string; hex: string; name: Record<Lang, string> }[] = [
@@ -633,7 +585,6 @@ export interface CraftMats {
   copper: THREE.Material;
   red: THREE.Material;
   blue: THREE.Material;
-  yellow: THREE.Material;
   glass: THREE.Material;
   bottle: THREE.Material;
   cork: THREE.Material;
@@ -668,7 +619,6 @@ export interface CraftMats {
   /** leuchtet, wenn Strom fließt (Farbe wird umgestellt) */
   bulb: () => THREE.MeshStandardMaterial;
   solar: THREE.Material;
-  label: THREE.Material;
   /** Lack / Filament / Glasur / Stoff in einer Farbe, wahlweise mit Muster */
   paint: (hex: string, finish: Finish, pattern?: Pattern) => THREE.Material;
   /** Stoff, Korb, Pappe: Struktur bleibt, nur die Farbe ändert sich */
@@ -732,18 +682,6 @@ function grainTexture(base: string, dark: string, light: string, seed: number, n
     true,
   );
 }
-
-const labelTexture = () =>
-  canvasTex(128, 256, (g) => {
-    g.fillStyle = "#1e2124";
-    g.fillRect(0, 0, 128, 256);
-    g.fillStyle = "#c9a35a";
-    g.fillRect(0, 150, 128, 106);
-    g.fillStyle = "#e9e4da";
-    g.font = "700 46px ui-sans-serif, system-ui, sans-serif";
-    g.textAlign = "center";
-    g.fillText("9V", 64, 110);
-  });
 
 const solarTexture = () =>
   canvasTex(256, 140, (g) => {
@@ -1058,7 +996,6 @@ export function craftMats(): CraftMats {
     copper: std("#b8733f", { metalness: 0.9, roughness: 0.35 }),
     red: std("#a63a2e", { roughness: 0.5 }),
     blue: std("#2f4f7a", { roughness: 0.5 }),
-    yellow: std("#d9a92e", { roughness: 0.5 }),
     glass: new THREE.MeshPhysicalMaterial({ color: "#d6e6ea", roughness: 0.05, transparent: true, opacity: 0.46, depthWrite: false }),
     bottle: new THREE.MeshPhysicalMaterial({ color: "#cfe3ea", roughness: 0.1, transparent: true, opacity: 0.38 }),
     cork: std("#ffffff", { map: grainTexture("#b48a5a", "rgba(80,50,25,0.35)", "rgba(220,180,130,0.3)", 33, 5000), roughness: 0.95 }),
@@ -1092,7 +1029,6 @@ export function craftMats(): CraftMats {
     die: [3, 4, 1, 6, 2, 5].map((n) => std("#ffffff", { map: dieTexture(n), roughness: 0.35 })),
     bulb: () => std("#f6f1e2", { roughness: 0.2, emissive: "#000000", transparent: true, opacity: 0.9 }),
     solar: std("#ffffff", { map: solarTexture(), roughness: 0.25, metalness: 0.2 }),
-    label: std("#ffffff", { map: labelTexture(), roughness: 0.5 }),
     paint: (hex, finish, pattern) => {
       const k = `${hex}|${finish}|${pattern ?? ""}`;
       let m = paints.get(k);
@@ -1921,11 +1857,6 @@ export function buildPart(def: PartDef, m: CraftMats, look: Look = {}): THREE.Gr
       break;
 
     // ---- Licht & Bewegung
-    case "batterie":
-      box(g, 0.026, 0.048, 0.017, m.label);
-      cyl(g, 0.004, 0.004, 0.006, m.steel, -0.006, 0.027, 0, 12);
-      cyl(g, 0.0045, 0.0045, 0.006, m.steel, 0.006, 0.027, 0, 6);
-      break;
     case "akkupack":
       box(g, 0.064, 0.012, 0.058, m.black, 0, -0.003, 0);
       for (let k = 0; k < 4; k++) cyl(g, 0.0072, 0.0072, 0.05, k % 2 ? m.copper : m.steel, 0, 0.004, -0.021 + k * 0.014, 18, [0, 0, Math.PI / 2]);
@@ -1956,8 +1887,7 @@ export function buildPart(def: PartDef, m: CraftMats, look: Look = {}): THREE.Gr
       box(g, 0.004, 0.006, 0.004, m.copper, -0.026, 0.006, 0.006);
       box(g, 0.004, 0.006, 0.004, m.copper, -0.026, 0.006, -0.006);
       break;
-    case "rad":
-    case "radgross": {
+    case "rad": {
       const c = s as { r: number; h: number };
       cyl(g, c.r, c.r, c.h, m.rubber, 0, 0, 0, 40);
       paintable(cyl(g, c.r * 0.62, c.r * 0.62, c.h + 0.002, m.plastic, 0, 0, 0, 32));

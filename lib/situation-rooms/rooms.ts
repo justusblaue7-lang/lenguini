@@ -48,7 +48,7 @@ export const ROOMS: RoomInfo[] = [
   {
     id: "job",
     letter: "A",
-    title: { de: "Der ideale Job", en: "The ideal job" },
+    title: { de: "Der coolste Job", en: "The coolest job" },
     place: { de: "Das Atrium", en: "The atrium" },
     teaser: {
       de: "Herausfinden, was zu dir passt – und im Gespräch überzeugen.",
@@ -378,7 +378,7 @@ export const ROOMS: RoomInfo[] = [
   {
     id: "bestseller",
     letter: "D",
-    title: { de: "Der Bestseller", en: "The bestseller" },
+    title: { de: "Schreiberstube", en: "Writer’s room" },
     place: { de: "Die Dachstube", en: "The attic study" },
     teaser: {
       de: "Eine spannende, mitreißende Geschichte, geschaffen durch deine kreativen Gedanken.",
@@ -488,7 +488,7 @@ export const ROOMS: RoomInfo[] = [
   {
     id: "studio",
     letter: "E",
-    title: { de: "Der nächste Netflix-Hit", en: "The next Netflix hit" },
+    title: { de: "Szenenraum", en: "Scene room" },
     place: { de: "Ein Dach in Florenz", en: "A rooftop in Florence" },
     teaser: {
       de: "Vom ersten Satz bis zur ersten Klappe am Set.",
@@ -598,7 +598,7 @@ export const ROOMS: RoomInfo[] = [
   {
     id: "business",
     letter: "F",
-    title: { de: "Mein erstes Business", en: "My first business" },
+    title: { de: "Ideenwerkstatt", en: "Idea workshop" },
     place: { de: "Die Ideenwerkstatt", en: "The idea workshop" },
     teaser: {
       de: "Ein neues Produkt erfinden – von der Idee bis zum Verkauf.",
