@@ -13,7 +13,7 @@ import { WIN } from "./window-light";
  * Float32 (Richtung, Licht; siehe window-light.ts), dann Float16: je Sonde 27 Werte für alles Licht,
  * je Sonde 27 für das Licht ohne direkten Himmel, je Sonde ein Anpassungsfaktor.
  */
-export const GI_VERSION = 4;
+export const GI_VERSION = 5;
 export const GI_HEAD = 12;
 
 export class ProbeGrid extends THREE.Light {

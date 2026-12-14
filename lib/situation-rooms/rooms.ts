@@ -489,14 +489,14 @@ export const ROOMS: RoomInfo[] = [
     id: "studio",
     letter: "E",
     title: { de: "Szenenraum", en: "Scene room" },
-    place: { de: "Ein Dach in Florenz", en: "A rooftop in Florence" },
+    place: { de: "Lenguini Film Studios, Halle 1", en: "Lenguini Film Studios, Stage 1" },
     teaser: {
       de: "Vom ersten Satz bis zur ersten Klappe am Set.",
       en: "From the first sentence to the first clap on set.",
     },
     brief: {
-      de: "Auf einer Dachterrasse mitten in Florenz steht das Set deiner Serie: die Dachstube eines Kartografen, durch deren Bögen man Dom und Campanile sieht. Kamera, Licht, Ton, Kostüme und Requisiten warten. Du entwickelst die Serie in der Zielsprache und schreibst das Skript für die erste Folge.",
-      en: "On a roof terrace in the middle of Florence stands the set of your series: a cartographer’s attic whose arches frame the cathedral dome and bell tower. Camera, lights, sound, costumes and props are waiting. You develop the series in your target language and write the script for the first episode.",
+      de: "In Halle 1 der Lenguini Film Studios drehst du deine Serie. Auf dem Podest richtest du dein eigenes Set ein: Florenz, Venedig, die Fifth Avenue in New York, die Rocky Mountains oder den Dschungel. Du besetzt bis zu drei Rollen, suchst ihre Kostüme aus und stellst sie auf ihre Plätze. Durch den Sucher der Kamera wählst du Objektiv und Einstellung und hältst deine Szene fest. Du entwickelst die Serie in der Zielsprache und schreibst das Skript für die erste Folge.",
+      en: "You shoot your series in Stage 1 of the Lenguini Film Studios. On the stage you set up your own set: Florence, Venice, Fifth Avenue in New York, the Rocky Mountains or the jungle. You cast up to three roles, pick their costumes and put them on their marks. Through the camera’s viewfinder you choose the lens and the shot and capture your scene. You develop the series in your target language and write the script for the first episode.",
     },
     greeting: {
       de: "Willkommen am Set, Regisseur! Kamera, Licht und Requisiten sind bereit. Fehlt nur noch deine Geschichte. Ich sitze im Regiestuhl, falls du einen Tipp brauchst.",

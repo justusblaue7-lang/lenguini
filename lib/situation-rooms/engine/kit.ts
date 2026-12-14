@@ -44,6 +44,8 @@ export interface ItemMeta {
   tutor?: boolean;
   /** Baustein des Stadtmodells */
   cityPiece?: string;
+  /** Darsteller am Filmset (Index der Rolle) */
+  actor?: number;
 }
 
 // ---------------------------------------------------------------------------

@@ -19,6 +19,8 @@ import { cityPiece, CELL } from "./city-pieces";
 import { COLS, ROWS, PIECES, cellFree, evaluate, freeCell, type CityPiece, type PieceKind, type Scenario } from "../city";
 import { BUILDERS } from "./rooms";
 import { prefetchBackdropFor } from "./backdrop-urls";
+import type { FilmStage, StageHost } from "./film/stage";
+import { STAGE, loadFilm, viewfinderFrame, type FilmCam, type FilmInfo, type FilmState, type SetId, type Shot } from "../film";
 import type { RoomId } from "../rooms";
 import type { AddedItem, CatalogKind, FloorId, LightId, Placement, RoomLook } from "../store";
 import type { VocabKey } from "../vocab";
@@ -40,6 +42,8 @@ export interface PickInfo {
   id: string | null;
   tutor?: boolean;
   piece?: string | null;
+  /** Darsteller am Filmset (Index der Rolle) */
+  actor?: number | null;
 }
 
 export interface ViewerEvents {
@@ -57,6 +61,10 @@ export interface ViewerEvents {
   onCity?(pieces: CityPiece[]): void;
   /** Baustein ausgewählt (oder keiner) */
   onCitySelect?(id: string | null): void;
+  /** Filmset: Zustand hat sich in der Engine geändert (Darsteller gezogen, Kamera im Sucher bewegt) */
+  onFilm?(s: FilmState): void;
+  /** Filmset: Darsteller angeklickt */
+  onActor?(i: number): void;
 }
 
 export interface PlanData {
@@ -91,6 +99,8 @@ interface Spot {
   obj: THREE.Object3D;
   view: SpotView;
   anchor: THREE.Vector3;
+  /** Lage beim Laden (fahrende Objekte: Ansicht wandert mit) */
+  home?: THREE.Vector3;
 }
 
 interface Tween {
@@ -129,6 +139,8 @@ interface Loaded {
   moodHooks: ((id: LightId) => void)[];
   /** Kamerabilder für Monitore (siehe RoomCtx.feed) */
   feeds: { rt: THREE.WebGLRenderTarget; cam: THREE.PerspectiveCamera; hide: THREE.Object3D[] }[];
+  /** Filmset (nur Raum E) */
+  film: FilmStage | null;
 }
 
 interface CityState {
@@ -214,7 +226,7 @@ export class RoomViewer {
   private player: SVGGElement | null = null;
   private pointer = { x: 0, y: 0, inside: false };
   private pointers = new Map<number, { x: number; y: number }>();
-  private down: { x: number; y: number; t: number; mode: "look" | "item" | "pinch" | "piece"; moved: number; d0?: number; fov0?: number; grab?: THREE.Vector3 } | null = null;
+  private down: { x: number; y: number; t: number; mode: "look" | "item" | "pinch" | "piece" | "film" | "actor"; moved: number; d0?: number; fov0?: number; grab?: THREE.Vector3; actor?: number } | null = null;
   private needPick = false;
   private accumN = 0;
   /** gemittelte Bilder in Lenguinis Ausschnitt seit seiner letzten Bewegung */
@@ -225,6 +237,11 @@ export class RoomViewer {
   private tutorBubble: HTMLElement | null = null;
   private citySel: string | null = null;
   private pieceDrag: { id: string; c: number; r: number; moved: boolean } | null = null;
+  /** Sucher der Filmkamera: der Bildschirm zeigt, was die Kamera am Kran sieht */
+  private filmOn = false;
+  /** gewünschter Zustand des Filmsets (von der Oberfläche; gilt auch für den nächsten Besuch) */
+  private filmWant: FilmState | null = null;
+  private filmTimer = 0;
 
   private raf = 0;
   private lastT = 0;
@@ -316,7 +333,10 @@ export class RoomViewer {
     void loadGi(id, look.light ?? DEFAULT_LIGHT[id] ?? "mittag");
     prefetchBackdropFor(id);
     releaseModels(ROOM_MODELS[id]);
-    await Promise.race([Promise.all([loadModels([...ROOM_MODELS[id], ...(look.added.length ? CATALOG_MODELS : [])]), loadHands()]), new Promise((r) => setTimeout(r, 20000))]);
+    // Filmset nur im Studio: die Kulissen sind groß und kommen erst hier dazu
+    const filmP = id === "studio" ? import("./film/stage") : null;
+    await Promise.race([Promise.all([loadModels([...ROOM_MODELS[id], ...(look.added.length ? CATALOG_MODELS : [])]), loadHands(), filmP]), new Promise((r) => setTimeout(r, 20000))]);
+    const filmMod = filmP ? await filmP : null;
     if (this.disposed || seq !== this.loadSeq) return;
     this.ev.onInspect?.(null);
     this.ev.onSelect?.(null);
@@ -345,6 +365,8 @@ export class RoomViewer {
     const feeds: Loaded["feeds"] = [];
     const waits: Promise<unknown>[] = [];
     let loadedRef: Loaded | null = null;
+    const filmBox: { s: FilmStage | null } = { s: null };
+    this.filmOn = false;
 
     const ctx: RoomCtx = {
       t,
@@ -431,6 +453,37 @@ export class RoomViewer {
         waits.push(Promise.race([p.catch(() => undefined), new Promise((res) => setTimeout(res, ms))]));
       },
       alive: () => !this.disposed && (loadedRef === null || this.room === loadedRef),
+      stage: (spec) => {
+        if (!filmMod) throw new Error("Filmset gibt es nur im Studio");
+        const host: StageHost = {
+          t,
+          root,
+          bulb,
+          feedCam: (tex) => feeds.find((f) => f.rt.texture === tex)?.cam ?? null,
+          addBlob: (o) => this.addBlob(o),
+          updateBlocker: (o) => this.updateBlocker(o),
+          dropBlocker: (o) => {
+            this.walker.blockers.delete(o);
+          },
+          changed: (o) => {
+            if (!loadedRef || this.room !== loadedRef) return;
+            if (o.shadows) this.shadowsDirty();
+            if (o.env) this.envDirty = true;
+            if (o.warm) this.warmTextures();
+            this.feedsDirty = true;
+            this.dirty = true;
+          },
+          alive: () => !this.disposed && (loadedRef === null || this.room === loadedRef),
+          emit: (st) => {
+            this.filmWant = structuredClone(st);
+            if (this.room === loadedRef) this.ev.onFilm?.(st);
+          },
+        };
+        const stage = new filmMod.FilmStage(host, spec, this.filmWant ?? loadFilm());
+        filmBox.s = stage;
+        moodHooks.push((m) => stage.mood(m));
+        return { rigRoot: stage.rigRoot };
+      },
     };
 
     const def = BUILDERS[id](ctx);
@@ -448,6 +501,7 @@ export class RoomViewer {
       });
     }
     spots.forEach((s) => {
+      if (s.view.follow) s.home = s.obj.getWorldPosition(new THREE.Vector3());
       const box = new THREE.Box3().setFromObject(s.obj);
       if (box.isEmpty()) s.obj.getWorldPosition(s.anchor).add(new THREE.Vector3(0, 1.1, 0));
       else s.anchor.set((box.min.x + box.max.x) / 2, box.max.y + 0.18, (box.min.z + box.max.z) / 2);
@@ -475,7 +529,7 @@ export class RoomViewer {
     });
 
     this.scene.add(root);
-    const loaded: Loaded = { id, def, root, spots, movables, added: new Map(), arts, signs, boards, rects, levels, wall, floor, accent, glass, bulb, lamps, look: null, place: { name: placeName }, tiger: null, tutor: tutorSpec, city: null, moodHooks, feeds };
+    const loaded: Loaded = { id, def, root, spots, movables, added: new Map(), arts, signs, boards, rects, levels, wall, floor, accent, glass, bulb, lamps, look: null, place: { name: placeName }, tiger: null, tutor: tutorSpec, city: null, moodHooks, feeds, film: filmBox.s };
     this.room = loaded;
     loadedRef = loaded;
     this.aimSun(def);
@@ -650,6 +704,9 @@ export class RoomViewer {
     const tiger = r.tiger?.root;
     const tv = tiger?.visible;
     if (tiger) tiger.visible = false;
+    // Darsteller wandern: nicht in die Spiegelungen backen
+    const actors = r.film?.tigers() ?? [];
+    actors.forEach((a) => (a.visible = false));
     const cv = this.cursor.visible;
     this.cursor.visible = false;
     const ssr = ROOM_ENV.uSsr.value;
@@ -668,6 +725,7 @@ export class RoomViewer {
     ROOM_ENV.uEnvE.value = this.grid.ready ? this.grid.at(ROOM_ENV.uBoxPos.value) : 1.5;
     ROOM_ENV.uSsr.value = ssr;
     if (tiger) tiger.visible = tv ?? true;
+    actors.forEach((a) => (a.visible = true));
     this.cursor.visible = cv;
     this.dirty = true;
   }
@@ -753,6 +811,19 @@ export class RoomViewer {
   setBubbleInsets(l: number, r: number) {
     if (l === this.bubbleInset.l && r === this.bubbleInset.r) return;
     this.bubbleInset = { l, r };
+    this.dirty = true;
+  }
+
+  /**
+   * Bild verschieben wie ein Shift-Objektiv (CSS-px, + nach links bzw. oben), damit die Mitte des
+   * Raums im freien Teil neben einem Panel liegt. Die Blickrichtung bleibt; Picken rechnet mit.
+   */
+  private shiftT = new THREE.Vector2();
+  private shiftNow = new THREE.Vector2();
+  setViewShift(x: number, y: number) {
+    if (x === this.shiftT.x && y === this.shiftT.y) return;
+    this.shiftT.set(x, y);
+    if (this.reduced) this.shiftNow.copy(this.shiftT);
     this.dirty = true;
   }
 
@@ -935,6 +1006,9 @@ export class RoomViewer {
     this.scene.remove(r.root);
     this.grid.setEmpty();
     r.tiger?.dispose();
+    r.film?.dispose();
+    this.filmOn = false;
+    window.clearTimeout(this.filmTimer);
     r.feeds.forEach((f) => f.rt.dispose());
     r.boards.forEach((b) => {
       b.blank.dispose();
@@ -1443,6 +1517,12 @@ export class RoomViewer {
     if (!s.view.fit) this.markObj(s.obj, true);
     const eye = new THREE.Vector3(...s.view.eye);
     const look = new THREE.Vector3(...s.view.look);
+    if (s.home) {
+      // fahrendes Objekt (Kamerawagen): Ansicht um seine Fahrt verschieben
+      const d = s.obj.getWorldPosition(new THREE.Vector3()).sub(s.home);
+      eye.add(d);
+      look.add(d);
+    }
     if (s.view.fit) this.fitWall(eye, look, s.view.fit);
     const dir = look.clone().sub(eye);
     const yaw = Math.atan2(-dir.x, -dir.z);
@@ -1574,9 +1654,144 @@ export class RoomViewer {
     return { w: r.def.size.w, d: r.def.size.d, items, rects: r.rects, spots };
   }
 
+  // -------------------------------------------------------------------------
+  // Filmset (Raum E)
+  // -------------------------------------------------------------------------
+
+  /** Gewünschter Zustand von der Oberfläche: Set, Besetzung, Kostüme, Kamera */
+  setFilm(s: FilmState) {
+    this.filmWant = structuredClone(s);
+    const f = this.room?.film;
+    if (!f) return;
+    f.apply(s);
+    this.shadowsDirty();
+    this.dirty = true;
+  }
+
+  /** Durch den Sucher der Filmkamera sehen (true) oder zurück in den Raum */
+  filmView(on: boolean) {
+    const f = this.room?.film;
+    if (!f || on === this.filmOn) return;
+    if (on) this.leaveInspect();
+    this.tween = null;
+    this.vel.set(0, 0);
+    this.keys.clear();
+    this.setHover(null);
+    this.emitHover(null);
+    this.cursor.visible = false;
+    const go = () => {
+      this.filmOn = on;
+      this.feedsDirty = true;
+      this.dirty = true;
+    };
+    if (this.reduced) go();
+    else this.fadeAnim = { t0: performance.now(), fired: false, mid: go };
+    this.dirty = true;
+  }
+
+  isFilmView() {
+    return this.filmOn;
+  }
+
+  /** Aktueller Zustand des Sets (mit der Kamera, wie sie im Sucher gerade steht) */
+  filmState(): FilmState | null {
+    const f = this.room?.film;
+    return f ? structuredClone(f.state) : null;
+  }
+
+  /** Darsteller i vom Lageplan aus ziehen (ohne Speichern; danach setFilm mit dem neuen Platz) */
+  filmMoveActor(i: number, x: number, z: number) {
+    const f = this.room?.film;
+    if (!f?.moveActor(i, x, z)) return false;
+    this.shadowsDirty();
+    this.dirty = true;
+    return true;
+  }
+
+  /** Was die Kamera gerade zeigt (Einstellungsgröße, Abstand, Höhe) */
+  filmInfo(): FilmInfo | null {
+    return this.room?.film?.info() ?? null;
+  }
+
+  /** Kamera für eine Einstellungsgröße (Vorschlag; die Oberfläche übernimmt ihn in den Zustand) */
+  filmFrame(shot: Shot): { cam: FilmCam; fit: "ok" | "near" | "far" } | null {
+    return this.room?.film?.frame(shot) ?? null;
+  }
+
+  filmGesture(i: number, kind: "wave" | "nod" | "cheer") {
+    this.room?.film?.gesture(i, kind);
+    this.dirty = true;
+  }
+
+  /** Wo auf der Spielfläche jemand stehen kann – Raster für den Lageplan (1 = frei) */
+  filmMask(set?: SetId, nx = 64, nz = 14) {
+    const f = this.room?.film;
+    if (!f || (set && f.state.set !== set)) return null;
+    const x0 = -STAGE.half;
+    const x1 = STAGE.half;
+    const z0 = STAGE.tank;
+    const z1 = STAGE.front;
+    const data = new Uint8Array(nx * nz);
+    for (let j = 0; j < nz; j++)
+      for (let i = 0; i < nx; i++) {
+        const x = x0 + ((i + 0.5) / nx) * (x1 - x0);
+        const z = z0 + ((j + 0.5) / nz) * (z1 - z0);
+        data[j * nx + i] = f.groundAt(x, z) !== null ? 1 : 0;
+      }
+    return { x0, x1, z0, z1, nx, nz, data };
+  }
+
+  /** Aufnahme: das Bild im Sucherrahmen, geglättet, als JPEG */
+  filmStill(): string | null {
+    const f = this.room?.film;
+    if (!this.filmOn || !f) return null;
+    f.openEyes();
+    this.syncCamera();
+    this.renderNow(1);
+    for (let i = 1; i < 16; i++) this.renderNow(1, true, false, 64);
+    const fr = viewfinderFrame(this.cssW, this.cssH);
+    const k = this.canvas.width / Math.max(1, this.cssW);
+    const out = document.createElement("canvas");
+    out.width = Math.round(fr.w * k);
+    out.height = Math.round(fr.h * k);
+    const g = out.getContext("2d");
+    if (!g) return null;
+    g.drawImage(this.canvas, fr.x * k, fr.y * k, fr.w * k, fr.h * k, 0, 0, out.width, out.height);
+    this.dirty = true;
+    return out.toDataURL("image/jpeg", 0.9);
+  }
+
+  /** Kamera im Sucher bewegt: Zustand kurz darauf an die Oberfläche melden (zum Speichern) */
+  private filmChanged() {
+    window.clearTimeout(this.filmTimer);
+    this.filmTimer = window.setTimeout(() => {
+      const f = this.room?.film;
+      if (!f) return;
+      this.filmWant = structuredClone(f.state);
+      this.ev.onFilm?.(structuredClone(f.state));
+    }, 200);
+  }
+
+  /** Tasten im Sucher: Pfeile schwenken und neigen, W/S fahren den Wagen, Q/E heben und senken den Kran */
+  private filmKeys(dt: number) {
+    const film = this.room?.film;
+    const k = this.keys;
+    if (!film || !k.size) return;
+    const ax = (a: string, b: string) => (k.has(a) ? 1 : 0) - (k.has(b) ? 1 : 0);
+    const fast = k.has("ShiftLeft") || k.has("ShiftRight") ? 2.2 : 1;
+    const pan = ax("ArrowLeft", "ArrowRight") + ax("KeyA", "KeyD");
+    const tilt = ax("ArrowUp", "ArrowDown");
+    const dolly = ax("KeyS", "KeyW");
+    const crane = ax("KeyE", "KeyQ");
+    if (!pan && !tilt && !dolly && !crane) return;
+    film.nudge({ pan: pan * dt * 0.45 * fast, tilt: tilt * dt * 0.3 * fast, dolly: dolly * dt * 0.12 * fast, crane: crane * dt * 0.3 * fast });
+    this.filmChanged();
+  }
+
   /** Standbild in voller Auflösung (für Vorschaubilder). */
   capture(type = "image/png", quality?: number, samples = 32) {
     this.room?.tiger?.openEyes();
+    this.room?.film?.openEyes();
     this.syncCamera();
     this.renderNow(1);
     for (let i = 1; i < samples; i++) this.renderNow(1, true, false, Math.max(64, samples));
@@ -1693,8 +1908,15 @@ export class RoomViewer {
 
   private update(dt: number, now: number): boolean {
     let active = false;
-    // Tastatur
-    const k = this.keys;
+    // Bildverschiebung gleitet zum Ziel (Panel öffnet oder schließt)
+    if (!this.shiftNow.equals(this.shiftT)) {
+      this.shiftNow.lerp(this.shiftT, 1 - Math.exp(-8 * dt));
+      if (this.shiftNow.distanceTo(this.shiftT) < 0.5) this.shiftNow.copy(this.shiftT);
+      active = true;
+    }
+    // Tastatur (im Sucher bewegt sie die Filmkamera statt der Person)
+    const k = this.filmOn ? new Set<string>() : this.keys;
+    if (this.filmOn) this.filmKeys(dt);
     const f = (k.has("KeyW") || k.has("ArrowUp") ? 1 : 0) - (k.has("KeyS") || k.has("ArrowDown") ? 1 : 0);
     const s = (k.has("KeyD") ? 1 : 0) - (k.has("KeyA") ? 1 : 0);
     const turn = (k.has("ArrowLeft") ? 1 : 0) - (k.has("ArrowRight") ? 1 : 0);
@@ -1703,7 +1925,7 @@ export class RoomViewer {
     const fx = -Math.sin(this.yaw);
     const fz = -Math.cos(this.yaw);
     const want = new THREE.Vector2(fx * f + Math.cos(this.yaw) * s, fz * f - Math.sin(this.yaw) * s);
-    const st = this.stick;
+    const st = this.filmOn ? { x: 0, y: 0 } : this.stick;
     if (want.lengthSq() > 0) want.normalize().multiplyScalar(speed);
     else if (st.x || st.y) want.set(fx * st.y + Math.cos(this.yaw) * st.x, fz * st.y - Math.sin(this.yaw) * st.x).multiplyScalar(2.3);
     if (want.lengthSq() > 0) {
@@ -1765,7 +1987,7 @@ export class RoomViewer {
         }
       }
       active = true;
-    } else if (!this.inspecting) {
+    } else if (!this.inspecting && !this.filmOn) {
       const ty = this.pos.y + EYE;
       const nx = damp(this.eye.x, this.pos.x, 16, dt);
       const nz = damp(this.eye.z, this.pos.z, 16, dt);
@@ -1778,12 +2000,34 @@ export class RoomViewer {
 
   private syncCamera() {
     const c = this.camera;
+    const film = this.filmOn ? this.room?.film : null;
+    if (film) {
+      // Sucher: Blick des Objektivs; das 16:9-Bild der Kamera füllt genau den Rahmen in der Mitte
+      if (c.view?.enabled) c.clearViewOffset();
+      const p = film.pose();
+      c.position.copy(p.eye);
+      c.rotation.set(p.pitch, p.yaw, 0, "YXZ");
+      const fr = viewfinderFrame(this.cssW, this.cssH);
+      const fov = THREE.MathUtils.radToDeg(2 * Math.atan((Math.tan(p.fov / 2) * this.cssH) / fr.h));
+      if (Math.abs(c.fov - fov) > 1e-3) {
+        c.fov = fov;
+        c.updateProjectionMatrix();
+      }
+      c.updateMatrixWorld();
+      return;
+    }
     c.position.copy(this.eye);
     c.rotation.set(this.pitch, this.yaw, 0, "YXZ");
     if (Math.abs(c.fov - this.fov) > 1e-3) {
       c.fov = this.fov;
       c.updateProjectionMatrix();
     }
+    const sx = Math.round(this.shiftNow.x * 4) / 4;
+    const sy = Math.round(this.shiftNow.y * 4) / 4;
+    const v = c.view;
+    if (sx !== 0 || sy !== 0) {
+      if (!v?.enabled || v.offsetX !== sx || v.offsetY !== sy || v.fullWidth !== this.cssW || v.fullHeight !== this.cssH) c.setViewOffset(this.cssW, this.cssH, sx, sy, this.cssW, this.cssH);
+    } else if (v?.enabled) c.clearViewOffset();
     c.updateMatrixWorld();
   }
 
@@ -1802,6 +2046,15 @@ export class RoomViewer {
     if (this.sweepPending) this.sweepRender();
     if (this.feedsDirty) this.renderFeeds();
     const active = this.update(dt, now);
+    // Filmset: Kamera gleitet zum Ziel, Darsteller schauen und blinzeln
+    let filmAnim = false;
+    const film = this.room.film;
+    if (film && !document.hidden) {
+      const fu = film.update(dt, now, this.eye, this.camera);
+      if (fu.cam || fu.anim) this.feedsDirty = true;
+      if (fu.cam) this.dirty = true;
+      filmAnim = fu.anim;
+    }
     this.syncCamera();
     if (this.needPick) {
       this.needPick = false;
@@ -1815,6 +2068,7 @@ export class RoomViewer {
       const visible = ndc.z < 1 && Math.abs(ndc.x) < 1.1 && Math.abs(ndc.y) < 1.1;
       anim = tg.update(dt, now, this.eye, visible);
     }
+    if (filmAnim) anim = true;
     // Jedes Bild entsteht gleich – beim Gehen wie im Stand. Steht alles still, wird nichts gezeichnet
     // (das letzte Bild bleibt stehen): kein Nachmitteln, kein Umschalten, kein Flackern.
     const moved = !this.camera.matrixWorld.equals(this.lastMatrix) || this.camera.fov !== this.lastFov;
@@ -1960,6 +2214,7 @@ export class RoomViewer {
     this.pipe.scale = 1;
     // Fell: feste Schalenzahl (vorher im Stand mehr als beim Gehen – sichtbarer Sprung)
     r.tiger?.setFur(0.4);
+    r.film?.setFur(0.4);
     this.blobMat.opacity = win ? 0.1 : 0.26;
     this.pipe.comp.uniforms.uAO.value = this.steady.ao;
     WIN.uWinOn.value = win ? 1 : 0;
@@ -2008,6 +2263,7 @@ export class RoomViewer {
     // Kontaktschatten nur im Stand (in Bewegung zählt jede Millisekunde, im Stand wird gemittelt)
     const still = !motion && scale === 1;
     this.room.tiger?.setFur(still ? 1 : 0.4);
+    this.room.film?.setFur(still ? 1 : 0.4);
     // gemalte Kontaktschatten nur, solange die gerechneten fehlen
     this.blobMat.opacity = still ? 0.04 : 0.26;
     this.pipe.comp.uniforms.uAO.value = still ? 1 : 0;
@@ -2032,10 +2288,11 @@ export class RoomViewer {
     r.spots.forEach((s, id) => {
       const el = this.markers[id];
       if (!el) return;
+      if (s.view.follow) s.obj.getWorldPosition(s.anchor).add(new THREE.Vector3(...s.view.follow));
       v.copy(s.anchor).project(this.camera);
       const toSpot = s.anchor.clone().sub(this.eye);
       const front = toSpot.dot(camDir) > 0.1;
-      const on = front && Math.abs(v.x) < 1.05 && Math.abs(v.y) < 1.05;
+      const on = front && Math.abs(v.x) < 1.05 && Math.abs(v.y) < 1.05 && !this.filmOn;
       if (!on) {
         el.style.opacity = "0";
         el.style.pointerEvents = "none";
@@ -2054,7 +2311,7 @@ export class RoomViewer {
     if (bubble) {
       const tg = r.tiger;
       let on = false;
-      if (tg) {
+      if (tg && !this.filmOn) {
         v.copy(tg.headWorld).add(new THREE.Vector3(0, 0.36, 0));
         const toT = v.clone().sub(this.eye);
         v.project(this.camera);
@@ -2134,7 +2391,7 @@ export class RoomViewer {
 
   private lastHoverKey = "";
   private emitHover(info: PickInfo | null) {
-    const key = info ? `${info.vocab}|${info.spot}|${info.id}|${info.tutor}|${info.piece}` : "";
+    const key = info ? `${info.vocab}|${info.spot}|${info.id}|${info.tutor}|${info.piece}|${info.actor}` : "";
     if (key === this.lastHoverKey) return;
     this.lastHoverKey = key;
     this.ev.onHover?.(info);
@@ -2193,7 +2450,7 @@ export class RoomViewer {
   }
 
   private hoverPick() {
-    if (!this.pointer.inside || this.down) {
+    if (!this.pointer.inside || this.down || this.filmOn) {
       this.cursor.visible = false;
       return;
     }
@@ -2207,7 +2464,7 @@ export class RoomViewer {
     }
     this.setHover(target);
     const tm = target?.userData.item as ItemMeta | undefined;
-    if (tm) this.emitHover({ vocab: tm.vocab ?? null, spot: tm.spot ?? null, movable: !!tm.movable, id: tm.id ?? null, tutor: !!tm.tutor, piece: tm.cityPiece ?? null });
+    if (tm) this.emitHover({ vocab: tm.vocab ?? null, spot: tm.spot ?? null, movable: !!tm.movable, id: tm.id ?? null, tutor: !!tm.tutor, piece: tm.cityPiece ?? null, actor: typeof tm.actor === "number" ? tm.actor : null });
     else if (hit && meta && this.mode === "explore" && hit.walk === null && meta.vocab) this.emitHover({ vocab: meta.vocab, spot: null, movable: false, id: null });
     else this.emitHover(null);
     const showCursor = !!hit && hit.walk !== null && !target;
@@ -2234,8 +2491,25 @@ export class RoomViewer {
       this.down = { x: e.clientX, y: e.clientY, t: performance.now(), mode: "pinch", moved: 99, d0: Math.hypot(a.x - b.x, a.y - b.y), fov0: this.fovT };
       return;
     }
-    let mode: "look" | "item" | "piece" = "look";
+    // Sucher: Ziehen schwenkt und neigt die Filmkamera
+    if (this.filmOn) {
+      this.down = { x: e.clientX, y: e.clientY, t: performance.now(), mode: "film", moved: 0 };
+      return;
+    }
+    let mode: "look" | "item" | "piece" | "actor" = "look";
     let grab: THREE.Vector3 | undefined;
+    let actor: number | undefined;
+    // Filmset: Darsteller anfassen und auf einen anderen Platz ziehen
+    if (this.mode === "explore" && this.room?.film) {
+      const hit = this.pick(e.clientX, e.clientY);
+      const ai = hit?.meta?.actor;
+      if (typeof ai === "number" && hit?.owner) {
+        mode = "actor";
+        actor = ai;
+        grab = this.floorPoint(e.clientX, e.clientY, hit.owner);
+        if (grab) grab.sub(hit.owner.position);
+      }
+    }
     if (this.mode === "explore" && this.room?.city) {
       const hit = this.pick(e.clientX, e.clientY);
       const pid = hit?.meta?.cityPiece;
@@ -2253,7 +2527,7 @@ export class RoomViewer {
         if (grab) grab.sub(this.selected.position);
       }
     }
-    this.down = { x: e.clientX, y: e.clientY, t: performance.now(), mode, moved: 0, grab };
+    this.down = { x: e.clientX, y: e.clientY, t: performance.now(), mode, moved: 0, grab, actor };
   };
 
   private floorPoint(cx: number, cy: number, obj: THREE.Object3D) {
@@ -2279,6 +2553,16 @@ export class RoomViewer {
     }
     if (d.mode === "pinch") {
       const [a, b] = [...this.pointers.values()];
+      if (this.filmOn) {
+        // Sucher: Finger zusammen = Kamerawagen fährt zurück, auseinander = heran
+        if (a && b && d.d0) {
+          const dist = Math.hypot(a.x - b.x, a.y - b.y);
+          this.room?.film?.nudge({ dolly: (d.d0 - dist) * 0.0025 });
+          d.d0 = dist;
+          this.filmChanged();
+        }
+        return;
+      }
       if (a && b && d.d0 && d.fov0) this.fovT = Math.min(Math.min(116, this.baseFov + 13), Math.max(28, (d.fov0 * d.d0) / Math.max(10, Math.hypot(a.x - b.x, a.y - b.y))));
       return;
     }
@@ -2286,6 +2570,30 @@ export class RoomViewer {
     const dx = e.clientX - prev.x;
     const dy = e.clientY - prev.y;
     d.moved += Math.abs(dx) + Math.abs(dy);
+    if (d.mode === "film") {
+      const film = this.room?.film;
+      if (film && d.moved > 2) {
+        // das Bild folgt dem Finger: ein Bildschirmpunkt = ein Bildpunkt im Sucher
+        const k = THREE.MathUtils.degToRad(this.camera.fov) / Math.max(1, this.cssH);
+        film.nudge({ pan: dx * k, tilt: dy * k });
+        this.filmChanged();
+        this.ev.onActivity?.();
+      }
+      return;
+    }
+    if (d.mode === "actor" && d.actor !== undefined) {
+      const film = this.room?.film;
+      const root = film?.actorRoot(d.actor);
+      if (film && root && d.moved > 4) {
+        const p = this.floorPoint(e.clientX, e.clientY, root);
+        if (p && d.grab) {
+          film.moveActor(d.actor, p.x - d.grab.x, p.z - d.grab.z);
+          this.dirty = true;
+        }
+        this.ev.onActivity?.();
+      }
+      return;
+    }
     if (d.mode === "piece" && this.pieceDrag) {
       const city = this.room?.city;
       const pd = this.pieceDrag;
@@ -2336,6 +2644,18 @@ export class RoomViewer {
       return;
     }
     this.down = null;
+    if (d.mode === "film") {
+      this.filmChanged();
+      return;
+    }
+    if (d.mode === "actor" && d.actor !== undefined) {
+      if (d.moved > 4) {
+        this.room?.film?.commit();
+        this.shadowsDirty();
+      } else if (e.type === "pointerup") this.ev.onActor?.(d.actor);
+      this.needPick = true;
+      return;
+    }
     if (d.mode === "piece" && this.pieceDrag) {
       const pd = this.pieceDrag;
       this.pieceDrag = null;
@@ -2405,6 +2725,11 @@ export class RoomViewer {
 
   private onWheel = (e: WheelEvent) => {
     e.preventDefault();
+    if (this.filmOn) {
+      this.room?.film?.nudge({ dolly: e.deltaY * 0.0007 });
+      this.filmChanged();
+      return;
+    }
     this.fovT = Math.min(Math.min(116, this.baseFov + 13), Math.max(28, this.fovT + e.deltaY * 0.03));
     this.ev.onActivity?.();
   };
@@ -2415,10 +2740,11 @@ export class RoomViewer {
     const tag = (e.target as HTMLElement | null)?.tagName;
     if (this.suspended || tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT" || (e.target as HTMLElement | null)?.isContentEditable) return;
     const move = ["KeyW", "KeyA", "KeyS", "KeyD", "ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "ShiftLeft", "ShiftRight"];
-    if (move.includes(e.code)) {
+    if (move.includes(e.code) || (this.filmOn && (e.code === "KeyQ" || e.code === "KeyE"))) {
       if (e.code.startsWith("Arrow")) e.preventDefault();
       this.keys.add(e.code);
       this.ev.onActivity?.();
+      if (this.filmOn) return;
     }
     if (this.citySel && (e.code === "KeyQ" || e.code === "KeyE")) this.cityRotate(this.citySel);
     if (this.mode === "customize" && this.selected) {

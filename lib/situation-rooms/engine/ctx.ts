@@ -3,6 +3,7 @@ import type { ItemMeta, V3 } from "./kit";
 import type { WalkZone } from "./nav";
 import type { FloorId, LightId } from "../store";
 import type { TigerPose } from "./tiger-geo";
+import type { StageSpec } from "./film/stage";
 
 /** Was ein Raum-Bauplan vom Viewer bekommt. */
 export interface SpotView {
@@ -10,6 +11,8 @@ export interface SpotView {
   look: V3;
   /** Bildwand (Breite, Höhe in m): neben dem Objekt-Panel ganz ins Bild holen, Abstand höchstens `max` */
   fit?: { w: number; h: number; max: number };
+  /** Objekt fährt (Kamerawagen): Markierung folgt ihm, mit diesem Versatz zum Ursprung */
+  follow?: V3;
 }
 
 export interface PlaceOpts {
@@ -118,6 +121,11 @@ export interface RoomCtx {
   wait(p: Promise<unknown>, ms: number): void;
   /** Raum noch geladen? (für spät eintreffende Bilder) */
   alive(): boolean;
+  /**
+   * Filmset (Raum E): Podest mit Becken, Prospekt, wechselbare Kulisse, bis zu drei Darsteller,
+   * Kamerawagen mit Kran auf der Schiene. Liefert die Hülle des Kamerakrans (für den Spot „kamera“).
+   */
+  stage(spec: StageSpec): { rigRoot: THREE.Object3D };
 }
 
 export interface RoomDef {

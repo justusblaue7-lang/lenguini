@@ -39,6 +39,8 @@ import { ShelfPanel, type ShelfDoc } from "./ShelfPanel";
 import { briefIn, taskIn } from "@/lib/situation-rooms/task-lang";
 import { GermanToggle, TaskLang } from "./task-lang-ui";
 import { useRoomT, useRoomTv } from "./room-t";
+import { CLAPPER_PATH, ClapperIcon, FilmPanel, Viewfinder, type FilmApi, type FilmTab, type Take } from "./FilmSet";
+import { loadFilm, saveFilm, type FilmState } from "@/lib/situation-rooms/film";
 
 // Das Whiteboard erst laden, wenn es jemand öffnet
 const Whiteboard = dynamic(() => import("./whiteboard/Whiteboard").then((m) => m.Whiteboard), { ssr: false });
@@ -54,7 +56,7 @@ const Workbench = dynamic(() => import("./workbench/Workbench").then((m) => m.Wo
  */
 
 type Mode = "explore" | "project" | "design";
-type PhoneTool = Mode | "board" | "shelf" | "recall" | "tutor";
+type PhoneTool = Mode | "board" | "shelf" | "recall" | "tutor" | "film";
 
 const INK = "#1C120C";
 const PANEL = "rounded-2xl bg-[#FFFBF6]/94 shadow-[0_18px_48px_rgba(60,30,15,0.18)] ring-1 ring-[#1C120C]/8 backdrop-blur-xl";
@@ -170,6 +172,15 @@ export default function RoomViewer({ roomId, onClose, onSwitch, initialSpot }: {
   const [shelfOpen, setShelfOpen] = useState(false);
   const [reading, setReading] = useState<ShelfDoc | null>(null);
   const [taskGerman, setTaskGerman] = useState(false);
+  // Filmset im Szenenraum: Set, Besetzung, Kamera (gespeichert im Browser), Sucher, Aufnahmen
+  const [film, setFilm] = useState<FilmState>(() => loadFilm());
+  const [filmOpen, setFilmOpen] = useState(false);
+  const [filmTab, setFilmTab] = useState<FilmTab>("set");
+  const [filmSel, setFilmSel] = useState(0);
+  const [finder, setFinder] = useState(false);
+  const [takes, setTakes] = useState<Take[]>([]);
+  const filmHere = roomId === "studio";
+  const filmShown = filmOpen && filmHere && !finder;
   // Touch-Geräte bekommen Hinweise fürs Wischen und Tippen (der Raum öffnet sich nur im Browser)
   const [touch] = useState(() => typeof window !== "undefined" && window.matchMedia("(pointer: coarse)").matches);
 
@@ -211,6 +222,7 @@ export default function RoomViewer({ roomId, onClose, onSwitch, initialSpot }: {
               setOnWall(engineRef.current?.isWall(spot) ?? false);
               if (spot) {
                 setTutorOpen(false);
+                setFilmOpen(false);
                 if (spot !== "recall") setRecallOpen(false);
                 if (spot !== "shelf") setShelfOpen(false);
                 const sp = roomById(latest.current.roomId).spots.find((x) => x.id === spot);
@@ -239,6 +251,22 @@ export default function RoomViewer({ roomId, onClose, onSwitch, initialSpot }: {
               }
             },
             onCitySelect: (id) => setCitySel(id),
+            // Filmset: Kamera im Sucher bewegt oder Figur im Studio gezogen → übernehmen und speichern
+            onFilm: (s) => {
+              setFilm(s);
+              saveFilm(s);
+            },
+            // Figur im Studio angeklickt: ihr Kostüm und ihr Platz im Bedienelement
+            onActor: (i) => {
+              engineRef.current?.leaveInspect();
+              setFilmSel(i);
+              setFilmTab("cast");
+              setMode("explore");
+              setTutorOpen(false);
+              setRecallOpen(false);
+              setShelfOpen(false);
+              setFilmOpen(true);
+            },
           },
           { reducedMotion: reduced },
         );
@@ -267,6 +295,8 @@ export default function RoomViewer({ roomId, onClose, onSwitch, initialSpot }: {
       .load(roomId, latest.current.look, lang, latest.current.placeName)
       .then(() => {
         if (!alive) return;
+        // nach dem Laden steht die Engine wieder in der Halle, nicht im Sucher
+        setFinder(false);
         eng.setMode(latest.current.mode === "design" ? "customize" : "explore");
         if (roomId === "zukunft") {
           const c = cityOf(getSituationState());
@@ -366,7 +396,32 @@ export default function RoomViewer({ roomId, onClose, onSwitch, initialSpot }: {
     update();
     window.addEventListener("resize", update);
     return () => window.removeEventListener("resize", update);
-  }, [ready, mode, inspecting, tutorOpen, recallOpen, shelfOpen, board]);
+  }, [ready, mode, inspecting, tutorOpen, recallOpen, shelfOpen, board, filmShown]);
+
+  // Filmset offen: das Raumbild rückt in den freien Teil neben bzw. über dem Panel, damit man das
+  // Podest sieht, während man Set, Besetzung und Kamera einrichtet
+  useEffect(() => {
+    const eng = engineRef.current;
+    if (!eng || !ready) return;
+    if (!filmShown) {
+      eng.setViewShift(0, 0);
+      return;
+    }
+    const update = () => {
+      const el = document.querySelector<HTMLElement>("[data-sr-film]");
+      if (!el) return;
+      const b = el.getBoundingClientRect();
+      const h = window.innerHeight;
+      if (b.top > h * 0.3) eng.setViewShift(0, Math.round((h - b.top) / 2 - 26));
+      else eng.setViewShift(-Math.round(b.right / 2), 0);
+    };
+    update();
+    window.addEventListener("resize", update);
+    return () => {
+      window.removeEventListener("resize", update);
+      eng.setViewShift(0, 0);
+    };
+  }, [ready, filmShown]);
 
   // Sprechblase blendet sich nach einer Weile aus
   useEffect(() => {
@@ -393,6 +448,7 @@ export default function RoomViewer({ roomId, onClose, onSwitch, initialSpot }: {
   const openRecall = () => {
     setTutorOpen(false);
     setShelfOpen(false);
+    setFilmOpen(false);
     if (inspecting) leaveInspect();
     setRecallOpen(true);
   };
@@ -404,12 +460,61 @@ export default function RoomViewer({ roomId, onClose, onSwitch, initialSpot }: {
   const openShelf = () => {
     setTutorOpen(false);
     setRecallOpen(false);
+    setFilmOpen(false);
     if (engineRef.current && inspecting !== "shelf") engineRef.current.inspect("shelf");
     else setShelfOpen(true);
   };
   const closeShelf = () => {
     setShelfOpen(false);
     if (inspecting === "shelf") leaveInspect();
+  };
+  // Filmset (Raum E): die Engine rechnet, die Oberfläche fragt nur in Ereignissen nach
+  const filmApi = useMemo<FilmApi>(
+    () => ({
+      frame: (shot) => engineRef.current?.filmFrame(shot) ?? null,
+      mask: (set) => engineRef.current?.filmMask(set) ?? null,
+      gesture: (i, kind) => engineRef.current?.filmGesture(i, kind),
+      moveActor: (i, x, z) => engineRef.current?.filmMoveActor(i, x, z) ?? false,
+      info: () => engineRef.current?.filmInfo() ?? null,
+      still: () => engineRef.current?.filmStill() ?? null,
+    }),
+    [],
+  );
+  // Änderung vom Bedienelement: auf dem neuesten Stand der Engine aufsetzen (die Kamera kann im
+  // Sucher gerade bewegt worden sein), übernehmen, speichern, an die Engine geben
+  const changeFilm = (fn: (s: FilmState) => void) => {
+    const eng = engineRef.current;
+    const next = eng?.filmState() ?? structuredClone(film);
+    fn(next);
+    setFilm(next);
+    saveFilm(next);
+    eng?.setFilm(next);
+  };
+  const openFilm = (tab?: FilmTab) => {
+    if (tab) setFilmTab(tab);
+    setMode("explore");
+    setTutorOpen(false);
+    setRecallOpen(false);
+    setShelfOpen(false);
+    setFilmOpen(true);
+  };
+  const openFinder = () => {
+    setTutorOpen(false);
+    setRecallOpen(false);
+    setShelfOpen(false);
+    setMenu(false);
+    setMode("explore");
+    setFinder(true);
+    engineRef.current?.filmView(true);
+  };
+  const closeFinder = () => {
+    setFinder(false);
+    engineRef.current?.filmView(false);
+  };
+  const goRoom = (id: RoomId) => {
+    setFinder(false);
+    setFilmOpen(false);
+    onSwitch(id);
   };
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -421,7 +526,10 @@ export default function RoomViewer({ roomId, onClose, onSwitch, initialSpot }: {
         el.blur();
         return;
       }
-      if (word) setWord(null);
+      if (finder) {
+        setFinder(false);
+        engineRef.current?.filmView(false);
+      } else if (word) setWord(null);
       else if (citySel) engineRef.current?.cityDeselect();
       else if (inspecting === "recall" || recallOpen) {
         setRecallOpen(false);
@@ -431,6 +539,7 @@ export default function RoomViewer({ roomId, onClose, onSwitch, initialSpot }: {
         if (inspecting === "shelf") leaveInspect();
       }
       else if (inspecting) leaveInspect();
+      else if (filmOpen) setFilmOpen(false);
       else if (tutorOpen) setTutorOpen(false);
       else if (selected) engineRef.current?.deselect();
       else if (mode !== "explore") setMode("explore");
@@ -438,7 +547,7 @@ export default function RoomViewer({ roomId, onClose, onSwitch, initialSpot }: {
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [word, inspecting, selected, mode, onClose, leaveInspect, tutorOpen, recallOpen, shelfOpen, citySel, board, bench]);
+  }, [word, inspecting, selected, mode, onClose, leaveInspect, tutorOpen, recallOpen, shelfOpen, citySel, board, bench, finder, filmOpen]);
 
 
   useEffect(() => {
@@ -489,12 +598,17 @@ export default function RoomViewer({ roomId, onClose, onSwitch, initialSpot }: {
     const next = room.spots[(spotIndex + 1) % room.spots.length];
     engineRef.current?.inspect(next.id);
   };
-  const panelOpen = mode !== "explore" || tutorOpen || recallOpen || shelfOpen;
+  const panelOpen = mode !== "explore" || tutorOpen || recallOpen || shelfOpen || filmShown;
   // Menü auf dem Handy
   const phoneTool = (id: PhoneTool) => {
     if (id === "board") return openBoard();
     if (id === "recall") return recallOpen ? closeRecall() : openRecall();
     if (id === "shelf") return shelfOpen ? closeShelf() : openShelf();
+    if (id === "film") {
+      if (filmShown) return setFilmOpen(false);
+      if (inspecting) leaveInspect();
+      return openFilm();
+    }
     if (id === "tutor") {
       if (tutorOpen) return setTutorOpen(false);
       setRecallOpen(false);
@@ -505,12 +619,14 @@ export default function RoomViewer({ roomId, onClose, onSwitch, initialSpot }: {
     setRecallOpen(false);
     setShelfOpen(false);
     setTutorOpen(false);
+    setFilmOpen(false);
     if (inspecting) leaveInspect();
     setMode(id === "project" && mode === "project" ? "explore" : id);
   };
   const askTutor = () => {
     setRecallOpen(false);
     setShelfOpen(false);
+    setFilmOpen(false);
     setTutorOpen(true);
     engineRef.current?.talkToTutor();
   };
@@ -621,6 +737,7 @@ export default function RoomViewer({ roomId, onClose, onSwitch, initialSpot }: {
             {hover?.spot === "whiteboard" && <p className="mt-0.5 text-[0.72rem] font-semibold uppercase tracking-[0.14em] text-[#F6A160]">{t("Klicken: Whiteboard öffnen", "Click: open the whiteboard")}</p>}
             {hover?.tutor && <p className="mt-0.5 text-[0.72rem] text-white/65">{t("Klicken: Tipps und Bewertung", "Click: tips and assessment")}</p>}
             {hover?.piece && <p className="mt-0.5 text-[0.72rem] text-white/65">{t("Ziehen: verschieben · Klicken: auswählen", "Drag: move · Click: select")}</p>}
+            {hover?.actor != null && <p className="mt-0.5 text-[0.72rem] text-white/65">{t("Ziehen: Platz ändern · Klicken: Kostüm", "Drag: move · Click: costume")}</p>}
             {hover?.movable && mode === "design" && <p className="mt-0.5 text-[0.72rem] text-white/65">{t("Klicken zum Auswählen", "Click to select")}</p>}
           </div>
         )}
@@ -646,7 +763,7 @@ export default function RoomViewer({ roomId, onClose, onSwitch, initialSpot }: {
       {/* Desktop und Tablet: Titel, Modus und Werkzeuge, Sprache und Schließen (bricht bei Bedarf
           um, der Schließen-Knopf bleibt sichtbar). Handy: nur Titel, Sprache und Schließen – Modus
           und Werkzeuge stehen dort in der Leiste unten (PhoneBar). */}
-      <div data-sr-hud className="pointer-events-none absolute inset-x-0 top-0 flex flex-wrap items-start justify-between gap-x-4 gap-y-2 p-4 phone:flex-nowrap phone:gap-2 phone:p-2">
+      <div data-sr-hud className={`pointer-events-none absolute inset-x-0 top-0 flex flex-wrap items-start justify-between gap-x-4 gap-y-2 p-4 phone:flex-nowrap phone:gap-2 phone:p-2 ${finder ? "invisible" : ""}`}>
         <div className={`${PANEL} pointer-events-auto flex min-w-0 items-center gap-3 py-2 pl-2 pr-4 phone:h-11 phone:gap-2 phone:bg-[#FFFBF6]/80 phone:px-3.5 phone:py-0`}>
           <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#F26A21] text-lg font-bold text-white phone:hidden">{room.letter}</span>
           <div className="min-w-0">
@@ -657,7 +774,7 @@ export default function RoomViewer({ roomId, onClose, onSwitch, initialSpot }: {
               <button
                 key={r.id}
                 type="button"
-                onClick={() => onSwitch(r.id)}
+                onClick={() => goRoom(r.id)}
                 aria-current={r.id === roomId}
                 title={t(r.title.de, r.title.en)}
                 className={`h-7 w-7 rounded-lg text-[0.78rem] font-bold transition-colors ${r.id === roomId ? "bg-[#1C120C] text-white" : "text-[#1C120C]/60 hover:bg-[#1C120C]/8"}`}
@@ -689,6 +806,7 @@ export default function RoomViewer({ roomId, onClose, onSwitch, initialSpot }: {
                     return;
                   }
                   setMode(m);
+                  setFilmOpen(false);
                   if (inspecting) leaveInspect();
                 }}
                 className={`${CHIP} flex items-center gap-1.5 ${mode === m ? "bg-[#1C120C] text-white" : "text-[#1C120C]/70 hover:bg-[#1C120C]/6"}`}
@@ -699,6 +817,19 @@ export default function RoomViewer({ roomId, onClose, onSwitch, initialSpot }: {
               </button>
             ))}
           </div>
+          {filmHere && (
+            <button
+              type="button"
+              onClick={() => (filmShown ? setFilmOpen(false) : openFilm())}
+              disabled={!ready}
+              aria-pressed={filmShown}
+              title={t("Filmset einrichten: Set, Besetzung, Kamera", "Set up the film set: set, cast, camera")}
+              className={`${PANEL} relative flex h-12 items-center gap-2 px-3.5 text-sm font-semibold hover:bg-white disabled:opacity-50 ${filmShown ? "ring-2 ring-[#F26A21]" : ""}`}
+            >
+              <ClapperIcon />
+              <span className="hidden lg:inline">{t("Filmset", "Film set")}</span>
+            </button>
+          )}
           <button
             type="button"
             onClick={() => openBoard()}
@@ -770,10 +901,10 @@ export default function RoomViewer({ roomId, onClose, onSwitch, initialSpot }: {
       </div>
 
       {/* Touch: Geh-Stick links unten */}
-      {touch && ready && !panelOpen && !inspecting && !board && !menu && <WalkStick label={t("Gehen", "Walk")} onMove={(x, y) => engineRef.current?.setStick(x, y)} />}
+      {touch && ready && !panelOpen && !inspecting && !board && !menu && !finder && <WalkStick label={t("Gehen", "Walk")} onMove={(x, y) => engineRef.current?.setStick(x, y)} />}
 
       {/* Handy: ein Knopf rechts unten – öffnet das Menü oder führt aus einem Panel zurück in den Raum */}
-      {!inspectSpot && (
+      {!inspectSpot && !finder && (
         <button
           type="button"
           data-sr-hud
@@ -788,11 +919,12 @@ export default function RoomViewer({ roomId, onClose, onSwitch, initialSpot }: {
           {waiting > 0 && !menu && !panelOpen && <span className="absolute right-0 top-0 h-3 w-3 rounded-[2px] bg-[#F26A21] ring-2 ring-white" />}
         </button>
       )}
-      {menu && !panelOpen && !inspectSpot && (
+      {menu && !panelOpen && !inspectSpot && !finder && (
       <nav data-sr-hud aria-label={t("Werkzeuge", "Tools")} className={`${PANEL} absolute bottom-20 right-4 z-[6] grid w-[17rem] [@media(max-height:520px)]:!bottom-4 [@media(max-height:520px)]:!right-20 grid-cols-3 gap-1 p-2 roomy:hidden`}>
         {(
           [
             ["project", t("Projekt", "Project"), false, "M8 5.5h11M8 12h11M8 18.5h11M4.5 5.5h.01M4.5 12h.01M4.5 18.5h.01"],
+            ...(filmHere ? ([["film", t("Filmset", "Film set"), filmShown, CLAPPER_PATH]] as const) : []),
             ...(unlocked ? ([["design", t("Gestalten", "Design"), false, "M4.5 19.5l1-4L16 5l3 3L8.5 18.5zM14 7l3 3"]] as const) : []),
             ["board", t("Whiteboard", "Whiteboard"), false, "M3.5 4.5h17v11h-17zM8 19.5l4-4 4 4M7 9.5l3 2 3-3 4 2.5"],
             ["shelf", t("Regal", "Shelf"), shelfOpen, SHELF_PATH],
@@ -827,7 +959,7 @@ export default function RoomViewer({ roomId, onClose, onSwitch, initialSpot }: {
         ))}
         <div className="col-span-3 mt-1 grid grid-cols-6 gap-1 border-t border-[#1C120C]/10 pt-2" role="group" aria-label={t("Raum wechseln", "Switch room")}>
           {ROOMS.map((r) => (
-            <button key={r.id} type="button" onClick={() => { setMenu(false); onSwitch(r.id); }} aria-current={r.id === roomId} aria-label={t(r.title.de, r.title.en)} className={`h-10 rounded-lg text-sm font-bold ${r.id === roomId ? "bg-[#1C120C] text-white" : "text-[#1C120C]/60"}`}>
+            <button key={r.id} type="button" onClick={() => { setMenu(false); goRoom(r.id); }} aria-current={r.id === roomId} aria-label={t(r.title.de, r.title.en)} className={`h-10 rounded-lg text-sm font-bold ${r.id === roomId ? "bg-[#1C120C] text-white" : "text-[#1C120C]/60"}`}>
               {r.letter}
             </button>
           ))}
@@ -894,6 +1026,24 @@ export default function RoomViewer({ roomId, onClose, onSwitch, initialSpot }: {
         </aside>
       )}
 
+      {/* Filmset: Set, Besetzung, Kamera */}
+      {filmShown && ready && (
+        <FilmPanel
+          t={t}
+          lang={lang}
+          film={film}
+          tab={filmTab}
+          onTab={setFilmTab}
+          sel={filmSel}
+          onSel={setFilmSel}
+          change={changeFilm}
+          api={filmApi}
+          takes={takes}
+          onFinder={openFinder}
+          onClose={() => setFilmOpen(false)}
+        />
+      )}
+
       {/* Lenguini, der Tutor */}
       {tutorOpen && !inspectSpot && (
         <TutorPanel
@@ -956,6 +1106,35 @@ export default function RoomViewer({ roomId, onClose, onSwitch, initialSpot }: {
               <span className="text-[0.95rem] font-semibold">{VOCAB[inspectSpot.vocab][lang]}</span>
               <span className="text-xs text-[#1C120C]/50">{other(inspectSpot.vocab)}</span>
             </button>
+            {filmHere && inspectSpot.id === "kamera" && (
+              <div className="mt-3 flex flex-wrap gap-2">
+                <button type="button" onClick={openFinder} className={`${CHIP} bg-[#F26A21] text-white hover:bg-[#C65220]`}>
+                  {t("Durch den Sucher schauen", "Look through the viewfinder")}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    leaveInspect();
+                    openFilm("kamera");
+                  }}
+                  className={`${CHIP} bg-[#1C120C]/6 hover:bg-[#1C120C]/12`}
+                >
+                  {t("Filmset einrichten", "Set up the film set")}
+                </button>
+              </div>
+            )}
+            {filmHere && inspectSpot.id === "kostuem" && (
+              <button
+                type="button"
+                onClick={() => {
+                  leaveInspect();
+                  openFilm("cast");
+                }}
+                className={`${CHIP} mt-3 bg-[#F26A21] text-white hover:bg-[#C65220]`}
+              >
+                {t("Kostüme anprobieren", "Try on costumes")}
+              </button>
+            )}
             {(inspectSpot.id === "prototypen" || inspectSpot.id === "zerlegt") && roomId === "business" && (
               <button type="button" onClick={() => setBench(true)} className={`${CHIP} mt-3 bg-[#F26A21] text-white hover:bg-[#C65220]`}>
                 {t("An der Werkbank bauen", "Build at the workbench")}
@@ -1033,7 +1212,12 @@ export default function RoomViewer({ roomId, onClose, onSwitch, initialSpot }: {
 
       {/* Grundriss */}
       {plan && ready && (
-        <MiniMap plan={plan} playerRef={playerRef} spots={room.spots.map((s) => s.id)} approved={room.tasks.filter((x) => tasks[x.id] === "approved").map((x) => x.spot)} onTeleport={(x, z) => engineRef.current?.teleport(x, z)} onSpot={(id) => engineRef.current?.inspect(id)} hidden={mode === "project" || onWall || touch} />
+        <MiniMap plan={plan} playerRef={playerRef} spots={room.spots.map((s) => s.id)} approved={room.tasks.filter((x) => tasks[x.id] === "approved").map((x) => x.spot)} onTeleport={(x, z) => engineRef.current?.teleport(x, z)} onSpot={(id) => engineRef.current?.inspect(id)} hidden={mode === "project" || onWall || touch || finder || filmShown} />
+      )}
+
+      {/* Sucher der A-Kamera */}
+      {finder && filmHere && ready && (
+        <Viewfinder t={t} lang={lang} film={film} change={changeFilm} api={filmApi} takes={takes} onTake={(k) => setTakes((l) => [...l.slice(-7), k])} touch={touch} onClose={closeFinder} />
       )}
 
       {/* Whiteboard des Raums */}

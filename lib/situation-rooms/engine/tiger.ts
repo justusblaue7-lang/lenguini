@@ -22,6 +22,23 @@ import { HAND, INK, ORANGE, SANS } from "./textures";
 export type { TigerPose };
 export type TutorProp = "clipboard" | "book" | "sketchpad" | "spoon" | null;
 
+/**
+ * Aussehen einer Figur: Fell (Grund, Weiß, Streifen), Augen, Oberteil (Farbe, zweite Farbe für das
+ * Muster, Bündchen), Muster (0 einfarbig, 1 gestreift, 2 kariert), Brustdruck an/aus. Ohne Angabe
+ * sieht der Tiger aus wie Lenguini.
+ */
+export interface TigerLook {
+  fur: string;
+  white: string;
+  black: string;
+  eyes: string;
+  shirt: string;
+  shirt2: string;
+  trim: string;
+  pattern: 0 | 1 | 2;
+  print: boolean;
+}
+
 const COLORS = {
   fur: "#F28A22",
   white: "#FBF0DC",
@@ -32,6 +49,17 @@ const COLORS = {
   mouth: "#7A1E1B",
   tongue: "#EF7C79",
 };
+
+/** Lenguini selbst */
+export const LENGUINI_LOOK: TigerLook = { fur: COLORS.fur, white: COLORS.white, black: COLORS.black, eyes: "#7a4220", shirt: COLORS.shirt, shirt2: COLORS.shirt, trim: COLORS.trim, pattern: 0, print: true };
+
+/** Farbwerte einer Figur – alle Fellmaterialien des Tigers teilen sie (Umfärben ohne neuen Shader) */
+type LookUniforms = Record<"uFur" | "uWhite" | "uBlack" | "uShirt" | "uShirt2" | "uTrim", { value: THREE.Color }> & Record<"uPattern" | "uPrintOn", { value: number }>;
+
+function lookUniforms(l: TigerLook): LookUniforms {
+  const c = (hex: string) => ({ value: new THREE.Color(hex) });
+  return { uFur: c(l.fur), uWhite: c(l.white), uBlack: c(l.black), uShirt: c(l.shirt), uShirt2: c(l.shirt2), uTrim: c(l.trim), uPattern: { value: l.pattern }, uPrintOn: { value: l.print ? 1 : 0 } };
+}
 
 const sub = (a: [number, number, number], b: [number, number, number]): [number, number, number] => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
 const clamp = (v: number, a: number, b: number) => Math.min(b, Math.max(a, v));
@@ -159,16 +187,12 @@ const furShells = () => ({ phone: 0, mid: 9, high: 16 })[quality().tier];
  * Fell, Shirt, Nase, Mund – gezeichnet aus den Feldern im Netz (F0, F1). `shell`: die Schalen des
  * Fells; jede Schale liegt etwas weiter außen und lässt nur die Haarquerschnitte stehen.
  */
-function furMaterial(print?: { tex: THREE.Texture; rect: [number, number, number, number] }, shell = false) {
+function furMaterial(U: LookUniforms, print?: { tex: THREE.Texture; rect: [number, number, number, number] }, shell = false) {
   const m: THREE.MeshStandardMaterial = new THREE.MeshStandardMaterial({ color: "#ffffff", roughness: 0.82 });
   const shells = furShells();
   const c = (hex: string) => ({ value: new THREE.Color(hex) });
   m.onBeforeCompile = (sh) => {
-    sh.uniforms.uFur = c(COLORS.fur);
-    sh.uniforms.uWhite = c(COLORS.white);
-    sh.uniforms.uBlack = c(COLORS.black);
-    sh.uniforms.uShirt = c(COLORS.shirt);
-    sh.uniforms.uTrim = c(COLORS.trim);
+    Object.assign(sh.uniforms, U);
     sh.uniforms.uNose = c(COLORS.nose);
     sh.uniforms.uMouth = c(COLORS.mouth);
     sh.uniforms.uTongue = c(COLORS.tongue);
@@ -205,7 +229,8 @@ varying vec3 vF1;
 varying vec3 vLocal;
 varying vec3 vObjN;
 varying vec2 vFurH;
-uniform vec3 uFur, uWhite, uBlack, uShirt, uTrim, uNose, uMouth, uTongue;
+uniform vec3 uFur, uWhite, uBlack, uShirt, uShirt2, uTrim, uNose, uMouth, uTongue;
+uniform float uPattern, uPrintOn;
 uniform vec4 uPrintR;
 ${print ? "uniform sampler2D uPrint;" : ""}
 float aaStep(float e, float v) { float w = max(fwidth(v), 1e-5) * 0.75; return smoothstep(e - w, e + w, v); }
@@ -215,8 +240,20 @@ float hash3(vec3 p) { return fract(sin(dot(p, vec3(12.9898, 78.233, 37.719))) * 
         "vec4 diffuseColor = vec4( diffuse, opacity );",
         `vec3 baseC = uFur;
 baseC = mix(baseC, uWhite, aaStep(0.0, vF0.y));
-// Shirt: leicht meliert (getragener Baumwollstoff), orange Bündchen an Kragen und Ärmeln
-vec3 cloth = uShirt * (0.9 + 0.22 * hash3(floor(vLocal * 220.0)));
+// Shirt: leicht meliert (getragener Baumwollstoff), Bündchen an Kragen und Ärmeln. Muster:
+// Ringel quer (4,5 cm) oder Vichy-Karo (7 cm) – Dreieckswellen mit Kantenglättung
+vec3 shirtC = uShirt;
+if (uPattern > 0.5) {
+  float by = aaStep(0.25, abs(fract(vLocal.y * (uPattern < 1.5 ? 22.0 : 14.0)) - 0.5));
+  if (uPattern < 1.5) shirtC = mix(uShirt2, uShirt, by);
+  else {
+    float ux = aaStep(0.25, abs(fract(vLocal.x * 14.0) - 0.5));
+    float uz = aaStep(0.25, abs(fract(vLocal.z * 14.0) - 0.5));
+    float bx = mix(ux, uz, smoothstep(0.35, 0.75, abs(vObjN.x)));
+    shirtC = mix(uShirt, uShirt2, (bx + by) * 0.5);
+  }
+}
+vec3 cloth = shirtC * (0.9 + 0.22 * hash3(floor(vLocal * 220.0)));
 if (vF0.w > 0.5) cloth = mix(uTrim, cloth, aaStep(0.017, vF0.z));
 ${
   print
@@ -226,7 +263,7 @@ ${
   vec2 puv = (vLocal.xy - uPrintR.xy) / (2.0 * uPrintR.zw) + 0.5;
   vec4 pc = texture(uPrint, puv);
   float inPrint = step(-1.5, -vF1.z) * step(0.02, vF0.z) * step(0.2, vObjN.z) * step(0.0, puv.x) * step(puv.x, 1.0) * step(0.0, puv.y) * step(puv.y, 1.0);
-  cloth = mix(cloth, pc.rgb, pc.a * inPrint);
+  cloth = mix(cloth, pc.rgb, pc.a * inPrint * uPrintOn);
 }`
     : ""
 }
@@ -414,20 +451,26 @@ function printTexture() {
   return t;
 }
 
-function eyeTexture() {
-  const c = document.createElement("canvas");
+function eyeTexture(iris = "#7a4220", into?: HTMLCanvasElement) {
+  const c = into ?? document.createElement("canvas");
   c.width = c.height = 512;
   const g = c.getContext("2d")!;
+  const tone = (k: number) => {
+    const col = new THREE.Color(iris);
+    if (k > 1) col.lerp(new THREE.Color("#ffffff"), Math.min(0.6, k - 1));
+    else col.multiplyScalar(k);
+    return `#${col.getHexString()}`;
+  };
   g.fillStyle = "#FCF9F2";
   g.fillRect(0, 0, 512, 512);
   // große warmbraune Iris mit dunklem Rand, leicht nach oben: freundlich und wach
   const cx = 256;
   const cy = 244;
   const ir = g.createRadialGradient(cx - 10, cy - 30, 16, cx, cy, 150);
-  ir.addColorStop(0, "#a8682f");
-  ir.addColorStop(0.55, "#7a4220");
-  ir.addColorStop(0.88, "#4a2612");
-  ir.addColorStop(1, "#24130a");
+  ir.addColorStop(0, tone(1.28));
+  ir.addColorStop(0.55, tone(1));
+  ir.addColorStop(0.88, tone(0.6));
+  ir.addColorStop(1, tone(0.3));
   g.fillStyle = ir;
   g.beginPath();
   g.arc(cx, cy, 146, 0, Math.PI * 2);
@@ -526,27 +569,61 @@ export class Tiger {
   private pose: TigerPose;
   /** Mittelpunkt des Kopfs in Weltkoordinaten (für Sprechblase und Blickziel) */
   readonly headWorld = new THREE.Vector3();
+  /** Halsansatz (lokal): hier sitzen Schal, Halstuch und Fliege */
+  readonly neckAt = new THREE.Vector3();
+  private U: LookUniforms;
+  private look: TigerLook;
+  private lidMat: THREE.MeshLambertMaterial | null = null;
+  private eyeCanvas: HTMLCanvasElement | null = null;
+  private eyeTex: THREE.Texture | null = null;
 
-  private constructor(pose: TigerPose) {
+  private constructor(pose: TigerPose, look: TigerLook) {
     this.pose = pose;
+    this.look = { ...look };
+    this.U = lookUniforms(look);
   }
 
-  /** `prop` ersetzt die Requisite der Haltung (z. B. Kochlöffel statt Klemmbrett in der Küche). */
-  static async create(pose: TigerPose, t: (de: string, en: string) => string, seat?: number, prop?: TutorProp): Promise<Tiger> {
+  /**
+   * `prop` ersetzt die Requisite der Haltung (z. B. Kochlöffel statt Klemmbrett in der Küche);
+   * `look` färbt Fell, Augen und Oberteil um (Darsteller im Filmset).
+   */
+  static async create(pose: TigerPose, t: (de: string, en: string) => string, seat?: number, prop?: TutorProp, look: TigerLook = LENGUINI_LOOK): Promise<Tiger> {
     const geo = await tigerGeometry(pose, seat);
-    const tg = new Tiger(pose);
+    const tg = new Tiger(pose, look);
     tg.build(geo, t, prop);
     return tg;
   }
 
+  /** Neu einkleiden: Fell, Augen, Oberteil (sofort, ohne neue Netze oder Shader). */
+  setLook(l: TigerLook) {
+    const U = this.U;
+    U.uFur.value.set(l.fur);
+    U.uWhite.value.set(l.white);
+    U.uBlack.value.set(l.black);
+    U.uShirt.value.set(l.shirt);
+    U.uShirt2.value.set(l.shirt2);
+    U.uTrim.value.set(l.trim);
+    U.uPattern.value = l.pattern;
+    U.uPrintOn.value = l.print ? 1 : 0;
+    this.lidMat?.color.set(l.fur);
+    if (l.eyes !== this.look.eyes && this.eyeCanvas && this.eyeTex) {
+      eyeTexture(l.eyes, this.eyeCanvas);
+      this.eyeTex.needsUpdate = true;
+    }
+    this.look = { ...l };
+  }
+
   private build(geo: TigerGeo, t: (de: string, en: string) => string, propOverride?: TutorProp) {
-    const fur = furMaterial();
+    const fur = furMaterial(this.U);
     const printTex = printTexture();
-    const furPrint = furMaterial({ tex: printTex, rect: geo.meta.print });
+    const furPrint = furMaterial(this.U, { tex: printTex, rect: geo.meta.print });
     this.mats.push(furPrint);
     this.texs.push(printTex);
-    const lidMat = windowLit(new THREE.MeshLambertMaterial({ color: COLORS.fur }));
-    const eyeTex = eyeTexture();
+    const lidMat = windowLit(new THREE.MeshLambertMaterial({ color: this.look.fur }));
+    this.lidMat = lidMat;
+    const eyeTex = eyeTexture(this.look.eyes);
+    this.eyeCanvas = eyeTex.image as HTMLCanvasElement;
+    this.eyeTex = eyeTex;
     const eyeMat = trackMat(dress(new THREE.MeshStandardMaterial({ map: eyeTex, emissive: new THREE.Color("#ffffff"), emissiveMap: eyeTex, emissiveIntensity: 0.1 }), "ceramic"));
     eyeMat.roughness = 0.07;
     const dark = windowLit(new THREE.MeshLambertMaterial({ color: "#2a1f1a" }));
@@ -563,7 +640,7 @@ export class Tiger {
     };
 
     // Fellschalen: dasselbe Netz, mehrfach nach außen versetzt gezeichnet
-    const shellMat = furShells() ? furMaterial(undefined, true) : null;
+    const shellMat = furShells() ? furMaterial(this.U, undefined, true) : null;
     if (shellMat) this.mats.push(shellMat);
     const coat = (g: THREE.BufferGeometry, parent: THREE.Object3D) => {
       if (!shellMat) return;
@@ -587,6 +664,7 @@ export class Tiger {
     mesh(geo.body, furPrint, this.root);
     coat(geo.body, this.root);
     this.head.position.set(...sk.headPivot);
+    this.neckAt.set(sk.headPivot[0], sk.headPivot[1] - 0.04, sk.headPivot[2] - 0.005);
     // großer Kopf wie beim Maskottchen
     this.head.scale.setScalar(1.08);
     this.root.add(this.head);
@@ -644,7 +722,7 @@ export class Tiger {
     coat(geo.tail, this.tail);
 
     // Requisiten
-    const prop = propOverride ?? sk.prop;
+    const prop = propOverride === undefined ? sk.prop : propOverride;
     if (prop === "spoon") {
       // Holzkochlöffel in der linken Hand, schräg vor der Brust
       const wood = windowLit(new THREE.MeshLambertMaterial({ color: "#c08a55" }));

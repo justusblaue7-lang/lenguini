@@ -220,8 +220,8 @@ const T: Record<RoomId, { brief: ES_FR; tasks: Record<string, TaskES_FR> }> = {
   },
   studio: {
     brief: {
-      es: "En una azotea en pleno centro de Florencia está el decorado de tu serie: el desván de un cartógrafo, cuyos arcos enmarcan la cúpula de la catedral y el campanario. Cámara, luz, sonido, vestuario y atrezo te esperan. Desarrollas la serie en español y escribes el guion del primer episodio.",
-      fr: "Sur un toit-terrasse au cœur de Florence se dresse le décor de ta série : la mansarde d’un cartographe, dont les arcs encadrent la coupole de la cathédrale et le campanile. Caméra, lumière, son, costumes et accessoires t’attendent. Tu développes la série en français et tu écris le scénario du premier épisode.",
+      es: "Ruedas tu serie en el plató 1 de Lenguini Film Studios. Sobre el escenario montas tu propio decorado: Florencia, Venecia, la Quinta Avenida de Nueva York, las Montañas Rocosas o la selva. Repartes hasta tres papeles, eliges su vestuario y colocas a cada personaje en su sitio. A través del visor de la cámara eliges el objetivo y el plano y capturas tu escena. Desarrollas la serie en español y escribes el guion del primer episodio.",
+      fr: "Tu tournes ta série sur le plateau 1 des Lenguini Film Studios. Sur la scène, tu installes ton propre décor : Florence, Venise, la Cinquième Avenue à New York, les Montagnes Rocheuses ou la jungle. Tu distribues jusqu’à trois rôles, choisis leurs costumes et places chacun à sa marque. Dans le viseur de la caméra, tu choisis l’objectif et la valeur de plan, et tu enregistres ta scène. Tu développes la série en français et tu écris le scénario du premier épisode.",
     },
     tasks: {
       logline: {

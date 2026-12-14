@@ -1,4 +1,5 @@
 import { quality } from "./quality";
+import { loadFilm, type SetId } from "../film";
 import type { RoomId } from "../rooms";
 
 /**
@@ -10,7 +11,6 @@ export const BACKDROP_OF: Partial<Record<RoomId, string>> = {
   frieden: "lake",
   zukunft: "zukunft",
   business: "fleet",
-  studio: "florenz",
 };
 
 /** Bildbreiten je Gerätestufe */
@@ -20,18 +20,24 @@ const WIDTHS: Record<string, { high: number; mid: number; phone: number }> = {
   fleet: { high: 4096, mid: 4096, phone: 2048 },
   sky: { high: 4096, mid: 4096, phone: 2048 },
   zukunft: { high: 8192, mid: 4096, phone: 4096 },
-  florenz: { high: 3840, mid: 3840, phone: 2048 },
 };
 
 export function backdropFile(name: string, mood: "day" | "dusk" | "night") {
   return `/situation-rooms/bg/${name}-${mood}-${WIDTHS[name][quality().tier]}.webp`;
 }
 
+/** Prospekt eines Filmsets (Raum E): bedrucktes Bild für den Bogen hinter der Kulisse */
+export function filmBackingUrl(id: SetId) {
+  return `/situation-rooms/film/${id}-${quality().tier === "phone" ? 2048 : 4096}.webp`;
+}
+
 /** Tagesbild der Fernsicht vorab in den HTTP-Cache holen (Raumwahl auf der Startseite). */
 export function prefetchBackdropFor(id: RoomId) {
+  if (typeof window === "undefined") return;
   const name = BACKDROP_OF[id];
-  if (!name || typeof window === "undefined") return;
-  const url = backdropFile(name, "day");
+  // Filmstudio: der Prospekt des zuletzt gewählten Sets
+  const url = id === "studio" ? filmBackingUrl(loadFilm().set) : name ? backdropFile(name, "day") : null;
+  if (!url) return;
   if (seen.has(url)) return;
   seen.add(url);
   void fetch(url, { priority: "low" } as RequestInit).catch(() => seen.delete(url));

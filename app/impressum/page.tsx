@@ -87,8 +87,8 @@ export default function ImpressumPage() {
         <LegalLink href="https://creativecommons.org/licenses/by/2.0/">CC BY 2.0</LegalLink>;
         Freiburg – Arnold Plesse, Amsterdam – Gabriele Giuseppini, jeweils{" "}
         <LegalLink href="https://creativecommons.org/licenses/by/3.0/">CC BY 3.0</LegalLink>;
-        Dom und Campanile von Florenz, gesehen von der Loggia dei Lanzi (Fernsicht
-        im Filmset, Himmel freigestellt) – Etienne (Li),{" "}
+        Dom und Campanile von Florenz, gesehen von der Loggia dei Lanzi (Prospekt
+        des Filmsets „Florenz“, Himmel freigestellt) – Etienne (Li),{" "}
         <LegalLink href="https://creativecommons.org/licenses/by-sa/3.0/">CC BY-SA 3.0</LegalLink>.
         Bearbeitete Fassungen der CC-BY-SA-Fotos stehen unter derselben Lizenz.
       </P>

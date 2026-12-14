@@ -352,11 +352,16 @@ export function boomMic(o: { metal: Mat; black: Mat; fur: Mat }, reach = 3.2, he
   }
   C(g, 0.018, 0.018, height - 0.05, o.metal, 0, 0.0, 0, 10);
   C(g, 0.03, 0.03, 0.08, o.black, 0, height - 0.08, 0, 12);
-  const tip: V3 = [0, height + 0.55, reach];
-  rod(g, [0, height - 0.35, -0.9], tip, 0.014, o.black, 10);
-  M(G.cyl(0.035, 0.035, 0.08, 12), o.black, [0, height - 0.35 + (0.55 + 0.35) * (0.9 / (reach + 0.9)), 0], [0, 0, Math.PI / 2], g);
+  // Angel mit Mikrofon dreht sich im Gelenk oben am Stativ (userData.pole; Tiefpunkt des Windschutzes in userData.tip)
+  const yp = height - 0.35 + (0.55 + 0.35) * (0.9 / (reach + 0.9));
+  const pole = group(g, [0, yp, 0]);
+  g.userData.pole = pole;
+  const tip: V3 = [0, height + 0.55 - yp, reach];
+  pole.userData.tip = new THREE.Vector3(0, tip[1] - 0.26, reach + 0.08);
+  rod(pole, [0, height - 0.35 - yp, -0.9], tip, 0.014, o.black, 10);
+  M(G.cyl(0.035, 0.035, 0.08, 12), o.black, [0, 0, 0], [0, 0, Math.PI / 2], pole);
   // Mikrofon nach unten geneigt
-  const mic = group(g, tip);
+  const mic = group(pole, tip);
   mic.rotation.x = 0.55;
   B(mic, 0.03, 0.1, 0.03, o.black, 0, -0.1, 0);
   const fur = group(mic, [0, -0.14, 0.05]);

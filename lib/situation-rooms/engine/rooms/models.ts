@@ -15,10 +15,8 @@ export const ROOM_MODELS: Record<RoomId, string[]> = {
     "book_encyclopedia_set_01", "round_wooden_table_02", "Lantern_01", "round_spectacles", "alarm_clock_01", "magnifying_glass_01",
   ],
   zukunft: ["pachira_aquatica_01", "fern_02", "calathea_orbifolia_01", "potted_plant_04", "binder_notebook"],
-  studio: [
-    "pachira_aquatica_01", "planter_pot_clay", "wooden_ladder_02", "Megaphone_01", "CoffeeCart_01", "magnifying_glass_01", "round_spectacles", "brass_candleholders",
-    "book_encyclopedia_set_01", "dining_chair_02", "treasure_chest", "marble_bust_01", "side_table_tall_01", "dutch_ship_medium", "Lantern_01", "metal_toolbox", "handsaw_wood", "measuring_tape_01",
-  ],
+  // Filmstudio: nur was die fünf Sets brauchen (Florenz, Venedig, Rocky Mountains, Dschungel)
+  studio: ["lion_head", "marble_bust_01", "round_wooden_table_02", "dining_chair_02", "wine_barrel_01", "Lantern_01", "wooden_crate_01", "fern_02", "calathea_orbifolia_01"],
   business: [
     "vintage_electric_kettle", "circuit_board", "retro_multimeter", "screwdrivers_02", "pliers", "lightbulb_01", "measuring_tape_01", "adjustable_wrench", "round_spectacles",
     "metal_stool_01", "metal_stool_03", "cross_pein_hammer", "handsaw_wood", "wall_clock", "wooden_table_02", "drill_press_01", "bench_vice_01", "Drill_01", "steel_frame_shelves_01",
