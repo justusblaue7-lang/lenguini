@@ -12,7 +12,7 @@ export const ROOM_MODELS: Record<RoomId, string[]> = {
   ],
   bestseller: [
     "ArmChair_01", "Ottoman_01", "Rockingchair_01", "dining_chair_02", "treasure_chest", "vintage_suitcase", "brass_candleholders", "side_table_tall_01", "marble_bust_01", "dutch_ship_medium",
-    "book_encyclopedia_set_01", "round_wooden_table_02", "Lantern_01", "round_spectacles", "alarm_clock_01", "magnifying_glass_01",
+    "book_encyclopedia_set_01", "round_wooden_table_02", "Lantern_01", "round_spectacles", "alarm_clock_01", "magnifying_glass_01", "GreenChair_01", "CashRegister_01", "potted_plant_04",
   ],
   zukunft: ["pachira_aquatica_01", "fern_02", "calathea_orbifolia_01", "potted_plant_04", "binder_notebook"],
   // Filmstudio: nur was die fünf Sets brauchen (Florenz, Venedig, Rocky Mountains, Dschungel)

@@ -4,6 +4,7 @@ import type { WalkZone } from "./nav";
 import type { FloorId, LightId } from "../store";
 import type { TigerPose } from "./tiger-geo";
 import type { StageSpec } from "./film/stage";
+import type { CastId, Outfit } from "../film";
 
 /** Was ein Raum-Bauplan vom Viewer bekommt. */
 export interface SpotView {
@@ -13,6 +14,8 @@ export interface SpotView {
   fit?: { w: number; h: number; max: number };
   /** Objekt fährt (Kamerawagen): Markierung folgt ihm, mit diesem Versatz zum Ursprung */
   follow?: V3;
+  /** ohne Umriss (z. B. Legerios Theke: daneben öffnet sich gleich ein Panel) */
+  plain?: boolean;
 }
 
 export interface PlaceOpts {
@@ -43,6 +46,27 @@ export interface TutorSpec {
   y?: number;
   /** andere Requisite als die der Haltung (Küche: Kochlöffel) */
   prop?: "clipboard" | "book" | "spoon" | null;
+}
+
+/**
+ * Eine weitere Figur im Raum – ein Tiger aus dem Filmfundus (Fell, Oberteil, Hut, Brille, Halstuch),
+ * z. B. Legerio, der Verleger, hinter seiner Ladentheke. Schaut wie Lenguini zu, wer näher kommt.
+ */
+export interface FigureSpec {
+  id: string;
+  cast: CastId;
+  outfit: Outfit;
+  pose: TigerPose;
+  /** Sitzhöhe (nur sitzend) */
+  seat?: number;
+  prop?: "clipboard" | "book" | "sketchpad" | "spoon" | null;
+  x: number;
+  z: number;
+  ry: number;
+  y?: number;
+  level?: number;
+  /** Wort beim Zeigen, Spot beim Anklicken */
+  meta?: ItemMeta;
 }
 
 /** Stadtmodell: Mitte der Rasterfläche, Höhe der Tischplatte, Drehung um y. */
@@ -104,6 +128,14 @@ export interface RoomCtx {
   plan(r: PlanRect): void;
   /** Lenguini, der Tutor, in diesem Raum */
   tutor(spec: TutorSpec): void;
+  /** weitere Figur (eigenes Fell und Kostüm) */
+  figure(spec: FigureSpec): void;
+  /**
+   * Buchumschlag aus dem Verlag: Platz `slot` der Liste `list` („own“ = eigene veröffentlichte
+   * Bücher, „shop“ = Auslage im Laden), gefüllt über `setBooks` der Engine. `fallback` steht da,
+   * solange die Liste dort nichts hat; `ei` hellt den Umschlag in dunklen Räumen auf.
+   */
+  coverSlot(list: "own" | "shop", slot: number, o?: { fallback?: THREE.Texture; ei?: number }): THREE.Material;
   /** Stadtmodell (Bausteine verschiebbar) */
   city(spec: CitySpec): void;
   /** Rückruf bei jedem Wechsel der Lichtstimmung (z. B. gemaltes Fensterbild Tag/Nacht) */

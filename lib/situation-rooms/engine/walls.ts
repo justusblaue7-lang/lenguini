@@ -485,7 +485,8 @@ export function novelShelf(ctx: RoomCtx, t: T, o: { wood: THREE.Material; brass:
             c.font = `700 210px ${SERIF}`;
             c.fillText("?", cw / 2, 680);
           }, { wrap: false });
-      M(G.plane(w, H), imageMat(map, 0.05), [0, H / 2, 0.0026], undefined, b, { noShadow: true });
+      // der freie Platz zeigt das neueste eigene Buch aus dem Verlag Legerio (sonst „Dein Roman ?“)
+      M(G.plane(w, H), n ? imageMat(map, 0.05) : ctx.coverSlot("own", 0, { fallback: map, ei: 0.05 }), [0, H / 2, 0.0026], undefined, b, { noShadow: true });
     }
   });
   // Messingschild und Bilderleuchte

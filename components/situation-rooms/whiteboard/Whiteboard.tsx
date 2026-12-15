@@ -13,6 +13,7 @@ import {
   boxOf,
   contentBox,
   edgeD,
+  edgeMid,
   intersects,
   isEdge,
   isNode,
@@ -70,11 +71,21 @@ type Drag =
 
 interface Props {
   roomId: string;
+  /** eigenes Board statt des Raum-Boards (z. B. eine Mindmap im Manuskript) */
+  boardId?: string;
   letter: string;
   title: string;
+  /** Zeile über dem Titel (Standard: „Whiteboard“) */
+  kicker?: string;
   t: (de: string, en: string) => string;
   /** Aufgabe, aus der das Whiteboard geöffnet wurde (sonst die erste offene) */
   focusTask?: string | null;
+  /** Thema in der Mitte der Feynman-Vorlage (sonst das des Raums) */
+  topic?: [string, string];
+  /** leeres Board gleich mit der Feynman-Vorlage öffnen */
+  autoFeynman?: boolean;
+  /** eigener Auftrag statt der Aufgabenstellung des Raums (bekommt den aktuellen Inhalt) */
+  brief?: (items: BoardItem[]) => ReactNode;
   onClose(doc: BoardDoc): void;
 }
 
@@ -83,8 +94,15 @@ const MAX_K = 4;
 const ORANGE = "#F26A21";
 const isMac = () => typeof navigator !== "undefined" && /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent);
 
-export function Whiteboard({ roomId, letter, title, t, focusTask = null, onClose }: Props) {
-  const initial = useMemo(() => loadBoard(roomId), [roomId]);
+export function Whiteboard({ roomId, boardId, letter, title, kicker, t, focusTask = null, topic, autoFeynman = false, brief, onClose }: Props) {
+  const key = boardId ?? roomId;
+  // beim Öffnen laden (das Board wird je Schlüssel neu eingehängt); leer + Vorlage → Feynman
+  const [initial] = useState<BoardDoc>(() => {
+    const d = loadBoard(key);
+    if (d.items.length || !autoFeynman) return d;
+    const portrait = typeof window !== "undefined" && window.innerHeight > window.innerWidth * 1.15;
+    return { v: 1, items: feynmanItems(roomId, 0, 0, t, portrait, topic) };
+  });
   const [items, setItemsState] = useState<BoardItem[]>(initial.items);
   const [view, setViewState] = useState<View>(initial.view ?? { x: 0, y: 0, k: 1 });
   const [sel, setSel] = useState<string[]>([]);
@@ -104,6 +122,8 @@ export function Whiteboard({ roomId, letter, title, t, focusTask = null, onClose
   const [space, setSpace] = useState(false);
   const [busy, setBusy] = useState(false);
   const [shown, setShown] = useState(false);
+  /** Doppelklick auf einen Verbinder: Beschriftungsfeld fokussieren */
+  const [labelAsk, setLabelAsk] = useState(0);
 
   const stageRef = useRef<HTMLDivElement>(null);
   // Rechtsklick → Einfügen: ein unsichtbares Eingabefeld unter dem Mauszeiger, damit das
@@ -230,10 +250,10 @@ export function Whiteboard({ roomId, letter, title, t, focusTask = null, onClose
   // Speichern (verzögert)
   useEffect(() => {
     const id = window.setTimeout(() => {
-      if (!saveBoard(roomId, { v: 1, items, view })) say(t("Speicher voll – bitte ein paar Bilder entfernen.", "Storage full – please remove a few images."));
+      if (!saveBoard(key, { v: 1, items, view })) say(t("Speicher voll – bitte ein paar Bilder entfernen.", "Storage full – please remove a few images."));
     }, 400);
     return () => window.clearTimeout(id);
-  }, [items, view, roomId, say, t]);
+  }, [items, view, key, say, t]);
 
   // ---------------------------------------------------------------------------
   // Bearbeiten
@@ -417,6 +437,18 @@ export function Whiteboard({ roomId, letter, title, t, focusTask = null, onClose
     [commit],
   );
 
+  /** Beschriftung eines Verbinders setzen (nach ID – die Auswahl kann schon gewechselt haben) */
+  const setEdgeLabel = useCallback(
+    (id: string, label: string) => {
+      const v = label.trim();
+      const list = itemsRef.current;
+      const e = list.find((i) => i.id === id);
+      if (!e || !isEdge(e) || (e.label ?? "") === v) return;
+      commit(list.map((i) => (i.id === id ? { ...e, label: v || undefined } : i)));
+    },
+    [commit],
+  );
+
   const insertItems = useCallback(
     (list: BoardItem[], select: string[], edit?: string) => {
       commit([...itemsRef.current, ...list]);
@@ -434,13 +466,13 @@ export function Whiteboard({ roomId, letter, title, t, focusTask = null, onClose
   const startFeynman = useCallback(() => {
     const [cx, cy] = centerWorld();
     const st = stageRef.current?.getBoundingClientRect();
-    const list = feynmanItems(roomId, cx, cy, t, !!st && st.height > st.width * 1.15);
+    const list = feynmanItems(roomId, cx, cy, t, !!st && st.height > st.width * 1.15, topic);
     commit([...itemsRef.current, ...list]);
     setSel([list[0].id]);
     setTool("select");
     requestAnimationFrame(() => fit([...itemsRef.current], 1));
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [commit, fit, roomId, t]);
+  }, [commit, fit, roomId, t, topic]);
 
   const addImage = useCallback(
     async (file: Blob, at?: [number, number]) => {
@@ -486,9 +518,9 @@ export function Whiteboard({ roomId, letter, title, t, focusTask = null, onClose
     const active = document.activeElement as HTMLElement | null;
     if (active?.isContentEditable) active.blur();
     const doc: BoardDoc = { v: 1, items: itemsRef.current, view: viewRef.current };
-    saveBoard(roomId, doc);
+    saveBoard(key, doc);
     onClose(doc);
-  }, [onClose, roomId]);
+  }, [onClose, key]);
 
   // ---------------------------------------------------------------------------
   // Zeiger
@@ -819,6 +851,7 @@ export function Whiteboard({ roomId, letter, title, t, focusTask = null, onClose
       lastTap.current = null;
       const n = tapId ? itemsRef.current.find((i) => i.id === tapId) : null;
       if (n && isNode(n)) startEdit(n.id, false);
+      else if (n && isEdge(n)) setLabelAsk((k) => k + 1);
       else if (!tapId && tool === "select") {
         const note = makeNode("note", wx, wy, { fill: noteFill });
         insertItems([note], [note.id], note.id);
@@ -1124,6 +1157,25 @@ export function Whiteboard({ roomId, letter, title, t, focusTask = null, onClose
             )}
           </svg>
 
+          {/* Beschriftungen der Verbinder */}
+          {edges.map((e) => {
+            if (!e.label?.trim()) return null;
+            const a = byId.get(e.from);
+            const b = byId.get(e.to);
+            if (!a || !b || !isNode(a) || !isNode(b)) return null;
+            const [mx, my] = edgeMid(a, b, e.curve);
+            return (
+              <div
+                key={`l-${e.id}`}
+                data-edge={e.id}
+                className={`absolute -translate-x-1/2 -translate-y-1/2 whitespace-nowrap rounded-[2px] border-[1.5px] bg-white px-2 py-[3px] text-[15px] font-semibold leading-[18px] text-[#1C120C] ${selSet.has(e.id) ? "outline outline-2 outline-[#F26A21]" : ""}`}
+                style={{ left: mx, top: my, borderColor: INKS[e.color].c, pointerEvents: tool === "select" ? "auto" : "none", cursor: "pointer" }}
+              >
+                {e.label.trim()}
+              </div>
+            );
+          })}
+
           {/* Knoten */}
           {nodes.map((n) => (
             <NodeView key={n.id} n={n} editing={editing === n.id} linkOver={link?.over === n.id} tool={tool} onCommit={commitText} onGrow={growNode} onTab={(id, text) => {
@@ -1233,6 +1285,8 @@ export function Whiteboard({ roomId, letter, title, t, focusTask = null, onClose
           }}
           onInk={(c) => patchSel((i) => (isEdge(i) || isStroke(i) ? { ...i, color: c } : i))}
           onEdge={(p) => patchSel((i) => (isEdge(i) ? { ...i, ...p } : i))}
+          focusLabel={labelAsk}
+          onLabel={setEdgeLabel}
           onDuplicate={duplicate}
           onFront={toFront}
           onDelete={deleteSel}
@@ -1245,7 +1299,7 @@ export function Whiteboard({ roomId, letter, title, t, focusTask = null, onClose
         <div className="pointer-events-auto flex min-w-0 items-center gap-3 rounded-2xl bg-white/95 py-2 pl-2 pr-4 max-md:gap-2 max-md:pr-2 shadow-[0_10px_30px_rgba(60,30,15,0.12)] ring-1 ring-[#1C120C]/8 backdrop-blur">
           <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#F26A21] text-lg font-bold text-white">{letter}</span>
           <div className="min-w-0">
-            <p className="text-[0.68rem] font-semibold uppercase tracking-[0.2em] text-[#C65220]/80">Whiteboard</p>
+            <p className="text-[0.68rem] font-semibold uppercase tracking-[0.2em] text-[#C65220]/80">{kicker ?? "Whiteboard"}</p>
             <p className="max-w-[16rem] truncate text-[0.98rem] font-semibold leading-tight max-md:max-w-[9rem]">{title}</p>
           </div>
           <div className="ml-2 flex items-center gap-0.5 border-l border-[#1C120C]/10 pl-2 max-md:ml-0 max-md:pl-1">
@@ -1279,7 +1333,7 @@ export function Whiteboard({ roomId, letter, title, t, focusTask = null, onClose
 
       {/* Aufgabenstellung */}
       <div className="pointer-events-none absolute right-4 top-[5.25rem] z-[3] flex justify-end max-md:left-2 max-md:right-2 max-md:top-[7.25rem]">
-        <WhiteboardTask focus={focusTask} />
+        {brief ? brief(items) : <WhiteboardTask focus={focusTask} />}
       </div>
 
       {/* Werkzeuge */}
@@ -1614,6 +1668,8 @@ function ContextBar({
   onBold,
   onInk,
   onEdge,
+  focusLabel,
+  onLabel,
   onDuplicate,
   onFront,
   onDelete,
@@ -1630,6 +1686,9 @@ function ContextBar({
   onBold(): void;
   onInk(c: InkId): void;
   onEdge(p: Partial<BoardEdge>): void;
+  /** Zähler: bei jeder Erhöhung das Beschriftungsfeld fokussieren */
+  focusLabel: number;
+  onLabel(id: string, label: string): void;
   onDuplicate(): void;
   onFront(): void;
   onDelete(): void;
@@ -1652,6 +1711,24 @@ function ContextBar({
   const y = below ? (box.y + box.h) * view.k + view.y + 18 + lift : yTop - 18 - lift;
   const pop = "absolute left-1/2 top-full mt-2 -translate-x-1/2 rounded-2xl bg-white p-2 shadow-[0_14px_36px_rgba(60,30,15,0.2)] ring-1 ring-[#1C120C]/8";
   const firstEdge = edges[0];
+  const labelEdge = edges.length === 1 && items.length === 1 ? firstEdge : null;
+  const labelRef = useRef<HTMLInputElement>(null);
+  // getippte, noch nicht übernommene Beschriftung – wird auch beim Abwählen übernommen
+  const labelDraft = useRef<{ id: string; v: string } | null>(null);
+  const onLabelRef = useRef(onLabel);
+  useLayoutEffect(() => {
+    onLabelRef.current = onLabel;
+  });
+  useEffect(() => {
+    if (focusLabel) labelRef.current?.focus();
+  }, [focusLabel]);
+  useEffect(
+    () => () => {
+      const d = labelDraft.current;
+      if (d) onLabelRef.current(d.id, d.v);
+    },
+    [],
+  );
 
   return (
     <div
@@ -1729,6 +1806,26 @@ function ContextBar({
             </div>
           )}
         </div>
+      )}
+      {labelEdge && (
+        <input
+          ref={labelRef}
+          type="text"
+          defaultValue={labelEdge.label ?? ""}
+          maxLength={40}
+          placeholder={t("Beschriftung …", "Label …")}
+          aria-label={t("Beschriftung der Verbindung", "Connection label")}
+          onChange={(e) => (labelDraft.current = { id: labelEdge.id, v: e.currentTarget.value })}
+          onKeyDown={(e) => {
+            e.stopPropagation();
+            if (e.key === "Enter" || e.key === "Escape") e.currentTarget.blur();
+          }}
+          onBlur={(e) => {
+            labelDraft.current = null;
+            onLabel(labelEdge.id, e.currentTarget.value);
+          }}
+          className="mx-0.5 h-9 w-44 rounded-[2px] border border-[#1C120C]/15 bg-white px-2.5 text-[0.86rem] outline-none placeholder:text-[#1C120C]/40 focus:border-[#F26A21]"
+        />
       )}
       {firstEdge && (
         <>

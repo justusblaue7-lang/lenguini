@@ -7,3 +7,12 @@ permanent-marker.woff2  Permanent Marker – Copyright (c) 2010 Font Diner, Inc.
 
 SIL Open Font License 1.1: https://openfontlicense.org
 Apache License 2.0: https://www.apache.org/licenses/LICENSE-2.0
+
+Schriften für die Buchcover in der Schreiberstube (über Google Fonts bezogen, nur lateinische Zeichen):
+
+playfair-700.woff2, playfair-400-italic.woff2      Playfair Display – Copyright 2017 The Playfair Display Project Authors – SIL Open Font License 1.1
+abril-fatface-400.woff2                            Abril Fatface – Copyright (c) 2011 TypeTogether – SIL Open Font License 1.1
+josefin-sans-600.woff2                             Josefin Sans – Copyright 2010 The Josefin Sans Project Authors – SIL Open Font License 1.1
+bebas-neue-400.woff2                               Bebas Neue – Copyright 2010 The Bebas Neue Project Authors – SIL Open Font License 1.1
+cormorant-600.woff2, cormorant-500-italic.woff2    Cormorant Garamond – Copyright 2015 The Cormorant Project Authors – SIL Open Font License 1.1
+cinzel-700.woff2                                   Cinzel – Copyright 2020 The Cinzel Project Authors – SIL Open Font License 1.1

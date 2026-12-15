@@ -25,6 +25,8 @@ export interface BoardNode {
   bold?: boolean;
   /** nur Bilder: Daten-URL (verkleinert) */
   src?: string;
+  /** Mitte einer Feynman-Mindmap (das Thema) */
+  topic?: boolean;
 }
 
 export interface BoardEdge {
@@ -36,6 +38,8 @@ export interface BoardEdge {
   curve: "curve" | "straight";
   arrow: boolean;
   dashed?: boolean;
+  /** Beschriftung der Verbindung, z. B. „Schwester von“ */
+  label?: string;
 }
 
 export interface BoardStroke {
@@ -271,6 +275,16 @@ export function edgeD(a: BoardNode, b: BoardNode, curve: "curve" | "straight") {
   return `M${p.a[0]},${p.a[1]} C${p.c1[0]},${p.c1[1]} ${p.c2[0]},${p.c2[1]} ${p.b[0]},${p.b[1]}`;
 }
 
+/** Mitte eines Verbinders (für die Beschriftung) */
+export function edgeMid(a: BoardNode, b: BoardNode, curve: "curve" | "straight"): [number, number] {
+  const p = edgePath(a, b, curve);
+  if (curve === "straight") return [(p.a[0] + p.b[0]) / 2, (p.a[1] + p.b[1]) / 2];
+  return [(p.a[0] + 3 * p.c1[0] + 3 * p.c2[0] + p.b[0]) / 8, (p.a[1] + 3 * p.c1[1] + 3 * p.c2[1] + p.b[1]) / 8];
+}
+
+/** Breite der Beschriftung eines Verbinders (Weltpixel, grob – genügt für den Hintergrund) */
+export const EDGE_LABEL_PX = 15;
+
 /** Weicher Pfad durch die Punkte eines Stiftstrichs (Mittelpunkte als Stützstellen). */
 export function strokeD(pts: number[]) {
   if (pts.length < 4) return pts.length === 2 ? `M${pts[0]},${pts[1]} l0.01,0` : "";
@@ -338,6 +352,7 @@ export function simplify(pts: number[], eps = 0.8): number[] {
 // Speichern (je Raum im Browser)
 // ---------------------------------------------------------------------------
 
+/** Ein Board je Raum (Schlüssel = Raum-ID) – oder ein eigenes, z. B. `verlag-<Buch>-figuren` */
 const KEY = (room: string) => `lenguini-sr-board-${room}`;
 
 export function loadBoard(room: string): BoardDoc {
@@ -524,6 +539,27 @@ export async function renderBoard(doc: BoardDoc, w: number, h: number, o: { pad?
     g.setLineDash([]);
     if (e.arrow) arrowHead(g, p.b, e.curve === "straight" ? p.a : p.c2, 14);
   }
+  // Beschriftungen der Verbinder
+  for (const e of doc.items) {
+    if (!isEdge(e) || !e.label?.trim()) continue;
+    const a = byId.get(e.from);
+    const b = byId.get(e.to);
+    if (!a || !b || !isNode(a) || !isNode(b)) continue;
+    const [mx, my] = edgeMid(a, b, e.curve);
+    g.font = `600 ${EDGE_LABEL_PX}px ${SANS_STACK}`;
+    const text = e.label.trim();
+    const tw = g.measureText(text).width;
+    g.fillStyle = "#FFFFFF";
+    g.strokeStyle = INKS[e.color].c;
+    g.lineWidth = 1.5;
+    roundRectPath(g, mx - tw / 2 - 8, my - 13, tw + 16, 26, 2);
+    g.fill();
+    g.stroke();
+    g.fillStyle = "#1C120C";
+    g.textAlign = "center";
+    g.textBaseline = "middle";
+    g.fillText(text, mx, my + 0.5);
+  }
 
   for (const it of doc.items) {
     if (!isNode(it)) continue;
@@ -635,9 +671,9 @@ export const FEYNMAN_TOPIC: Record<string, [string, string]> = {
   business: ["Meine Produktidee", "My product idea"],
 };
 
-export function feynmanItems(room: string, cx: number, cy: number, t: (de: string, en: string) => string, portrait = false): BoardItem[] {
-  const topic = FEYNMAN_TOPIC[room] ?? FEYNMAN_TOPIC.business;
-  const center = makeNode("ellipse", cx, cy, { w: 300, h: 150, fill: "orange", text: t(...topic), size: "l", bold: true });
+export function feynmanItems(room: string, cx: number, cy: number, t: (de: string, en: string) => string, portrait = false, topicOverride?: [string, string]): BoardItem[] {
+  const topic = topicOverride ?? FEYNMAN_TOPIC[room] ?? FEYNMAN_TOPIC.business;
+  const center = makeNode("ellipse", cx, cy, { w: 300, h: 150, fill: "orange", text: t(...topic), size: "l", bold: true, topic: true });
   const fills: ColorId[] = ["yellow", "blue", "green", "pink", "yellow", "blue"];
   const out: BoardItem[] = [center];
   // sechs leere Blasen auf einer Ellipse um die Mitte – im Hochformat (Handy) stehend

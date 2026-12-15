@@ -11,6 +11,7 @@ import type { RoomBuilder } from "../ctx";
 import { novelShelf } from "../walls";
 import { easelWhiteboard, boardView, BOARD_ASPECT } from "../props-board";
 import { shelfView } from "../props-shelf";
+import { bookshop } from "../props-verlag";
 
 /**
  * E – Der Bestseller: Dachstube nach der Vorlage – Satteldach mit Sparren und Kehlbalken,
@@ -176,12 +177,14 @@ export const buildBestseller: RoomBuilder = (ctx) => {
   const novels = novelShelf(ctx, t, { wood, brass });
   mount(ctx.root, item(novels.group, { vocab: "bestsellerList", block: false, noBlob: true }), S, "s", 0.42, 1.0, 0.0);
   ctx.lampLight([0.42 - novels.light[0], 1.0 + novels.light[1], D / 2 - novels.light[2]]);
+  // Hauptbild am Nordgiebel (im Süden steht jetzt die Buchhandlung)
   const art = picture(1.0, 1.25, { frame: brass, art: ctx.artSlot(1.0 / 1.25, 9), ornate: true });
-  mount(ctx.root, item(art, { vocab: "painting", block: false, noBlob: true }), S, "s", 2.6, 1.3, 0.0);
+  mount(ctx.root, item(art, { vocab: "painting", block: false, noBlob: true }), S, "n", 3.0, 1.45, 0.0);
 
   // gewebter Kelim, etwas verblasst
   const rug = group();
-  M(G.plane(2.9, 1.95), mat("#ffffff", { map: kilim(), surf: "rug" }), [0, 0.005, 0], [-Math.PI / 2, 0, 0], rug, { noShadow: true });
+  const kilimMat = mat("#ffffff", { map: kilim(), surf: "rug" });
+  M(G.plane(2.9, 1.95), kilimMat, [0, 0.005, 0], [-Math.PI / 2, 0, 0], rug, { noShadow: true });
   ctx.place(item(rug, { vocab: "rug", block: false, noBlob: true }), 0.3, -0.2, 0.04);
 
   // Schreibtisch mit Lampe, Büchern, Manuskript, Feder, Brief
@@ -237,7 +240,6 @@ export const buildBestseller: RoomBuilder = (ctx) => {
   luggage.add(model("vintage_suitcase", { part: 1, rot: [-Math.PI / 2, 0, 0], y: 0.225, ry: 0.14, scale: 0.9 }));
   ctx.place(item(luggage, { vocab: "suitcase" }), 1.35, -D / 2 + 0.5, -0.06);
   prop(ctx, "brass_candleholders", "candlestick", [1.35, 0.415, -D / 2 + 0.5], 0.5, { part: 1, swap: { flame }, scale: 0.95 });
-  ctx.lampLight([1.3, 1.0, -D / 2 + 0.85]);
 
   // Büste und Bücherwände
   const plinth = model("side_table_tall_01", { scale: [1, 1.25, 1] });
@@ -248,12 +250,12 @@ export const buildBestseller: RoomBuilder = (ctx) => {
   ctx.spot("shelf", shelf, shelfView(-3.55, -D / 2 + 0.22, 0, 2.3, 3.1));
   ctx.place(item(raven({ body: mat("#1C120C"), beak: mat("#3a2a1c") }), { vocab: "raven", block: false, noBlob: true }), -3.2, -D / 2 + 0.24, 0.5, { y: 2.33 });
   for (const z of [-2.0, 0.6]) ctx.place(item(shelving(2.2, 1.05, 0.34, { frame: wood, rows: 3, seed: 40 + z * 10, decor: cream }), { vocab: "bookshelf" }), -W / 2 + 0.2, z, Math.PI / 2);
-  ctx.place(item(shelving(2.2, 1.05, 0.34, { frame: wood, rows: 3, seed: 77, decor: cream }), { vocab: "bookshelf" }), W / 2 - 0.2, 2.0, -Math.PI / 2);
+  ctx.place(item(shelving(2.2, 1.05, 0.34, { frame: wood, rows: 3, seed: 77, decor: cream }), { vocab: "bookshelf" }), W / 2 - 0.2, 3.0, -Math.PI / 2);
 
   // Schreibmaschine auf einem kleinen Tisch, Globus
-  // Schiff und Lexikon auf dem niedrigen Regal im Osten
-  prop(ctx, "dutch_ship_medium", "modelShip", [W / 2 - 0.24, 1.06, 1.55], Math.PI / 2);
-  prop(ctx, "book_encyclopedia_set_01", "book", [W / 2 - 0.24, 1.06, 2.45], -Math.PI / 2);
+  // Schiff auf der Fensterbank (Umriss vor dem Mond), Lexikon auf dem niedrigen Regal im Laden
+  prop(ctx, "dutch_ship_medium", "modelShip", [0.32, WIN_Y - WIN_R - 0.09, -D / 2 + 0.16], 0, { scale: 0.8 });
+  prop(ctx, "book_encyclopedia_set_01", "book", [W / 2 - 0.24, 1.06, 3.55], -Math.PI / 2);
   piece(ctx, "round_wooden_table_02", { vocab: "sideTable" }, -3.9, 1.9, 0, { scale: [0.92, 0.88, 0.92] });
   ctx.place(item(typewriter({ body: mat("#2b2522"), keys: cream, metal: mat("#8d8780"), paper }), { vocab: "typewriter", block: false, noBlob: true }), -3.9, 1.9, 0.5, { y: 0.66 });
   ctx.place(item(globe({ wood: woodWarm, metal: brass, tex: globeTexture() }), { vocab: "globe", movable: true, id: "globus" }), 3.85, -3.1, 0.4);
@@ -262,11 +264,14 @@ export const buildBestseller: RoomBuilder = (ctx) => {
   const stv = item(stove({ iron, fire: glow("#ff9a4a", { hdr: 2.4 }), brass }, roofAt(3.75) + 0.1), { vocab: "stove", block: true });
   ctx.place(stv, 3.75, -0.35, -Math.PI / 2);
   ctx.lampLight([3.45, 0.6, -0.35]);
+
+  // Buchhandlung und Verlag Legerio in der Südostecke (Legerio sitzt hinter der Theke)
+  bookshop(ctx, { x0: 2.15, z0: 1.45, x1: W / 2, z1: D / 2, roofAt, wood, woodDark, woodWarm, brass, paper, cream, rug: kilimMat });
   const cy = -0.36;
   const cx = 2.25;
   const cz = -1.55;
   piece(ctx, "ArmChair_01", { vocab: "armchair" }, cx, cz, cy, { tint: mat("#d9c7a6"), scale: [1.08, 1.06, 1.08] });
-  piece(ctx, "Ottoman_01", { vocab: "footstool", movable: true, id: "fusshocker" }, 3.1, 0.75, 0.5, { scale: [0.72, 0.62, 0.8] });
+  piece(ctx, "Ottoman_01", { vocab: "footstool", movable: true, id: "fusshocker" }, 3.0, 0.55, 0.5, { scale: [0.72, 0.62, 0.8] });
   piece(ctx, "Rockingchair_01", { vocab: "rockingChair", movable: true, id: "schaukelstuhl" }, -1.6, 2.95, 2.5);
   ctx.tutor({ x: cx + Math.sin(cy) * 0.1, z: cz + Math.cos(cy) * 0.1, ry: cy, pose: "sitBook", seat: 0.45 });
   piece(ctx, "side_table_tall_01", { vocab: "sideTable" }, 3.0, -0.75, 0, { scale: [1.3, 0.765, 1.3] });
@@ -289,7 +294,7 @@ export const buildBestseller: RoomBuilder = (ctx) => {
 
   return {
     size: { w: W, d: D, h: RIDGE },
-    spawn: { x: 0.55, z: 3.35, yaw: 0.06, pitch: 0.05 },
+    spawn: { x: 0.3, z: 2.85, yaw: 0.04, pitch: 0.05 },
     sunAz: -Math.PI / 2,
     sunSize: 0.02,
     defaults: { wall: "#a58d6f", floor: "nuss", accent: "#9b3322", light: "nacht" },

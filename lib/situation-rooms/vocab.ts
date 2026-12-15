@@ -186,6 +186,12 @@ export const VOCAB = {
   manuscript: { de: "das Manuskript", en: "manuscript", es: "el manuscrito", fr: "le manuscrit" },
   bestsellerList: { de: "die Bestsellerliste", en: "bestseller list", es: "la lista de los más vendidos", fr: "la liste des meilleures ventes" },
   raven: { de: "der Rabe", en: "raven", es: "el cuervo", fr: "le corbeau" },
+  // Buchhandlung und Verlag Legerio
+  publisher: { de: "der Verleger", en: "publisher", es: "el editor", fr: "l’éditeur" },
+  bookshop: { de: "die Buchhandlung", en: "bookshop", es: "la librería", fr: "la librairie" },
+  counter: { de: "die Ladentheke", en: "shop counter", es: "el mostrador", fr: "le comptoir" },
+  shopBell: { de: "die Ladenglocke", en: "shop bell", es: "la campanilla de la puerta", fr: "la clochette de la porte" },
+  ledger: { de: "das Kassenbuch", en: "ledger", es: "el libro de cuentas", fr: "le livre de comptes" },
   // Das Filmstudio
   costume: { de: "das Kostüm", en: "costume", es: "el vestuario", fr: "le costume" },
   clothesRack: { de: "der Kleiderständer", en: "clothes rail", es: "el perchero", fr: "le portant" },

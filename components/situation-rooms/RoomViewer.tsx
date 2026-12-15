@@ -41,6 +41,8 @@ import { GermanToggle, TaskLang } from "./task-lang-ui";
 import { useRoomT, useRoomTv } from "./room-t";
 import { CLAPPER_PATH, ClapperIcon, FilmPanel, Viewfinder, type FilmApi, type FilmTab, type Take } from "./FilmSet";
 import { loadFilm, saveFilm, type FilmState } from "@/lib/situation-rooms/film";
+import { LEGERIO, bookFaces, loadVerlag, saveVerlag, type VerlagState } from "@/lib/situation-rooms/verlag";
+import type { VerlagTab } from "./Verlag";
 
 // Das Whiteboard erst laden, wenn es jemand öffnet
 const Whiteboard = dynamic(() => import("./whiteboard/Whiteboard").then((m) => m.Whiteboard), { ssr: false });
@@ -48,6 +50,8 @@ const Whiteboard = dynamic(() => import("./whiteboard/Whiteboard").then((m) => m
 const PdfReader = dynamic(() => import("./PdfReader").then((m) => m.PdfReader), { ssr: false });
 // Werkbank der Ideenwerkstatt (3D-Baukasten mit Physik) erst beim Öffnen laden
 const Workbench = dynamic(() => import("./workbench/Workbench").then((m) => m.Workbench), { ssr: false });
+// Verlag Legerio (Schreiberstube) mit den Buchumschlägen erst beim Öffnen laden
+const VerlagPanel = dynamic(() => import("./Verlag").then((m) => m.VerlagPanel), { ssr: false });
 
 /**
  * Der begehbare Situation Room im Vollbild: Raum (Canvas), Aufgaben, Inspektion, Wörter im Raum,
@@ -56,7 +60,7 @@ const Workbench = dynamic(() => import("./workbench/Workbench").then((m) => m.Wo
  */
 
 type Mode = "explore" | "project" | "design";
-type PhoneTool = Mode | "board" | "shelf" | "recall" | "tutor" | "film";
+type PhoneTool = Mode | "board" | "shelf" | "recall" | "tutor" | "film" | "verlag";
 
 const INK = "#1C120C";
 const PANEL = "rounded-2xl bg-[#FFFBF6]/94 shadow-[0_18px_48px_rgba(60,30,15,0.18)] ring-1 ring-[#1C120C]/8 backdrop-blur-xl";
@@ -98,6 +102,9 @@ function ShelfIcon() {
     </svg>
   );
 }
+
+/** Aufgeschlagenes Buch – Verlag Legerio */
+const BOOK_PATH = "M12 6.6C10.2 5.2 7.4 4.5 4 4.5v13c3.4 0 6.2.7 8 2.1 1.8-1.4 4.6-2.1 8-2.1v-13c-3.4 0-6.2.7-8 2.1zM12 6.6v13";
 
 /** Karte mit Pfeil im Kreis – Active Recall */
 function RecallIcon() {
@@ -181,6 +188,15 @@ export default function RoomViewer({ roomId, onClose, onSwitch, initialSpot }: {
   const [takes, setTakes] = useState<Take[]>([]);
   const filmHere = roomId === "studio";
   const filmShown = filmOpen && filmHere && !finder;
+  // Verlag Legerio in der Schreiberstube: Manuskripte (gespeichert im Browser), Panel, Mindmap/Schreibtisch offen
+  const [verlag, setVerlag] = useState<VerlagState>(() => loadVerlag());
+  const verlagRef = useRef(verlag);
+  const [verlagOpen, setVerlagOpen] = useState(false);
+  const [verlagTab, setVerlagTab] = useState<VerlagTab>("manuskript");
+  const [verlagOverlay, setVerlagOverlay] = useState(false);
+  const verlagHere = roomId === "bestseller";
+  const verlagShown = verlagOpen && verlagHere;
+  const verlagBusy = verlagShown && verlagOverlay;
   // Touch-Geräte bekommen Hinweise fürs Wischen und Tippen (der Raum öffnet sich nur im Browser)
   const [touch] = useState(() => typeof window !== "undefined" && window.matchMedia("(pointer: coarse)").matches);
 
@@ -223,6 +239,7 @@ export default function RoomViewer({ roomId, onClose, onSwitch, initialSpot }: {
               if (spot) {
                 setTutorOpen(false);
                 setFilmOpen(false);
+                if (spot !== "verlag") setVerlagOpen(false);
                 if (spot !== "recall") setRecallOpen(false);
                 if (spot !== "shelf") setShelfOpen(false);
                 const sp = roomById(latest.current.roomId).spots.find((x) => x.id === spot);
@@ -236,6 +253,8 @@ export default function RoomViewer({ roomId, onClose, onSwitch, initialSpot }: {
               if (spot === "recall") window.setTimeout(() => setRecallOpen(true), latest.current.reduced ? 0 : 420);
               // … vor das Bücherregal, dann öffnet sich das Regal mit den Texten
               if (spot === "shelf") window.setTimeout(() => setShelfOpen(true), latest.current.reduced ? 0 : 420);
+              // … an Legerios Theke, dann öffnet sich der Verlag
+              if (spot === "verlag") window.setTimeout(() => setVerlagOpen(true), latest.current.reduced ? 0 : 480);
             },
             onSelect: (id) => setSelected(id),
             onLayout: (layout, added) => updateLook(latest.current.roomId, { layout, added }),
@@ -331,13 +350,23 @@ export default function RoomViewer({ roomId, onClose, onSwitch, initialSpot }: {
 
   // Solange das Whiteboard oder ein Text offen ist, ruht der Raum (spart Akku und GPU)
   useEffect(() => {
-    if (!board && !reading && !bench) return;
+    if (!board && !reading && !bench && !verlagBusy) return;
     const id = window.setTimeout(() => engineRef.current?.suspend(true), 320);
     return () => {
       window.clearTimeout(id);
       engineRef.current?.suspend(false);
     };
-  }, [board, reading, bench]);
+  }, [board, reading, bench, verlagBusy]);
+
+  // Verlag: eigene Bücher und Legerios Programm als Umschläge in den Raum (kurz nach dem Tippen)
+  useEffect(() => {
+    if (!ready || roomId !== "bestseller") return;
+    const id = window.setTimeout(() => {
+      const f = bookFaces(verlag, lang);
+      engineRef.current?.setBooks(f.own, f.shop);
+    }, 350);
+    return () => window.clearTimeout(id);
+  }, [ready, roomId, verlag, lang]);
 
   const closeBoard = (doc: BoardDoc) => {
     setBoard(false);
@@ -396,20 +425,26 @@ export default function RoomViewer({ roomId, onClose, onSwitch, initialSpot }: {
     update();
     window.addEventListener("resize", update);
     return () => window.removeEventListener("resize", update);
-  }, [ready, mode, inspecting, tutorOpen, recallOpen, shelfOpen, board, filmShown]);
+  }, [ready, mode, inspecting, tutorOpen, recallOpen, shelfOpen, board, filmShown, verlagShown]);
 
-  // Filmset offen: das Raumbild rückt in den freien Teil neben bzw. über dem Panel, damit man das
-  // Podest sieht, während man Set, Besetzung und Kamera einrichtet
+  // Filmset oder Verlag offen: das Raumbild rückt in den freien Teil neben bzw. über dem Panel,
+  // damit man das Podest bzw. Legerio sieht (das Verlagspanel kommt nachgeladen – kurz warten)
+  const shifted = filmShown || verlagShown;
   useEffect(() => {
     const eng = engineRef.current;
     if (!eng || !ready) return;
-    if (!filmShown) {
+    if (!shifted) {
       eng.setViewShift(0, 0);
       return;
     }
+    let tries = 0;
+    let timer = 0;
     const update = () => {
-      const el = document.querySelector<HTMLElement>("[data-sr-film]");
-      if (!el) return;
+      const el = document.querySelector<HTMLElement>("[data-sr-shift]");
+      if (!el) {
+        if (tries++ < 60) timer = window.setTimeout(update, 50);
+        return;
+      }
       const b = el.getBoundingClientRect();
       const h = window.innerHeight;
       if (b.top > h * 0.3) eng.setViewShift(0, Math.round((h - b.top) / 2 - 26));
@@ -418,10 +453,11 @@ export default function RoomViewer({ roomId, onClose, onSwitch, initialSpot }: {
     update();
     window.addEventListener("resize", update);
     return () => {
+      window.clearTimeout(timer);
       window.removeEventListener("resize", update);
       eng.setViewShift(0, 0);
     };
-  }, [ready, filmShown]);
+  }, [ready, shifted]);
 
   // Sprechblase blendet sich nach einer Weile aus
   useEffect(() => {
@@ -449,6 +485,7 @@ export default function RoomViewer({ roomId, onClose, onSwitch, initialSpot }: {
     setTutorOpen(false);
     setShelfOpen(false);
     setFilmOpen(false);
+    setVerlagOpen(false);
     if (inspecting) leaveInspect();
     setRecallOpen(true);
   };
@@ -461,6 +498,7 @@ export default function RoomViewer({ roomId, onClose, onSwitch, initialSpot }: {
     setTutorOpen(false);
     setRecallOpen(false);
     setFilmOpen(false);
+    setVerlagOpen(false);
     if (engineRef.current && inspecting !== "shelf") engineRef.current.inspect("shelf");
     else setShelfOpen(true);
   };
@@ -514,11 +552,35 @@ export default function RoomViewer({ roomId, onClose, onSwitch, initialSpot }: {
   const goRoom = (id: RoomId) => {
     setFinder(false);
     setFilmOpen(false);
+    setVerlagOpen(false);
     onSwitch(id);
+  };
+  // Verlag (Raum D): Änderung auf dem neuesten Stand aufsetzen, übernehmen und speichern
+  const changeVerlag = (fn: (s: VerlagState) => void) => {
+    const next = structuredClone(verlagRef.current);
+    fn(next);
+    verlagRef.current = next;
+    setVerlag(next);
+    saveVerlag(next);
+  };
+  // der Knopf fliegt an Legerios Theke, dort öffnet sich das Panel (onInspect)
+  const openVerlag = () => {
+    setMode("explore");
+    setTutorOpen(false);
+    setRecallOpen(false);
+    setShelfOpen(false);
+    setFilmOpen(false);
+    if (engineRef.current && inspecting !== "verlag") engineRef.current.inspect("verlag");
+    else setVerlagOpen(true);
+  };
+  const closeVerlag = () => {
+    setVerlagOpen(false);
+    setVerlagOverlay(false);
+    if (inspecting === "verlag") leaveInspect();
   };
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.key !== "Escape" || board || bench) return;
+      if (e.key !== "Escape" || board || bench || verlagBusy) return;
       e.preventDefault();
       // Escape in einem Eingabefeld verlässt nur das Feld
       const el = e.target as HTMLElement | null;
@@ -537,6 +599,9 @@ export default function RoomViewer({ roomId, onClose, onSwitch, initialSpot }: {
       } else if (inspecting === "shelf" || shelfOpen) {
         setShelfOpen(false);
         if (inspecting === "shelf") leaveInspect();
+      } else if (inspecting === "verlag" || verlagShown) {
+        setVerlagOpen(false);
+        if (inspecting === "verlag") leaveInspect();
       }
       else if (inspecting) leaveInspect();
       else if (filmOpen) setFilmOpen(false);
@@ -547,7 +612,7 @@ export default function RoomViewer({ roomId, onClose, onSwitch, initialSpot }: {
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [word, inspecting, selected, mode, onClose, leaveInspect, tutorOpen, recallOpen, shelfOpen, citySel, board, bench, finder, filmOpen]);
+  }, [word, inspecting, selected, mode, onClose, leaveInspect, tutorOpen, recallOpen, shelfOpen, citySel, board, bench, finder, filmOpen, verlagShown, verlagBusy]);
 
 
   useEffect(() => {
@@ -598,7 +663,7 @@ export default function RoomViewer({ roomId, onClose, onSwitch, initialSpot }: {
     const next = room.spots[(spotIndex + 1) % room.spots.length];
     engineRef.current?.inspect(next.id);
   };
-  const panelOpen = mode !== "explore" || tutorOpen || recallOpen || shelfOpen || filmShown;
+  const panelOpen = mode !== "explore" || tutorOpen || recallOpen || shelfOpen || filmShown || verlagShown;
   // Menü auf dem Handy
   const phoneTool = (id: PhoneTool) => {
     if (id === "board") return openBoard();
@@ -609,6 +674,7 @@ export default function RoomViewer({ roomId, onClose, onSwitch, initialSpot }: {
       if (inspecting) leaveInspect();
       return openFilm();
     }
+    if (id === "verlag") return verlagShown ? closeVerlag() : openVerlag();
     if (id === "tutor") {
       if (tutorOpen) return setTutorOpen(false);
       setRecallOpen(false);
@@ -620,6 +686,7 @@ export default function RoomViewer({ roomId, onClose, onSwitch, initialSpot }: {
     setShelfOpen(false);
     setTutorOpen(false);
     setFilmOpen(false);
+    setVerlagOpen(false);
     if (inspecting) leaveInspect();
     setMode(id === "project" && mode === "project" ? "explore" : id);
   };
@@ -627,6 +694,7 @@ export default function RoomViewer({ roomId, onClose, onSwitch, initialSpot }: {
     setRecallOpen(false);
     setShelfOpen(false);
     setFilmOpen(false);
+    setVerlagOpen(false);
     setTutorOpen(true);
     engineRef.current?.talkToTutor();
   };
@@ -705,6 +773,29 @@ export default function RoomViewer({ roomId, onClose, onSwitch, initialSpot }: {
         </button>
       )}
 
+      {/* Verlag Legerio im Raum (Schreiberstube) */}
+      {ready && verlagHere && (
+        <button
+          ref={(el) => {
+            markerRefs.current.verlag = el;
+          }}
+          type="button"
+          data-sr-hud
+          onClick={openVerlag}
+          className="group absolute left-0 top-0 -ml-5 -mt-5 flex h-10 w-10 items-center justify-center rounded-[2px] opacity-0 transition-opacity duration-200 focus-visible:outline-none"
+          aria-label={t("Buchhandlung & Verlag Legerio", "Legerio Books & Publishing")}
+        >
+          <span className="relative flex h-8 w-8 items-center justify-center rounded-[2px] bg-white text-[#1C120C] shadow-[0_6px_16px_rgba(60,30,15,0.35)] ring-2 ring-[#F26A21] group-hover:bg-[#F26A21] group-hover:text-white group-focus-visible:ring-[#1C120C]">
+            <svg viewBox="0 0 24 24" className="h-4 w-4" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+              <path d={BOOK_PATH} />
+            </svg>
+          </span>
+          <span className="pointer-events-none absolute left-11 top-1/2 -translate-y-1/2 whitespace-nowrap rounded-[2px] bg-[#1C120C] px-3 py-1 text-[0.8rem] font-semibold text-white opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100">
+            {t("Buchhandlung & Verlag Legerio", "Legerio Books & Publishing")}
+          </span>
+        </button>
+      )}
+
       {/* Lenguinis Sprechblase über dem Kopf */}
       <div ref={bubbleRef} data-sr-hud data-on="0" className="group/bubble pointer-events-none absolute left-0 top-0 z-[5] transition-opacity duration-300 data-[on='0']:opacity-0">
         {ready && bubble && (
@@ -735,6 +826,7 @@ export default function RoomViewer({ roomId, onClose, onSwitch, initialSpot }: {
             )}
             {hoverSpot && <p className="mt-0.5 text-[0.72rem] font-semibold uppercase tracking-[0.14em] text-[#F6A160]">{t("Klicken: Aufgabe ansehen", "Click: view task")}</p>}
             {hover?.spot === "whiteboard" && <p className="mt-0.5 text-[0.72rem] font-semibold uppercase tracking-[0.14em] text-[#F6A160]">{t("Klicken: Whiteboard öffnen", "Click: open the whiteboard")}</p>}
+            {hover?.spot === "verlag" && <p className="mt-0.5 text-[0.72rem] font-semibold uppercase tracking-[0.14em] text-[#F6A160]">{t("Klicken: Manuskript vorlegen", "Click: submit your manuscript")}</p>}
             {hover?.tutor && <p className="mt-0.5 text-[0.72rem] text-white/65">{t("Klicken: Tipps und Bewertung", "Click: tips and assessment")}</p>}
             {hover?.piece && <p className="mt-0.5 text-[0.72rem] text-white/65">{t("Ziehen: verschieben · Klicken: auswählen", "Drag: move · Click: select")}</p>}
             {hover?.actor != null && <p className="mt-0.5 text-[0.72rem] text-white/65">{t("Ziehen: Platz ändern · Klicken: Kostüm", "Drag: move · Click: costume")}</p>}
@@ -807,6 +899,7 @@ export default function RoomViewer({ roomId, onClose, onSwitch, initialSpot }: {
                   }
                   setMode(m);
                   setFilmOpen(false);
+                  setVerlagOpen(false);
                   if (inspecting) leaveInspect();
                 }}
                 className={`${CHIP} flex items-center gap-1.5 ${mode === m ? "bg-[#1C120C] text-white" : "text-[#1C120C]/70 hover:bg-[#1C120C]/6"}`}
@@ -828,6 +921,21 @@ export default function RoomViewer({ roomId, onClose, onSwitch, initialSpot }: {
             >
               <ClapperIcon />
               <span className="hidden lg:inline">{t("Filmset", "Film set")}</span>
+            </button>
+          )}
+          {verlagHere && (
+            <button
+              type="button"
+              onClick={() => (verlagShown ? closeVerlag() : openVerlag())}
+              disabled={!ready}
+              aria-pressed={verlagShown}
+              title={t("Buchhandlung & Verlag Legerio: dein Manuskript", "Legerio Books & Publishing: your manuscript")}
+              className={`${PANEL} relative flex h-12 items-center gap-2 px-3.5 text-sm font-semibold hover:bg-white disabled:opacity-50 ${verlagShown ? "ring-2 ring-[#F26A21]" : ""}`}
+            >
+              <svg viewBox="0 0 24 24" className="h-5 w-5 text-[#F26A21]" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+                <path d={BOOK_PATH} />
+              </svg>
+              <span className="hidden lg:inline">{t("Verlag", "Publisher")}</span>
             </button>
           )}
           <button
@@ -925,6 +1033,7 @@ export default function RoomViewer({ roomId, onClose, onSwitch, initialSpot }: {
           [
             ["project", t("Projekt", "Project"), false, "M8 5.5h11M8 12h11M8 18.5h11M4.5 5.5h.01M4.5 12h.01M4.5 18.5h.01"],
             ...(filmHere ? ([["film", t("Filmset", "Film set"), filmShown, CLAPPER_PATH]] as const) : []),
+            ...(verlagHere ? ([["verlag", t("Verlag", "Publisher"), verlagShown, BOOK_PATH]] as const) : []),
             ...(unlocked ? ([["design", t("Gestalten", "Design"), false, "M4.5 19.5l1-4L16 5l3 3L8.5 18.5zM14 7l3 3"]] as const) : []),
             ["board", t("Whiteboard", "Whiteboard"), false, "M3.5 4.5h17v11h-17zM8 19.5l4-4 4 4M7 9.5l3 2 3-3 4 2.5"],
             ["shelf", t("Regal", "Shelf"), shelfOpen, SHELF_PATH],
@@ -939,7 +1048,7 @@ export default function RoomViewer({ roomId, onClose, onSwitch, initialSpot }: {
               setMenu(false);
               phoneTool(id);
             }}
-            disabled={id === "board" && !ready}
+            disabled={(id === "board" || id === "verlag") && !ready}
             aria-pressed={on}
             className={`relative flex flex-col items-center gap-0.5 rounded-xl py-1.5 text-[0.66rem] font-semibold transition-colors disabled:opacity-40 ${on ? "bg-[#1C120C] text-white" : "text-[#1C120C]/70"}`}
           >
@@ -1041,6 +1150,23 @@ export default function RoomViewer({ roomId, onClose, onSwitch, initialSpot }: {
           takes={takes}
           onFinder={openFinder}
           onClose={() => setFilmOpen(false)}
+        />
+      )}
+
+      {/* Buchhandlung & Verlag Legerio: Manuskript, Umschlag, Laden (je Buch neu eingehängt) */}
+      {verlagShown && ready && (
+        <VerlagPanel
+          key={verlag.current}
+          t={t}
+          tv={tv}
+          lang={lang}
+          state={verlag}
+          change={changeVerlag}
+          tab={verlagTab}
+          onTab={setVerlagTab}
+          onVerdict={(ok) => engineRef.current?.figureGesture(LEGERIO, ok ? "cheer" : "nod")}
+          onOverlay={setVerlagOverlay}
+          onClose={closeVerlag}
         />
       )}
 
@@ -1212,7 +1338,7 @@ export default function RoomViewer({ roomId, onClose, onSwitch, initialSpot }: {
 
       {/* Grundriss */}
       {plan && ready && (
-        <MiniMap plan={plan} playerRef={playerRef} spots={room.spots.map((s) => s.id)} approved={room.tasks.filter((x) => tasks[x.id] === "approved").map((x) => x.spot)} onTeleport={(x, z) => engineRef.current?.teleport(x, z)} onSpot={(id) => engineRef.current?.inspect(id)} hidden={mode === "project" || onWall || touch || finder || filmShown} />
+        <MiniMap plan={plan} playerRef={playerRef} spots={room.spots.map((s) => s.id)} approved={room.tasks.filter((x) => tasks[x.id] === "approved").map((x) => x.spot)} onTeleport={(x, z) => engineRef.current?.teleport(x, z)} onSpot={(id) => engineRef.current?.inspect(id)} hidden={mode === "project" || onWall || touch || finder || filmShown || verlagShown} />
       )}
 
       {/* Sucher der A-Kamera */}

@@ -13,7 +13,7 @@ import { CATALOG_MODELS, ROOM_MODELS } from "./rooms/models";
 import { setTextureScale, blobTexture, artwork, imageTexture, canvasTex, setMaxAnisotropy, rng, SANS, SERIF, ART_STYLES, loadHands } from "./textures";
 import { arcLamp, loungeChair, plantFig, shelving, coffeeTable } from "./furniture";
 import { studioFloorTexture } from "./props-studio";
-import type { CitySpec, Mood, PlanRect, RoomCtx, RoomDef, SpotView, PlaceOpts, TutorSpec } from "./ctx";
+import type { CitySpec, FigureSpec, Mood, PlanRect, RoomCtx, RoomDef, SpotView, PlaceOpts, TutorSpec } from "./ctx";
 import { Tiger, tigerGeometry, prewarmTiger, type TigerGesture } from "./tiger";
 import { cityPiece, CELL } from "./city-pieces";
 import { COLS, ROWS, PIECES, cellFree, evaluate, freeCell, type CityPiece, type PieceKind, type Scenario } from "../city";
@@ -24,6 +24,7 @@ import { STAGE, loadFilm, viewfinderFrame, type FilmCam, type FilmInfo, type Fil
 import type { RoomId } from "../rooms";
 import type { AddedItem, CatalogKind, FloorId, LightId, Placement, RoomLook } from "../store";
 import type { VocabKey } from "../vocab";
+import type { CoverId } from "../verlag";
 
 /**
  * Der begehbare Raum: Laufen (WASD/Pfeile, Klick auf den Boden), Umsehen (Ziehen), Zoomen (Rad,
@@ -141,6 +142,17 @@ interface Loaded {
   feeds: { rt: THREE.WebGLRenderTarget; cam: THREE.PerspectiveCamera; hide: THREE.Object3D[] }[];
   /** Filmset (nur Raum E) */
   film: FilmStage | null;
+  /** weitere Figuren (z. B. Legerio, der Verleger) */
+  figures: { spec: FigureSpec; tiger: Tiger }[];
+  /** Buchumschläge aus dem Verlag (siehe RoomCtx.coverSlot) */
+  covers: { m: THREE.MeshLambertMaterial; list: "own" | "shop"; slot: number; fallback: THREE.Texture; ei: number; tex: THREE.Texture | null; key: string }[];
+}
+
+/** Ein Buch für einen Umschlag-Platz im Raum (Titel schon in der Raumsprache) */
+export interface BookFace {
+  cover: CoverId;
+  title: string;
+  author: string;
 }
 
 interface CityState {
@@ -360,6 +372,8 @@ export class RoomViewer {
     this.walker = new Walker();
     const levels = [0, 3];
     let tutorSpec: TutorSpec | null = null;
+    const figureSpecs: FigureSpec[] = [];
+    const covers: Loaded["covers"] = [];
     let citySpec: CitySpec | null = null;
     const moodHooks: ((id: LightId) => void)[] = [];
     const feeds: Loaded["feeds"] = [];
@@ -426,6 +440,20 @@ export class RoomViewer {
       tutor: (spec) => {
         tutorSpec = spec;
       },
+      figure: (spec) => {
+        figureSpecs.push(spec);
+      },
+      coverSlot: (list, slot, o = {}) => {
+        const fallback = o.fallback ?? this.blankCover();
+        const m = this.bank.lambert("#ffffff", { unique: true, map: fallback, surf: "paper" });
+        if (o.ei) {
+          m.emissive = new THREE.Color("#ffffff");
+          m.emissiveMap = fallback;
+          m.emissiveIntensity = o.ei;
+        }
+        covers.push({ m, list, slot, fallback, ei: o.ei ?? 0, tex: null, key: "" });
+        return m;
+      },
       city: (spec) => {
         citySpec = spec;
       },
@@ -489,6 +517,7 @@ export class RoomViewer {
     const def = BUILDERS[id](ctx);
     // Lenguinis Netze schon anfordern (rechnet im Worker, während der Raum entsteht)
     const tigerGeo = tutorSpec ? tigerGeometry((tutorSpec as TutorSpec).pose, (tutorSpec as TutorSpec).seat) : null;
+    const figureGeo = figureSpecs.map((f) => tigerGeometry(f.pose, f.seat));
     sortDoubleSided(root);
     root.updateMatrixWorld(true);
     // Bildschirme, die ein Kamerabild zeigen, beim Zeichnen dieses Bilds ausblenden
@@ -529,7 +558,7 @@ export class RoomViewer {
     });
 
     this.scene.add(root);
-    const loaded: Loaded = { id, def, root, spots, movables, added: new Map(), arts, signs, boards, rects, levels, wall, floor, accent, glass, bulb, lamps, look: null, place: { name: placeName }, tiger: null, tutor: tutorSpec, city: null, moodHooks, feeds, film: filmBox.s };
+    const loaded: Loaded = { id, def, root, spots, movables, added: new Map(), arts, signs, boards, rects, levels, wall, floor, accent, glass, bulb, lamps, look: null, place: { name: placeName }, tiger: null, tutor: tutorSpec, city: null, moodHooks, feeds, film: filmBox.s, figures: [], covers };
     this.room = loaded;
     loadedRef = loaded;
     this.aimSun(def);
@@ -544,6 +573,7 @@ export class RoomViewer {
     ROOM_ENV.uBoxPos.value.set(ep[0], ep[1], ep[2]);
     ctx.wait(surfacesReady().then(() => this.dirtyAll()), 3500);
     if (citySpec) this.initCity(loaded, citySpec);
+    if (covers.length && this.books) void this.applyCovers(loaded);
     this.applyLook(look);
     // nachgeladene Bilder (Fernsicht), Raumlicht und Oberflächen – kurz darauf warten
     if (this.giWait) ctx.wait(this.giWait, 5000);
@@ -588,6 +618,34 @@ export class RoomViewer {
       if (ready) await attach();
       else void tigerGeo.then(attach).catch(() => undefined);
       prewarmTiger(TUTOR_POSES);
+    }
+    // weitere Figuren (Kostüme aus dem Filmfundus)
+    if (figureSpecs.length) {
+      const attachFigures = async () => {
+        try {
+          const cast = await import("./film/cast");
+          for (const spec of figureSpecs) {
+            const actor = { cast: spec.cast, x: spec.x, z: spec.z, ry: spec.ry, outfit: spec.outfit };
+            const tg = await Tiger.create(spec.pose, t, spec.seat, spec.prop ?? null, cast.lookOf(actor));
+            if (this.room !== loaded || this.disposed) {
+              tg.dispose();
+              return;
+            }
+            cast.dressUp(tg, actor);
+            this.placeFigure(loaded, tg, spec);
+          }
+          this.shadowsDirty();
+          this.feedsDirty = true;
+          this.dirty = true;
+        } catch {
+          // ohne Figuren weiter
+        }
+      };
+      const all = Promise.all(figureGeo);
+      const ready = await Promise.race([all.then(() => true).catch(() => false), new Promise<boolean>((res) => setTimeout(() => res(false), 6000))]);
+      if (this.room !== loaded || this.disposed) return;
+      if (ready) await attachFigures();
+      else void all.then(attachFigures).catch(() => undefined);
     }
     this.win.draw(this.pipe.renderer, this.scene, 64);
     this.captureEnv();
@@ -652,8 +710,26 @@ export class RoomViewer {
 
   /** Bildausschnitt um Lenguini (nur der wird erneuert, wenn nur er sich bewegt) */
   private tigerRect(): [number, number, number, number] | null {
-    const tg = this.room?.tiger;
-    if (!tg) return null;
+    const r = this.room;
+    if (!r) return null;
+    const tigers = [r.tiger, ...r.figures.map((f) => f.tiger)].filter((x): x is Tiger => !!x);
+    let out: [number, number, number, number] | null = null;
+    for (const tg of tigers) {
+      const q = this.rectOf(tg);
+      if (!q) continue;
+      if (!out) out = q;
+      else {
+        const x0 = Math.min(out[0], q[0]);
+        const y0 = Math.min(out[1], q[1]);
+        const x1 = Math.max(out[0] + out[2], q[0] + q[2]);
+        const y1 = Math.max(out[1] + out[3], q[1] + q[3]);
+        out = [x0, y0, x1 - x0, y1 - y0];
+      }
+    }
+    return out;
+  }
+
+  private rectOf(tg: Tiger): [number, number, number, number] | null {
     const box = new THREE.Box3().setFromObject(tg.root).expandByScalar(0.14);
     const v = new THREE.Vector3();
     let [x0, y0, x1, y1] = [1, 1, -1, -1];
@@ -705,7 +781,7 @@ export class RoomViewer {
     const tv = tiger?.visible;
     if (tiger) tiger.visible = false;
     // Darsteller wandern: nicht in die Spiegelungen backen
-    const actors = r.film?.tigers() ?? [];
+    const actors = [...(r.film?.tigers() ?? []), ...r.figures.map((f) => f.tiger.root)];
     actors.forEach((a) => (a.visible = false));
     const cv = this.cursor.visible;
     this.cursor.visible = false;
@@ -799,6 +875,92 @@ export class RoomViewer {
 
   tutorGesture(kind: TigerGesture) {
     this.room?.tiger?.play(kind);
+  }
+
+  private placeFigure(r: Loaded, tiger: Tiger, spec: FigureSpec) {
+    const level = spec.level ?? 0;
+    tiger.root.position.set(spec.x, spec.y ?? r.levels[level] ?? 0, spec.z);
+    tiger.root.rotation.y = spec.ry;
+    tiger.root.userData.item = { vocab: "tiger", block: true, ...spec.meta, level } satisfies ItemMeta;
+    r.root.add(tiger.root);
+    tiger.root.updateMatrixWorld(true);
+    if (spec.pose === "stand") this.addBlob(tiger.root);
+    this.updateBlocker(tiger.root);
+    tiger.update(0.016, performance.now(), this.eye, false);
+    r.figures.push({ spec, tiger });
+  }
+
+  /** Geste einer Figur (z. B. Legerio jubelt über ein neues Buch) */
+  figureGesture(id: string, kind: TigerGesture) {
+    this.room?.figures.find((f) => f.spec.id === id)?.tiger.play(kind);
+    this.dirty = true;
+  }
+
+  // -------------------------------------------------------------------------
+  // Buchumschläge (Verlag)
+  // -------------------------------------------------------------------------
+
+  private books: { own: BookFace[]; shop: BookFace[] } | null = null;
+  private blankCoverTex: THREE.Texture | null = null;
+
+  /** Leinen ohne Aufdruck, bis ein Umschlag kommt */
+  private blankCover() {
+    if (!this.blankCoverTex) {
+      this.blankCoverTex = canvasTex(
+        64,
+        96,
+        (g, w, h) => {
+          g.fillStyle = "#6a1e27";
+          g.fillRect(0, 0, w, h);
+          g.strokeStyle = "#c9a35a";
+          g.lineWidth = 2;
+          g.strokeRect(6, 6, w - 12, h - 12);
+        },
+        { wrap: false },
+      );
+    }
+    return this.blankCoverTex;
+  }
+
+  /**
+   * Bücher für die Umschlag-Plätze: `own` = eigene veröffentlichte Bücher (neueste zuerst),
+   * `shop` = Auslage im Laden. Gilt auch für Räume, die danach geladen werden.
+   */
+  setBooks(own: BookFace[], shop: BookFace[]) {
+    this.books = { own, shop };
+    const r = this.room;
+    if (r?.covers.length) void this.applyCovers(r);
+  }
+
+  private async applyCovers(r: Loaded) {
+    const books = this.books;
+    if (!books) return;
+    const mod = await import("../covers");
+    await mod.loadCoverFonts();
+    if (this.room !== r || this.books !== books || this.disposed) return;
+    let changed = false;
+    for (const c of r.covers) {
+      const b = books[c.list][c.slot];
+      const key = b ? `${b.cover}|${b.title}|${b.author}` : "";
+      if (key === c.key) continue;
+      c.key = key;
+      c.tex?.dispose();
+      c.tex = null;
+      if (b) {
+        const tex = new THREE.CanvasTexture(mod.coverCanvas(b.cover, b.title, b.author, 400, 600));
+        tex.colorSpace = THREE.SRGBColorSpace;
+        tex.anisotropy = this.pipe.renderer.capabilities.getMaxAnisotropy();
+        c.tex = tex;
+      }
+      c.m.map = c.tex ?? c.fallback;
+      if (c.ei) c.m.emissiveMap = c.m.map;
+      c.m.needsUpdate = true;
+      changed = true;
+    }
+    if (!changed) return;
+    this.warmTextures();
+    this.dirty = true;
+    this.feedsDirty = true;
   }
 
   bindTutorBubble(el: HTMLElement | null) {
@@ -1006,6 +1168,8 @@ export class RoomViewer {
     this.scene.remove(r.root);
     this.grid.setEmpty();
     r.tiger?.dispose();
+    r.figures.forEach((f) => f.tiger.dispose());
+    r.covers.forEach((c) => c.tex?.dispose());
     r.film?.dispose();
     this.filmOn = false;
     window.clearTimeout(this.filmTimer);
@@ -1514,7 +1678,7 @@ export class RoomViewer {
     this.setHover(null);
     this.emitHover(null);
     // Bildwände bleiben unmarkiert: die Markierung würde ihre Farben tönen
-    if (!s.view.fit) this.markObj(s.obj, true);
+    if (!s.view.fit && !s.view.plain) this.markObj(s.obj, true);
     const eye = new THREE.Vector3(...s.view.eye);
     const look = new THREE.Vector3(...s.view.look);
     if (s.home) {
@@ -1791,6 +1955,7 @@ export class RoomViewer {
   /** Standbild in voller Auflösung (für Vorschaubilder). */
   capture(type = "image/png", quality?: number, samples = 32) {
     this.room?.tiger?.openEyes();
+    this.room?.figures.forEach((f) => f.tiger.openEyes());
     this.room?.film?.openEyes();
     this.syncCamera();
     this.renderNow(1);
@@ -1817,6 +1982,7 @@ export class RoomViewer {
     c.removeEventListener("webglcontextrestored", this.onContextBack);
     this.unloadRoom();
     releaseModels([]);
+    this.blankCoverTex?.dispose();
     this.floorTex.forEach((t) => t.dispose());
     this.grid.dispose();
     this.win.dispose();
@@ -2068,6 +2234,12 @@ export class RoomViewer {
       const visible = ndc.z < 1 && Math.abs(ndc.x) < 1.1 && Math.abs(ndc.y) < 1.1;
       anim = tg.update(dt, now, this.eye, visible);
     }
+    if (!document.hidden)
+      for (const f of this.room.figures) {
+        const ndc = f.tiger.headWorld.clone().project(this.camera);
+        const visible = ndc.z < 1 && Math.abs(ndc.x) < 1.1 && Math.abs(ndc.y) < 1.1;
+        if (f.tiger.update(dt, now, this.eye, visible)) anim = true;
+      }
     if (filmAnim) anim = true;
     // Jedes Bild entsteht gleich – beim Gehen wie im Stand. Steht alles still, wird nichts gezeichnet
     // (das letzte Bild bleibt stehen): kein Nachmitteln, kein Umschalten, kein Flackern.
@@ -2214,6 +2386,7 @@ export class RoomViewer {
     this.pipe.scale = 1;
     // Fell: feste Schalenzahl (vorher im Stand mehr als beim Gehen – sichtbarer Sprung)
     r.tiger?.setFur(0.4);
+    r.figures.forEach((f) => f.tiger.setFur(0.4));
     r.film?.setFur(0.4);
     this.blobMat.opacity = win ? 0.1 : 0.26;
     this.pipe.comp.uniforms.uAO.value = this.steady.ao;
@@ -2263,6 +2436,7 @@ export class RoomViewer {
     // Kontaktschatten nur im Stand (in Bewegung zählt jede Millisekunde, im Stand wird gemittelt)
     const still = !motion && scale === 1;
     this.room.tiger?.setFur(still ? 1 : 0.4);
+    this.room.figures.forEach((f) => f.tiger.setFur(still ? 1 : 0.4));
     this.room.film?.setFur(still ? 1 : 0.4);
     // gemalte Kontaktschatten nur, solange die gerechneten fehlen
     this.blobMat.opacity = still ? 0.04 : 0.26;
