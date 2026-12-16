@@ -59,7 +59,7 @@ export function WhiteboardTask({ focus }: { focus: string | null }) {
       <button
         type="button"
         onClick={() => setOpen(true)}
-        className="pointer-events-auto flex max-w-[22rem] items-center gap-2.5 rounded-2xl bg-white/95 py-2 pl-2 pr-3.5 text-left shadow-[0_10px_30px_rgba(60,30,15,0.12)] ring-1 ring-[#1C120C]/8 backdrop-blur hover:ring-[#F26A21]/50"
+        className="pointer-events-auto flex max-w-[22rem] items-center gap-2.5 rounded-2xl bg-white/95 py-2 pl-2 pr-3.5 text-left ring-1 ring-[#1C120C]/8 hover:ring-[#F26A21]/50"
         aria-expanded={false}
       >
         <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-[#F26A21] text-[0.8rem] font-bold text-white">{i + 1}</span>
@@ -73,7 +73,7 @@ export function WhiteboardTask({ focus }: { focus: string | null }) {
     );
 
   return (
-    <section aria-label={t("Aufgabenstellung", "Task")} className="pointer-events-auto w-[23rem] max-w-full rounded-2xl bg-white/96 p-4 shadow-[0_14px_36px_rgba(60,30,15,0.16)] ring-1 ring-[#1C120C]/8 backdrop-blur">
+    <section aria-label={t("Aufgabenstellung", "Task")} className="pointer-events-auto w-[23rem] max-w-full rounded-2xl bg-white/96 p-4 ring-1 ring-[#1C120C]/8">
       <div className="flex items-center gap-1.5">
         <span className="mr-1 text-[0.66rem] font-semibold uppercase tracking-[0.18em] text-[#C65220]/80">{t("Aufgabe", "Task")}</span>
         {room.tasks.map((x, n) => {

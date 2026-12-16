@@ -1296,7 +1296,7 @@ export function Whiteboard({ roomId, boardId, letter, title, kicker, t, focusTas
 
       {/* Kopfzeile */}
       <div className="pointer-events-none absolute inset-x-0 top-0 flex flex-wrap items-start justify-between gap-3 p-4 max-md:gap-2 max-md:p-2">
-        <div className="pointer-events-auto flex min-w-0 items-center gap-3 rounded-2xl bg-white/95 py-2 pl-2 pr-4 max-md:gap-2 max-md:pr-2 shadow-[0_10px_30px_rgba(60,30,15,0.12)] ring-1 ring-[#1C120C]/8 backdrop-blur">
+        <div className="pointer-events-auto flex min-w-0 items-center gap-3 rounded-2xl bg-white/95 py-2 pl-2 pr-4 max-md:gap-2 max-md:pr-2 ring-1 ring-[#1C120C]/8">
           <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#F26A21] text-lg font-bold text-white">{letter}</span>
           <div className="min-w-0">
             <p className="text-[0.68rem] font-semibold uppercase tracking-[0.2em] text-[#C65220]/80">{kicker ?? "Whiteboard"}</p>
@@ -1312,7 +1312,7 @@ export function Whiteboard({ roomId, boardId, letter, title, kicker, t, focusTas
           </div>
         </div>
         <div className="pointer-events-auto flex items-center gap-2">
-          <div className="flex items-center gap-1 rounded-2xl bg-white/95 p-1.5 shadow-[0_10px_30px_rgba(60,30,15,0.12)] ring-1 ring-[#1C120C]/8 backdrop-blur">
+          <div className="flex items-center gap-1 rounded-2xl bg-white/95 p-1.5 ring-1 ring-[#1C120C]/8">
             <TextButton onClick={startFeynman}>
               <Icon d="M12 9.5a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5ZM9.8 11 5.5 7.5M14.2 11l4.3-3.5M9.8 13l-4.3 3.5M14.2 13l4.3 3.5M3.5 6.5h3M17.5 6.5h3M3.5 17.5h3M17.5 17.5h3" />
               Feynman
@@ -1325,7 +1325,7 @@ export function Whiteboard({ roomId, boardId, letter, title, kicker, t, focusTas
               <Icon d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3" />
             </IconButton>
           </div>
-          <button type="button" onClick={close} className="rounded-2xl bg-[#1C120C] px-5 py-3 text-[0.92rem] font-semibold text-white shadow-[0_10px_30px_rgba(60,30,15,0.25)] transition hover:bg-[#3a2a20] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#F26A21]">
+          <button type="button" onClick={close} className="rounded-2xl bg-[#1C120C] px-5 py-3 text-[0.92rem] font-semibold text-white transition hover:bg-[#3a2a20] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#F26A21]">
             {t("Fertig", "Done")}
           </button>
         </div>
@@ -1338,7 +1338,7 @@ export function Whiteboard({ roomId, boardId, letter, title, kicker, t, focusTas
 
       {/* Werkzeuge */}
       <div className="absolute left-4 top-1/2 flex -translate-y-1/2 items-start gap-2">
-        <div role="toolbar" aria-orientation="vertical" aria-label={t("Werkzeuge", "Tools")} className="flex flex-col gap-1 rounded-2xl bg-white/95 p-1.5 shadow-[0_10px_30px_rgba(60,30,15,0.14)] ring-1 ring-[#1C120C]/8 backdrop-blur">
+        <div role="toolbar" aria-orientation="vertical" aria-label={t("Werkzeuge", "Tools")} className="flex flex-col gap-1 rounded-2xl bg-white/95 p-1.5 ring-1 ring-[#1C120C]/8">
           <ToolButton on={tool === "select"} label={`${t("Auswählen", "Select")} (V)`} onClick={() => setTool("select")}>
             <Icon d="M5.5 3.5 18 11l-5.6 1.4L9.4 18z" />
           </ToolButton>
@@ -1379,7 +1379,7 @@ export function Whiteboard({ roomId, boardId, letter, title, kicker, t, focusTas
 
         {/* Optionen des Werkzeugs */}
         {(tool === "note" || tool === "shape" || tool === "pen" || tool === "marker") && (
-          <div className="flex flex-col gap-1 rounded-2xl bg-white/95 p-1.5 shadow-[0_10px_30px_rgba(60,30,15,0.14)] ring-1 ring-[#1C120C]/8 backdrop-blur">
+          <div className="flex flex-col gap-1 rounded-2xl bg-white/95 p-1.5 ring-1 ring-[#1C120C]/8">
             {tool === "note" &&
               NOTE_FILLS.map((f) => (
                 <button key={f} type="button" title={t(...FILLS[f].label)} aria-label={t(...FILLS[f].label)} onClick={() => setNoteFill(f)} className={`h-8 w-8 rounded-lg transition ${noteFill === f ? "ring-2 ring-[#F26A21] ring-offset-2" : "ring-1 ring-[#1C120C]/10 hover:scale-105"}`} style={{ background: FILLS[f].bg }} />
@@ -1421,7 +1421,7 @@ export function Whiteboard({ roomId, boardId, letter, title, kicker, t, focusTas
       />
 
       {/* Zoom */}
-      <div className="absolute bottom-4 right-4 flex items-center gap-0.5 rounded-2xl bg-white/95 p-1.5 shadow-[0_10px_30px_rgba(60,30,15,0.12)] ring-1 ring-[#1C120C]/8 backdrop-blur">
+      <div className="absolute bottom-4 right-4 flex items-center gap-0.5 rounded-2xl bg-white/95 p-1.5 ring-1 ring-[#1C120C]/8">
         <IconButton label={`${t("Verkleinern", "Zoom out")} (${mod} −)`} onClick={() => zoomAt(stageSize().w / 2, stageSize().h / 2, 0.8)}>
           <Icon d="M6 12h12" />
         </IconButton>
@@ -1438,11 +1438,11 @@ export function Whiteboard({ roomId, boardId, letter, title, kicker, t, focusTas
 
       {/* Hilfe */}
       <div className="absolute bottom-4 left-4">
-        <button type="button" onClick={() => setHelp((h) => !h)} aria-expanded={help} className="flex h-11 w-11 items-center justify-center rounded-2xl bg-white/95 text-[1.05rem] font-semibold shadow-[0_10px_30px_rgba(60,30,15,0.12)] ring-1 ring-[#1C120C]/8 hover:text-[#F26A21]" aria-label={t("Tastenkürzel", "Shortcuts")}>
+        <button type="button" onClick={() => setHelp((h) => !h)} aria-expanded={help} className="flex h-11 w-11 items-center justify-center rounded-2xl bg-white/95 text-[1.05rem] font-semibold ring-1 ring-[#1C120C]/8 hover:text-[#F26A21]" aria-label={t("Tastenkürzel", "Shortcuts")}>
           ?
         </button>
         {help && (
-          <div className="absolute bottom-14 left-0 w-[22rem] rounded-2xl bg-white p-5 text-[0.85rem] shadow-[0_18px_48px_rgba(60,30,15,0.2)] ring-1 ring-[#1C120C]/8">
+          <div className="absolute bottom-14 left-0 w-[22rem] rounded-2xl bg-white p-5 text-[0.85rem] ring-1 ring-[#1C120C]/8">
             <p className="text-[0.7rem] font-semibold uppercase tracking-[0.18em] text-[#C65220]/80">{t("So geht’s", "How it works")}</p>
             <ul className="mt-3 space-y-1.5">
               {[
@@ -1470,7 +1470,7 @@ export function Whiteboard({ roomId, boardId, letter, title, kicker, t, focusTas
       {/* Leeres Board */}
       {empty && !draft && (
         <div className="pointer-events-none absolute inset-0 grid place-items-center p-6">
-          <div className="pointer-events-auto w-full max-w-md rounded-[3px] bg-white/96 p-7 text-center shadow-[0_24px_60px_rgba(60,30,15,0.16)] ring-1 ring-[#1C120C]/8">
+          <div className="pointer-events-auto w-full max-w-md rounded-[3px] bg-white/96 p-7 text-center ring-1 ring-[#1C120C]/8">
             <p className="text-[0.7rem] font-semibold uppercase tracking-[0.2em] text-[#C65220]/80">{t("Dein Whiteboard", "Your whiteboard")}</p>
             <h2 className="mt-2 text-2xl font-semibold tracking-[-0.03em]">{t("Ideen sammeln, ordnen, verbinden", "Collect, organise and connect ideas")}</h2>
             <p className="mt-2 text-[0.95rem] leading-6 text-[#4A2A18]/85">{t("Notizen, Formen, Pfeile, Skizzen und Bilder – oder mit Feynman freie Assoziationen zum Thema sammeln.", "Sticky notes, shapes, arrows, sketches and images – or collect free associations on the topic with Feynman.")}</p>
@@ -1497,8 +1497,8 @@ export function Whiteboard({ roomId, boardId, letter, title, kicker, t, focusTas
 
       {/* Leeren bestätigen */}
       {confirmClear && (
-        <div className="absolute inset-0 grid place-items-center bg-[#1C120C]/20 p-6 backdrop-blur-[2px]">
-          <div className="w-full max-w-sm rounded-2xl bg-white p-6 shadow-[0_24px_60px_rgba(60,30,15,0.25)]">
+        <div className="absolute inset-0 grid place-items-center bg-[#1C120C]/20 p-6">
+          <div className="w-full max-w-sm rounded-2xl bg-white p-6">
             <h2 className="text-lg font-semibold">{t("Ganzes Board leeren?", "Clear the whole board?")}</h2>
             <p className="mt-1.5 text-[0.92rem] text-[#4A2A18]/80">{t("Mit Rückgängig lässt sich das wiederherstellen, solange das Board offen ist.", "You can undo this as long as the board is open.")}</p>
             <div className="mt-5 flex justify-end gap-2">
@@ -1522,7 +1522,7 @@ export function Whiteboard({ roomId, boardId, letter, title, kicker, t, focusTas
       )}
 
       {(toast || busy) && (
-        <div role="status" className="pointer-events-none absolute bottom-6 left-1/2 -translate-x-1/2 rounded-[2px] bg-[#1C120C] px-4 py-2 text-[0.85rem] font-semibold text-white shadow-lg">
+        <div role="status" className="pointer-events-none absolute bottom-6 left-1/2 -translate-x-1/2 rounded-[2px] bg-[#1C120C] px-4 py-2 text-[0.85rem] font-semibold text-white">
           {busy ? t("Einen Moment …", "One moment …") : toast}
         </div>
       )}
@@ -1573,7 +1573,7 @@ const NodeView = memo(function NodeView({
 
   if (n.shape === "image") {
     return (
-      <div data-node={n.id} className="absolute overflow-hidden rounded-lg bg-white shadow-[0_4px_14px_rgba(60,30,15,0.14)]" style={{ ...box, cursor: cursorStyle, pointerEvents: pe }}>
+      <div data-node={n.id} className="absolute overflow-hidden rounded-lg bg-white" style={{ ...box, cursor: cursorStyle, pointerEvents: pe }}>
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img src={n.src} alt="" draggable={false} className="h-full w-full object-cover" />
       </div>
@@ -1709,7 +1709,7 @@ function ContextBar({
   const yTop = box.y * view.k + view.y;
   const below = yTop - lift < 150;
   const y = below ? (box.y + box.h) * view.k + view.y + 18 + lift : yTop - 18 - lift;
-  const pop = "absolute left-1/2 top-full mt-2 -translate-x-1/2 rounded-2xl bg-white p-2 shadow-[0_14px_36px_rgba(60,30,15,0.2)] ring-1 ring-[#1C120C]/8";
+  const pop = "absolute left-1/2 top-full mt-2 -translate-x-1/2 rounded-2xl bg-white p-2 ring-1 ring-[#1C120C]/8";
   const firstEdge = edges[0];
   const labelEdge = edges.length === 1 && items.length === 1 ? firstEdge : null;
   const labelRef = useRef<HTMLInputElement>(null);
@@ -1732,7 +1732,7 @@ function ContextBar({
 
   return (
     <div
-      className={`pointer-events-auto absolute z-10 flex -translate-x-1/2 items-center gap-0.5 rounded-2xl bg-white p-1 shadow-[0_12px_32px_rgba(60,30,15,0.18)] ring-1 ring-[#1C120C]/8 ${below ? "" : "-translate-y-full"}`}
+      className={`pointer-events-auto absolute z-10 flex -translate-x-1/2 items-center gap-0.5 rounded-2xl bg-white p-1 ring-1 ring-[#1C120C]/8 ${below ? "" : "-translate-y-full"}`}
       style={{ left: Math.max(180, Math.min(x, (typeof window !== "undefined" ? window.innerWidth : 1200) - 180)), top: y }}
       onPointerDown={(e) => e.stopPropagation()}
     >

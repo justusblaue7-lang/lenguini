@@ -63,7 +63,7 @@ type Mode = "explore" | "project" | "design";
 type PhoneTool = Mode | "board" | "shelf" | "recall" | "tutor" | "film" | "verlag";
 
 const INK = "#1C120C";
-const PANEL = "rounded-2xl bg-[#FFFBF6]/94 shadow-[0_18px_48px_rgba(60,30,15,0.18)] ring-1 ring-[#1C120C]/8 backdrop-blur-xl";
+const PANEL = "rounded-[2px] border border-[#1C120C]/14 bg-[#FFFBF6]";
 const CHIP = "rounded-[2px] px-3 py-1.5 text-[0.8rem] font-semibold transition-colors";
 
 const WALLS = ["#f4efe7", "#e9dcc4", "#dfe3d6", "#ecd9cc", "#d6dde3", "#2b2522"];
@@ -740,7 +740,7 @@ export default function RoomViewer({ roomId, onClose, onSwitch, initialSpot }: {
               aria-label={`${i + 1}: ${t(s.title.de, s.title.en)}`}
             >
               <span className="absolute inset-0 rounded-[2px] bg-[#F26A21]/25 motion-safe:animate-ping" style={{ animationDuration: "2.4s" }} />
-              <span className={`relative flex h-8 w-8 items-center justify-center rounded-[2px] text-sm font-bold shadow-[0_6px_16px_rgba(60,30,15,0.35)] ring-2 ring-white ${st === "approved" ? "bg-[#1C120C] text-[#F6A160]" : "bg-[#F26A21] text-white"} group-focus-visible:ring-[#1C120C]`}>
+              <span className={`relative flex h-8 w-8 items-center justify-center rounded-[2px] text-sm font-bold ring-2 ring-white ${st === "approved" ? "bg-[#1C120C] text-[#F6A160]" : "bg-[#F26A21] text-white"} group-focus-visible:ring-[#1C120C]`}>
                 {st === "approved" ? "✓" : i + 1}
               </span>
               <span className="pointer-events-none absolute left-11 top-1/2 -translate-y-1/2 whitespace-nowrap rounded-[2px] bg-[#1C120C] px-3 py-1 text-[0.8rem] font-semibold text-white opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100">
@@ -762,7 +762,7 @@ export default function RoomViewer({ roomId, onClose, onSwitch, initialSpot }: {
           className="group absolute left-0 top-0 -ml-5 -mt-5 flex h-10 w-10 items-center justify-center rounded-[2px] opacity-0 transition-opacity duration-200 focus-visible:outline-none"
           aria-label={t("Whiteboard öffnen", "Open the whiteboard")}
         >
-          <span className="relative flex h-8 w-8 items-center justify-center rounded-[2px] bg-white text-[#1C120C] shadow-[0_6px_16px_rgba(60,30,15,0.35)] ring-2 ring-[#F26A21] group-hover:bg-[#F26A21] group-hover:text-white group-focus-visible:ring-[#1C120C]">
+          <span className="relative flex h-8 w-8 items-center justify-center rounded-[2px] bg-white text-[#1C120C] ring-2 ring-[#F26A21] group-hover:bg-[#F26A21] group-hover:text-white group-focus-visible:ring-[#1C120C]">
             <svg viewBox="0 0 24 24" className="h-4 w-4" aria-hidden="true">
               <path d="m4.5 19.5 1-4L16 5l3 3L8.5 18.5zM14 7l3 3" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
             </svg>
@@ -785,7 +785,7 @@ export default function RoomViewer({ roomId, onClose, onSwitch, initialSpot }: {
           className="group absolute left-0 top-0 -ml-5 -mt-5 flex h-10 w-10 items-center justify-center rounded-[2px] opacity-0 transition-opacity duration-200 focus-visible:outline-none"
           aria-label={t("Buchhandlung & Verlag Legerio", "Legerio Books & Publishing")}
         >
-          <span className="relative flex h-8 w-8 items-center justify-center rounded-[2px] bg-white text-[#1C120C] shadow-[0_6px_16px_rgba(60,30,15,0.35)] ring-2 ring-[#F26A21] group-hover:bg-[#F26A21] group-hover:text-white group-focus-visible:ring-[#1C120C]">
+          <span className="relative flex h-8 w-8 items-center justify-center rounded-[2px] bg-white text-[#1C120C] ring-2 ring-[#F26A21] group-hover:bg-[#F26A21] group-hover:text-white group-focus-visible:ring-[#1C120C]">
             <svg viewBox="0 0 24 24" className="h-4 w-4" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
               <path d={BOOK_PATH} />
             </svg>
@@ -803,7 +803,7 @@ export default function RoomViewer({ roomId, onClose, onSwitch, initialSpot }: {
             <button
               type="button"
               onClick={askTutor}
-              className="pointer-events-auto relative block rounded-2xl bg-white px-4 py-2.5 text-left text-[0.88rem] leading-snug text-[#1C120C] shadow-[0_12px_30px_rgba(60,30,15,0.25)] ring-1 ring-[#1C120C]/10 transition hover:ring-[#F26A21]"
+              className="pointer-events-auto relative block rounded-2xl bg-white px-4 py-2.5 text-left text-[0.88rem] leading-snug text-[#1C120C] ring-1 ring-[#1C120C]/10 transition hover:ring-[#F26A21]"
             >
               <span className="block text-[0.62rem] font-bold uppercase tracking-[0.18em] text-[#C65220]">Lenguini</span>
               {bubble.text}
@@ -816,7 +816,7 @@ export default function RoomViewer({ roomId, onClose, onSwitch, initialSpot }: {
       {/* Wort unter dem Zeiger */}
       <div ref={hoverRef} aria-hidden="true" data-sr-hud className="pointer-events-none absolute left-0 top-0 z-10">
         {ready && !touch && (hoverWord || hoverSpot) && !word && (
-          <div className="ml-4 mt-4 rounded-xl bg-[#1C120C]/88 px-3 py-2 text-white shadow-lg backdrop-blur">
+          <div className="ml-4 mt-4 rounded-xl bg-[#1C120C]/88 px-3 py-2 text-white">
             {hover?.tutor && <p className="text-[0.72rem] font-semibold uppercase tracking-[0.14em] text-[#F6A160]">{t("Lenguini · dein Tutor", "Lenguini · your tutor")}</p>}
             {hoverWord && (
               <p className="text-[0.95rem] font-semibold leading-tight">
@@ -1403,7 +1403,7 @@ function WalkStick({ label, onMove }: { label: string; onMove: (x: number, y: nu
       onContextMenu={(e) => e.preventDefault()}
       className={`absolute bottom-[max(1rem,env(safe-area-inset-bottom))] left-4 z-[6] h-28 w-28 touch-none select-none rounded-[2px] border-2 border-white/60 bg-[#1C120C]/15 transition-opacity ${k.on ? "opacity-100" : "opacity-75"}`}
     >
-      <span className="absolute left-1/2 top-1/2 -ml-6 -mt-6 h-12 w-12 rounded-[2px] bg-white/80 shadow-[0_4px_14px_rgba(28,18,12,0.35)]" style={{ transform: `translate(${k.x * 32}px, ${k.y * 32}px)` }} />
+      <span className="absolute left-1/2 top-1/2 -ml-6 -mt-6 h-12 w-12 rounded-[2px] bg-white/80" style={{ transform: `translate(${k.x * 32}px, ${k.y * 32}px)` }} />
     </div>
   );
 }

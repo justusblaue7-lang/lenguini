@@ -190,7 +190,7 @@ export function PdfReader({ doc, t, onClose }: { doc: ShelfDoc; t: (de: string, 
     <div role="dialog" aria-modal="true" aria-label={name} className="fixed inset-0 z-[130] flex flex-col bg-[#EFE8DE] text-[#1C120C]">
       <style>{TEXT_LAYER_CSS}</style>
       {/* Kopfzeile */}
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#1C120C]/8 bg-[#FFFBF6]/95 px-3 py-2.5 backdrop-blur sm:px-4">
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#1C120C]/8 bg-[#FFFBF6]/95 px-3 py-2.5 sm:px-4">
         <div className="flex min-w-0 items-center gap-3">
           <span aria-hidden="true" className="flex h-10 w-8 shrink-0 items-end justify-center rounded-[3px] bg-[#FFF1E6] pb-1 text-[0.55rem] font-bold tracking-wider text-[#C65220] ring-1 ring-[#F26A21]/25">
             PDF
@@ -286,7 +286,7 @@ export function PdfReader({ doc, t, onClose }: { doc: ShelfDoc; t: (de: string, 
           type="button"
           onPointerDown={(e) => e.preventDefault()}
           onClick={() => markSelection()}
-          className="absolute bottom-6 left-1/2 z-10 flex -translate-x-1/2 items-center gap-2 rounded-[2px] bg-[#F26A21] px-5 py-3 text-[0.9rem] font-semibold text-white shadow-[0_12px_30px_rgba(242,106,33,0.35)]"
+          className="absolute bottom-6 left-1/2 z-10 flex -translate-x-1/2 items-center gap-2 rounded-[2px] bg-[#F26A21] px-5 py-3 text-[0.9rem] font-semibold text-white"
         >
           <svg viewBox="0 0 24 24" className="h-4 w-4" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
             <path d="M4 20h6M14.5 4.5l5 5L10 19H5v-5z" />
@@ -340,7 +340,7 @@ function NoteCard({ note, active, onFocus, onBlur, onChange, onDelete, t, index 
     if (active) ref.current?.focus({ preventScroll: true });
   }, [active]);
   return (
-    <div data-note className={`group relative rounded-xl bg-[#FFF6D6] px-3 pb-2 pt-2.5 shadow-[0_6px_16px_rgba(60,30,15,0.12)] ring-1 transition ${active ? "ring-[#F26A21]" : "ring-[#E9C46A]/50"}`}>
+    <div data-note className={`group relative rounded-xl bg-[#FFF6D6] px-3 pb-2 pt-2.5 ring-1 transition ${active ? "ring-[#F26A21]" : "ring-[#E9C46A]/50"}`}>
       <span aria-hidden="true" className="absolute -left-[1.6rem] top-3 h-px w-[1.4rem] bg-[#F26A21]/60" />
       <span aria-hidden="true" className="absolute -left-[1.85rem] top-[0.6rem] h-2 w-2 rounded-[2px] bg-[#F26A21]" />
       <textarea
@@ -463,7 +463,7 @@ function PdfPage({
         pageRef(el);
       }}
       onPointerUp={onUp}
-      className={`relative shrink-0 bg-white shadow-[0_10px_30px_rgba(60,30,15,0.14)] ${tool === "note" ? "cursor-copy" : ""}`}
+      className={`relative shrink-0 bg-white ${tool === "note" ? "cursor-copy" : ""}`}
       style={{ width, height: Math.round(width * ratio) }}
     >
       <canvas ref={canvasRef} className="absolute inset-0 h-full w-full" aria-hidden="true" />

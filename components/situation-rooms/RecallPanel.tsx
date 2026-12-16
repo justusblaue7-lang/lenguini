@@ -16,7 +16,7 @@ import { addRecallCard, forgetWord, recallOf, removeRecallCard, setRecallMark, u
  * diese Runde fertig. Beim nächsten Mal steht zuerst, was zuletzt schwer war.
  */
 
-const PANEL = "rounded-2xl bg-[#FFFBF6]/95 shadow-[0_18px_48px_rgba(60,30,15,0.18)] ring-1 ring-[#1C120C]/8 backdrop-blur-xl";
+const PANEL = "rounded-[2px] border border-[#1C120C]/14 bg-[#FFFBF6]";
 const INPUT = "w-full rounded-xl bg-white px-3 py-2 text-[0.88rem] ring-1 ring-[#F26A21]/15 placeholder:text-[#1C120C]/35 focus:outline-none focus:ring-2 focus:ring-[#F26A21]";
 
 interface Card {

@@ -11,7 +11,7 @@ import { DownloadButton } from "./DownloadButton";
  * – mit Randnotizen und Markieren – oder herunterladen.
  */
 
-const PANEL = "rounded-2xl bg-[#FFFBF6]/95 shadow-[0_18px_48px_rgba(60,30,15,0.18)] ring-1 ring-[#1C120C]/8 backdrop-blur-xl";
+const PANEL = "rounded-[2px] border border-[#1C120C]/14 bg-[#FFFBF6]";
 
 export interface ShelfDoc {
   id: string;

@@ -97,7 +97,7 @@ export function WorldNav({ currentLang, accentColor, sections, languages }: Worl
                 aria-current={language.key === currentLang ? "true" : undefined}
                 className="flex h-9 w-9 items-center justify-center rounded-[2px] text-[0.65rem] sm:h-7 sm:w-7 font-bold uppercase text-white transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2"
                 style={{
-                  backgroundImage: `linear-gradient(135deg, ${language.accent.from}, ${language.accent.to})`,
+                  backgroundColor: language.accent.to,
                   opacity: language.key === currentLang ? 1 : 0.45,
                 }}
               >
