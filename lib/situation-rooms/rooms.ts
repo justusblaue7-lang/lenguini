@@ -178,14 +178,14 @@ export const ROOMS: RoomInfo[] = [
         vocab: "map",
         title: { de: "Der Kartentisch", en: "The map table" },
         text: {
-          de: "Die Landkarte von Lengione; schematisch sind die drei Projekte der Parteien eingezeichnet.",
-          en: "The map of Lengione, with the three parties’ projects sketched in.",
+          de: "Der Stadtplan von Lengione mit seinen fünf Wahlkreisen: Die Farben zeigen, wo welche Partei die Mehrheit hat. Hier tagt das Stadtparlament.",
+          en: "The city map of Lengione with its five constituencies: the colours show where each party holds the majority. This is where the city council meets.",
         },
       },
       {
         id: "portraets",
         vocab: "poster",
-        title: { de: "Die Wahlplakate von Tiger-, Leopard- und Löwen-Partei", en: "The election posters of the Tiger, Leopard and Lion parties" },
+        title: { de: "Die Wahlplakate von Lenguini-, Leopard- und Löwen-Partei", en: "The election posters of the Lenguini, Leopard and Lion parties" },
         text: {
           de: "Plakate, die die Projektvorhaben der drei Parteien veranschaulichen.",
           en: "Posters that illustrate the three parties’ planned projects.",

@@ -11,6 +11,18 @@
     @slot;
   }
 }
+/* schmal und hochkant (Handy hoch, Tablet hoch): Inhalte untereinander statt nebeneinander */
+@custom-variant stack {
+  @media (max-width: 1023.98px) and (min-height: 520.02px) {
+    @slot;
+  }
+}
+/* Handy quer: wenig Höhe */
+@custom-variant flat {
+  @media (max-height: 520px) {
+    @slot;
+  }
+}
 
 /* motion-safe / motion-reduce hängen an data-motion am <html> (lib/motion.ts):
    Schalter "Bewegung reduzieren" vor Systemeinstellung, und die gilt nur mit

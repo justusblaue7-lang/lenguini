@@ -73,6 +73,11 @@ export function setTextureCap(n: number) {
 export function setTextureScale(k: number) {
   texScale = Math.max(1, k);
 }
+/** Größe, in der eine Fläche von w × h gezeichnet wird (Qualitätsstufe, höchstens texCap) */
+export function texSize(w: number, h: number): [number, number] {
+  const k = Math.min(texScale, texCap / Math.max(w, h));
+  return [Math.round(w * k), Math.round(h * k)];
+}
 export function setMaxAnisotropy(n: number) {
   maxAniso = Math.max(1, n);
 }

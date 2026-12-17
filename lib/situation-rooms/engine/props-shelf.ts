@@ -163,9 +163,9 @@ function vitrine() {
   shelves.forEach((y) => B(g, W - 0.12, 0.012, D - 0.06, glass, 0, y, -0.01));
   // Manifeste: Hefte, zur Ansicht schräg aufgestellt, Schriftrollen
   const parties: [string, string, string][] = [
-    ["TIGER-PARTEI", "#F26A21", "A"],
+    ["LENGUINI-PARTEI", "#F26A21", "A"],
     ["LEOPARD-PARTEI", "#2F7A4C", "B"],
-    ["LÖWEN-PARTEI", "#2F5DA0", "C"],
+    ["LÖWEN-PARTEI", "#5E3B8C", "C"],
   ];
   shelves.forEach((y, row) => {
     parties.forEach(([name, color, em], i) => {
@@ -179,7 +179,7 @@ function vitrine() {
     });
   });
   // unten: zwei Schriftrollen mit Band
-  for (const [x, c] of [[-0.3, "#F26A21"], [0.25, "#2F5DA0"]] as const) {
+  for (const [x, c] of [[-0.3, "#F26A21"], [0.25, "#5E3B8C"]] as const) {
     const sc = M(G.cyl(0.045, 0.045, 0.5, 16), mat("#efe3c8"), [x, 0.27, 0.02], [0, 0, Math.PI / 2], g);
     sc.castShadow = true;
     M(G.cyl(0.048, 0.048, 0.03, 16), mat(c), [x, 0.27, 0.02], [0, 0, Math.PI / 2], g);

@@ -1,10 +1,10 @@
-import { canvasTex, rng, textBlock, HAND, INK, SANS, SERIF } from "./textures";
+import { canvasTex, rng, textBlock, SANS } from "./textures";
 import { fillRoom } from "../room-i18n";
 
 /**
- * Raum B – Politische Verhandlung: drei Parteien streiten im Rathaus von Lengione über neue
- * Sportstätten in Lengione. Tiger-Partei (A, Tennishalle), Leopard-Partei (B, Kunstrasenplatz),
- * Löwen-Partei (C, Sportpark). Wahlplakate, Tischfahnen und die Karte von Lengione.
+ * Raum B – Politik-Bankett im Rathaus von Lengione: drei Parteien im Stadtparlament.
+ * Lenguini-Partei (A, orange, Tiger-Emblem – Lenguini selbst), Leopard-Partei (B, dunkelgrün),
+ * Löwen-Partei (C, violett). Wahlplakate und Tischfahnen; der Stadtplan steht in lengione-map.ts.
  */
 type T = (de: string, en: string) => string;
 export type Animal = "tiger" | "leopard" | "lion";
@@ -27,7 +27,7 @@ export function parties(t: T): Party[] {
       list: "A",
       color: "#E8611C",
       accent: "#1C120C",
-      name: t("Tiger-Partei", "Tiger Party"),
+      name: t("Lenguini-Partei", "Lenguini Party"),
       slogan: t("Eine Halle für jedes Wetter.", "A hall for every kind of weather."),
       project: t("Neue Tennishalle am Fluss", "New indoor tennis centre by the river"),
     },
@@ -43,7 +43,7 @@ export function parties(t: T): Party[] {
     {
       animal: "lion",
       list: "C",
-      color: "#26406C",
+      color: "#5E3B8C",
       accent: "#E9B45A",
       name: t("Löwen-Partei", "Lion Party"),
       slogan: t("Sport im Park – offen für alle.", "Sport in the park – open to everyone."),
@@ -402,130 +402,6 @@ export function partyFlagTex(p: Party) {
       g.font = `800 44px ${SANS}`;
       g.textAlign = "left";
       g.fillText(p.list, 22, 56);
-    },
-    { wrap: false },
-  );
-}
-
-/** Lage der drei Projekte auf der Karte (Anteile von Breite und Höhe). */
-export const MAP_SITES: [number, number][] = [
-  [0.3, 0.42],
-  [0.69, 0.66],
-  [0.55, 0.24],
-];
-
-/** Karte von Lengione mit den drei Vorschlägen. */
-export function lengioneMapTex(t: T) {
-  const P = parties(t);
-  return canvasTex(
-    2048,
-    1178,
-    (g, w, h) => {
-      const r = rng(13);
-      g.fillStyle = "#efe3c9";
-      g.fillRect(0, 0, w, h);
-      // Häuserblöcke
-      g.fillStyle = "rgba(160,120,80,0.22)";
-      g.strokeStyle = "rgba(110,80,50,0.35)";
-      g.lineWidth = 2;
-      for (let gx = 0; gx < 16; gx++) {
-        for (let gy = 0; gy < 9; gy++) {
-          const bx = 60 + gx * 122 + (gy % 2) * 20;
-          const by = 60 + gy * 122;
-          if (r() < 0.18) continue;
-          g.fillRect(bx, by, 96, 96);
-          g.strokeRect(bx, by, 96, 96);
-        }
-      }
-      // Stadtpark (Löwen-Vorschlag)
-      g.fillStyle = "#b9cf9c";
-      g.beginPath();
-      g.ellipse(w * 0.55, h * 0.24, w * 0.12, h * 0.15, -0.15, 0, Math.PI * 2);
-      g.fill();
-      g.strokeStyle = "rgba(70,100,60,0.55)";
-      g.lineWidth = 3;
-      for (let i = 0; i < 46; i++) {
-        const a = r() * Math.PI * 2;
-        const d = Math.sqrt(r());
-        const x = w * 0.55 + Math.cos(a) * w * 0.11 * d;
-        const y = h * 0.24 + Math.sin(a) * h * 0.13 * d;
-        g.beginPath();
-        g.arc(x, y, 9, 0, Math.PI * 2);
-        g.stroke();
-      }
-      // Fluss
-      g.strokeStyle = "#8fb1c2";
-      g.lineWidth = 46;
-      g.lineCap = "round";
-      g.beginPath();
-      g.moveTo(-20, h * 0.62);
-      g.bezierCurveTo(w * 0.2, h * 0.5, w * 0.32, h * 0.78, w * 0.5, h * 0.84);
-      g.bezierCurveTo(w * 0.7, h * 0.9, w * 0.85, h * 0.75, w + 20, h * 0.8);
-      g.stroke();
-      // Hauptstraßen
-      g.strokeStyle = "#fbf6ea";
-      g.lineWidth = 16;
-      g.beginPath();
-      g.moveTo(0, h * 0.36);
-      g.lineTo(w, h * 0.44);
-      g.moveTo(w * 0.42, 0);
-      g.lineTo(w * 0.47, h);
-      g.stroke();
-      // Rathaus
-      g.fillStyle = INK;
-      g.fillRect(w * 0.43, h * 0.38, 46, 46);
-      g.font = `600 34px ${HAND}`;
-      g.fillText(t("Rathaus", "Town hall"), w * 0.43 + 58, h * 0.38 + 34);
-      // Vorschläge
-      P.forEach((p, i) => {
-        const [u, v] = MAP_SITES[i];
-        const x = u * w;
-        const y = v * h;
-        g.fillStyle = p.color;
-        g.strokeStyle = "#ffffff";
-        g.lineWidth = 8;
-        g.beginPath();
-        g.arc(x, y, 50, 0, Math.PI * 2);
-        g.fill();
-        g.stroke();
-        g.fillStyle = "#ffffff";
-        g.font = `800 56px ${SANS}`;
-        g.textAlign = "center";
-        g.fillText(p.list, x, y + 20);
-        g.textAlign = "left";
-        g.fillStyle = INK;
-        g.font = `700 44px ${SERIF}`;
-        g.fillText(p.project, x + 70, y - 4);
-        g.font = `500 32px ${SANS}`;
-        g.fillStyle = "#5a3a24";
-        g.fillText(p.name, x + 70, y + 36);
-      });
-      // Notizen mit Bleistift
-      g.font = `500 40px ${HAND}`;
-      g.fillStyle = "#6b3b24";
-      g.fillText(t("Wer trainiert hier?", "Who trains here?"), w * 0.06, h * 0.2);
-      g.fillText(t("Was kostet das?", "What does it cost?"), w * 0.74, h * 0.52);
-      g.fillText(t("offen für alle?", "open to all?"), w * 0.7, h * 0.12);
-      // Titel, Legende, Windrose
-      g.fillStyle = INK;
-      g.font = `700 72px ${SERIF}`;
-      g.fillText("Lengione", w * 0.05, h * 0.1);
-      g.font = `500 36px ${SANS}`;
-      g.fillText(t("Neue Sportstätten – drei Vorschläge", "New sports facilities – three proposals"), w * 0.05, h * 0.1 + 52);
-      g.save();
-      g.translate(w * 0.93, h * 0.2);
-      g.beginPath();
-      g.moveTo(0, -70);
-      g.lineTo(14, 0);
-      g.lineTo(0, 70);
-      g.lineTo(-14, 0);
-      g.fill();
-      g.font = `700 34px ${SANS}`;
-      g.fillText("N", -10, -84);
-      g.restore();
-      g.strokeStyle = "rgba(28,18,12,0.5)";
-      g.lineWidth = 6;
-      g.strokeRect(14, 14, w - 28, h - 28);
     },
     { wrap: false },
   );

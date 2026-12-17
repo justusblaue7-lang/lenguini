@@ -6,19 +6,19 @@ import { shell, trims, gridWindow, door, mount, curtain, panelFrame, pilaster, c
 import { clothTable, coffeeTable, table } from "../furniture";
 import { fireplace, picture, globe, globeTexture, doveStatue, tableFlag, sheet, pen, hourglass } from "../props";
 import { documentTex, marble, ornamentCarpet } from "../textures";
-import { parties, partyFlagTex, partyPosterTex, lengioneMapTex, MAP_SITES } from "../props-politics";
+import { parties, partyFlagTex, partyPosterTex } from "../props-politics";
 import { lakeTerrace, OUTSIDE_DEF } from "./outside";
 import type { RoomBuilder, RoomCtx } from "../ctx";
 import { mobileWhiteboard, boardView, BOARD_ASPECT } from "../props-board";
 import { roomShelf, shelfView } from "../props-shelf";
 
 /**
- * B – Politische Verhandlung: Salon nach der Lithografie-Vorlage (Boiserie mit Goldprofilen,
+ * B – Politik-Bankett: Salon nach der Lithografie-Vorlage (Boiserie mit Goldprofilen,
  * Kassettendecke mit Rosetten, Kristallleuchter, Kamin mit Spiegel, Samtvorhänge, Ornamentteppich).
- * Der Salon im Rathaus von Lengione: Drei Parteien (Tiger, Leopard, Löwe) streiten über neue
- * Sportstätten in Lengione. Runder Tisch mit Vertrag und drei Tischfahnen, Kartentisch mit der
- * Karte von Lengione, die drei Wahlplakate an der Nordwand, Sanduhr am Kamin für die
- * Verhandlungsrunde. Lenguini steht am Verhandlungstisch und empfängt.
+ * Der Salon im Rathaus von Lengione: drei Parteien (Lenguini, Leopard, Löwe) im Stadtparlament.
+ * Runder Tisch mit Vertrag und drei Tischfahnen, großer Kartentisch mit dem Stadtplan (zeigt den
+ * Stand des Stadtparlaments, nach Osten ausgerichtet wie der See vor den Fenstern), die drei
+ * Wahlplakate an der Nordwand, Sanduhr am Kamin. Lenguini steht am Verhandlungstisch und empfängt.
  */
 export const buildFrieden: RoomBuilder = (ctx) => {
   const { t } = ctx;
@@ -88,7 +88,7 @@ export const buildFrieden: RoomBuilder = (ctx) => {
       t("Artikel 2 – Finanzierung", "Article 2 – Funding"),
       t("Artikel 3 –", "Article 3 –"),
       "~",
-      t("Tiger ______   Leopard ______   Löwe ______", "Tiger ______   Leopard ______   Lion ______"),
+      t("Lenguini ______   Leopard ______   Löwe ______", "Lenguini ______   Leopard ______   Lion ______"),
     ],
     { seed: 61, serif: true, accent: "#b8862f" },
   );
@@ -167,18 +167,18 @@ export const buildFrieden: RoomBuilder = (ctx) => {
     ctx.place(item(col, { vocab: n === "lion_head" ? "statue" : "bust" }), x, z, r);
   }
 
-  // Kartentisch, Globus, Taube
-  ctx.place(item(table(2.2, 1.3, 0.82, { top: mat("#7a4b2e"), legs: goldDark, style: "four", thick: 0.06 }), { vocab: "table" }), 4.6, -2.7, 0.15);
+  // Kartentisch mit dem Stadtplan: Norden oben, der See im Osten – wie draußen vor den Fenstern
+  const [mx, mz, mw, mh] = [4.3, -2.15, 3.1, 3.1 / 1.6];
+  ctx.place(item(table(mw + 0.24, mh + 0.24, 0.8, { top: mat("#7a4b2e"), legs: goldDark, style: "four", thick: 0.06 }), { vocab: "table" }), mx, mz, 0);
   const mapG = group();
-  M(G.plane(2.0, 1.15), mat("#ffffff", { map: lengioneMapTex(t) }), [0, 0.002, 0], [-Math.PI / 2, 0, 0], mapG, { noShadow: true });
-  // Stecknadeln auf den drei Vorschlägen
-  MAP_SITES.forEach(([u, v], i) => {
-    const pin = mat(P[i].color);
-    M(G.cyl(0.003, 0.003, 0.05, 6), mat("#9aa3a8"), [(u - 0.5) * 2.0 + 0.045, 0.027, (v - 0.5) * 1.15 - 0.03], undefined, mapG);
-    M(G.sph(0.016, 12, 10), pin, [(u - 0.5) * 2.0 + 0.045, 0.054, (v - 0.5) * 1.15 - 0.03], undefined, mapG);
-  });
-  ctx.place(item(mapG, { vocab: "map", block: false, noBlob: true }), 4.6, -2.7, 0.15, { y: 0.82 });
-  ctx.spot("karte", mapG, { eye: [3.7, 1.75, -1.05], look: [4.6, 0.82, -2.7] });
+  M(G.plane(mw, mh), ctx.mapSlot(), [0, 0.003, 0], [-Math.PI / 2, 0, 0], mapG, { noShadow: true });
+  // Messingleisten halten das Blatt
+  for (const s of [-1, 1]) {
+    B(mapG, mw + 0.05, 0.008, 0.025, gold, 0, 0.004, s * (mh / 2 + 0.012));
+    B(mapG, 0.025, 0.008, mh + 0.05, gold, s * (mw / 2 + 0.012), 0.004, 0);
+  }
+  ctx.place(item(mapG, { vocab: "map", block: false, noBlob: true }), mx, mz, 0, { y: 0.8 });
+  ctx.spot("karte", mapG, { eye: [mx, 2.85, mz + 2.25], look: [mx, 0.8, mz + 0.18] });
   ctx.place(item(globe({ wood: mat("#7a4b2e"), metal: gold, tex: globeTexture() }), { vocab: "globe", movable: true, id: "globus" }), 6.2, -4.2, 0.3);
   ctx.place(item(doveStatue({ stone: mat("#f4f0ea") }), { vocab: "statue", movable: true, id: "taube" }), 6.2, 4.3, -0.6);
   ctx.place(item(potted("pachira_aquatica_01", 1, { pot: marbleM, w: 0.56, h: 0.52, scale: 1.12 }), { vocab: "plant", movable: true, id: "feige" }), -6.2, -4.25, 0);

@@ -136,6 +136,11 @@ export interface RoomCtx {
    * solange die Liste dort nichts hat; `ei` hellt den Umschlag in dunklen Räumen auf.
    */
   coverSlot(list: "own" | "shop", slot: number, o?: { fallback?: THREE.Texture; ei?: number }): THREE.Material;
+  /**
+   * Stadtplan von Lengione (Raum B): Tischkarte mit dem Stand des Stadtparlaments – Mehrheiten je
+   * Wahlkreis, beschlossene Bauten. Gefüllt über `setLengione` der Engine; bis dahin Anfangsstand.
+   */
+  mapSlot(): THREE.Material;
   /** Stadtmodell (Bausteine verschiebbar) */
   city(spec: CitySpec): void;
   /** Rückruf bei jedem Wechsel der Lichtstimmung (z. B. gemaltes Fensterbild Tag/Nacht) */

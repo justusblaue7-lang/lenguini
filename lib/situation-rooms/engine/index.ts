@@ -10,7 +10,7 @@ import { loadGi, ProbeGrid } from "./gi";
 import { patchLightChunks, WIN, WindowLight } from "./window-light";
 import { loadModels, model, releaseModels } from "./models";
 import { CATALOG_MODELS, ROOM_MODELS } from "./rooms/models";
-import { setTextureScale, blobTexture, artwork, imageTexture, canvasTex, setMaxAnisotropy, rng, SANS, SERIF, ART_STYLES, loadHands } from "./textures";
+import { setTextureScale, blobTexture, artwork, imageTexture, canvasTex, setMaxAnisotropy, rng, SANS, SERIF, ART_STYLES, loadHands, texSize } from "./textures";
 import { arcLamp, loungeChair, plantFig, shelving, coffeeTable } from "./furniture";
 import { studioFloorTexture } from "./props-studio";
 import type { CitySpec, FigureSpec, Mood, PlanRect, RoomCtx, RoomDef, SpotView, PlaceOpts, TutorSpec } from "./ctx";
@@ -25,6 +25,7 @@ import type { RoomId } from "../rooms";
 import type { AddedItem, CatalogKind, FloorId, LightId, Placement, RoomLook } from "../store";
 import type { VocabKey } from "../vocab";
 import type { CoverId } from "../verlag";
+import type { LengioneState } from "../lengione";
 
 /**
  * Der begehbare Raum: Laufen (WASD/Pfeile, Klick auf den Boden), Umsehen (Ziehen), Zoomen (Rad,
@@ -146,6 +147,10 @@ interface Loaded {
   figures: { spec: FigureSpec; tiger: Tiger }[];
   /** Buchumschläge aus dem Verlag (siehe RoomCtx.coverSlot) */
   covers: { m: THREE.MeshLambertMaterial; list: "own" | "shop"; slot: number; fallback: THREE.Texture; ei: number; tex: THREE.Texture | null; key: string }[];
+  /** Stadtplan von Lengione (siehe RoomCtx.mapSlot) */
+  maps: { m: THREE.MeshLambertMaterial; tex: THREE.CanvasTexture | null; key: string }[];
+  /** Übersetzung in die Raumsprache */
+  t: (de: string, en: string) => string;
 }
 
 /** Ein Buch für einen Umschlag-Platz im Raum (Titel schon in der Raumsprache) */
@@ -374,6 +379,7 @@ export class RoomViewer {
     let tutorSpec: TutorSpec | null = null;
     const figureSpecs: FigureSpec[] = [];
     const covers: Loaded["covers"] = [];
+    const maps: Loaded["maps"] = [];
     let citySpec: CitySpec | null = null;
     const moodHooks: ((id: LightId) => void)[] = [];
     const feeds: Loaded["feeds"] = [];
@@ -452,6 +458,11 @@ export class RoomViewer {
           m.emissiveIntensity = o.ei;
         }
         covers.push({ m, list, slot, fallback, ei: o.ei ?? 0, tex: null, key: "" });
+        return m;
+      },
+      mapSlot: () => {
+        const m = this.bank.lambert("#F1E8D5", { unique: true, surf: "paper" });
+        maps.push({ m, tex: null, key: "" });
         return m;
       },
       city: (spec) => {
@@ -558,7 +569,7 @@ export class RoomViewer {
     });
 
     this.scene.add(root);
-    const loaded: Loaded = { id, def, root, spots, movables, added: new Map(), arts, signs, boards, rects, levels, wall, floor, accent, glass, bulb, lamps, look: null, place: { name: placeName }, tiger: null, tutor: tutorSpec, city: null, moodHooks, feeds, film: filmBox.s, figures: [], covers };
+    const loaded: Loaded = { id, def, root, spots, movables, added: new Map(), arts, signs, boards, rects, levels, wall, floor, accent, glass, bulb, lamps, look: null, place: { name: placeName }, tiger: null, tutor: tutorSpec, city: null, moodHooks, feeds, film: filmBox.s, figures: [], covers, maps, t };
     this.room = loaded;
     loadedRef = loaded;
     this.aimSun(def);
@@ -574,6 +585,8 @@ export class RoomViewer {
     ctx.wait(surfacesReady().then(() => this.dirtyAll()), 3500);
     if (citySpec) this.initCity(loaded, citySpec);
     if (covers.length && this.books) void this.applyCovers(loaded);
+    // Stadtplan: beim Betreten kurz auf die Karte warten, damit der Tisch nicht leer erscheint
+    if (maps.length) ctx.wait(this.applyMaps(loaded), 2500);
     this.applyLook(look);
     // nachgeladene Bilder (Fernsicht), Raumlicht und Oberflächen – kurz darauf warten
     if (this.giWait) ctx.wait(this.giWait, 5000);
@@ -963,6 +976,53 @@ export class RoomViewer {
     this.feedsDirty = true;
   }
 
+  // -------------------------------------------------------------------------
+  // Stadtplan von Lengione (Raum B)
+  // -------------------------------------------------------------------------
+
+  private lengione: LengioneState | null = null;
+
+  /** Stand des Stadtparlaments für die Tischkarte (null = Anfangsstand). Gilt auch für später geladene Räume. */
+  setLengione(s: LengioneState | null) {
+    this.lengione = s;
+    const r = this.room;
+    if (r?.maps.length) void this.applyMaps(r);
+  }
+
+  private async applyMaps(r: Loaded) {
+    const s = this.lengione;
+    const [mapMod, sim, cov] = await Promise.all([import("../lengione-map"), import("../lengione"), import("../covers")]);
+    await cov.loadCoverFonts();
+    if (this.room !== r || this.lengione !== s || this.disposed) return;
+    const state = s ?? sim.freshLengione();
+    const key = JSON.stringify([state.shares, state.decisions.filter((d) => d.ok).map((d) => [d.id, d.variant]), state.own.map((o) => [o.id, o.at])]);
+    let changed = false;
+    for (const c of r.maps) {
+      if (c.key === key) continue;
+      c.key = key;
+      const [w, h] = texSize(mapMod.MAP_W, mapMod.MAP_H);
+      const canvas = (c.tex?.image as HTMLCanvasElement | undefined) ?? document.createElement("canvas");
+      canvas.width = w;
+      canvas.height = h;
+      mapMod.paintTable(canvas, state, r.t);
+      if (c.tex) c.tex.needsUpdate = true;
+      else {
+        const tex = new THREE.CanvasTexture(canvas);
+        tex.colorSpace = THREE.SRGBColorSpace;
+        tex.anisotropy = this.pipe.renderer.capabilities.getMaxAnisotropy();
+        c.tex = tex;
+        c.m.map = tex;
+        c.m.color.set("#ffffff");
+        c.m.needsUpdate = true;
+      }
+      changed = true;
+    }
+    if (!changed) return;
+    this.warmTextures();
+    this.dirty = true;
+    this.feedsDirty = true;
+  }
+
   bindTutorBubble(el: HTMLElement | null) {
     this.tutorBubble = el;
     this.dirty = true;
@@ -1170,6 +1230,7 @@ export class RoomViewer {
     r.tiger?.dispose();
     r.figures.forEach((f) => f.tiger.dispose());
     r.covers.forEach((c) => c.tex?.dispose());
+    r.maps.forEach((c) => c.tex?.dispose());
     r.film?.dispose();
     this.filmOn = false;
     window.clearTimeout(this.filmTimer);

@@ -43,6 +43,7 @@ import { CLAPPER_PATH, ClapperIcon, FilmPanel, Viewfinder, type FilmApi, type Fi
 import { loadFilm, saveFilm, type FilmState } from "@/lib/situation-rooms/film";
 import { LEGERIO, bookFaces, loadVerlag, saveVerlag, type VerlagState } from "@/lib/situation-rooms/verlag";
 import type { VerlagTab } from "./Verlag";
+import { loadLengione, saveLengione, type LengioneState } from "@/lib/situation-rooms/lengione";
 
 // Das Whiteboard erst laden, wenn es jemand öffnet
 const Whiteboard = dynamic(() => import("./whiteboard/Whiteboard").then((m) => m.Whiteboard), { ssr: false });
@@ -52,6 +53,8 @@ const PdfReader = dynamic(() => import("./PdfReader").then((m) => m.PdfReader), 
 const Workbench = dynamic(() => import("./workbench/Workbench").then((m) => m.Workbench), { ssr: false });
 // Verlag Legerio (Schreiberstube) mit den Buchumschlägen erst beim Öffnen laden
 const VerlagPanel = dynamic(() => import("./Verlag").then((m) => m.VerlagPanel), { ssr: false });
+// Stadtparlament von Lengione (Politik-Bankett) mit dem großen Stadtplan erst beim Öffnen laden
+const Stadtparlament = dynamic(() => import("./Stadtparlament").then((m) => m.Stadtparlament), { ssr: false });
 
 /**
  * Der begehbare Situation Room im Vollbild: Raum (Canvas), Aufgaben, Inspektion, Wörter im Raum,
@@ -60,7 +63,7 @@ const VerlagPanel = dynamic(() => import("./Verlag").then((m) => m.VerlagPanel),
  */
 
 type Mode = "explore" | "project" | "design";
-type PhoneTool = Mode | "board" | "shelf" | "recall" | "tutor" | "film" | "verlag";
+type PhoneTool = Mode | "board" | "shelf" | "recall" | "tutor" | "film" | "verlag" | "parlament";
 
 const INK = "#1C120C";
 const PANEL = "rounded-[2px] border border-[#1C120C]/14 bg-[#FFFBF6]";
@@ -105,6 +108,8 @@ function ShelfIcon() {
 
 /** Aufgeschlagenes Buch – Verlag Legerio */
 const BOOK_PATH = "M12 6.6C10.2 5.2 7.4 4.5 4 4.5v13c3.4 0 6.2.7 8 2.1 1.8-1.4 4.6-2.1 8-2.1v-13c-3.4 0-6.2.7-8 2.1zM12 6.6v13";
+/** Rathaus mit Säulen – Stadtparlament */
+const PARLIAMENT_PATH = "M3.5 20h17M4.5 17.5h15M6 17.5v-7M10 17.5v-7M14 17.5v-7M18 17.5v-7M3.5 10.5h17L12 4.5z";
 
 /** Karte mit Pfeil im Kreis – Active Recall */
 function RecallIcon() {
@@ -197,6 +202,11 @@ export default function RoomViewer({ roomId, onClose, onSwitch, initialSpot }: {
   const verlagHere = roomId === "bestseller";
   const verlagShown = verlagOpen && verlagHere;
   const verlagBusy = verlagShown && verlagOverlay;
+  // Stadtparlament im Politik-Bankett: Lengione (gespeichert im Browser) und das Parlament im Vollbild
+  const [lengione, setLengione] = useState<LengioneState>(() => loadLengione());
+  const [parlOpen, setParlOpen] = useState(false);
+  const parlHere = roomId === "frieden";
+  const parlShown = parlOpen && parlHere;
   // Touch-Geräte bekommen Hinweise fürs Wischen und Tippen (der Raum öffnet sich nur im Browser)
   const [touch] = useState(() => typeof window !== "undefined" && window.matchMedia("(pointer: coarse)").matches);
 
@@ -350,13 +360,20 @@ export default function RoomViewer({ roomId, onClose, onSwitch, initialSpot }: {
 
   // Solange das Whiteboard oder ein Text offen ist, ruht der Raum (spart Akku und GPU)
   useEffect(() => {
-    if (!board && !reading && !bench && !verlagBusy) return;
+    if (!board && !reading && !bench && !verlagBusy && !parlShown) return;
     const id = window.setTimeout(() => engineRef.current?.suspend(true), 320);
     return () => {
       window.clearTimeout(id);
       engineRef.current?.suspend(false);
     };
-  }, [board, reading, bench, verlagBusy]);
+  }, [board, reading, bench, verlagBusy, parlShown]);
+
+  // Stadtparlament: Der Stadtplan auf dem Kartentisch zeigt den Stand von Lengione (neu gemalt, wenn das Parlament zu ist)
+  useEffect(() => {
+    if (!ready || roomId !== "frieden" || parlShown) return;
+    const id = window.setTimeout(() => engineRef.current?.setLengione(lengione), 150);
+    return () => window.clearTimeout(id);
+  }, [ready, roomId, lengione, parlShown]);
 
   // Verlag: eigene Bücher und Legerios Programm als Umschläge in den Raum (kurz nach dem Tippen)
   useEffect(() => {
@@ -578,9 +595,21 @@ export default function RoomViewer({ roomId, onClose, onSwitch, initialSpot }: {
     setVerlagOverlay(false);
     if (inspecting === "verlag") leaveInspect();
   };
+  // Stadtparlament (Raum B): Änderung übernehmen und im Browser speichern
+  const changeLengione = (s: LengioneState) => {
+    setLengione(s);
+    saveLengione(s);
+  };
+  const openParl = () => {
+    setMenu(false);
+    setTutorOpen(false);
+    setRecallOpen(false);
+    setShelfOpen(false);
+    setParlOpen(true);
+  };
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.key !== "Escape" || board || bench || verlagBusy) return;
+      if (e.key !== "Escape" || board || bench || verlagBusy || parlShown) return;
       e.preventDefault();
       // Escape in einem Eingabefeld verlässt nur das Feld
       const el = e.target as HTMLElement | null;
@@ -612,7 +641,7 @@ export default function RoomViewer({ roomId, onClose, onSwitch, initialSpot }: {
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [word, inspecting, selected, mode, onClose, leaveInspect, tutorOpen, recallOpen, shelfOpen, citySel, board, bench, finder, filmOpen, verlagShown, verlagBusy]);
+  }, [word, inspecting, selected, mode, onClose, leaveInspect, tutorOpen, recallOpen, shelfOpen, citySel, board, bench, finder, filmOpen, verlagShown, verlagBusy, parlShown]);
 
 
   useEffect(() => {
@@ -675,6 +704,7 @@ export default function RoomViewer({ roomId, onClose, onSwitch, initialSpot }: {
       return openFilm();
     }
     if (id === "verlag") return verlagShown ? closeVerlag() : openVerlag();
+    if (id === "parlament") return openParl();
     if (id === "tutor") {
       if (tutorOpen) return setTutorOpen(false);
       setRecallOpen(false);
@@ -938,6 +968,20 @@ export default function RoomViewer({ roomId, onClose, onSwitch, initialSpot }: {
               <span className="hidden lg:inline">{t("Verlag", "Publisher")}</span>
             </button>
           )}
+          {parlHere && (
+            <button
+              type="button"
+              onClick={openParl}
+              aria-pressed={parlShown}
+              title={t("Stadtparlament Lengione: abstimmen, Anträge stellen, wählen", "Lengione city council: vote, table motions, hold elections")}
+              className={`${PANEL} relative flex h-12 items-center gap-2 px-3.5 text-sm font-semibold hover:bg-white ${parlShown ? "ring-2 ring-[#F26A21]" : ""}`}
+            >
+              <svg viewBox="0 0 24 24" className="h-5 w-5 text-[#F26A21]" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+                <path d={PARLIAMENT_PATH} />
+              </svg>
+              <span className="hidden lg:inline">{t("Stadtparlament", "City council")}</span>
+            </button>
+          )}
           <button
             type="button"
             onClick={() => openBoard()}
@@ -1034,6 +1078,7 @@ export default function RoomViewer({ roomId, onClose, onSwitch, initialSpot }: {
             ["project", t("Projekt", "Project"), false, "M8 5.5h11M8 12h11M8 18.5h11M4.5 5.5h.01M4.5 12h.01M4.5 18.5h.01"],
             ...(filmHere ? ([["film", t("Filmset", "Film set"), filmShown, CLAPPER_PATH]] as const) : []),
             ...(verlagHere ? ([["verlag", t("Verlag", "Publisher"), verlagShown, BOOK_PATH]] as const) : []),
+            ...(parlHere ? ([["parlament", t("Parlament", "Council"), parlShown, PARLIAMENT_PATH]] as const) : []),
             ...(unlocked ? ([["design", t("Gestalten", "Design"), false, "M4.5 19.5l1-4L16 5l3 3L8.5 18.5zM14 7l3 3"]] as const) : []),
             ["board", t("Whiteboard", "Whiteboard"), false, "M3.5 4.5h17v11h-17zM8 19.5l4-4 4 4M7 9.5l3 2 3-3 4 2.5"],
             ["shelf", t("Regal", "Shelf"), shelfOpen, SHELF_PATH],
@@ -1261,6 +1306,11 @@ export default function RoomViewer({ roomId, onClose, onSwitch, initialSpot }: {
                 {t("Kostüme anprobieren", "Try on costumes")}
               </button>
             )}
+            {inspectSpot.id === "karte" && parlHere && (
+              <button type="button" onClick={openParl} className={`${CHIP} mt-3 bg-[#F26A21] text-white hover:bg-[#C65220]`}>
+                {t("Stadtparlament öffnen", "Open the city council")}
+              </button>
+            )}
             {(inspectSpot.id === "prototypen" || inspectSpot.id === "zerlegt") && roomId === "business" && (
               <button type="button" onClick={() => setBench(true)} className={`${CHIP} mt-3 bg-[#F26A21] text-white hover:bg-[#C65220]`}>
                 {t("An der Werkbank bauen", "Build at the workbench")}
@@ -1348,6 +1398,9 @@ export default function RoomViewer({ roomId, onClose, onSwitch, initialSpot }: {
 
       {/* Whiteboard des Raums */}
       {board && <Whiteboard key={roomId} roomId={roomId} letter={room.letter} title={t(room.title.de, room.title.en)} t={t} focusTask={boardTask} onClose={closeBoard} />}
+
+      {/* Stadtparlament von Lengione (Politik-Bankett) */}
+      {parlShown && <Stadtparlament t={t} lang={lang} state={lengione} onState={changeLengione} onClose={() => setParlOpen(false)} reduced={reduced} />}
 
       {/* Werkbank der Ideenwerkstatt */}
       {bench && (
