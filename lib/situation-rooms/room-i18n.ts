@@ -913,6 +913,8 @@ const D: Record<string, [es: string, fr: string]> = {
   "Drehort?": ["¿Localización?", "Lieu de tournage ?"],
   "Ideen-Generator": ["Generador de ideas", "Générateur d’idées"],
   // Stadtparlament von Lengione (Politik-Bankett): Oberfläche, Simulation, Stadtplan
+  // Prozent auf dem Stadtplan: Englisch ohne Leerzeichen („42%“), sonst mit („42 %“)
+  "{n} %": ["{n} %", "{n} %"],
   "Zurückgezogener Antrag": ["Moción retirada", "Motion retirée"],
   "Tagesordnung": ["Orden del día", "Ordre du jour"],
   "Eigener Antrag": ["Moción propia", "Ma motion"],

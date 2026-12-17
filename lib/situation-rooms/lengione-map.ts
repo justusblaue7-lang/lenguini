@@ -1326,7 +1326,8 @@ export function drawDistricts(g: CanvasRenderingContext2D, v: MapView, m: MapSta
     const sh = m.state.shares[d.id];
     const lead = leaderOf(sh);
     const p = partyOf(lead);
-    const line = mo ? `${t("Zustimmung", "Approval")} ${mo.appr[d.id]} %` : `${t(p.short.de, p.short.en)} ${Math.round(sh[lead])} %`;
+    const pct = (n: number) => t("{n} %", "{n}%").replace("{n}", String(n));
+    const line = mo ? `${t("Zustimmung", "Approval")} ${pct(mo.appr[d.id])}` : `${t(p.short.de, p.short.en)} ${pct(Math.round(sh[lead]))}`;
     g.save();
     g.font = `600 ${cs}px ${SANS}`;
     setTrack(g, 0);
