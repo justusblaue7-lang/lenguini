@@ -4,7 +4,8 @@
   "private": true,
   "scripts": {
     "dev": "node scripts/regale.mjs && next dev",
-    "build": "node scripts/regale.mjs && next build",
+    "build": "node scripts/check-flat.mjs && node scripts/regale.mjs && next build",
+    "check:flat": "node scripts/check-flat.mjs",
     "start": "next start",
     "lint": "eslint"
   },

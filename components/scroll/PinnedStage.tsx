@@ -448,7 +448,8 @@ export function Beat({
           className={`absolute inset-0 -z-10 ${
             tone === "dark"
               ? "bg-gradient-to-t from-[#0B0604]/80 via-[#0B0604]/36 to-transparent"
-              : "bg-[radial-gradient(ellipse_at_bottom_left,rgba(239,224,204,0.97)_0%,rgba(239,224,204,0.8)_36%,rgba(239,224,204,0)_72%)]"
+              : // flach-ok: Papier-Schleier für lesbaren Text auf dem Foto, kein Glow
+                "bg-[radial-gradient(ellipse_at_bottom_left,rgba(239,224,204,0.97)_0%,rgba(239,224,204,0.8)_36%,rgba(239,224,204,0)_72%)]"
           }`}
         />
       )}
