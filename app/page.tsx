@@ -20,6 +20,8 @@ import { useT, useLocale, LERNWELT_META_EN, type Locale } from "@/lib/i18n";
 import { usePrefersReducedMotion } from "@/lib/motion";
 import type { LangKey } from "@/lib/lernwelten-data";
 import { fluid } from "@/lib/fluid";
+import { SCHULE } from "@/lib/schule/typen";
+import { SchulStart } from "@/components/schule/SchulStart";
 
 // ---------------------------------------------------------------------------
 // Hand-drawn landmark icons — untouched by design, only their container
@@ -1487,7 +1489,7 @@ const SECTIONS = ["warum", "konzept", "sprachen", "konditionen", "kontakt"] as c
 const FIELD_GRAIN =
   "url(\"data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='180' height='180'><filter id='g'><feTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 0.42  0 0 0 0 0.24  0 0 0 0 0.12  0 0 0 1 0'/></filter><rect width='100%' height='100%' filter='url(%23g)'/></svg>\")";
 
-export default function Home() {
+function LenguiniHome() {
   const [bookingOpen, setBookingOpen] = useState(false);
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
   const t = useT();
@@ -1893,4 +1895,9 @@ export default function Home() {
       <Footer />
     </main>
   );
+}
+
+/** Auf dem Schulserver (NEXT_PUBLIC_LENGUINI_SCHULE=1) steht hier der Einstieg für Lernende und Lehrkräfte. */
+export default function Home() {
+  return SCHULE ? <SchulStart /> : <LenguiniHome />;
 }

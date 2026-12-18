@@ -1,12 +1,14 @@
 import type { Metadata } from "next";
 import { H2, LegalLink, LegalPage, P } from "@/components/legal/LegalContent";
+import { SCHULE } from "@/lib/schule/typen";
+import { SchulDatenschutz } from "@/components/schule/SchulDatenschutz";
 
 export const metadata: Metadata = {
   title: "Datenschutz – Lenguini",
   description: "Datenschutzerklärung gemäß Art. 13 DSGVO.",
 };
 
-export default function DatenschutzPage() {
+function LenguiniDatenschutz() {
   return (
     <LegalPage title={"Datenschutz\u00ADerklärung"} updated="Stand: Dezember 2026">
       <H2>1. Verantwortlicher</H2>
@@ -121,4 +123,9 @@ export default function DatenschutzPage() {
       </P>
     </LegalPage>
   );
+}
+
+/** Auf dem Schulserver: die Datenschutzhinweise der Schule statt der von lenguini.com */
+export default function DatenschutzPage() {
+  return SCHULE ? <SchulDatenschutz /> : <LenguiniDatenschutz />;
 }

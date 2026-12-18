@@ -1,0 +1,19 @@
+# Nur, was der Schulserver zum Bauen braucht. Nie hinein: Daten, Geheimnisse, das Bücherregal von
+# lenguini.com, lokale Builds und die Entwicklerseite app/sr-dev.
+.git
+.DS_Store
+node_modules
+.next
+.next-*
+*.tsbuildinfo
+next-env.d.ts
+.env*
+schule-daten
+Bücherregale
+regal-build
+public/regal
+app/sr-dev
+tests
+schulserver
+Dockerfile
+.dockerignore

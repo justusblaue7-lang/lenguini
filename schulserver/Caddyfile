@@ -1,0 +1,12 @@
+# Caddy vor dem Lenguini-Schulserver: holt und erneuert das HTTPS-Zertifikat (Let's Encrypt),
+# leitet HTTP auf HTTPS um und schreibt keine Zugriffsprotokolle (keine IP-Adressen auf der Platte).
+# Die Domain kommt aus .env (LENGUINI_DOMAIN).
+
+{$LENGUINI_DOMAIN} {
+	encode zstd gzip
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		-Server
+	}
+	reverse_proxy lenguini:3000
+}

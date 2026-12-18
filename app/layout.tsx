@@ -4,6 +4,7 @@ import { CookieBanner } from "@/components/CookieBanner";
 import { LocaleProvider } from "@/lib/i18n";
 import { MOTION_INIT_SCRIPT } from "@/lib/motion-init";
 import { SCROLL_INIT_SCRIPT } from "@/lib/scroll-init";
+import { SCHULE } from "@/lib/schule/typen";
 import "./globals.css";
 
 /**
@@ -15,7 +16,15 @@ export const viewport: Viewport = {
   initialScale: 1,
 };
 
-export const metadata: Metadata = {
+/** Schulserver: eigener Titel, keine Verweise auf lenguini.com, nicht in Suchmaschinen */
+const SCHUL_METADATA: Metadata = {
+  title: { default: "Lenguini Situation Rooms", template: "%s | Lenguini" },
+  description: "Situation Rooms für den Sprachunterricht – auf dem Server der Schule.",
+  robots: { index: false, follow: false },
+  referrer: "no-referrer",
+};
+
+export const metadata: Metadata = SCHULE ? SCHUL_METADATA : {
   metadataBase: new URL("https://www.lenguini.com"),
   title: {
     default: "Lenguini – Sprachnachhilfe, wissenschaftlich fundiert",
@@ -86,8 +95,9 @@ export default function RootLayout({
       <body>
         <LocaleProvider>
           {children}
-          <Analytics />
-          <CookieBanner />
+          {/* Schulserver: keine Statistik, also auch kein Einwilligungsbanner */}
+          {!SCHULE && <Analytics />}
+          {!SCHULE && <CookieBanner />}
         </LocaleProvider>
       </body>
     </html>

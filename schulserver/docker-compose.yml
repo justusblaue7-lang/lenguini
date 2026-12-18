@@ -1,0 +1,62 @@
+# Lenguini Schulserver mit HTTPS (Caddy holt und erneuert das Zertifikat selbst).
+# Anleitung: README.md in diesem Ordner.
+#
+#   cp beispiel.env .env        # Domain eintragen
+#   docker compose up -d --build
+#   docker compose logs lenguini   # Einrichtungscode für den ersten Start
+name: lenguini
+
+services:
+  lenguini:
+    image: lenguini-schulserver:latest
+    build:
+      context: ..
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    environment:
+      # Links, QR-Codes, Aushänge und Einladungen zeigen immer auf diese Adresse
+      LENGUINI_ADRESSE: https://${LENGUINI_DOMAIN:?Bitte LENGUINI_DOMAIN in .env eintragen (siehe beispiel.env)}
+      # genau ein vertrauenswürdiger Proxy davor (Caddy): echte Geräteadressen für die Drosselung
+      LENGUINI_PROXY: "1"
+      LENGUINI_EINRICHTUNGSCODE: ${LENGUINI_EINRICHTUNGSCODE:-}
+    volumes:
+      - daten:/daten
+    # nur über Caddy erreichbar – kein eigener Port nach außen
+    expose:
+      - "3000"
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    logging:
+      driver: local
+      options:
+        max-size: 10m
+        max-file: "3"
+
+  caddy:
+    image: caddy:2
+    restart: unless-stopped
+    depends_on:
+      - lenguini
+    ports:
+      - "80:80"
+      - "443:443"
+    environment:
+      LENGUINI_DOMAIN: ${LENGUINI_DOMAIN}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-daten:/data
+      - caddy-konfig:/config
+    logging:
+      driver: local
+      options:
+        max-size: 10m
+        max-file: "3"
+
+volumes:
+  # Konten, Aufträge, Material und Abgaben – in die Datensicherung aufnehmen
+  daten:
+  # Zertifikate von Caddy
+  caddy-daten:
+  caddy-konfig:

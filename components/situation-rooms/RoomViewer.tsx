@@ -31,6 +31,7 @@ import {
 } from "@/lib/situation-rooms/store";
 import { METRICS, PIECES, evaluate, type CityPiece, type Metric, type PieceKind } from "@/lib/situation-rooms/city";
 import { TARGET_LANGS, VOCAB, type TargetLang, type VocabKey } from "@/lib/situation-rooms/vocab";
+import { speak } from "@/lib/situation-rooms/speak";
 import type { PickInfo, PlanData, RoomViewer as Engine } from "@/lib/situation-rooms/engine";
 import { boardPreview, loadBoard, type BoardDoc } from "./whiteboard/model";
 import { RecallPanel } from "./RecallPanel";
@@ -45,6 +46,9 @@ import { LEGERIO, bookFaces, loadVerlag, saveVerlag, type VerlagState } from "@/
 import type { VerlagTab } from "./Verlag";
 import { loadLengione, saveLengione, type LengioneState } from "@/lib/situation-rooms/lengione";
 import type { KompassApi } from "./Berufskompass";
+import { useAuftrag } from "@/components/schule/AuftragKontext";
+import { AuftragKarte } from "@/components/schule/AuftragKarte";
+import { MODELL } from "@/lib/schule/raum";
 
 // Das Whiteboard erst laden, wenn es jemand öffnet
 const Whiteboard = dynamic(() => import("./whiteboard/Whiteboard").then((m) => m.Whiteboard), { ssr: false });
@@ -128,19 +132,6 @@ function RecallIcon() {
   );
 }
 
-function speak(text: string, lang: TargetLang) {
-  try {
-    const synth = window.speechSynthesis;
-    if (!synth) return;
-    synth.cancel();
-    const u = new SpeechSynthesisUtterance(text);
-    u.lang = TARGET_LANGS.find((l) => l.id === lang)?.speech ?? "en-GB";
-    u.rate = 0.92;
-    synth.speak(u);
-  } catch {
-    // keine Sprachausgabe verfügbar
-  }
-}
 
 export default function RoomViewer({ roomId, onClose, onSwitch, initialSpot }: { roomId: RoomId; onClose: () => void; onSwitch: (id: RoomId) => void; initialSpot?: string }) {
   const t = useRoomT();
@@ -150,9 +141,14 @@ export default function RoomViewer({ roomId, onClose, onSwitch, initialSpot }: {
   const state = useSituationState();
   const room = roomById(roomId);
   const look = lookOf(state, roomId);
-  const tasks = tasksOf(state, roomId);
-  const unlocked = isUnlocked(state, roomId);
-  const lang: TargetLang = state.lang ?? (locale === "de" ? "en" : "de");
+  // Auftrag einer Lehrkraft (Schulserver): eigene Aufgaben, feste Sprache, Whiteboard und Modell nach Vorgabe
+  const auftrag = useAuftrag();
+  const roomTasks = auftrag ? auftrag.aufgaben : room.tasks;
+  const tasks: Record<string, TaskStatus> = auftrag ? auftrag.status : tasksOf(state, roomId);
+  const unlocked = auftrag ? roomTasks.length > 0 && roomTasks.every((x) => tasks[x.id] === "approved") : isUnlocked(state, roomId);
+  const lang: TargetLang = auftrag ? auftrag.a.sprache : (state.lang ?? (locale === "de" ? "en" : "de"));
+  const boardOn = !auftrag || auftrag.a.whiteboard.an;
+  const modelOn = !auftrag || auftrag.a.modell.an;
   const city = cityOf(state);
   const cityEval = useMemo(() => evaluate(city.pieces, city.scenario), [city.pieces, city.scenario]);
 
@@ -197,7 +193,7 @@ export default function RoomViewer({ roomId, onClose, onSwitch, initialSpot }: {
   const [filmSel, setFilmSel] = useState(0);
   const [finder, setFinder] = useState(false);
   const [takes, setTakes] = useState<Take[]>([]);
-  const filmHere = roomId === "studio";
+  const filmHere = roomId === "studio" && modelOn;
   const filmShown = filmOpen && filmHere && !finder;
   // Verlag Legerio in der Schreiberstube: Manuskripte (gespeichert im Browser), Panel, Mindmap/Schreibtisch offen
   const [verlag, setVerlag] = useState<VerlagState>(() => loadVerlag());
@@ -205,17 +201,17 @@ export default function RoomViewer({ roomId, onClose, onSwitch, initialSpot }: {
   const [verlagOpen, setVerlagOpen] = useState(false);
   const [verlagTab, setVerlagTab] = useState<VerlagTab>("manuskript");
   const [verlagOverlay, setVerlagOverlay] = useState(false);
-  const verlagHere = roomId === "bestseller";
+  const verlagHere = roomId === "bestseller" && modelOn;
   const verlagShown = verlagOpen && verlagHere;
   const verlagBusy = verlagShown && verlagOverlay;
   // Stadtparlament im Politik-Bankett: Lengione (gespeichert im Browser) und das Parlament im Vollbild
   const [lengione, setLengione] = useState<LengioneState>(() => loadLengione());
   const [parlOpen, setParlOpen] = useState(false);
-  const parlHere = roomId === "frieden";
+  const parlHere = roomId === "frieden" && modelOn;
   const parlShown = parlOpen && parlHere;
   // Berufskompass im Berufs-Atelier: das Panel hält seinen Stand selbst (gespeichert im Browser)
   const [berufOpen, setBerufOpen] = useState(false);
-  const berufHere = roomId === "job";
+  const berufHere = roomId === "job" && modelOn;
   const berufShown = berufOpen && berufHere;
   // Touch-Geräte bekommen Hinweise fürs Wischen und Tippen (der Raum öffnet sich nur im Browser)
   const [touch] = useState(() => typeof window !== "undefined" && window.matchMedia("(pointer: coarse)").matches);
@@ -229,9 +225,9 @@ export default function RoomViewer({ roomId, onClose, onSwitch, initialSpot }: {
   const say = (text: string) => setBubble((b) => ({ text, n: (b?.n ?? 0) + 1 }));
 
   // Neueste Werte für Engine-Rückrufe (außerhalb des Renderns aktualisiert)
-  const latest = useRef({ roomId, lang, look, placeName, mode, works: cityEval.works, t, say, initialSpot, reduced });
+  const latest = useRef({ roomId, lang, look, placeName, mode, works: cityEval.works, t, say, initialSpot, reduced, boardOn, modelOn });
   useLayoutEffect(() => {
-    latest.current = { roomId, lang, look, placeName, mode, works: cityEval.works, t, say, initialSpot, reduced };
+    latest.current = { roomId, lang, look, placeName, mode, works: cityEval.works, t, say, initialSpot, reduced, boardOn, modelOn };
   });
 
   // Engine starten (einmal je Überlagerung)
@@ -266,10 +262,15 @@ export default function RoomViewer({ roomId, onClose, onSwitch, initialSpot }: {
                 const sp = roomById(latest.current.roomId).spots.find((x) => x.id === spot);
                 if (sp) learnWord(sp.vocab, latest.current.lang, latest.current.roomId);
               }
+              // Auftrag ohne Whiteboard bzw. Modell: Tafel und Modell bleiben zu
+              if ((spot === "whiteboard" && !latest.current.boardOn) || ((spot === "kompass" || spot === "verlag") && !latest.current.modelOn)) {
+                window.setTimeout(() => engineRef.current?.leaveInspect(), 0);
+                return;
+              }
               // Die Kamera fliegt vor die Tafel, dann öffnet sich das Whiteboard
               if (spot === "whiteboard") window.setTimeout(() => setBoard(true), latest.current.reduced ? 0 : 480);
               // … vor die Werkbank der Ideenwerkstatt, dann öffnet sich der Baukasten
-              if (spot === "prototypen" && latest.current.roomId === "business") window.setTimeout(() => setBench(true), latest.current.reduced ? 0 : 480);
+              if (spot === "prototypen" && latest.current.roomId === "business" && latest.current.modelOn) window.setTimeout(() => setBench(true), latest.current.reduced ? 0 : 480);
               // … vor den Karteischrank, dann öffnet sich der Fragenkatalog
               if (spot === "recall") window.setTimeout(() => setRecallOpen(true), latest.current.reduced ? 0 : 420);
               // … vor das Bücherregal, dann öffnet sich das Regal mit den Texten
@@ -327,12 +328,22 @@ export default function RoomViewer({ roomId, onClose, onSwitch, initialSpot }: {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  // „Zur Aufgabe“ & Co., solange der Raum noch lädt (langsame Schulrechner): der Wunsch wird gemerkt
+  // und nach dem Laden erfüllt, statt still zu verpuffen
+  const geladen = useRef(false);
+  const wartet = useRef<string | null>(null);
+  const zeige = (spot: string) => {
+    if (geladen.current && engineRef.current) engineRef.current.inspect(spot);
+    else wartet.current = spot;
+  };
+
   // Raum laden (bei Raum- oder Sprachwechsel)
   useEffect(() => {
     const eng = engineRef.current;
     if (!eng) return;
     let alive = true;
     const key = loadKey;
+    geladen.current = false;
     eng
       .load(roomId, latest.current.look, lang, latest.current.placeName)
       .then(() => {
@@ -345,10 +356,13 @@ export default function RoomViewer({ roomId, onClose, onSwitch, initialSpot }: {
           eng.setCity(c.pieces, c.scenario);
         }
         setLoadedKey(key);
-        const spot = latest.current.initialSpot;
+        geladen.current = true;
+        const gewuenscht = wartet.current;
+        wartet.current = null;
+        const spot = gewuenscht ?? latest.current.initialSpot;
         if (spot) {
           latest.current.initialSpot = undefined;
-          window.setTimeout(() => eng.inspect(spot), 900);
+          window.setTimeout(() => eng.inspect(spot), gewuenscht ? 300 : 900);
         } else window.setTimeout(() => eng.tutorGesture("wave"), 700);
       })
       .catch(() => {
@@ -359,17 +373,25 @@ export default function RoomViewer({ roomId, onClose, onSwitch, initialSpot }: {
     };
   }, [loadKey, roomId, lang]);
 
+  // Auftrag: jede Aufgabe hat ihr eigenes Whiteboard – ohne gewählte Aufgabe das der ersten offenen
+  // (zuerst die, die am Whiteboard bearbeitet werden)
+  const boardDefault = auftrag
+    ? (roomTasks.find((x) => tasks[x.id] !== "approved" && auftrag.quelle(x.id)?.bearbeitung === "whiteboard") ?? roomTasks.find((x) => tasks[x.id] !== "approved") ?? roomTasks[0])?.id ?? null
+    : null;
+  const boardFor = boardTask ?? boardDefault;
+  const boardKey = auftrag ? auftrag.boardKey(boardFor ?? "notizen") : roomId;
+
   // Das eigene Board als Vorschau auf die Tafel im Raum legen
   useEffect(() => {
     if (!ready) return;
     let alive = true;
-    boardPreview(loadBoard(roomId)).then((cv) => {
+    boardPreview(loadBoard(boardKey)).then((cv) => {
       if (alive) engineRef.current?.setBoardImage(cv);
     });
     return () => {
       alive = false;
     };
-  }, [ready, roomId]);
+  }, [ready, boardKey]);
 
   // Solange das Whiteboard oder ein Text offen ist, ruht der Raum (spart Akku und GPU)
   useEffect(() => {
@@ -420,6 +442,7 @@ export default function RoomViewer({ roomId, onClose, onSwitch, initialSpot }: {
   const closeBoard = (doc: BoardDoc) => {
     setBoard(false);
     engineRef.current?.leaveInspect();
+    if (auftrag && boardFor) auftrag.boardFertig(boardFor, doc);
     boardPreview(doc).then((cv) => engineRef.current?.setBoardImage(cv));
   };
   // Whiteboard: aus einer Aufgabe heraus geöffnet, zeigt es genau diese Aufgabe an
@@ -752,7 +775,7 @@ export default function RoomViewer({ roomId, onClose, onSwitch, initialSpot }: {
   // Bewertung durch den Tutor: Lenguini reagiert; nach der letzten Freigabe ist der Raum frei
   const grade = (taskId: string, status: TaskStatus) => {
     setTaskStatus(roomId, taskId, status);
-    const task = room.tasks.find((x) => x.id === taskId);
+    const task = roomTasks.find((x) => x.id === taskId);
     const title = task ? taskIn(roomId, task, "title", lang) : "";
     if (status === "submitted") say(tv("Danke! Ich schaue mir „{title}“ an.", "Thanks! I’ll take a look at “{title}”.", { title }));
     if (status === "revise") {
@@ -774,18 +797,64 @@ export default function RoomViewer({ roomId, onClose, onSwitch, initialSpot }: {
     say(t("Alle vier bestanden – der Raum gehört dir!", "All four passed – the room is yours!"));
   };
 
-  const spotTask = useMemo(() => {
-    const map: Record<string, RoomTask> = {};
-    room.tasks.forEach((task) => (map[task.spot] = task));
-    return map;
-  }, [room]);
+  // Aufgaben je Gegenstand (im Auftrag können es mehrere sein – oder keine)
+  const spotTasks: Record<string, RoomTask[]> = {};
+  for (const task of roomTasks) (spotTasks[task.spot] ??= []).push(task);
 
-  const approvedCount = room.tasks.filter((task) => tasks[task.id] === "approved").length;
-  const waiting = room.tasks.filter((task) => tasks[task.id] === "submitted").length;
+  const approvedCount = roomTasks.filter((task) => tasks[task.id] === "approved").length;
+  const waiting = roomTasks.filter((task) => tasks[task.id] === "submitted").length;
   const inspectSpot = inspecting ? room.spots.find((s) => s.id === inspecting) ?? null : null;
-  const inspectTask = inspecting ? spotTask[inspecting] : null;
+  const inspectTasks = inspecting ? spotTasks[inspecting] ?? [] : [];
   const spotIndex = inspecting ? room.spots.findIndex((s) => s.id === inspecting) : -1;
-  const isModel = roomId === "zukunft" && inspecting === "modell";
+  const isModel = roomId === "zukunft" && inspecting === "modell" && modelOn;
+  // Modell des Raums aus einer Aufgabe heraus öffnen
+  const modelName = t(MODELL[roomId].de, MODELL[roomId].en);
+  const openModel = () => {
+    if (roomId === "job") return openBeruf();
+    if (roomId === "frieden") return openParl();
+    if (roomId === "bestseller") return openVerlag();
+    if (roomId === "studio") {
+      if (inspecting) leaveInspect();
+      return openFilm();
+    }
+    if (roomId === "business") return setBench(true);
+    engineRef.current?.inspect("modell");
+  };
+
+  // Rückmeldungen der Lehrkraft (Abfrage im Hintergrund): Lenguini freut sich mit bzw. zeigt darauf
+  const statusKey = auftrag ? roomTasks.map((x) => `${x.id}:${tasks[x.id] ?? "open"}`).join("|") : "";
+  const prevStatus = useRef<string | null>(null);
+  useEffect(() => {
+    if (!auftrag || !ready) return;
+    const prev = prevStatus.current;
+    prevStatus.current = statusKey;
+    if (prev === null || prev === statusKey) return;
+    const before = new Map(prev.split("|").map((p) => p.split(":") as [string, string]));
+    const now = (st: TaskStatus) => roomTasks.filter((x) => tasks[x.id] === st && before.get(x.id) !== st);
+    const approved = now("approved");
+    const revise = now("revise");
+    const submitted = now("submitted");
+    const all = roomTasks.length > 0 && roomTasks.every((x) => tasks[x.id] === "approved");
+    const id = window.setTimeout(() => {
+      const title = (x: RoomTask) => taskIn(roomId, x, "title", lang);
+      if (approved.length && all) {
+        engineRef.current?.tutorGesture("cheer");
+        setCelebrate(roomId);
+        say(t("Alle Aufgaben bestanden – der Raum gehört dir!", "All tasks passed – the room is yours!"));
+      } else if (approved.length) {
+        engineRef.current?.tutorGesture("cheer");
+        say(tv("„{title}“: bestanden. Stark gemacht!", "“{title}”: passed. Well done!", { title: title(approved[0]) }));
+      } else if (revise.length) {
+        engineRef.current?.tutorGesture("nod");
+        say(t("Deine Lehrkraft hat dir eine Rückmeldung gegeben. Schau in die Aufgabe.", "Your teacher has sent you feedback. Take a look at the task."));
+      } else if (submitted.length) {
+        say(tv("Danke! Deine Lehrkraft schaut sich „{title}“ an.", "Thanks! Your teacher will take a look at “{title}”.", { title: title(submitted[0]) }));
+      }
+    }, 400);
+    return () => window.clearTimeout(id);
+    // nur bei geändertem Stand
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [statusKey, ready]);
 
   const nextSpot = () => {
     const next = room.spots[(spotIndex + 1) % room.spots.length];
@@ -838,7 +907,7 @@ export default function RoomViewer({ roomId, onClose, onSwitch, initialSpot }: {
   // Über ein Portal direkt in <body>: Vorfahren mit backdrop-filter oder transform (z. B. Neurolini)
   // würden „fixed“ sonst auf ihren eigenen Kasten begrenzen.
   return createPortal(
-    <TaskLang.Provider value={{ room: roomId, lang, german: taskGerman, setGerman: setTaskGerman }}>
+    <TaskLang.Provider value={{ room: roomId, lang, german: taskGerman, setGerman: setTaskGerman, ...(auftrag ? { tasks: roomTasks, statuses: tasks, only: boardFor } : {}) }}>
     <div role="dialog" aria-modal="true" aria-label={`Situation Room ${room.letter} – ${t(room.title.de, room.title.en)}`} className="fixed inset-0 z-[100] overflow-hidden bg-[#F6F1EA] text-[#1C120C]">
       <canvas ref={canvasRef} className="absolute inset-0 block h-full w-full touch-none select-none outline-none" />
 
@@ -857,8 +926,10 @@ export default function RoomViewer({ roomId, onClose, onSwitch, initialSpot }: {
       {/* Hotspots */}
       {ready &&
         room.spots.map((s, i) => {
-          const task = spotTask[s.id];
-          const st: TaskStatus = task ? tasks[task.id] ?? "open" : "open";
+          const list = spotTasks[s.id] ?? [];
+          const st: TaskStatus = list.length && list.every((x) => tasks[x.id] === "approved") ? "approved" : "open";
+          // im Auftrag: Gegenstände ohne Aufgabe bleiben zurückhaltend (nur Wörter und Text)
+          const quiet = !!auftrag && !list.length;
           return (
             <button
               key={s.id}
@@ -871,8 +942,8 @@ export default function RoomViewer({ roomId, onClose, onSwitch, initialSpot }: {
               className="group absolute left-0 top-0 -ml-5 -mt-5 flex h-10 w-10 items-center justify-center rounded-[2px] opacity-0 transition-opacity duration-200 focus-visible:outline-none"
               aria-label={`${i + 1}: ${t(s.title.de, s.title.en)}`}
             >
-              <span className="absolute inset-0 rounded-[2px] bg-[#F26A21]/25 motion-safe:animate-ping" style={{ animationDuration: "2.4s" }} />
-              <span className={`relative flex h-8 w-8 items-center justify-center rounded-[2px] text-sm font-bold ring-2 ring-white ${st === "approved" ? "bg-[#1C120C] text-[#F6A160]" : "bg-[#F26A21] text-white"} group-focus-visible:ring-[#1C120C]`}>
+              {!quiet && <span className="absolute inset-0 rounded-[2px] bg-[#F26A21]/25 motion-safe:animate-ping" style={{ animationDuration: "2.4s" }} />}
+              <span className={`relative flex h-8 w-8 items-center justify-center rounded-[2px] text-sm font-bold ring-2 ring-white ${quiet ? "bg-white text-[#1C120C]/55" : st === "approved" ? "bg-[#1C120C] text-[#F6A160]" : "bg-[#F26A21] text-white"} group-focus-visible:ring-[#1C120C]`}>
                 {st === "approved" ? "✓" : i + 1}
               </span>
               <span className="pointer-events-none absolute left-11 top-1/2 -translate-y-1/2 whitespace-nowrap rounded-[2px] bg-[#1C120C] px-3 py-1 text-[0.8rem] font-semibold text-white opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100">
@@ -883,7 +954,7 @@ export default function RoomViewer({ roomId, onClose, onSwitch, initialSpot }: {
         })}
 
       {/* Whiteboard im Raum */}
-      {ready && (
+      {ready && boardOn && (
         <button
           ref={(el) => {
             markerRefs.current.whiteboard = el;
@@ -983,7 +1054,7 @@ export default function RoomViewer({ roomId, onClose, onSwitch, initialSpot }: {
             {hover?.spot === "whiteboard" && <p className="mt-0.5 text-[0.72rem] font-semibold uppercase tracking-[0.14em] text-[#F6A160]">{t("Klicken: Whiteboard öffnen", "Click: open the whiteboard")}</p>}
             {hover?.spot === "verlag" && <p className="mt-0.5 text-[0.72rem] font-semibold uppercase tracking-[0.14em] text-[#F6A160]">{t("Klicken: Manuskript vorlegen", "Click: submit your manuscript")}</p>}
             {hover?.spot === "kompass" && <p className="mt-0.5 text-[0.72rem] font-semibold uppercase tracking-[0.14em] text-[#F6A160]">{t("Klicken: Berufskompass öffnen", "Click: open the Career Compass")}</p>}
-            {hover?.tutor && <p className="mt-0.5 text-[0.72rem] text-white/65">{berufShown ? t("Ziehen: Lenguini drehen", "Drag: turn Lenguini") : t("Klicken: Tipps und Bewertung", "Click: tips and assessment")}</p>}
+            {hover?.tutor && <p className="mt-0.5 text-[0.72rem] text-white/65">{berufShown ? t("Ziehen: Lenguini drehen", "Drag: turn Lenguini") : auftrag ? t("Klicken: Tipps zu den Aufgaben", "Click: tips for the tasks") : t("Klicken: Tipps und Bewertung", "Click: tips and assessment")}</p>}
             {hover?.piece && <p className="mt-0.5 text-[0.72rem] text-white/65">{t("Ziehen: verschieben · Klicken: auswählen", "Drag: move · Click: select")}</p>}
             {hover?.actor != null && <p className="mt-0.5 text-[0.72rem] text-white/65">{t("Ziehen: Platz ändern · Klicken: Kostüm", "Drag: move · Click: costume")}</p>}
             {hover?.movable && mode === "design" && <p className="mt-0.5 text-[0.72rem] text-white/65">{t("Klicken zum Auswählen", "Click to select")}</p>}
@@ -1017,6 +1088,7 @@ export default function RoomViewer({ roomId, onClose, onSwitch, initialSpot }: {
           <div className="min-w-0">
             <p className="max-w-[16rem] truncate text-[0.98rem] font-semibold leading-tight phone:max-w-none">{t(room.title.de, room.title.en)}</p>
           </div>
+          {!auftrag && (
           <div className="ml-2 hidden items-center gap-1 border-l border-[#1C120C]/10 pl-3 lg:flex" role="group" aria-label={t("Raum wechseln", "Switch room")}>
             {ROOMS.map((r) => (
               <button
@@ -1031,6 +1103,7 @@ export default function RoomViewer({ roomId, onClose, onSwitch, initialSpot }: {
               </button>
             ))}
           </div>
+          )}
         </div>
 
         <div className="pointer-events-auto flex items-center gap-2 phone:hidden">
@@ -1050,7 +1123,11 @@ export default function RoomViewer({ roomId, onClose, onSwitch, initialSpot }: {
                 onClick={() => {
                   if (m === "design" && !unlocked) {
                     setMode("project");
-                    say(t("Gestalten wird frei, sobald ich alle vier Aufgaben als bestanden bewertet habe.", "Design unlocks once I’ve marked all four tasks as passed."));
+                    say(
+                      auftrag
+                        ? t("Gestalten wird frei, sobald deine Lehrkraft alle Aufgaben als bestanden bewertet hat.", "Design unlocks as soon as your teacher has marked all tasks as passed.")
+                        : t("Gestalten wird frei, sobald ich alle vier Aufgaben als bestanden bewertet habe.", "Design unlocks once I’ve marked all four tasks as passed."),
+                    );
                     return;
                   }
                   setMode(m);
@@ -1063,7 +1140,7 @@ export default function RoomViewer({ roomId, onClose, onSwitch, initialSpot }: {
               >
                 {label}
                 {m === "design" && !unlocked && <LockIcon />}
-                {m === "project" && <span className={`rounded-[2px] px-1.5 text-[0.7rem] ${mode === m ? "bg-white/15" : "bg-[#F26A21]/12 text-[#C65220]"}`}>{approvedCount}/4</span>}
+                {m === "project" && <span className={`rounded-[2px] px-1.5 text-[0.7rem] ${mode === m ? "bg-white/15" : "bg-[#F26A21]/12 text-[#C65220]"}`}>{approvedCount}/{roomTasks.length}</span>}
               </button>
             ))}
           </div>
@@ -1124,6 +1201,7 @@ export default function RoomViewer({ roomId, onClose, onSwitch, initialSpot }: {
               <span className="hidden lg:inline">{t("Stadtparlament", "City council")}</span>
             </button>
           )}
+          {boardOn && (
           <button
             type="button"
             onClick={() => openBoard()}
@@ -1136,6 +1214,7 @@ export default function RoomViewer({ roomId, onClose, onSwitch, initialSpot }: {
             </svg>
             <span className="hidden lg:inline">{t("Whiteboard", "Whiteboard")}</span>
           </button>
+          )}
           <button
             type="button"
             onClick={() => (shelfOpen ? closeShelf() : openShelf())}
@@ -1172,6 +1251,7 @@ export default function RoomViewer({ roomId, onClose, onSwitch, initialSpot }: {
         </div>
 
         <div className="pointer-events-auto ml-auto flex shrink-0 items-center gap-2">
+          {!auftrag && (
           <div className={`${PANEL} flex items-center gap-1 p-1.5 phone:hidden`} role="group" aria-label={t("Sprache im Raum", "Language of the room")}>
             <span className="hidden px-2 text-[0.7rem] font-semibold uppercase tracking-[0.16em] text-[#1C120C]/45 xl:inline">{t("Sprache", "Language")}</span>
             {TARGET_LANGS.map((l) => (
@@ -1187,9 +1267,10 @@ export default function RoomViewer({ roomId, onClose, onSwitch, initialSpot }: {
               </button>
             ))}
           </div>
-          <button ref={closeRef} type="button" onClick={onClose} aria-label={t("Zurück zur Seite", "Back to the page")} className={`${PANEL} flex h-12 items-center gap-2 whitespace-nowrap px-4 text-sm font-semibold hover:bg-white phone:h-11 phone:bg-[#FFFBF6]/80`}>
+          )}
+          <button ref={closeRef} type="button" onClick={onClose} aria-label={auftrag ? t("Zur Übersicht", "To the overview") : t("Zurück zur Seite", "Back to the page")} className={`${PANEL} flex h-12 items-center gap-2 whitespace-nowrap px-4 text-sm font-semibold hover:bg-white phone:h-11 phone:bg-[#FFFBF6]/80`}>
             <span aria-hidden="true" className="text-lg leading-none">×</span>
-            <span className="hidden xl:inline">{t("Zurück zur Seite", "Back to the page")}</span>
+            <span className="hidden xl:inline">{auftrag ? t("Zur Übersicht", "To the overview") : t("Zurück zur Seite", "Back to the page")}</span>
           </button>
         </div>
       </div>
@@ -1223,7 +1304,7 @@ export default function RoomViewer({ roomId, onClose, onSwitch, initialSpot }: {
             ...(berufHere ? ([["kompass", t("Kompass", "Compass"), berufShown, COMPASS_PATH]] as const) : []),
             ...(parlHere ? ([["parlament", t("Parlament", "Council"), parlShown, PARLIAMENT_PATH]] as const) : []),
             ...(unlocked ? ([["design", t("Gestalten", "Design"), false, "M4.5 19.5l1-4L16 5l3 3L8.5 18.5zM14 7l3 3"]] as const) : []),
-            ["board", t("Whiteboard", "Whiteboard"), false, "M3.5 4.5h17v11h-17zM8 19.5l4-4 4 4M7 9.5l3 2 3-3 4 2.5"],
+            ...(boardOn ? ([["board", t("Whiteboard", "Whiteboard"), false, "M3.5 4.5h17v11h-17zM8 19.5l4-4 4 4M7 9.5l3 2 3-3 4 2.5"]] as const) : []),
             ["shelf", t("Regal", "Shelf"), shelfOpen, SHELF_PATH],
             ["recall", t("Recall", "Recall"), recallOpen, "M5 4.5h10.5a1.5 1.5 0 0 1 1.5 1.5v12.5a1.5 1.5 0 0 1-1.5 1.5H5a1.5 1.5 0 0 1-1.5-1.5V6A1.5 1.5 0 0 1 5 4.5ZM7.5 9h5.5M7.5 12.5h3.5M20.5 8v9"],
             ["tutor", t("Tutor", "Tutor"), tutorOpen, ""],
@@ -1250,10 +1331,12 @@ export default function RoomViewer({ roomId, onClose, onSwitch, initialSpot }: {
               </svg>
             )}
             {label}
-            {id === "project" && <span className={`absolute right-1 top-0.5 rounded-[2px] px-1 text-[0.58rem] ${on ? "bg-white/15" : "bg-[#F26A21]/12 text-[#C65220]"}`}>{approvedCount}/4</span>}
+            {id === "project" && <span className={`absolute right-1 top-0.5 rounded-[2px] px-1 text-[0.58rem] ${on ? "bg-white/15" : "bg-[#F26A21]/12 text-[#C65220]"}`}>{approvedCount}/{roomTasks.length}</span>}
             {id === "tutor" && waiting > 0 && <span className="absolute right-2 top-0.5 flex h-4 min-w-4 items-center justify-center rounded-[2px] bg-[#F26A21] px-1 text-[0.6rem] font-bold text-white">{waiting}</span>}
           </button>
         ))}
+        {!auftrag && (
+        <>
         <div className="col-span-3 mt-1 grid grid-cols-6 gap-1 border-t border-[#1C120C]/10 pt-2" role="group" aria-label={t("Raum wechseln", "Switch room")}>
           {ROOMS.map((r) => (
             <button key={r.id} type="button" onClick={() => { setMenu(false); goRoom(r.id); }} aria-current={r.id === roomId} aria-label={t(r.title.de, r.title.en)} className={`h-10 rounded-lg text-sm font-bold ${r.id === roomId ? "bg-[#1C120C] text-white" : "text-[#1C120C]/60"}`}>
@@ -1268,6 +1351,8 @@ export default function RoomViewer({ roomId, onClose, onSwitch, initialSpot }: {
             </button>
           ))}
         </div>
+        </>
+        )}
       </nav>
       )}
 
@@ -1279,21 +1364,40 @@ export default function RoomViewer({ roomId, onClose, onSwitch, initialSpot }: {
               <p className="text-[0.7rem] font-semibold uppercase tracking-[0.2em] text-[#C65220]/80">{t("Projektauftrag", "Project brief")}</p>
               <GermanToggle />
             </div>
-            <p lang={taskGerman ? "de" : lang} className="mt-2 font-serif text-[1.08rem] leading-[1.45] text-[#3A2216]">
-              {briefIn(room, lang, taskGerman)}
-            </p>
+            {auftrag ? (
+              <>
+                <p className="mt-2 font-serif text-[1.08rem] leading-[1.45] text-[#3A2216]">{auftrag.a.titel}</p>
+                <p className="mt-1 text-[0.8rem] text-[#1C120C]/55">
+                  {[auftrag.a.klasse, auftrag.a.lehrkraft].filter(Boolean).join(" · ")}
+                  {auftrag.a.bis && (
+                    <>
+                      {auftrag.a.klasse || auftrag.a.lehrkraft ? " · " : ""}
+                      {tv("Abgabe bis {datum}", "Due {datum}", { datum: new Date(`${auftrag.a.bis}T12:00:00`).toLocaleDateString(lang === "en" ? "en-GB" : lang, { day: "numeric", month: "long" }) })}
+                    </>
+                  )}
+                </p>
+              </>
+            ) : (
+              <p lang={taskGerman ? "de" : lang} className="mt-2 font-serif text-[1.08rem] leading-[1.45] text-[#3A2216]">
+                {briefIn(room, lang, taskGerman)}
+              </p>
+            )}
             <div className="mt-4 flex items-center gap-3">
               <div className="h-1.5 flex-1 overflow-hidden rounded-[2px] bg-[#1C120C]/8">
-                <div className="h-full rounded-[2px] bg-[#F26A21] transition-[width] duration-500" style={{ width: `${(approvedCount / room.tasks.length) * 100}%` }} />
+                <div className="h-full rounded-[2px] bg-[#F26A21] transition-[width] duration-500" style={{ width: `${(approvedCount / Math.max(1, roomTasks.length)) * 100}%` }} />
               </div>
               <span className="text-xs font-semibold text-[#1C120C]/60">
-                {approvedCount}/{room.tasks.length} {t("bestanden", "passed")}
+                {approvedCount}/{roomTasks.length} {t("bestanden", "passed")}
               </span>
             </div>
             <ol className="mt-5 space-y-3">
-              {room.tasks.map((task, i) => (
-                <TaskCard key={task.id} index={i} task={task} status={tasks[task.id] ?? "open"} tutor={false} onGrade={grade} onShow={() => engineRef.current?.inspect(task.spot)} onBoard={() => openBoard(task.id)} />
-              ))}
+              {roomTasks.map((task, i) =>
+                auftrag ? (
+                  <AuftragKarte key={task.id} index={i} task={task} onShow={() => zeige(task.spot)} />
+                ) : (
+                  <TaskCard key={task.id} index={i} task={task} status={tasks[task.id] ?? "open"} tutor={false} onGrade={grade} onShow={() => zeige(task.spot)} onBoard={() => openBoard(task.id)} />
+                ),
+              )}
             </ol>
             {unlocked ? (
               <div className="mt-5 rounded-xl bg-[#1C120C] p-4 text-white">
@@ -1305,7 +1409,9 @@ export default function RoomViewer({ roomId, onClose, onSwitch, initialSpot }: {
             ) : (
               <p className="mt-5 flex gap-2 text-[0.84rem] leading-5 text-[#6B3B24]">
                 <LockIcon />
-                {t("Gestalten wird frei, sobald dein Tutor alle vier Aufgaben als bestanden bewertet hat.", "Design unlocks as soon as your tutor has marked all four tasks as passed.")}
+                {auftrag
+                  ? t("Gestalten wird frei, sobald deine Lehrkraft alle Aufgaben als bestanden bewertet hat.", "Design unlocks as soon as your teacher has marked all tasks as passed.")
+                  : t("Gestalten wird frei, sobald dein Tutor alle vier Aufgaben als bestanden bewertet hat.", "Design unlocks as soon as your tutor has marked all four tasks as passed.")}
               </p>
             )}
           </div>
@@ -1316,7 +1422,7 @@ export default function RoomViewer({ roomId, onClose, onSwitch, initialSpot }: {
               </span>
               <span className="min-w-0">
                 <span className="block text-sm font-semibold">{t("Lenguini fragen", "Ask Lenguini")}</span>
-                <span className="block text-[0.78rem] text-[#1C120C]/55">{t("Tipps zu jeder Aufgabe und die Bewertung deiner Abgaben", "Tips for every task and the assessment of your work")}</span>
+                <span className="block text-[0.78rem] text-[#1C120C]/55">{auftrag ? t("Tipps zu jeder Aufgabe", "Tips for every task") : t("Tipps zu jeder Aufgabe und die Bewertung deiner Abgaben", "Tips for every task and the assessment of your work")}</span>
               </span>
             </button>
           </div>
@@ -1365,6 +1471,8 @@ export default function RoomViewer({ roomId, onClose, onSwitch, initialSpot }: {
       {tutorOpen && !inspectSpot && (
         <TutorPanel
           room={room}
+          list={roomTasks}
+          assignment={!!auftrag}
           tasks={tasks}
           onGrade={grade}
           onGradeAll={gradeAll}
@@ -1372,7 +1480,7 @@ export default function RoomViewer({ roomId, onClose, onSwitch, initialSpot }: {
             resetProgress(roomId);
             say(t("Alles zurück auf Anfang. Los geht’s!", "Back to the start. Let’s go!"));
           }}
-          onShow={(spot) => engineRef.current?.inspect(spot)}
+          onShow={zeige}
           onClose={() => setTutorOpen(false)}
           heat={roomId === "zukunft" ? city.scenario === "hitze" : null}
           onHeat={(on) => {
@@ -1389,7 +1497,7 @@ export default function RoomViewer({ roomId, onClose, onSwitch, initialSpot }: {
 
       {/* Fragenkatalog */}
       {/* Bücherregal und Lesen */}
-      {shelfOpen && !inspectSpot && !tutorOpen && !recallOpen && <ShelfPanel roomId={roomId} onRead={(d) => setReading(d)} onClose={closeShelf} />}
+      {shelfOpen && !inspectSpot && !tutorOpen && !recallOpen && <ShelfPanel roomId={roomId} docs={auftrag?.dateien} onRead={(d) => setReading(d)} onClose={closeShelf} />}
       {reading && <PdfReader key={reading.id} doc={reading} t={t} onClose={() => setReading(null)} />}
 
       {recallOpen && !inspectSpot && !tutorOpen && <RecallPanel key={`${roomId}-${lang}`} roomId={roomId} lang={lang} onClose={closeRecall} />}
@@ -1457,7 +1565,7 @@ export default function RoomViewer({ roomId, onClose, onSwitch, initialSpot }: {
                 {t("Stadtparlament öffnen", "Open the city council")}
               </button>
             )}
-            {(inspectSpot.id === "prototypen" || inspectSpot.id === "zerlegt") && roomId === "business" && (
+            {(inspectSpot.id === "prototypen" || inspectSpot.id === "zerlegt") && roomId === "business" && modelOn && (
               <button type="button" onClick={() => setBench(true)} className={`${CHIP} mt-3 bg-[#F26A21] text-white hover:bg-[#C65220]`}>
                 {t("An der Werkbank bauen", "Build at the workbench")}
               </button>
@@ -1479,10 +1587,24 @@ export default function RoomViewer({ roomId, onClose, onSwitch, initialSpot }: {
                 }}
               />
             )}
-            {inspectTask && (
-              <div className="mt-5">
-                <TaskCard index={room.tasks.indexOf(inspectTask)} task={inspectTask} status={tasks[inspectTask.id] ?? "open"} tutor={false} onGrade={grade} onBoard={() => openBoard(inspectTask.id)} expanded />
-              </div>
+            {inspectTasks.length > 0 && (
+              <ol className="mt-5 space-y-3">
+                {inspectTasks.map((task) =>
+                  auftrag ? (
+                    <AuftragKarte
+                      key={task.id}
+                      index={roomTasks.indexOf(task)}
+                      task={task}
+                      expanded
+                      onBoard={boardOn ? () => openBoard(task.id) : undefined}
+                      onModell={modelOn && !(roomId === "zukunft" && inspecting === "modell") ? openModel : undefined}
+                      modellName={modelName}
+                    />
+                  ) : (
+                    <TaskCard key={task.id} index={roomTasks.indexOf(task)} task={task} status={tasks[task.id] ?? "open"} tutor={false} onGrade={grade} onBoard={() => openBoard(task.id)} expanded />
+                  ),
+                )}
+              </ol>
             )}
           </div>
           <div className="mt-auto flex items-center justify-between gap-2 border-t border-[#1C120C]/8 bg-[#FFF8F0]/80 p-4 phone:hidden">
@@ -1534,7 +1656,7 @@ export default function RoomViewer({ roomId, onClose, onSwitch, initialSpot }: {
 
       {/* Grundriss */}
       {plan && ready && (
-        <MiniMap plan={plan} playerRef={playerRef} spots={room.spots.map((s) => s.id)} approved={room.tasks.filter((x) => tasks[x.id] === "approved").map((x) => x.spot)} onTeleport={(x, z) => engineRef.current?.teleport(x, z)} onSpot={(id) => engineRef.current?.inspect(id)} hidden={mode === "project" || onWall || touch || finder || filmShown || verlagShown || berufShown} />
+        <MiniMap plan={plan} playerRef={playerRef} spots={room.spots.map((s) => s.id)} approved={room.spots.filter((sp) => (spotTasks[sp.id] ?? []).length > 0 && spotTasks[sp.id].every((x) => tasks[x.id] === "approved")).map((sp) => sp.id)} onTeleport={(x, z) => engineRef.current?.teleport(x, z)} onSpot={zeige} hidden={mode === "project" || onWall || touch || finder || filmShown || verlagShown || berufShown} />
       )}
 
       {/* Sucher der A-Kamera */}
@@ -1543,7 +1665,23 @@ export default function RoomViewer({ roomId, onClose, onSwitch, initialSpot }: {
       )}
 
       {/* Whiteboard des Raums */}
-      {board && <Whiteboard key={roomId} roomId={roomId} letter={room.letter} title={t(room.title.de, room.title.en)} t={t} focusTask={boardTask} onClose={closeBoard} />}
+      {board &&
+        (auftrag ? (
+          <Whiteboard
+            key={boardKey}
+            roomId={roomId}
+            boardId={boardKey}
+            letter={room.letter}
+            title={auftrag.a.titel}
+            t={t}
+            focusTask={boardFor}
+            topic={auftrag.a.whiteboard.thema ? [auftrag.a.whiteboard.thema, auftrag.a.whiteboard.thema] : undefined}
+            autoFeynman={auftrag.a.whiteboard.vorlage === "mindmap"}
+            onClose={closeBoard}
+          />
+        ) : (
+          <Whiteboard key={roomId} roomId={roomId} letter={room.letter} title={t(room.title.de, room.title.en)} t={t} focusTask={boardTask} onClose={closeBoard} />
+        ))}
 
       {/* Stadtparlament von Lengione (Politik-Bankett) */}
       {parlShown && <Stadtparlament t={t} lang={lang} state={lengione} onState={changeLengione} onClose={() => setParlOpen(false)} reduced={reduced} />}
@@ -1609,6 +1747,8 @@ function WalkStick({ label, onMove }: { label: string; onMove: (x: number, y: nu
 
 function TutorPanel({
   room,
+  list,
+  assignment,
   tasks,
   onGrade,
   onGradeAll,
@@ -1619,6 +1759,10 @@ function TutorPanel({
   onHeat,
 }: {
   room: ReturnType<typeof roomById>;
+  /** Aufgaben (im Auftrag die der Lehrkraft) */
+  list: RoomTask[];
+  /** Auftrag: bewertet wird von der Lehrkraft, nicht hier */
+  assignment: boolean;
   tasks: Record<string, TaskStatus>;
   onGrade: (taskId: string, status: TaskStatus) => void;
   onGradeAll: () => void;
@@ -1631,7 +1775,7 @@ function TutorPanel({
   const t = useRoomT();
   const [demo, setDemo] = useState(false);
   const tl = useContext(TaskLang);
-  const [openHint, setOpenHint] = useState<string | null>(() => room.tasks.find((x) => (tasks[x.id] ?? "open") !== "approved")?.id ?? null);
+  const [openHint, setOpenHint] = useState<string | null>(() => list.find((x) => (tasks[x.id] ?? "open") !== "approved")?.id ?? null);
   return (
     <aside data-sr-hud data-sr-panel className={`${PANEL} absolute bottom-4 right-4 top-[var(--sr-top-r,8.5rem)] phone:inset-x-2 phone:bottom-[5.25rem] phone:top-[4.75rem] phone:w-auto [@media(max-height:520px)]:!bottom-2 [@media(max-height:520px)]:!right-20 [@media(max-height:520px)]:!top-14 flex w-[24rem] flex-col overflow-hidden`} aria-label={t("Lenguini, dein Tutor", "Lenguini, your tutor")}>
       <div className="flex items-center gap-3 border-b border-[#1C120C]/8 p-4">
@@ -1653,7 +1797,7 @@ function TutorPanel({
           <GermanToggle />
         </div>
         <ol className="mt-2 space-y-2">
-          {room.tasks.map((task, i) => {
+          {list.map((task, i) => {
             const st = tasks[task.id] ?? "open";
             const open = openHint === task.id;
             return (
@@ -1664,7 +1808,7 @@ function TutorPanel({
                     <span lang={tl.german ? "de" : tl.lang} className="block truncate text-[0.92rem] font-semibold">
                       {taskIn(tl.room, task, "title", tl.lang, tl.german)}
                     </span>
-                    <span className="block text-[0.74rem] text-[#1C120C]/50">{statusLabel(st, t)}</span>
+                    <span className="block text-[0.74rem] text-[#1C120C]/50">{statusLabel(st, t, assignment)}</span>
                   </span>
                   <span aria-hidden="true" className={`text-[#1C120C]/40 transition-transform ${open ? "rotate-90" : ""}`}>›</span>
                 </button>
@@ -1678,7 +1822,7 @@ function TutorPanel({
                       <button type="button" onClick={() => onShow(task.spot)} className={`${CHIP} bg-[#1C120C]/6 hover:bg-[#1C120C]/12`}>
                         {t("Im Raum zeigen", "Show in room")}
                       </button>
-                      {(st === "open" || st === "revise") && (
+                      {(st === "open" || st === "revise") && !assignment && (
                         <button type="button" onClick={() => onGrade(task.id, "submitted")} className={`${CHIP} bg-[#F26A21] text-white hover:bg-[#C65220]`}>
                           {t("Abgeben", "Submit")}
                         </button>
@@ -1703,6 +1847,7 @@ function TutorPanel({
           })}
         </ol>
       </div>
+      {!assignment && (
       <div className="mt-auto border-t border-[#1C120C]/8 bg-[#FFF8F0]/80 p-4 phone:hidden">
         <label className="flex cursor-pointer items-center justify-between gap-3 text-sm font-semibold">
           <span>
@@ -1729,11 +1874,13 @@ function TutorPanel({
           </div>
         )}
       </div>
+      )}
     </aside>
   );
 }
 
-function statusLabel(st: TaskStatus, t: (de: string, en: string) => string) {
+function statusLabel(st: TaskStatus, t: (de: string, en: string) => string, assignment = false) {
+  if (st === "submitted" && assignment) return t("Abgegeben – deine Lehrkraft prüft", "Submitted – your teacher is checking");
   return st === "approved" ? t("Bestanden", "Passed") : st === "submitted" ? t("Abgegeben – Lenguini prüft", "Submitted – Lenguini is checking") : st === "revise" ? t("Überarbeiten", "Revise") : t("Offen", "Open");
 }
 

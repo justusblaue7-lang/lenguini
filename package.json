@@ -6,6 +6,11 @@
     "dev": "node scripts/regale.mjs && next dev",
     "build": "node scripts/check-flat.mjs && node scripts/regale.mjs && next build",
     "check:flat": "node scripts/check-flat.mjs",
+    "dev:schule": "node scripts/schule.mjs dev",
+    "build:schule": "node scripts/schule.mjs build",
+    "start:schule": "node scripts/schule.mjs start",
+    "test:schule": "node --test --test-concurrency=1 --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --import ./tests/schule/lader.mjs \"tests/schule/*.test.ts\"",
+    "test:schule:server": "node tests/schule/server/starten.mjs",
     "start": "next start",
     "lint": "eslint"
   },
@@ -17,7 +22,8 @@
     "pdfjs-dist": "^6.5.438",
     "react": "^19.2.7",
     "react-dom": "^19.2.7",
-    "three": "^0.187.0"
+    "three": "^0.187.0",
+    "uqr": "0.1.3"
   },
   "devDependencies": {
     "@tailwindcss/postcss": "^4",

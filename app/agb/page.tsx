@@ -1,4 +1,6 @@
 import type { Metadata } from "next";
+import { notFound } from "next/navigation";
+import { SCHULE } from "@/lib/schule/typen";
 import { H2, LegalLink, LegalPage, P } from "@/components/legal/LegalContent";
 
 export const metadata: Metadata = {
@@ -7,6 +9,8 @@ export const metadata: Metadata = {
 };
 
 export default function AGBPage() {
+  // Schulserver: nur Aufträge, keine Seiten von lenguini.com
+  if (SCHULE) notFound();
   return (
     <LegalPage title={"Allgemeine Geschäfts\u00ADbedingungen"} updated="Stand: August 2026">
       <H2>1. Anbieter und Geltungsbereich</H2>

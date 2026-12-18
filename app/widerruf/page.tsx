@@ -1,4 +1,6 @@
 import type { Metadata } from "next";
+import { notFound } from "next/navigation";
+import { SCHULE } from "@/lib/schule/typen";
 import { H2, LegalPage, P } from "@/components/legal/LegalContent";
 
 export const metadata: Metadata = {
@@ -7,6 +9,8 @@ export const metadata: Metadata = {
 };
 
 export default function WiderrufPage() {
+  // Schulserver: nur Aufträge, keine Seiten von lenguini.com
+  if (SCHULE) notFound();
   return (
     <LegalPage title={"Muster-Widerrufs\u00ADformular"}>
       <P>

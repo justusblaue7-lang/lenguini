@@ -30,7 +30,8 @@ import { NAMEN } from "@/lib/situation-rooms/berufe-namen";
 import { TOP, kompassFaceOf, treffer } from "@/lib/situation-rooms/berufskompass";
 import type { KompassFace } from "@/lib/situation-rooms/kompass-face";
 import { fillRoom, trRoom } from "@/lib/situation-rooms/room-i18n";
-import { TARGET_LANGS, type TargetLang } from "@/lib/situation-rooms/vocab";
+import type { TargetLang } from "@/lib/situation-rooms/vocab";
+import { speak } from "@/lib/situation-rooms/speak";
 import { GermanToggle, TaskLang } from "./task-lang-ui";
 
 /**
@@ -92,19 +93,6 @@ const artOf = (b: Beruf): "a" | "s" | "as" => {
   return a && s ? "as" : a ? "a" : "s";
 };
 
-function speak(text: string, lang: TargetLang) {
-  try {
-    const synth = window.speechSynthesis;
-    if (!synth) return;
-    synth.cancel();
-    const u = new SpeechSynthesisUtterance(text);
-    u.lang = TARGET_LANGS.find((l) => l.id === lang)?.speech ?? "en-GB";
-    u.rate = 0.9;
-    synth.speak(u);
-  } catch {
-    // keine Sprachausgabe verfügbar
-  }
-}
 
 /** Breiter Bildschirm (drei Spalten) bzw. Handy quer – wie die Varianten roomy und flat */
 const ROOMY = "(min-width: 1024px) and (min-height: 520.02px)";
@@ -446,7 +434,7 @@ function Profil({ b, s, lang, L, T, TV, narrow }: { b: Beruf; s: KompassStand; l
         <ul className="grid grid-cols-2 gap-x-4 gap-y-2.5">
           {b.wort.map((w, i) => (
             <li key={i} className="flex items-start gap-2">
-              <button type="button" onClick={() => speak(pick(w, lang), lang)} aria-label={T("Anhören", "Listen")} className="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-[2px] border border-[#1C120C]/18 bg-white text-[#C65220] hover:border-[#1C120C]/40">
+              <button type="button" onClick={() => speak(pick(w, lang), lang, 0.9)} aria-label={T("Anhören", "Listen")} className="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-[2px] border border-[#1C120C]/18 bg-white text-[#C65220] hover:border-[#1C120C]/40">
                 <svg viewBox="0 0 24 24" className="h-3.5 w-3.5" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                   <path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4zM15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11" />
                 </svg>

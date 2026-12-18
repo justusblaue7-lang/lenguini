@@ -4,6 +4,7 @@ import { useState, type FormEvent } from "react";
 import { useRoomT } from "./room-t";
 import { roomById, type RoomId } from "@/lib/situation-rooms/rooms";
 import { TARGET_LANGS, VOCAB, type TargetLang } from "@/lib/situation-rooms/vocab";
+import { speak } from "@/lib/situation-rooms/speak";
 import { addRecallCard, forgetWord, recallOf, removeRecallCard, setRecallMark, useSituationState, type RecallMark } from "@/lib/situation-rooms/store";
 
 /**
@@ -40,19 +41,6 @@ const QUIZ: Record<TargetLang, { ask: string; show: string; rate: [string, strin
 const MARKS: RecallMark[] = ["schwer", "mittel", "leicht"];
 const ORDER: Record<RecallMark | "neu", number> = { schwer: 0, neu: 1, mittel: 2, leicht: 3 };
 
-function speak(text: string, lang: TargetLang) {
-  try {
-    const synth = window.speechSynthesis;
-    if (!synth) return;
-    synth.cancel();
-    const u = new SpeechSynthesisUtterance(text);
-    u.lang = TARGET_LANGS.find((l) => l.id === lang)?.speech ?? "en-GB";
-    u.rate = 0.92;
-    synth.speak(u);
-  } catch {
-    // keine Sprachausgabe verfügbar
-  }
-}
 
 export function RecallPanel({ roomId, lang, onClose }: { roomId: RoomId; lang: TargetLang; onClose: () => void }) {
   const t = useRoomT();

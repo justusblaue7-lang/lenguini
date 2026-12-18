@@ -24,9 +24,10 @@ type State = { kind: "loading" } | { kind: "ok"; files: ShelfDoc[] } | { kind: "
 
 const title = (name: string) => name.replace(/\.pdf$/i, "").replace(/[_]+/g, " ");
 
-export function ShelfPanel({ roomId, onRead, onClose }: { roomId: RoomId; onRead: (doc: ShelfDoc) => void; onClose: () => void }) {
+export function ShelfPanel({ roomId, docs, onRead, onClose }: { roomId: RoomId; /** Material eines Auftrags (Schulserver) statt des Lenguini-Regals */ docs?: ShelfDoc[]; onRead: (doc: ShelfDoc) => void; onClose: () => void }) {
   const t = useRoomT();
-  const [state, setState] = useState<State>({ kind: "loading" });
+  const [fetched, setState] = useState<State>({ kind: "loading" });
+  const state: State = docs ? { kind: "ok", files: docs } : fetched;
   const room = roomById(roomId);
 
   const [tries, setTries] = useState(0);
@@ -45,6 +46,7 @@ export function ShelfPanel({ roomId, onRead, onClose }: { roomId: RoomId; onRead
   };
 
   useEffect(() => {
+    if (docs) return;
     let alive = true;
     fetch(`/api/regal/${roomId}`, { cache: "no-store" })
       .then((r) => r.json())
@@ -56,7 +58,7 @@ export function ShelfPanel({ roomId, onRead, onClose }: { roomId: RoomId; onRead
     return () => {
       alive = false;
     };
-  }, [roomId, tries]);
+  }, [roomId, tries, docs]);
 
   const meta = (d: ShelfDoc) => {
     const parts: string[] = [];
@@ -69,7 +71,7 @@ export function ShelfPanel({ roomId, onRead, onClose }: { roomId: RoomId; onRead
       <div className="flex items-start justify-between gap-3 px-5 pt-4">
         <div>
           <p className="text-[0.7rem] font-semibold uppercase tracking-[0.2em] text-[#C65220]/80">{t("Bücherregal", "Bookshelf")}</p>
-          <h3 className="mt-1.5 text-[1.3rem] font-semibold leading-tight tracking-[-0.03em]">{t("Texte für diesen Raum", "Texts for this room")}</h3>
+          <h3 className="mt-1.5 text-[1.3rem] font-semibold leading-tight tracking-[-0.03em]">{docs ? t("Material deiner Lehrkraft", "Material from your teacher") : t("Texte für diesen Raum", "Texts for this room")}</h3>
           <p className="mt-1 text-[0.8rem] text-[#1C120C]/50">
             {room.letter} · {t(room.title.de, room.title.en)}
           </p>
@@ -101,7 +103,11 @@ export function ShelfPanel({ roomId, onRead, onClose }: { roomId: RoomId; onRead
         {state.kind === "ok" && state.files.length === 0 && (
           <div className="rounded-xl bg-[#1C120C]/4 px-4 py-4 text-[0.88rem] leading-snug text-[#4A2A18]">
             <p className="font-semibold text-[#1C120C]">{t("Noch keine Texte im Regal", "No texts on the shelf yet")}</p>
-            <p className="mt-1">{t("Hier stellt dein Tutor Texte für diesen Raum bereit – zum Lesen, Markieren und Notieren.", "Your tutor puts texts for this room here – to read, highlight and annotate.")}</p>
+            <p className="mt-1">
+              {docs
+                ? t("Hier stellt deine Lehrkraft Material für diesen Auftrag bereit – zum Lesen, Markieren und Notieren.", "Your teacher puts material for this assignment here – to read, highlight and annotate.")
+                : t("Hier stellt dein Tutor Texte für diesen Raum bereit – zum Lesen, Markieren und Notieren.", "Your tutor puts texts for this room here – to read, highlight and annotate.")}
+            </p>
           </div>
         )}
         {state.kind === "ok" && state.files.length > 0 && (

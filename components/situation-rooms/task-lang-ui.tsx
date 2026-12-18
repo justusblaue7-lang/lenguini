@@ -3,16 +3,26 @@
 import Image from "next/image";
 import { createContext, useContext, useState } from "react";
 import { useRoomT } from "./room-t";
-import { roomById, type RoomId } from "@/lib/situation-rooms/rooms";
+import { roomById, type RoomId, type RoomTask } from "@/lib/situation-rooms/rooms";
 import { taskIn } from "@/lib/situation-rooms/task-lang";
-import { tasksOf, useSituationState } from "@/lib/situation-rooms/store";
+import { tasksOf, useSituationState, type TaskStatus } from "@/lib/situation-rooms/store";
 import type { TargetLang } from "@/lib/situation-rooms/vocab";
 
 /**
  * Aufgabenstellungen stehen in der Zielsprache; „Auf Deutsch“ blendet sie auf Deutsch ein
  * (gilt für Projekt, Objekt, Tutor und Whiteboard gleichzeitig).
  */
-export const TaskLang = createContext<{ room: RoomId; lang: TargetLang; german: boolean; setGerman: (v: boolean) => void }>({
+export const TaskLang = createContext<{
+  room: RoomId;
+  lang: TargetLang;
+  german: boolean;
+  setGerman: (v: boolean) => void;
+  /** Auftrag einer Lehrkraft: deren Aufgaben und Stand (sonst die vier des Raums) */
+  tasks?: RoomTask[];
+  statuses?: Record<string, TaskStatus>;
+  /** Auftrag: jedes Whiteboard gehört zu genau einer Aufgabe – nur diese zeigen */
+  only?: string | null;
+}>({
   room: "job",
   lang: "en",
   german: false,
@@ -44,13 +54,19 @@ export function WhiteboardTask({ focus }: { focus: string | null }) {
   const t = useRoomT();
   const tl = useContext(TaskLang);
   const room = roomById(tl.room);
-  const status = tasksOf(useSituationState(), tl.room);
-  const firstOpen = room.tasks.find((x) => status[x.id] !== "approved")?.id ?? room.tasks[0].id;
+  const local = tasksOf(useSituationState(), tl.room);
+  const status = tl.statuses ?? local;
+  const all = tl.tasks ?? room.tasks;
+  const list = tl.tasks && tl.only !== undefined ? all.filter((x) => x.id === tl.only) : all;
+  const firstOpen = list.find((x) => status[x.id] !== "approved")?.id ?? list[0]?.id ?? "";
   const [id, setId] = useState(focus ?? firstOpen);
   // auf dem Handy zunächst als kleiner Reiter, damit die Fläche frei bleibt
   const [open, setOpen] = useState(() => typeof window === "undefined" || window.innerWidth >= 768);
-  const i = Math.max(0, room.tasks.findIndex((x) => x.id === id));
-  const task = room.tasks[i];
+  const i = Math.max(0, list.findIndex((x) => x.id === id));
+  const task = list[i];
+  // Nummer der Aufgabe im ganzen Auftrag (auch wenn nur eine gezeigt wird)
+  const nr = (x: RoomTask) => all.indexOf(x) + 1;
+  if (!task) return null;
   const txLang = tl.german ? "de" : tl.lang;
   const tx = (f: "title" | "body" | "hint") => taskIn(tl.room, task, f, tl.lang, tl.german);
 
@@ -62,7 +78,7 @@ export function WhiteboardTask({ focus }: { focus: string | null }) {
         className="pointer-events-auto flex max-w-[22rem] items-center gap-2.5 rounded-2xl bg-white/95 py-2 pl-2 pr-3.5 text-left ring-1 ring-[#1C120C]/8 hover:ring-[#F26A21]/50"
         aria-expanded={false}
       >
-        <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-[#F26A21] text-[0.8rem] font-bold text-white">{i + 1}</span>
+        <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-[#F26A21] text-[0.8rem] font-bold text-white">{nr(task)}</span>
         <span lang={txLang} className="min-w-0 truncate text-[0.88rem] font-semibold">
           {tx("title")}
         </span>
@@ -76,7 +92,7 @@ export function WhiteboardTask({ focus }: { focus: string | null }) {
     <section aria-label={t("Aufgabenstellung", "Task")} className="pointer-events-auto w-[23rem] max-w-full rounded-2xl bg-white/96 p-4 ring-1 ring-[#1C120C]/8">
       <div className="flex items-center gap-1.5">
         <span className="mr-1 text-[0.66rem] font-semibold uppercase tracking-[0.18em] text-[#C65220]/80">{t("Aufgabe", "Task")}</span>
-        {room.tasks.map((x, n) => {
+        {list.map((x, n) => {
           const done = status[x.id] === "approved";
           const on = n === i;
           return (
@@ -85,10 +101,10 @@ export function WhiteboardTask({ focus }: { focus: string | null }) {
               type="button"
               onClick={() => setId(x.id)}
               aria-pressed={on}
-              aria-label={`${t("Aufgabe", "Task")} ${n + 1}`}
+              aria-label={`${t("Aufgabe", "Task")} ${nr(x)}`}
               className={`flex h-7 w-7 items-center justify-center rounded-lg text-[0.78rem] font-bold transition-colors ${on ? "bg-[#F26A21] text-white" : done ? "bg-[#1C120C] text-[#F6A160]" : "bg-[#1C120C]/6 text-[#1C120C]/60 hover:bg-[#1C120C]/12"}`}
             >
-              {done && !on ? "✓" : n + 1}
+              {done && !on ? "✓" : nr(x)}
             </button>
           );
         })}

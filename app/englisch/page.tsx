@@ -1,4 +1,6 @@
 import type { Metadata } from "next";
+import { notFound } from "next/navigation";
+import { SCHULE } from "@/lib/schule/typen";
 import { LernweltPage } from "../../components/lernwelt/LernweltPage";
 
 export const metadata: Metadata = {
@@ -7,5 +9,7 @@ export const metadata: Metadata = {
 };
 
 export default function EnglischPage() {
+  // Schulserver: nur Aufträge, keine Seiten von lenguini.com
+  if (SCHULE) notFound();
   return <LernweltPage lang="en" />;
 }

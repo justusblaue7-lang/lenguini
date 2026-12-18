@@ -1,8 +1,10 @@
 import { NextResponse } from "next/server";
 import { COOKIE, unlock } from "@/lib/situation-rooms/regal";
+import { SCHULE } from "@/lib/schule/typen";
 
 /** Bücherregal aufschließen: richtiges Kennwort setzt für 30 Tage das Cookie. */
 export async function POST(req: Request) {
+  if (SCHULE) return new Response(null, { status: 404 });
   const body = (await req.json().catch(() => null)) as { password?: unknown } | null;
   const password = body?.password;
   const key = typeof password === "string" && password.length <= 100 ? await unlock(password) : null;

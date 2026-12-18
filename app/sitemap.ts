@@ -1,8 +1,10 @@
 import type { MetadataRoute } from "next";
+import { SCHULE } from "@/lib/schule/typen";
 
 const BASE_URL = "https://lenguini.com";
 
 export default function sitemap(): MetadataRoute.Sitemap {
+  if (SCHULE) return [];
   const now = new Date();
 
   return [
