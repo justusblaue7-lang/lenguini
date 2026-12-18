@@ -44,7 +44,7 @@ import { loadFilm, saveFilm, type FilmState } from "@/lib/situation-rooms/film";
 import { LEGERIO, bookFaces, loadVerlag, saveVerlag, type VerlagState } from "@/lib/situation-rooms/verlag";
 import type { VerlagTab } from "./Verlag";
 import { loadLengione, saveLengione, type LengioneState } from "@/lib/situation-rooms/lengione";
-import type { KompassApi, KompassTab } from "./Berufskompass";
+import type { KompassApi } from "./Berufskompass";
 
 // Das Whiteboard erst laden, wenn es jemand öffnet
 const Whiteboard = dynamic(() => import("./whiteboard/Whiteboard").then((m) => m.Whiteboard), { ssr: false });
@@ -215,7 +215,6 @@ export default function RoomViewer({ roomId, onClose, onSwitch, initialSpot }: {
   const parlShown = parlOpen && parlHere;
   // Berufskompass im Berufs-Atelier: das Panel hält seinen Stand selbst (gespeichert im Browser)
   const [berufOpen, setBerufOpen] = useState(false);
-  const [berufTab, setBerufTab] = useState<KompassTab | null>(null);
   const berufHere = roomId === "job";
   const berufShown = berufOpen && berufHere;
   // Touch-Geräte bekommen Hinweise fürs Wischen und Tippen (der Raum öffnet sich nur im Browser)
@@ -413,10 +412,7 @@ export default function RoomViewer({ roomId, onClose, onSwitch, initialSpot }: {
         engineRef.current?.setSpin(false);
         engineRef.current?.setSpin(true);
       },
-      say: (text) => {
-        engineRef.current?.tutorGesture("wave");
-        latest.current.say(text);
-      },
+      wave: () => engineRef.current?.tutorGesture("wave"),
     }),
     [],
   );
@@ -492,7 +488,22 @@ export default function RoomViewer({ roomId, onClose, onSwitch, initialSpot }: {
     }
     let tries = 0;
     let timer = 0;
+    // die Bühne wächst und schrumpft mit dem, was neben ihr steht (z. B. der Liste aller Berufe)
+    let seen: HTMLElement | null = null;
+    const ro = new ResizeObserver(() => update());
     const update = () => {
+      // eigene Oberfläche mit Bühne (Berufskompass): das Bild wird in die Bühne eingepasst
+      const stage = document.querySelector<HTMLElement>("[data-sr-stage]");
+      if (stage) {
+        if (seen !== stage) {
+          if (seen) ro.unobserve(seen);
+          ro.observe(stage);
+          seen = stage;
+        }
+        const b = stage.getBoundingClientRect();
+        eng.setStage({ x: b.left, y: b.top, w: b.width, h: b.height });
+        return;
+      }
       const el = document.querySelector<HTMLElement>("[data-sr-shift]");
       if (!el) {
         if (tries++ < 60) timer = window.setTimeout(update, 50);
@@ -508,6 +519,7 @@ export default function RoomViewer({ roomId, onClose, onSwitch, initialSpot }: {
     return () => {
       window.clearTimeout(timer);
       window.removeEventListener("resize", update);
+      ro.disconnect();
       eng.setViewShift(0, 0);
     };
   }, [ready, shifted]);
@@ -940,7 +952,7 @@ export default function RoomViewer({ roomId, onClose, onSwitch, initialSpot }: {
       )}
 
       {/* Lenguinis Sprechblase über dem Kopf */}
-      <div ref={bubbleRef} data-sr-hud data-on="0" className="group/bubble pointer-events-none absolute left-0 top-0 z-[5] transition-opacity duration-300 data-[on='0']:opacity-0">
+      <div ref={bubbleRef} data-sr-hud data-on="0" className={`group/bubble pointer-events-none absolute left-0 top-0 z-[5] transition-opacity duration-300 data-[on='0']:opacity-0 ${berufShown ? "invisible" : ""}`}>
         {ready && bubble && (
           <div className="absolute bottom-2 left-0 w-max max-w-[17rem] -translate-x-1/2">
             <button
@@ -999,7 +1011,7 @@ export default function RoomViewer({ roomId, onClose, onSwitch, initialSpot }: {
       {/* Desktop und Tablet: Titel, Modus und Werkzeuge, Sprache und Schließen (bricht bei Bedarf
           um, der Schließen-Knopf bleibt sichtbar). Handy: nur Titel, Sprache und Schließen – Modus
           und Werkzeuge stehen dort in der Leiste unten (PhoneBar). */}
-      <div ref={headRef} data-sr-hud className={`pointer-events-none absolute inset-x-0 top-0 flex flex-wrap items-start justify-between gap-x-4 gap-y-2 p-4 phone:flex-nowrap phone:gap-2 phone:p-2 ${finder ? "invisible" : ""}`}>
+      <div ref={headRef} data-sr-hud className={`pointer-events-none absolute inset-x-0 top-0 flex flex-wrap items-start justify-between gap-x-4 gap-y-2 p-4 phone:flex-nowrap phone:gap-2 phone:p-2 ${finder || berufShown ? "invisible" : ""}`}>
         <div className={`${PANEL} pointer-events-auto flex min-w-0 items-center gap-3 py-2 pl-2 pr-4 phone:h-11 phone:gap-2 phone:bg-[#FFFBF6]/80 phone:px-3.5 phone:py-0`}>
           <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#F26A21] text-lg font-bold text-white phone:hidden">{room.letter}</span>
           <div className="min-w-0">
@@ -1089,7 +1101,7 @@ export default function RoomViewer({ roomId, onClose, onSwitch, initialSpot }: {
               onClick={() => (berufShown ? closeBeruf() : openBeruf())}
               disabled={!ready}
               aria-pressed={berufShown}
-              title={t("Berufskompass: 48 Berufe, deine Interessen, alle Wege in den Beruf", "Career Compass: 48 jobs, your interests, every route into the job")}
+              title={t("Berufskompass: 60 Berufe, deine Interessen, deine Top 5", "Career Compass: 60 jobs, your interests, your top 5")}
               className={`${PANEL} relative flex h-12 items-center gap-2 px-3.5 text-sm font-semibold hover:bg-white disabled:opacity-50 ${berufShown ? "ring-2 ring-[#F26A21]" : ""}`}
             >
               <svg viewBox="0 0 24 24" className="h-5 w-5 text-[#F26A21]" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
@@ -1186,7 +1198,7 @@ export default function RoomViewer({ roomId, onClose, onSwitch, initialSpot }: {
       {touch && ready && !panelOpen && !inspecting && !board && !menu && !finder && <WalkStick label={t("Gehen", "Walk")} onMove={(x, y) => engineRef.current?.setStick(x, y)} />}
 
       {/* Handy: ein Knopf rechts unten – öffnet das Menü oder führt aus einem Panel zurück in den Raum */}
-      {!inspectSpot && !finder && (
+      {!inspectSpot && !finder && !berufShown && (
         <button
           type="button"
           data-sr-hud
@@ -1347,7 +1359,7 @@ export default function RoomViewer({ roomId, onClose, onSwitch, initialSpot }: {
       )}
 
       {/* Berufskompass: Interessen, Treffer, Berufsprofil mit allen Wegen, Vergleich */}
-      {berufShown && ready && <Berufskompass t={t} tv={tv} lang={lang} tab={berufTab} onTab={setBerufTab} api={kompassApi} onClose={closeBeruf} />}
+      {berufShown && ready && <Berufskompass lang={lang} api={kompassApi} onClose={closeBeruf} />}
 
       {/* Lenguini, der Tutor */}
       {tutorOpen && !inspectSpot && (

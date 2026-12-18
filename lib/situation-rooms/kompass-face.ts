@@ -3,7 +3,7 @@
  * die als Textur flach auf dem Boden liegt – oben auf der Leinwand ist Norden (−z im Raum).
  *
  * Von außen nach innen: Ring mit Skala und Himmelsrichtungen, Band mit den acht Interessensrichtungen
- * (Schrift folgt dem Bogen, von Süden aus lesbar), ein Kranz aus 48 Marken – je Beruf eine, mit
+ * (Schrift folgt dem Bogen, von Süden aus lesbar), ein Kranz aus Marken – je Beruf eine, mit
  * seiner Nummer –, das Netzdiagramm (eigene Interessen orange, gewählter Beruf gestrichelt) und die
  * Nabe, auf der Lenguini steht. Flach wie Papier: Haarlinien, keine Verläufe.
  *
@@ -123,14 +123,18 @@ export function paintKompass(canvas: HTMLCanvasElement, f: KompassFace) {
   const bandMid = ((KOMPASS_R.names + KOMPASS_R.scale) / 2) * R;
   f.dirs.forEach((d, i) => arcText(g, d.name.toUpperCase(), c, c, bandMid, i * 45, 41 * k, (45 - 7) * 0.92, INK));
 
-  // Kranz der Berufe: je Richtung sechs Marken, quadratisch, mit Nummer
+  // Kranz der Berufe: je Richtung ihre Marken, quadratisch, mit Nummer, mittig im Sektor
   const per = new Map<number, number>();
+  const count = new Map<number, number>();
+  for (const j of f.jobs) count.set(j.dir, (count.get(j.dir) ?? 0) + 1);
   const marks = [...f.jobs].sort((a, b) => a.nr - b.nr);
   const size = 46 * k;
   for (const j of marks) {
     const n = per.get(j.dir) ?? 0;
     per.set(j.dir, n + 1);
-    const deg = j.dir * 45 + (n - 2.5) * 7.2;
+    const all = count.get(j.dir) ?? 1;
+    const step = Math.min(7.2, 38 / Math.max(1, all - 1));
+    const deg = j.dir * 45 + (n - (all - 1) / 2) * step;
     const [x, y] = at(deg, KOMPASS_R.marks * R);
     g.save();
     g.translate(x, y);

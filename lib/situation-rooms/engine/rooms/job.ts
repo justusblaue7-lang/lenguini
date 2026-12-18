@@ -250,7 +250,7 @@ export const buildJob: RoomBuilder = (ctx) => {
   const kp = item(kompass(ctx, copper), { vocab: "compass", noBlob: true });
   ctx.place(kp, KOMPASS.x, KOMPASS.z, 0, { bake: false });
   ctx.block(KOMPASS.x - KOMPASS.r - 0.05, KOMPASS.z - KOMPASS.r - 0.05, KOMPASS.x + KOMPASS.r + 0.05, KOMPASS.z + KOMPASS.r + 0.05);
-  ctx.spot("kompass", kp, { eye: [3.55, 2.45, 2.35], look: [4.25, 0.45, -0.8], plain: true, mark: [KOMPASS.x, 0.3, KOMPASS.z + KOMPASS.r + 0.08] });
+  ctx.spot("kompass", kp, { eye: [3.55, 2.45, 2.35], look: [4.22, 0.66, -0.78], plain: true, mark: [KOMPASS.x, 0.3, KOMPASS.z + KOMPASS.r + 0.08], stage: { h: 2.35, w: 1.8 } });
   ctx.tutor({ x: KOMPASS.x, z: KOMPASS.z, ry: -0.14, pose: "stand", y: KOMPASS.h });
 
   ctx.zone({ x0: -W / 2 + 0.35, z0: -D / 2 + 0.35, x1: W / 2 - 0.35, z1: D / 2 - 0.35, level: 0, y: 0 });

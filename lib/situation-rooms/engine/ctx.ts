@@ -18,6 +18,8 @@ export interface SpotView {
   plain?: boolean;
   /** Markierung an dieser Stelle im Raum statt über der Mitte des Objekts */
   mark?: V3;
+  /** eigene Oberfläche mit Bühne: dieser Ausschnitt (Höhe, Breite in m um `look`) füllt die Bühne */
+  stage?: { h: number; w: number };
 }
 
 export interface PlaceOpts {

@@ -1,6 +1,6 @@
 /**
  * Berufskompass, Teil 3: Menschen & Bildung (S), Sprache & Medien (SW) – Nr. 25–36.
- * Daten nach BERUFENET (Zugang, Dauer, Ausbildungsstart 2024) und IAB Job-Futuromat (2022).
+ * Daten nach BERUFENET (Zugang, Dauer, Studienfächer).
  */
 
 import type { Beruf } from "./berufe";
@@ -35,25 +35,10 @@ export const BERUFE_3: readonly Beruf[] = [
     fach: { kinder: 3, lehren: 2, helfen: 1, zeichnen: 1 },
     sozial: ["kontakt", "helfen", "team", "erklaeren", "ideen"],
     orte: ["einrichtung", "draussen"],
-    staerken: ["empathie", "geduld", "kreativ", "verantwortung", "belastbar"],
     wege: [
       { t: "a", ab: "msa", s: [{ k: "schulisch", n: ["sozialassistent"], y: 2 }, { k: "fachschule", n: ["erzieher"], y: [2, 4], x: ["mit Praxis; Dauer je nach Land", "with placements; length depends on the state", "con prácticas; la duración depende del estado", "stages compris ; durée selon le Land"] }] },
       { t: "a", ab: "hzb", s: [{ k: "fachschule", n: ["erzieher"], y: 3, x: ["praxisintegriert (PiA) in Schule und Kita, mit Vergütung; Zugang und Angebot je nach Land", "work-integrated (PiA) at school and nursery, paid; entry and availability depend on the state", "integrada en la práctica (PiA), escuela y guardería, remunerada; acceso según el estado", "en alternance (PiA) école et crèche, rémunérée ; accès et offre selon le Land"] }] },
       { t: "s", ab: "hzb", s: [{ k: "studium", n: ["kindheitspaed"], y: [3, 3.5], x: ["Abschluss: staatlich anerkannte/r Kindheitspädagoge/-pädagogin", "qualification: state-recognised early childhood educator", "título: pedagogo/a infantil reconocido/a por el Estado", "diplôme : pédagogue de l'enfance reconnu/e par l'État"] }] },
-    ],
-    weiter: ["kitaleitung", "heilpaed_fs", "sozialearbeit"],
-    ki: {
-      p: 0,
-      h: [0, 0, 0, 0],
-      fid: 9159,
-      ja: [],
-      nein: [["Erziehung", "Upbringing and education", "Educación", "Éducation"], ["Elternarbeit", "Working with parents", "Trabajo con las familias", "Travail avec les parents"]],
-    },
-    sprache: [
-      "Sprache ist hier Förderaufgabe: vorlesen, Gespräche anregen, mehrsprachige Kinder begleiten, Eltern klar informieren.",
-      "Here language is part of the job: reading aloud, sparking conversations, supporting multilingual children, informing parents clearly.",
-      "Aquí el lenguaje es una tarea educativa: leer en voz alta, animar a conversar, acompañar a niños plurilingües, informar a las familias.",
-      "Ici, le langage fait partie de la mission : lire à voix haute, susciter la conversation, accompagner les enfants plurilingues, informer les parents.",
     ],
     wort: [
       ["die Kita", "nursery, day care", "la guardería", "la crèche"],
@@ -85,7 +70,6 @@ export const BERUFE_3: readonly Beruf[] = [
     fach: { lehren: 3, kinder: 2, sprachen: 1, schreiben: 1 },
     sozial: ["erklaeren", "kontakt", "leiten", "helfen"],
     orte: ["einrichtung"],
-    staerken: ["kommunikation", "geduld", "organisation", "durchsetzung", "empathie"],
     wege: [
       { t: "s", ab: "abi", s: [{ k: "studium", n: ["lehramt"], y: 3 }, { k: "master", n: ["med"], y: 2 }, { k: "vorbereitung", n: ["ref_schule"], m: [12, 24] }, { k: "pruefung", n: ["lehramt2"] }] },
       {
@@ -103,20 +87,6 @@ export const BERUFE_3: readonly Beruf[] = [
           { k: "seiteneinstieg", x: ["je nach Land und Bedarf, oft in MINT-Fächern; Qualifizierung neben dem Unterricht", "depending on state and demand, often in STEM subjects; training alongside teaching", "según el estado y la demanda, a menudo en STEM; formación mientras se enseña", "selon le Land et les besoins, souvent en sciences ; formation en parallèle des cours"] },
         ],
       },
-    ],
-    weiter: ["schulleitung", "beratung", "promotion"],
-    ki: {
-      p: 15,
-      h: [0, 11, 11, 15],
-      fid: 59479,
-      ja: [["E-Learning", "E-learning", "Aprendizaje en línea", "E-learning"], ["Lernzielkontrolle", "Checking learning goals", "Control de objetivos de aprendizaje", "Contrôle des acquis"]],
-      nein: [["Unterricht", "Teaching", "Enseñanza", "Enseignement"], ["Elternarbeit", "Working with parents", "Trabajo con las familias", "Travail avec les parents"]],
-    },
-    sprache: [
-      "Erklären ist der Kern: so formulieren, dass alle mitkommen, Feedback geben, vor Gruppen sicher sprechen.",
-      "Explaining is the core: put things so everyone can follow, give feedback, speak confidently in front of groups.",
-      "Explicar es lo esencial: formular para que todos lo entiendan, dar feedback, hablar con seguridad ante grupos.",
-      "Expliquer est au cœur du métier : formuler pour que tous suivent, faire des retours, parler avec assurance devant un groupe.",
     ],
     wort: [
       ["die Unterrichtsstunde", "lesson", "la clase", "le cours"],
@@ -148,25 +118,10 @@ export const BERUFE_3: readonly Beruf[] = [
     fach: { helfen: 3, kinder: 2, psyche: 2, recht: 1 },
     sozial: ["helfen", "kontakt", "ueberzeugen", "team"],
     orte: ["einrichtung", "vorort", "buero"],
-    staerken: ["empathie", "belastbar", "kommunikation", "durchsetzung", "organisation"],
     wege: [
       { t: "s", ab: "hzb", s: [{ k: "studium", n: ["sozialearbeit"], y: [3, 3.5], x: ["mit Praxisphase", "with a practical phase", "con fase de prácticas", "avec une phase pratique"] }, { k: "zulassung", n: ["anerkennung"] }] },
       { t: "s", ab: "hzb", s: [{ k: "dual", n: ["sozialearbeit"], y: 3, x: BEZAHLT }, { k: "zulassung", n: ["anerkennung"] }] },
       { t: "s", ab: "msa", s: [{ k: "fachschule", n: ["erzieher"], y: [2, 4] }, { k: "praxis", opt: true }, { k: "studium", n: ["sozialearbeit"], y: [3, 3.5], x: FACHSCHULE_HZB }, { k: "zulassung", n: ["anerkennung"] }] },
-    ],
-    weiter: ["master_sozial", "beratung", "projektleitung"],
-    ki: {
-      p: 9,
-      h: [0, 0, 0, 9],
-      fid: 58775,
-      ja: [["Amtsvormundschaften", "Official guardianships", "Tutelas oficiales", "Tutelles administratives"], ["Jugendgerichtshilfe", "Youth court assistance", "Asistencia en tribunales de menores", "Assistance éducative auprès du tribunal"]],
-      nein: [["Schulsozialarbeit", "School social work", "Trabajo social escolar", "Travail social en milieu scolaire"], ["Familienhilfe", "Family support", "Apoyo a familias", "Aide aux familles"]],
-    },
-    sprache: [
-      "Vertrauen aufbauen, auch über Sprachgrenzen hinweg; Anträge und Berichte schreiben, die vor Ämtern bestehen.",
-      "Build trust, also across language barriers; write applications and reports that hold up with authorities.",
-      "Generar confianza, también entre idiomas; redactar solicitudes e informes que convenzan a la administración.",
-      "Créer la confiance, y compris au-delà des langues ; rédiger des demandes et des rapports solides face aux administrations.",
     ],
     wort: [
       ["die Beratung", "counselling", "el asesoramiento", "le conseil"],
@@ -198,7 +153,6 @@ export const BERUFE_3: readonly Beruf[] = [
     fach: { schutz: 3, recht: 2, helfen: 1, bewegung: 1 },
     sozial: ["tempo", "team", "kontakt", "ueberzeugen"],
     orte: ["vorort", "buero"],
-    staerken: ["belastbar", "durchsetzung", "verantwortung", "fitness", "kommunikation"],
     wege: [
       {
         t: "s",
@@ -212,20 +166,6 @@ export const BERUFE_3: readonly Beruf[] = [
         x: ["mittlerer Dienst", "intermediate service", "nivel intermedio", "corps intermédiaire"],
         s: [{ k: "auswahl", x: AUSWAHL_POL }, { k: "vorbereitung", n: ["polizei_md"], y: [2, 3], x: ["nicht in allen Ländern; Abschluss: Polizeimeister/in", "not in all states; you finish as Polizeimeister/in (officer)", "no en todos los estados; se termina como Polizeimeister/in (agente)", "pas dans tous les Länder ; on termine Polizeimeister/in (gardien/ne de la paix)"] }],
       },
-    ],
-    weiter: ["aufstieg_pol"],
-    ki: {
-      p: 40,
-      h: [10, 30, 40, 40],
-      fid: 8149,
-      ja: [["Sachbearbeitung", "Case processing", "Tramitación de expedientes", "Traitement des dossiers"], ["Einsatzplanung", "Operations planning", "Planificación de operaciones", "Planification des interventions"]],
-      nein: [["Ermitteln", "Investigating", "Investigar", "Enquêter"], ["Gefahrenabwehr", "Preventing danger", "Prevención de peligros", "Prévention des dangers"]],
-    },
-    sprache: [
-      "Ruhig und klar sprechen, wenn es brenzlig wird; Vernehmungen führen, Berichte und Anzeigen exakt formulieren.",
-      "Speak calmly and clearly when things get tense; conduct interviews, word reports and charges exactly.",
-      "Hablar con calma y claridad en situaciones tensas; tomar declaraciones, redactar informes y denuncias con exactitud.",
-      "Parler calmement et clairement dans les situations tendues ; mener des auditions, rédiger rapports et procès-verbaux avec exactitude.",
     ],
     wort: [
       ["die Anzeige", "police report", "la denuncia", "la plainte"],
@@ -256,25 +196,10 @@ export const BERUFE_3: readonly Beruf[] = [
     fach: { schutz: 3, bewegung: 2, tuefteln: 1, medizin: 1 },
     sozial: ["tempo", "team", "helfen", "haende"],
     orte: ["vorort", "draussen"],
-    staerken: ["fitness", "belastbar", "team", "verantwortung", "technik"],
     wege: [
       { t: "a", ab: "esa", s: [{ k: "ausbildung", n: ["technikberuf"], y: [3, 3.5] }, { k: "auswahl", x: AUSWAHL_FW }, { k: "vorbereitung", n: ["brandmeister"], y: [1, 3], x: ["bei der Bundeswehr 1,5 Jahre", "18 months with the armed forces' fire service", "1,5 años en el ejército", "18 mois dans l'armée"] }] },
       { t: "a", ab: "msa", s: [{ k: "ausbildung", n: ["notsan"], y: 3 }, { k: "auswahl", x: AUSWAHL_FW }, { k: "vorbereitung", n: ["brandmeister"], y: [1, 3] }] },
       { t: "a", ab: "frei", s: [{ k: "ausbildung", n: ["werkfeuerwehr"], y: 3, x: ["duale Ausbildung bei Werkfeuerwehren großer Betriebe", "dual apprenticeship with company fire brigades", "formación dual en cuerpos de bomberos de empresas", "apprentissage chez les pompiers de grandes entreprises"] }] },
-    ],
-    weiter: ["aufstieg_fw", "rettungswesen"],
-    ki: {
-      p: 17,
-      h: [17, 17, 17, 17],
-      fid: 8171,
-      ja: [["Gerätekunde", "Knowledge of fire equipment", "Conocimiento de los equipos", "Connaissance du matériel"]],
-      nein: [["Brandbekämpfung", "Firefighting", "Extinción de incendios", "Lutte contre l'incendie"], ["Rettung und Erste Hilfe", "Rescue and first aid", "Rescate y primeros auxilios", "Sauvetage et premiers secours"]],
-    },
-    sprache: [
-      "Kurze, eindeutige Funksprüche, klare Kommandos im Trupp, ruhige Worte für Menschen in Panik.",
-      "Short, unambiguous radio messages, clear commands in the crew, calm words for people in panic.",
-      "Mensajes de radio breves e inequívocos, órdenes claras en el equipo, palabras tranquilas para personas en pánico.",
-      "Messages radio courts et sans ambiguïté, ordres clairs dans l'équipe, mots apaisants pour les personnes paniquées.",
     ],
     wort: [
       ["das Löschfahrzeug", "fire engine", "el camión de bomberos", "le fourgon d'incendie"],
@@ -305,24 +230,9 @@ export const BERUFE_3: readonly Beruf[] = [
     fach: { helfen: 3, pflegen: 2, psyche: 1, kinder: 1 },
     sozial: ["helfen", "kontakt", "team"],
     orte: ["einrichtung"],
-    staerken: ["empathie", "geduld", "belastbar", "kreativ", "team"],
     wege: [
       { t: "a", ab: "msa", s: [{ k: "aus", n: ["sozialassistent"], y: 2, x: ["oder eine andere abgeschlossene, meist passende Berufsausbildung", "or another completed, usually related, vocational training", "u otra formación profesional terminada, normalmente afín", "ou une autre formation professionnelle achevée, généralement apparentée"] }, { k: "fachschule", y: [2, 3], x: ["in Teilzeit 3–6 Jahre", "part-time 3–6 years", "a tiempo parcial 3–6 años", "à temps partiel 3 à 6 ans"] }] },
       { t: "a", ab: "msa", s: [{ k: "praxis", x: ["mehrjährige Berufstätigkeit, je nach Land", "several years of work, depending on the state", "varios años de trabajo, según el estado", "plusieurs années d'activité, selon le Land"] }, { k: "fachschule", y: [2, 3] }] },
-    ],
-    weiter: ["heilpaed_fs", "heilpaedagogik", "praxisanleitung"],
-    ki: {
-      p: 13,
-      h: [17, 17, 17, 13],
-      fid: 9118,
-      ja: [["Büro- und Verwaltungsarbeiten", "Office and admin work", "Tareas administrativas", "Travaux administratifs"]],
-      nein: [["Heilpädagogik", "Special needs education", "Pedagogía terapéutica", "Pédagogie spécialisée"], ["Inklusion", "Inclusion", "Inclusión", "Inclusion"]],
-    },
-    sprache: [
-      "Leichte Sprache und Gebärden nutzen, genau beobachten und beschreiben, sich im Team und mit Angehörigen abstimmen.",
-      "Use plain language and signs, observe and describe precisely, coordinate with the team and families.",
-      "Usar lectura fácil y signos, observar y describir con precisión, coordinarse con el equipo y las familias.",
-      "Utiliser le langage simplifié et les signes, observer et décrire précisément, se coordonner avec l'équipe et les familles.",
     ],
     wort: [
       ["die Teilhabe", "participation", "la participación", "la participation"],
@@ -354,31 +264,10 @@ export const BERUFE_3: readonly Beruf[] = [
     fach: { sprachen: 3, schreiben: 2, recht: 1 },
     sozial: ["allein", "genau", "international"],
     orte: ["buero"],
-    staerken: ["sprache", "sorgfalt", "neugier", "organisation"],
     wege: [
       { t: "s", ab: "hzb", s: [{ k: "studium", n: ["uebersetzen"], y: 3 }, { k: "master", n: ["uebersetzen", "dolmetschen"], y: 2, opt: true }] },
       { t: "a", ab: "msa", s: [{ k: "schulisch", n: ["uebersetzer_st"], y: [2, 3], x: ["Zugang je nach Schule, oft mit Aufnahmetest", "entry rules depend on the school, often with a test", "acceso según la escuela, a menudo con prueba", "accès selon l'école, souvent avec un test"] }] },
       { t: "s", ab: "hzb", s: [{ k: "studium", n: ["sprachen"], y: 3 }, { k: "pruefung", n: ["ue_pruefung"], x: ["je nach Land auch ohne Übersetzerausbildung möglich", "in some states possible without translator training", "en algunos estados, posible sin formación de traducción", "dans certains Länder, possible sans formation de traducteur"] }] },
-    ],
-    weiter: ["beeidigung", "dolmetschen", "selbststaendig"],
-    ki: {
-      p: 100,
-      h: [null, null, null, 100],
-      fid: 8315,
-      ja: [["Computergestütztes Übersetzen", "Computer-assisted translation", "Traducción asistida por ordenador", "Traduction assistée par ordinateur"], ["Übersetzen", "Translating", "Traducción", "Traduction"]],
-      nein: [],
-      x: [
-        "100 % (2022): Laut IAB könnten Programme alle Kerntätigkeiten technisch schon erledigen. Menschen bleiben verantwortlich – etwa für beeidigte Übersetzungen und das Prüfen maschineller Texte.",
-        "100% (2022): according to the IAB, software could technically do all core tasks. People remain responsible – e.g. for sworn translations and for checking machine output.",
-        "100 % (2022): según el IAB, el software ya podría hacer todas las tareas centrales. Las personas siguen siendo responsables, p. ej., de las traducciones juradas y de revisar textos automáticos.",
-        "100 % (2022) : selon l'IAB, des logiciels pourraient techniquement assurer toutes les tâches centrales. Les humains restent responsables, p. ex. des traductions assermentées et de la révision des textes automatiques.",
-      ],
-    },
-    sprache: [
-      "Der ganze Beruf ist Sprache: Feinheiten, Fachwörter und Kultur verstehen – und Verantwortung für jedes Wort übernehmen.",
-      "The whole job is language: understanding nuance, terminology and culture – and taking responsibility for every word.",
-      "Toda la profesión es lengua: entender matices, terminología y cultura, y responder de cada palabra.",
-      "Tout le métier est langue : saisir les nuances, la terminologie et la culture, et répondre de chaque mot.",
     ],
     wort: [
       ["der Ausgangstext", "source text", "el texto de origen", "le texte source"],
@@ -410,25 +299,10 @@ export const BERUFE_3: readonly Beruf[] = [
     fach: { schreiben: 3, sprachen: 2, recht: 1, film: 1, social: 1 },
     sozial: ["kontakt", "tempo", "ideen", "ueberzeugen"],
     orte: ["buero", "vorort", "studio"],
-    staerken: ["sprache", "neugier", "kommunikation", "belastbar", "durchsetzung"],
     wege: [
       { t: "s", ab: "hzb", s: [{ k: "studium", n: ["journalistik", "kommwiss", "politik", "sprachen"], y: 3 }, { k: "volontariat", m: [18, 24], x: VOLO }] },
       { t: "s", ab: "hzb", s: [{ k: "studium", y: 3, x: ["in einem beliebigen Fach – Fachwissen hilft", "in any subject – expertise helps", "en cualquier carrera: el conocimiento especializado ayuda", "dans n'importe quelle discipline : l'expertise aide"] }, { k: "aus", n: ["journalistenschule"], x: ["Dauer und Zugang je nach Schule, meist mit Auswahlverfahren", "length and entry depend on the school, usually selective", "duración y acceso según la escuela, normalmente con selección", "durée et accès selon l'école, généralement sur sélection"] }] },
       { t: "a", ab: "abi", s: [{ k: "praxis", x: ["Praktika und freie Mitarbeit", "internships and freelance work", "prácticas y colaboraciones", "stages et piges"] }, { k: "volontariat", m: [18, 24], x: VOLO }] },
-    ],
-    weiter: ["masterspez", "selbststaendig"],
-    ki: {
-      p: 40,
-      h: [0, 20, 20, 40],
-      fid: 8293,
-      ja: [["Recherche", "Research", "Investigación", "Recherche"], ["Informationsbeschaffung", "Gathering information", "Obtención de información", "Collecte d'informations"]],
-      nein: [["Redaktion", "Editing", "Redacción", "Rédaction"], ["Lektorat", "Copy-editing", "Corrección de textos", "Relecture"]],
-    },
-    sprache: [
-      "Präzise, verständlich und fair formulieren – für ein großes Publikum, oft unter Zeitdruck; Quellen genau wiedergeben.",
-      "Write precisely, clearly and fairly – for a big audience, often under time pressure; quote sources accurately.",
-      "Formular con precisión, claridad y equidad para un gran público, a menudo con prisas; citar las fuentes con exactitud.",
-      "Formuler avec précision, clarté et équité pour un large public, souvent dans l'urgence ; citer exactement les sources.",
     ],
     wort: [
       ["die Quelle", "source", "la fuente", "la source"],
@@ -459,23 +333,7 @@ export const BERUFE_3: readonly Beruf[] = [
     fach: { film: 3, tuefteln: 1, buehne: 1, social: 1 },
     sozial: ["team", "ideen", "genau", "tempo"],
     orte: ["studio", "vorort"],
-    staerken: ["technik", "kreativ", "team", "belastbar"],
     wege: [{ t: "a", ab: "frei", s: [{ k: "ausbildung", y: 3 }] }],
-    weiter: ["medienfachwirt", "film"],
-    azubis: { n: 693, p: 74, ab: "hr" },
-    ki: {
-      p: 91,
-      h: [89, 89, 89, 91],
-      fid: 8531,
-      ja: [["Bildschnitt", "Video editing", "Montaje de vídeo", "Montage vidéo"], ["Tonmischen", "Sound mixing", "Mezcla de sonido", "Mixage du son"]],
-      nein: [["Produktion", "Production", "Producción", "Production"]],
-    },
-    sprache: [
-      "Im Team schnell und eindeutig absprechen, Regieanweisungen umsetzen, Inhalte mit Redaktion und Kundschaft klären.",
-      "Communicate quickly and clearly in the team, follow directions, clarify content with editors and clients.",
-      "Coordinarse rápido y con claridad en el equipo, seguir las indicaciones, aclarar contenidos con redacción y clientes.",
-      "Communiquer vite et clairement en équipe, suivre les consignes, clarifier les contenus avec la rédaction et les clients.",
-    ],
     wort: [
       ["der Schnitt", "edit, cut", "el montaje", "le montage"],
       ["die Einstellung", "shot", "el plano", "le plan"],
@@ -505,24 +363,9 @@ export const BERUFE_3: readonly Beruf[] = [
     fach: { social: 3, schreiben: 2, film: 1, handel: 1, daten: 1 },
     sozial: ["kontakt", "ideen", "tempo", "ueberzeugen"],
     orte: ["buero"],
-    staerken: ["sprache", "kreativ", "kommunikation", "organisation", "belastbar"],
     wege: [
       { t: "s", ab: "hzb", s: [{ k: "studium", n: ["kommwiss", "pr", "marketing", "medienwirtschaft", "journalistik"], y: 3 }] },
       { t: "a", ab: "frei", s: [{ k: "ausbildung", n: ["marketingkomm"], y: 3 }, { k: "praxis" }, { k: "weiterbildung", n: ["fachwirt_marketing", "medienfachwirt"], opt: true }] },
-    ],
-    weiter: ["projektleitung", "selbststaendig"],
-    ki: {
-      p: 13,
-      h: [0, 0, 0, 13],
-      fid: 126684,
-      ja: [["Social-Media-Analyse", "Social media analytics", "Análisis de redes sociales", "Analyse des réseaux sociaux"]],
-      nein: [["Community-Management", "Community management", "Gestión de comunidades", "Animation de communauté"], ["Online-Redaktion", "Online editing", "Redacción en línea", "Rédaction web"]],
-    },
-    sprache: [
-      "Für jede Plattform den richtigen Ton treffen, knapp und witzig schreiben, auch in Krisen respektvoll antworten.",
-      "Find the right tone for each platform, write short and witty, reply respectfully even in a crisis.",
-      "Dar con el tono adecuado para cada plataforma, escribir breve y con gracia, responder con respeto incluso en crisis.",
-      "Trouver le bon ton pour chaque plateforme, écrire court et avec humour, répondre avec respect même en cas de crise.",
     ],
     wort: [
       ["der Beitrag", "post", "la publicación", "la publication"],
@@ -553,7 +396,6 @@ export const BERUFE_3: readonly Beruf[] = [
     fach: { recht: 3, sprachen: 3, schreiben: 1, planen: 1 },
     sozial: ["international", "ueberzeugen", "kontakt", "leiten"],
     orte: ["buero", "vorort"],
-    staerken: ["sprache", "kommunikation", "verantwortung", "belastbar", "neugier"],
     wege: [
       {
         t: "s",
@@ -578,20 +420,6 @@ export const BERUFE_3: readonly Beruf[] = [
         x: ["mittlerer Dienst", "intermediate service", "nivel intermedio", "corps intermédiaire"],
         s: [{ k: "auswahl", x: AUSWAHL_AD }, { k: "vorbereitung", n: ["ad_mittel"], y: 2, x: ["davon 9 Monate an einer Auslandsvertretung", "including 9 months at a mission abroad", "con 9 meses en una representación en el extranjero", "dont 9 mois dans une représentation à l'étranger"] }],
       },
-    ],
-    weiter: ["aufstieg_ad"],
-    ki: {
-      p: 50,
-      h: [17, 50, 50, 50],
-      fid: 7609,
-      ja: [["Berichtswesen", "Reporting", "Elaboración de informes", "Rédaction de rapports"], ["Völkerrecht", "International law", "Derecho internacional", "Droit international"]],
-      nein: [["Außenpolitik", "Foreign policy", "Política exterior", "Politique étrangère"], ["Interkulturelle Kommunikation", "Intercultural communication", "Comunicación intercultural", "Communication interculturelle"]],
-    },
-    sprache: [
-      "Sprachen sind Pflicht: verhandeln, diplomatisch formulieren, zwischen Kulturen vermitteln, präzise Berichte schreiben.",
-      "Languages are essential: negotiate, phrase things diplomatically, mediate between cultures, write precise reports.",
-      "Los idiomas son imprescindibles: negociar, expresarse con diplomacia, mediar entre culturas, redactar informes precisos.",
-      "Les langues sont indispensables : négocier, formuler avec diplomatie, faire le lien entre les cultures, rédiger des rapports précis.",
     ],
     wort: [
       ["die Botschaft", "embassy", "la embajada", "l'ambassade"],
@@ -622,25 +450,10 @@ export const BERUFE_3: readonly Beruf[] = [
     fach: { sprachen: 3, medizin: 2, helfen: 2, kinder: 1 },
     sozial: ["helfen", "kontakt", "erklaeren"],
     orte: ["klinik", "einrichtung"],
-    staerken: ["sprache", "empathie", "geduld", "kommunikation"],
     wege: [
       { t: "a", ab: "msa", s: [{ k: "schulisch", y: 3, x: SCHULGELD }] },
       { t: "a", ab: "esa", s: [{ k: "aus", n: ["ausbildung2"], y: 2 }, { k: "schulisch", y: 3 }] },
       { t: "s", ab: "hzb", s: [{ k: "studium", n: ["logopaedie"], y: [3, 4] }] },
-    ],
-    weiter: ["sprachtherapie", "selbststaendig"],
-    ki: {
-      p: 0,
-      h: [0, 0, 0, 0],
-      fid: 8758,
-      ja: [],
-      nein: [["Sprachtherapie", "Speech therapy", "Terapia del lenguaje", "Rééducation du langage"], ["Stottertherapie", "Stuttering therapy", "Terapia de la tartamudez", "Traitement du bégaiement"]],
-    },
-    sprache: [
-      "Sprache selbst ist der Gegenstand: Laute genau hören, Fehler erkennen, Übungen verständlich und motivierend anleiten.",
-      "Language itself is the subject: hear sounds precisely, spot errors, explain exercises clearly and motivatingly.",
-      "El propio lenguaje es el objeto de trabajo: oír los sonidos con precisión, detectar errores, guiar ejercicios de forma clara y motivadora.",
-      "Le langage est l'objet même du travail : entendre précisément les sons, repérer les erreurs, guider les exercices de façon claire et motivante.",
     ],
     wort: [
       ["der Laut", "speech sound", "el sonido", "le son"],

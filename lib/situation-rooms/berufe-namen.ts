@@ -186,4 +186,18 @@ export const NAMEN: Record<string, L4> = {
   masterspez: ["Master zur Spezialisierung", "Specialist master's degree", "Máster de especialización", "Master de spécialisation"],
   projektleitung: ["Projekt- oder Teamleitung", "Project or team leadership", "Dirección de proyectos o equipos", "Direction de projet ou d'équipe"],
   selbststaendig: ["eigenes Büro oder Selbstständigkeit", "Own practice or self-employment", "Despacho propio o trabajo autónomo", "Cabinet propre ou indépendance"],
+  // Nr. 49–60
+  wirtschaftsingenieurwesen: ["Wirtschaftsingenieurwesen", "Industrial engineering and management", "Ingeniería de organización industrial", "Génie industriel et gestion"],
+  bauingenieurwesen: ["Bauingenieurwesen", "Civil engineering", "Ingeniería civil", "Génie civil"],
+  erneuerbare: ["Erneuerbare Energien", "Renewable energy", "Energías renovables", "Énergies renouvelables"],
+  energietechnik: ["Energietechnik", "Energy engineering", "Ingeniería energética", "Génie énergétique"],
+  psychologie_b: ["Psychologie", "Psychology", "Psicología", "Psychologie"],
+  pharmazie: ["Pharmazie", "Pharmacy", "Farmacia", "Pharmacie"],
+  lehramt_gs: ["Lehramt an Grundschulen", "Primary teacher education", "Magisterio de primaria", "Enseignement en école primaire"],
+  kfdm: ["Kaufmann/-frau für Digitalisierungsmanagement", "Digitalisation management assistant", "Técnico/a en gestión de la digitalización", "Assistant/e en gestion de la numérisation"],
+  wi_fs: ["Staatlich geprüfte/r Wirtschaftsinformatiker/in", "State-certified business IT specialist", "Informático/a de gestión con título estatal", "Informaticien/ne de gestion diplômé/e d'État"],
+  bw_fs: ["Staatlich geprüfte/r Betriebswirt/in", "State-certified business economist", "Economista de empresa con título estatal", "Gestionnaire d'entreprise diplômé/e d'État"],
+  pj_pharm: ["Praktisches Jahr in Apotheke oder Industrie", "Practical year in a pharmacy or industry", "Año de prácticas en farmacia o industria", "Année de stage en pharmacie ou dans l'industrie"],
+  pharm3: ["Dritter Abschnitt der Pharmazeutischen Prüfung", "Final pharmacy state exam", "Examen final de Farmacia", "Examen final de pharmacie"],
+  approbation_apo: ["Approbation als Apotheker/in", "Licence to practise as a pharmacist", "Habilitación como farmacéutico/a", "Autorisation d'exercer la pharmacie"],
 };

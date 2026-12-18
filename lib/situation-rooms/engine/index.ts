@@ -1209,11 +1209,39 @@ export class RoomViewer {
    */
   private shiftT = new THREE.Vector2();
   private shiftNow = new THREE.Vector2();
-  setViewShift(x: number, y: number) {
-    if (x === this.shiftT.x && y === this.shiftT.y) return;
+  private zoomT = 1;
+  private zoomNow = 1;
+  setViewShift(x: number, y: number, zoom = 1) {
+    if (x === this.shiftT.x && y === this.shiftT.y && zoom === this.zoomT) return;
     this.shiftT.set(x, y);
-    if (this.reduced) this.shiftNow.copy(this.shiftT);
+    this.zoomT = zoom;
+    if (this.reduced) {
+      this.shiftNow.copy(this.shiftT);
+      this.zoomNow = zoom;
+    }
     this.dirty = true;
+  }
+
+  /**
+   * Eigene Oberfläche mit Bühne (CSS-px im Fenster): der betrachtete Ort rückt in die Mitte der
+   * Bühne. Hat er `stage` (Höhe und Breite in m um den Blickpunkt), zoomt das Bild so, dass dieser
+   * Ausschnitt die Bühne füllt – auf großen und kleinen Bildschirmen gleich gerahmt.
+   */
+  setStage(b: { x: number; y: number; w: number; h: number }) {
+    const sx = Math.round(this.cssW / 2 - (b.x + b.w / 2));
+    const sy = Math.round(this.cssH / 2 - (b.y + b.h / 2));
+    const st = this.inspecting ? this.room?.spots.get(this.inspecting)?.view.stage : undefined;
+    let zoom = 1;
+    if (st && b.w > 0 && b.h > 0 && this.cssH > 0) {
+      const s = this.room!.spots.get(this.inspecting!)!.view;
+      const d = Math.hypot(s.eye[0] - s.look[0], s.eye[1] - s.look[1], s.eye[2] - s.look[2]);
+      // sichtbare Höhe in m auf Höhe des Blickpunkts (Bildwinkel beim Betrachten: baseFov − 10)
+      const viewH = 2 * d * Math.tan(((this.baseFov - 10) * Math.PI) / 360);
+      const viewW = viewH * (this.cssW / this.cssH);
+      zoom = Math.min((viewH * b.h) / (st.h * this.cssH), (viewW * b.w) / (st.w * this.cssW));
+      zoom = Math.round(Math.max(0.3, Math.min(1.6, zoom)) * 1000) / 1000;
+    }
+    this.setViewShift(sx, sy, zoom);
   }
 
   // -------------------------------------------------------------------------
@@ -2308,6 +2336,11 @@ export class RoomViewer {
       if (this.shiftNow.distanceTo(this.shiftT) < 0.5) this.shiftNow.copy(this.shiftT);
       active = true;
     }
+    if (this.zoomNow !== this.zoomT) {
+      this.zoomNow += (this.zoomT - this.zoomNow) * (1 - Math.exp(-8 * dt));
+      if (Math.abs(this.zoomNow - this.zoomT) < 0.002) this.zoomNow = this.zoomT;
+      active = true;
+    }
     // Tastatur (im Sucher bewegt sie die Filmkamera statt der Person)
     const k = this.filmOn ? new Set<string>() : this.keys;
     if (this.filmOn) this.filmKeys(dt);
@@ -2398,6 +2431,10 @@ export class RoomViewer {
     if (film) {
       // Sucher: Blick des Objektivs; das 16:9-Bild der Kamera füllt genau den Rahmen in der Mitte
       if (c.view?.enabled) c.clearViewOffset();
+      if (c.zoom !== 1) {
+        c.zoom = 1;
+        c.updateProjectionMatrix();
+      }
       const p = film.pose();
       c.position.copy(p.eye);
       c.rotation.set(p.pitch, p.yaw, 0, "YXZ");
@@ -2412,8 +2449,9 @@ export class RoomViewer {
     }
     c.position.copy(this.eye);
     c.rotation.set(this.pitch, this.yaw, 0, "YXZ");
-    if (Math.abs(c.fov - this.fov) > 1e-3) {
+    if (Math.abs(c.fov - this.fov) > 1e-3 || c.zoom !== this.zoomNow) {
       c.fov = this.fov;
+      c.zoom = this.zoomNow;
       c.updateProjectionMatrix();
     }
     const sx = Math.round(this.shiftNow.x * 4) / 4;

@@ -1,6 +1,6 @@
 /**
  * Berufskompass, Teil 1: Technik & Handwerk (N), Digitales & IT (NO) – Nr. 1–12.
- * Daten nach BERUFENET (Zugang, Dauer, Ausbildungsstart 2024) und IAB Job-Futuromat (2022).
+ * Daten nach BERUFENET (Zugang, Dauer, Studienfächer).
  */
 
 import type { Beruf } from "./berufe";
@@ -28,23 +28,7 @@ export const BERUFE_1: readonly Beruf[] = [
     fach: { strom: 3, tuefteln: 2, bauen: 1, klima: 1 },
     sozial: ["haende", "team", "genau"],
     orte: ["werkstatt", "vorort"],
-    staerken: ["technik", "sorgfalt", "hand", "logik"],
     wege: [{ t: "a", ab: "frei", s: [{ k: "ausbildung", y: 3.5 }] }],
-    weiter: ["meister_et", "techniker_et", "elektrotechnik"],
-    azubis: { n: 14034, p: 52, ab: "msa" },
-    ki: {
-      p: 80,
-      h: [75, 75, 75, 80],
-      fid: 15637,
-      ja: [["Gebäudesystemtechnik", "Building automation", "Domótica e inmótica", "Gestion technique du bâtiment"], ["Photovoltaik", "Photovoltaics", "Fotovoltaica", "Photovoltaïque"]],
-      nein: [["Elektroinstallation", "Electrical installation", "Instalación eléctrica", "Installation électrique"], ["Kundenberatung", "Advising customers", "Asesoramiento al cliente", "Conseil client"]],
-    },
-    sprache: [
-      "Kundinnen und Kunden die neue Anlage verständlich erklären, Prüfprotokolle schreiben, Schaltpläne und Normen lesen.",
-      "Explain a new system clearly to customers, write test reports, read wiring diagrams and standards.",
-      "Explicar la nueva instalación al cliente con claridad, redactar informes de pruebas, leer esquemas y normas.",
-      "Expliquer clairement la nouvelle installation aux clients, rédiger des procès-verbaux d'essai, lire schémas et normes.",
-    ],
     wort: [
       ["der Schaltplan", "wiring diagram", "el esquema eléctrico", "le schéma électrique"],
       ["die Sicherung", "fuse", "el fusible", "le fusible"],
@@ -74,23 +58,7 @@ export const BERUFE_1: readonly Beruf[] = [
     fach: { bauen: 2, tuefteln: 2, klima: 2, strom: 1 },
     sozial: ["haende", "team", "kontakt"],
     orte: ["werkstatt", "vorort"],
-    staerken: ["technik", "hand", "fitness", "service"],
     wege: [{ t: "a", ab: "frei", s: [{ k: "ausbildung", y: 3.5 }] }],
-    weiter: ["meister_shk", "techniker_hlk", "versorgungstechnik"],
-    azubis: { n: 14058, p: 45, ab: "msa", b: "hw" },
-    ki: {
-      p: 70,
-      h: [70, 70, 70, 70],
-      fid: 15625,
-      ja: [["Mess-, Steuer- und Regeltechnik", "Measurement and control technology", "Técnica de medición y control", "Mesure, commande et régulation"], ["Heizungstechnik", "Heating technology", "Técnica de calefacción", "Technique de chauffage"]],
-      nein: [["Rohrinstallation", "Pipe installation", "Instalación de tuberías", "Pose de tuyauterie"], ["Sanitärinstallation", "Plumbing installation", "Instalación sanitaria", "Installation sanitaire"]],
-    },
-    sprache: [
-      "Kundschaft zu Heizung und Fördermitteln beraten, Aufträge absprechen, Anleitungen der Hersteller lesen.",
-      "Advise customers on heating and subsidies, agree on jobs, read manufacturers' instructions.",
-      "Asesorar a los clientes sobre calefacción y ayudas, acordar encargos, leer instrucciones de fabricantes.",
-      "Conseiller les clients sur le chauffage et les aides, convenir des travaux, lire les notices des fabricants.",
-    ],
     wort: [
       ["das Rohr", "pipe", "la tubería", "le tuyau"],
       ["der Heizkörper", "radiator", "el radiador", "le radiateur"],
@@ -120,23 +88,7 @@ export const BERUFE_1: readonly Beruf[] = [
     fach: { motoren: 3, strom: 2, tuefteln: 2 },
     sozial: ["haende", "team", "genau"],
     orte: ["werkstatt"],
-    staerken: ["technik", "logik", "hand", "sorgfalt"],
     wege: [{ t: "a", ab: "frei", s: [{ k: "ausbildung", y: 3.5 }] }],
-    weiter: ["meister_kfz", "techniker_kfz", "fahrzeugtechnik"],
-    azubis: { n: 23121, p: 50, ab: "msa", b: "hw" },
-    ki: {
-      p: 67,
-      h: [67, 83, 83, 67],
-      fid: 122562,
-      ja: [["Fahrzeugdiagnose", "Vehicle diagnostics", "Diagnosis del vehículo", "Diagnostic du véhicule"], ["Elektro- und Hybridfahrzeuge", "Electric and hybrid vehicles", "Vehículos eléctricos e híbridos", "Véhicules électriques et hybrides"]],
-      nein: [["Bremsendienst", "Brake service", "Servicio de frenos", "Entretien des freins"], ["Wartung und Reparatur", "Servicing and repairs", "Mantenimiento y reparación", "Entretien et réparation"]],
-    },
-    sprache: [
-      "Kundinnen und Kunden Schaden und Kosten erklären, Werkstattaufträge und Herstellerdaten verstehen.",
-      "Explain damage and costs to customers, understand work orders and manufacturer data.",
-      "Explicar la avería y el coste al cliente, entender órdenes de taller y datos del fabricante.",
-      "Expliquer la panne et le coût aux clients, comprendre ordres de réparation et données constructeur.",
-    ],
     wort: [
       ["die Bremse", "brake", "el freno", "le frein"],
       ["der Akku", "battery", "la batería", "la batterie"],
@@ -166,23 +118,7 @@ export const BERUFE_1: readonly Beruf[] = [
     fach: { tuefteln: 3, strom: 2, code: 1, motoren: 1 },
     sozial: ["haende", "team", "genau"],
     orte: ["werkstatt"],
-    staerken: ["technik", "logik", "hand", "sorgfalt"],
     wege: [{ t: "a", ab: "frei", s: [{ k: "ausbildung", y: 3.5 }] }],
-    weiter: ["meister_ind", "techniker_mt", "mechatronik"],
-    azubis: { n: 8715, p: 61, ab: "msa", b: "ih" },
-    ki: {
-      p: 88,
-      h: [100, 100, 88, 88],
-      fid: 2862,
-      ja: [["Mess-, Steuer- und Regeltechnik", "Measurement and control technology", "Técnica de medición y control", "Mesure, commande et régulation"], ["Elektromechanik", "Electromechanics", "Electromecánica", "Électromécanique"]],
-      nein: [["Elektroinstallation", "Electrical installation", "Instalación eléctrica", "Installation électrique"]],
-    },
-    sprache: [
-      "Sich mit Mechanik, Elektrik und IT abstimmen, Fehlerberichte schreiben, englische Handbücher lesen.",
-      "Coordinate with mechanical, electrical and IT colleagues, write fault reports, read English manuals.",
-      "Coordinarse con mecánica, electricidad e informática, redactar informes de averías, leer manuales en inglés.",
-      "Se coordonner avec la mécanique, l'électricité et l'informatique, rédiger des rapports, lire des manuels en anglais.",
-    ],
     wort: [
       ["der Sensor", "sensor", "el sensor", "le capteur"],
       ["die Steuerung", "control system", "el sistema de control", "l'automate"],
@@ -212,25 +148,10 @@ export const BERUFE_1: readonly Beruf[] = [
     fach: { tuefteln: 3, motoren: 2, strom: 1, daten: 1 },
     sozial: ["team", "ideen", "genau", "leiten"],
     orte: ["buero", "werkstatt"],
-    staerken: ["technik", "mathe", "logik", "raum", "kreativ"],
     wege: [
       { t: "s", ab: "hzb", s: [{ k: "studium", n: ["maschinenbau"], y: [3, 3.5] }, { k: "master", n: ["maschinenbau"], y: [1.5, 2], opt: true }] },
       { t: "s", ab: "hzb", s: [{ k: "dual", n: ["maschinenbau"], y: [3, 4.5], x: BEZAHLT }] },
       { t: "s", ab: "frei", s: [{ k: "ausbildung", n: ["industriemechaniker", "tpd"], y: 3.5 }, { k: "weiterbildung", n: ["techniker_mb"], y: [2, 4], opt: true }, { k: "studium", n: ["maschinenbau"], y: [3, 3.5], x: OHNE_ABI }] },
-    ],
-    weiter: ["masterspez", "projektleitung", "promotion"],
-    ki: {
-      p: 68,
-      h: [33, 33, 44, 68],
-      fid: 58731,
-      ja: [["Konstruktion", "Design engineering", "Diseño técnico", "Conception"], ["CNC-Programmierung", "CNC programming", "Programación CNC", "Programmation CNC"]],
-      nein: [["Entwicklung", "Development", "Desarrollo", "Développement"], ["Instandhaltungsmanagement", "Maintenance management", "Gestión del mantenimiento", "Gestion de la maintenance"]],
-    },
-    sprache: [
-      "Technische Berichte und Lastenhefte schreiben, Ideen präsentieren – oft auf Englisch mit internationalen Teams.",
-      "Write technical reports and specifications, present ideas – often in English with international teams.",
-      "Redactar informes técnicos y pliegos, presentar ideas, a menudo en inglés con equipos internacionales.",
-      "Rédiger rapports techniques et cahiers des charges, présenter des idées, souvent en anglais avec des équipes internationales.",
     ],
     wort: [
       ["die Konstruktion", "design (engineering)", "el diseño técnico", "la conception"],
@@ -262,23 +183,7 @@ export const BERUFE_1: readonly Beruf[] = [
     fach: { bauen: 3, tuefteln: 1, klima: 1 },
     sozial: ["haende", "team"],
     orte: ["werkstatt", "draussen"],
-    staerken: ["hand", "raum", "fitness", "team", "sorgfalt"],
     wege: [{ t: "a", ab: "frei", s: [{ k: "ausbildung", y: 3 }] }],
-    weiter: ["meister_zimmerer", "techniker_holz", "holzbau"],
-    azubis: { n: 4431, p: 45, ab: "msa", b: "hw" },
-    ki: {
-      p: 13,
-      h: [0, 13, 13, 13],
-      fid: 4007,
-      ja: [["Holzbauteile herstellen", "Making timber components", "Fabricar piezas de madera", "Fabriquer des éléments en bois"]],
-      nein: [["Holzkonstruktionsbau", "Timber construction", "Construcción con madera", "Construction en bois"], ["Montage am Bau", "Assembly on site", "Montaje en obra", "Montage sur chantier"]],
-    },
-    sprache: [
-      "Auf der Baustelle klar absprechen – davon hängt die Sicherheit ab. Viele Fachwörter haben eine lange Tradition.",
-      "Communicate clearly on site – safety depends on it. Many technical terms have a long tradition.",
-      "Comunicarse con claridad en la obra: de ello depende la seguridad. Muchos términos tienen una larga tradición.",
-      "Communiquer clairement sur le chantier : la sécurité en dépend. Beaucoup de termes ont une longue tradition.",
-    ],
     wort: [
       ["der Dachstuhl", "roof truss", "la armadura del tejado", "la charpente"],
       ["der Balken", "beam", "la viga", "la poutre"],
@@ -308,31 +213,10 @@ export const BERUFE_1: readonly Beruf[] = [
     fach: { code: 3, daten: 1, games: 1, tuefteln: 1 },
     sozial: ["team", "allein", "ideen", "genau"],
     orte: ["buero"],
-    staerken: ["logik", "mathe", "sorgfalt", "neugier", "team"],
     wege: [
       { t: "s", ab: "hzb", s: [{ k: "studium", n: ["softwaretechnik", "informatik", "wirtschaftsinformatik", "medieninformatik"], y: [3, 3.5] }, { k: "master", n: ["informatik"], y: [1.5, 2], opt: true }] },
       { t: "s", ab: "hzb", s: [{ k: "dual", n: ["informatik", "wirtschaftsinformatik"], y: [3, 4], x: BEZAHLT }] },
       { t: "a", ab: "frei", s: [{ k: "ausbildung", n: ["fiae"], y: 3 }, { k: "praxis" }, { k: "weiterbildung", n: ["bs_it", "bp_it"], opt: true }] },
-    ],
-    weiter: ["masterspez", "projektleitung", "selbststaendig"],
-    ki: {
-      p: 39,
-      h: [9, 9, 9, 39],
-      fid: 15260,
-      ja: [["Programmieren", "Programming", "Programación", "Programmation"], ["technische Dokumentation", "Technical documentation", "Documentación técnica", "Documentation technique"]],
-      nein: [["Software testen", "Software testing", "Pruebas de software", "Tests logiciels"], ["Beratung und Support", "User advice and support", "Asesoramiento y soporte", "Conseil et assistance"]],
-      x: [
-        "Von 9 % (2019) auf 39 % (2022). Zu den Kerntätigkeiten, die Computer übernehmen könnten, zählt auch das Programmieren selbst.",
-        "From 9% (2019) to 39% (2022). The core tasks computers could take over now include programming itself.",
-        "Del 9 % (2019) al 39 % (2022). Entre las tareas que podrían asumir los ordenadores está la propia programación.",
-        "De 9 % (2019) à 39 % (2022). Parmi les tâches que les ordinateurs pourraient assurer figure la programmation elle-même.",
-      ],
-    },
-    sprache: [
-      "Anforderungen genau verstehen, Code verständlich kommentieren, mit internationalen Teams meist auf Englisch arbeiten.",
-      "Understand requirements precisely, comment code clearly, work with international teams, mostly in English.",
-      "Entender bien los requisitos, comentar el código con claridad, trabajar con equipos internacionales, casi siempre en inglés.",
-      "Comprendre précisément les besoins, commenter le code clairement, travailler avec des équipes internationales, souvent en anglais.",
     ],
     wort: [
       ["der Fehler (Bug)", "bug", "el error", "le bogue"],
@@ -363,7 +247,6 @@ export const BERUFE_1: readonly Beruf[] = [
     fach: { daten: 3, code: 2, zahlen: 2 },
     sozial: ["allein", "team", "erklaeren", "genau"],
     orte: ["buero"],
-    staerken: ["mathe", "logik", "neugier", "kommunikation", "sorgfalt"],
     wege: [
       {
         t: "s",
@@ -374,20 +257,6 @@ export const BERUFE_1: readonly Beruf[] = [
         ],
       },
       { t: "a", ab: "frei", s: [{ k: "ausbildung", n: ["fidpa"], y: 3 }, { k: "praxis", x: ["Einstieg in die Datenanalyse", "entry into data analysis", "entrada en el análisis de datos", "entrée dans l'analyse de données"] }, { k: "weiterbildung", n: ["bp_it"], opt: true }] },
-    ],
-    weiter: ["promotion", "projektleitung"],
-    ki: {
-      p: 45,
-      h: [null, 22, 28, 45],
-      fid: 129987,
-      ja: [["Datenaufbereitung", "Data preparation", "Preparación de datos", "Préparation des données"], ["Programmieren", "Programming", "Programación", "Programmation"]],
-      nein: [["Datenanalyse", "Data analysis", "Análisis de datos", "Analyse des données"], ["Datenschutz", "Data protection", "Protección de datos", "Protection des données"]],
-    },
-    sprache: [
-      "Zahlen in eine Geschichte übersetzen, die alle verstehen – und Grenzen und Unsicherheiten der Daten ehrlich benennen.",
-      "Turn numbers into a story everyone understands – and be honest about the limits and uncertainty of the data.",
-      "Convertir los números en una historia que todos entiendan y explicar con honestidad los límites de los datos.",
-      "Transformer des chiffres en une histoire compréhensible et nommer honnêtement les limites des données.",
     ],
     wort: [
       ["der Datensatz", "dataset", "el conjunto de datos", "le jeu de données"],
@@ -418,24 +287,9 @@ export const BERUFE_1: readonly Beruf[] = [
     fach: { netz: 3, code: 2, recht: 1, schutz: 1 },
     sozial: ["genau", "erklaeren", "tempo", "allein"],
     orte: ["buero"],
-    staerken: ["logik", "neugier", "verantwortung", "belastbar", "kommunikation"],
     wege: [
       { t: "s", ab: "hzb", s: [{ k: "studium", n: ["itsicherheit", "informatik", "wirtschaftsinformatik", "softwaretechnik"], y: [3, 4] }, { k: "master", n: ["itsicherheit"], y: [1.5, 2], opt: true }] },
       { t: "a", ab: "frei", s: [{ k: "ausbildung", n: ["fisi", "fiae"], y: 3 }, { k: "praxis" }, { k: "weiterbildung", n: ["bs_infosec", "bp_it", "techniker_it"] }] },
-    ],
-    weiter: ["masterspez", "projektleitung", "selbststaendig"],
-    ki: {
-      p: 62,
-      h: [null, null, null, 62],
-      fid: 135538,
-      ja: [["Firewallsysteme", "Firewall systems", "Sistemas de cortafuegos", "Pare-feu"], ["Security Automation", "Security automation", "Automatización de la seguridad", "Automatisation de la sécurité"]],
-      nein: [["Gefahrenanalyse", "Threat analysis", "Análisis de amenazas", "Analyse des menaces"], ["Beratung der Kundschaft", "Advising clients", "Asesoramiento a clientes", "Conseil aux clients"]],
-    },
-    sprache: [
-      "Technische Risiken so erklären, dass auch die Chefetage handelt; Berichte nach Angriffen schreiben, oft auf Englisch.",
-      "Explain technical risks so that management acts on them; write incident reports, often in English.",
-      "Explicar los riesgos técnicos para que la dirección actúe; redactar informes de incidentes, a menudo en inglés.",
-      "Expliquer les risques techniques pour que la direction agisse ; rédiger des rapports d'incident, souvent en anglais.",
     ],
     wort: [
       ["die Schwachstelle", "vulnerability", "la vulnerabilidad", "la faille"],
@@ -466,30 +320,9 @@ export const BERUFE_1: readonly Beruf[] = [
     fach: { games: 3, zeichnen: 2, code: 1, schreiben: 1 },
     sozial: ["ideen", "team", "erklaeren"],
     orte: ["buero", "studio"],
-    staerken: ["kreativ", "logik", "team", "neugier"],
     wege: [
       { t: "s", ab: "hzb", s: [{ k: "studium", n: ["gamedesign", "computervisualistik", "medieninformatik", "informatik", "mediendesign"], y: [3, 3.5] }] },
       { t: "a", ab: "frei", s: [{ k: "schulisch", n: ["gamedesigner"], x: ["Dauer und Kosten je nach Schule", "length and fees depend on the school", "duración y coste según la escuela", "durée et frais selon l'école"] }] },
-    ],
-    weiter: ["masterspez", "projektleitung", "selbststaendig"],
-    ki: {
-      p: 83,
-      h: [33, 33, 33, 83],
-      fid: 14870,
-      ja: [["Entwurf", "Drafting designs", "Bocetos y diseño", "Conception"], ["3D-Design und Animation", "3D design and animation", "Diseño 3D y animación", "Design 3D et animation"]],
-      nein: [["Storyboards erstellen", "Creating storyboards", "Crear guiones gráficos", "Créer des storyboards"]],
-      x: [
-        "Von 33 % (2019) auf 83 % (2022): Software übernimmt immer mehr Gestaltungsschritte, inzwischen auch generative KI.",
-        "From 33% (2019) to 83% (2022): software takes over more and more design steps, now including generative AI.",
-        "Del 33 % (2019) al 83 % (2022): el software asume cada vez más pasos de diseño, ahora también la IA generativa.",
-        "De 33 % (2019) à 83 % (2022) : les logiciels prennent en charge de plus en plus d'étapes de création, désormais aussi l'IA générative.",
-      ],
-    },
-    sprache: [
-      "Spielideen pitchen, Dialoge und Aufgaben im Spiel schreiben, Design-Dokumente für das ganze Team verfassen.",
-      "Pitch game ideas, write in-game dialogue and quests, draft design documents for the whole team.",
-      "Presentar ideas de juego, escribir diálogos y misiones, redactar documentos de diseño para todo el equipo.",
-      "Présenter des idées de jeu, écrire dialogues et quêtes, rédiger des documents de conception pour toute l'équipe.",
     ],
     wort: [
       ["das Level", "level", "el nivel", "le niveau"],
@@ -520,24 +353,9 @@ export const BERUFE_1: readonly Beruf[] = [
     fach: { games: 2, zeichnen: 2, code: 1, psyche: 1 },
     sozial: ["kontakt", "team", "ideen", "erklaeren"],
     orte: ["buero", "studio"],
-    staerken: ["empathie", "kreativ", "kommunikation", "logik"],
     wege: [
       { t: "s", ab: "hzb", s: [{ k: "studium", n: ["interfacedesign", "kommdesign", "mediendesign", "medieninformatik", "wirtschaftsinformatik"], y: [3, 3.5] }] },
       { t: "a", ab: "frei", s: [{ k: "aus", n: ["kommdesigner", "grafikdesigner", "fiae", "webdesigner"] }, { k: "praxis" }] },
-    ],
-    weiter: ["masterspez", "projektleitung", "selbststaendig"],
-    ki: {
-      p: 46,
-      h: [null, null, 11, 46],
-      fid: 130999,
-      ja: [["Screendesign", "Screen design", "Diseño de pantallas", "Design d'écrans"], ["Webdesign", "Web design", "Diseño web", "Webdesign"]],
-      nein: [["Usability-Tests", "Usability testing", "Pruebas de usabilidad", "Tests d'utilisabilité"], ["Marktforschung", "Market research", "Investigación de mercado", "Études de marché"]],
-    },
-    sprache: [
-      "Interviews führen und gut zuhören, Bedürfnisse in klare Worte fassen, Buttons und Hinweise kurz und eindeutig texten.",
-      "Run interviews and listen well, put needs into clear words, write short, unambiguous labels and hints.",
-      "Hacer entrevistas y escuchar bien, expresar necesidades con claridad, redactar botones y avisos breves e inequívocos.",
-      "Mener des entretiens et bien écouter, formuler clairement les besoins, rédiger des boutons et messages courts et sans ambiguïté.",
     ],
     wort: [
       ["die Benutzerfreundlichkeit", "usability", "la usabilidad", "l'ergonomie"],
@@ -568,23 +386,7 @@ export const BERUFE_1: readonly Beruf[] = [
     fach: { netz: 3, code: 1, tuefteln: 1, strom: 1 },
     sozial: ["helfen", "team", "genau"],
     orte: ["buero", "vorort"],
-    staerken: ["technik", "logik", "service", "sorgfalt"],
     wege: [{ t: "a", ab: "frei", s: [{ k: "ausbildung", y: 3 }] }],
-    weiter: ["bs_it", "bp_it", "informatik"],
-    azubis: { n: 10497, p: 49, ab: "hr" },
-    ki: {
-      p: 50,
-      h: [38, 38, 44, 50],
-      fid: 7817,
-      ja: [["Systemadministration", "System administration", "Administración de sistemas", "Administration système"], ["Hardware- und Softwareinstallation", "Installing hardware and software", "Instalación de hardware y software", "Installation de matériel et de logiciels"]],
-      nein: [["IT-Sicherheit und Datenschutz", "IT security and data protection", "Seguridad informática y protección de datos", "Sécurité et protection des données"], ["Anwender-Support", "User support", "Soporte a usuarios", "Assistance aux utilisateurs"]],
-    },
-    sprache: [
-      "Technik geduldig erklären, auch am Telefon; Tickets und Anleitungen schreiben, Fachtexte auf Englisch lesen.",
-      "Explain technology patiently, also on the phone; write tickets and guides, read technical texts in English.",
-      "Explicar la tecnología con paciencia, también por teléfono; redactar incidencias y guías, leer textos técnicos en inglés.",
-      "Expliquer la technique avec patience, aussi au téléphone ; rédiger tickets et guides, lire des textes techniques en anglais.",
-    ],
     wort: [
       ["der Server", "server", "el servidor", "le serveur"],
       ["das Netzwerk", "network", "la red", "le réseau"],

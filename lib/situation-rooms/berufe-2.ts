@@ -1,6 +1,6 @@
 /**
  * Berufskompass, Teil 2: Natur & Forschung (O), Gesundheit (SO) – Nr. 13–24.
- * Daten nach BERUFENET (Zugang, Dauer, Ausbildungsstart 2024) und IAB Job-Futuromat (2022).
+ * Daten nach BERUFENET (Zugang, Dauer, Studienfächer).
  */
 
 import type { Beruf } from "./berufe";
@@ -28,22 +28,7 @@ export const BERUFE_2: readonly Beruf[] = [
     fach: { tiere: 3, medizin: 3, labor: 1 },
     sozial: ["helfen", "kontakt", "genau", "tempo"],
     orte: ["klinik", "vorort"],
-    staerken: ["empathie", "verantwortung", "belastbar", "sorgfalt", "neugier"],
     wege: [{ t: "s", ab: "abi", s: [{ k: "staatsexamen", n: ["tiermedizin"], y: 5, m: 6, x: ZENTRAL }, { k: "zulassung", n: ["approbation_tier"] }, { k: "weiterbildung", n: ["fachtierarzt"], opt: true }] }],
-    weiter: ["fachtierarzt", "promotion", "selbststaendig"],
-    ki: {
-      p: 9,
-      h: [0, 0, 0, 9],
-      fid: 58781,
-      ja: [["Medizinische Dokumentation", "Medical documentation", "Documentación médica", "Documentation médicale"]],
-      nein: [["Diagnose", "Diagnosis", "Diagnóstico", "Diagnostic"], ["Impfen", "Vaccinating", "Vacunación", "Vaccination"]],
-    },
-    sprache: [
-      "Mit besorgten Halterinnen und Haltern einfühlsam sprechen, Befunde erklären; Fachsprache voller lateinischer Begriffe.",
-      "Talk sensitively with worried owners and explain findings; the technical language is full of Latin terms.",
-      "Hablar con empatía con dueños preocupados y explicar diagnósticos; el lenguaje técnico está lleno de latín.",
-      "Parler avec tact aux propriétaires inquiets et expliquer les résultats ; le langage technique est plein de latin.",
-    ],
     wort: [
       ["die Impfung", "vaccination", "la vacuna", "la vaccination"],
       ["die Narkose", "anaesthesia", "la anestesia", "l'anesthésie"],
@@ -74,23 +59,7 @@ export const BERUFE_2: readonly Beruf[] = [
     fach: { tiere: 3, pflanzen: 1, klima: 1, lehren: 1 },
     sozial: ["haende", "team", "erklaeren"],
     orte: ["draussen"],
-    staerken: ["fitness", "verantwortung", "geduld", "sorgfalt"],
     wege: [{ t: "a", ab: "frei", s: [{ k: "ausbildung", y: 3 }] }],
-    weiter: ["meister_tierpflege", "biologie"],
-    azubis: { n: 240, p: 53, ab: "hr" },
-    ki: {
-      p: 17,
-      h: [0, 17, 17, 17],
-      fid: 527,
-      ja: [["Tiere füttern", "Feeding animals", "Alimentar animales", "Nourrir les animaux"]],
-      nein: [["Zootierpflege", "Zoo animal care", "Cuidado de animales de zoo", "Soins aux animaux de zoo"], ["Tierunterkünfte einrichten", "Setting up animal housing", "Acondicionar alojamientos", "Aménager les enclos"]],
-    },
-    sprache: [
-      "Beobachtungen genau dokumentieren, im Team übergeben, Fütterungen und Führungen für Besucher moderieren.",
-      "Document observations precisely, hand over to the team, present feedings and tours to visitors.",
-      "Documentar observaciones con precisión, informar al equipo, presentar comidas y visitas al público.",
-      "Noter précisément les observations, faire les transmissions, animer nourrissages et visites pour le public.",
-    ],
     wort: [
       ["das Gehege", "enclosure", "el recinto", "l'enclos"],
       ["das Futter", "animal feed", "el pienso", "la nourriture"],
@@ -120,23 +89,7 @@ export const BERUFE_2: readonly Beruf[] = [
     fach: { labor: 3, daten: 1, medizin: 1, klima: 1 },
     sozial: ["genau", "team", "allein"],
     orte: ["labor"],
-    staerken: ["sorgfalt", "logik", "mathe", "verantwortung"],
     wege: [{ t: "a", ab: "frei", s: [{ k: "ausbildung", y: 3.5 }] }],
-    weiter: ["techniker_chemie", "meister_chemie", "chemie"],
-    azubis: { n: 1692, p: 65, ab: "hr" },
-    ki: {
-      p: 78,
-      h: [75, 75, 75, 78],
-      fid: 14386,
-      ja: [["Probenahme", "Sampling", "Toma de muestras", "Prélèvement d'échantillons"], ["Qualitätsprüfung", "Quality testing", "Control de calidad", "Contrôle qualité"]],
-      nein: [["Analytische Chemie", "Analytical chemistry", "Química analítica", "Chimie analytique"], ["Versuche durchführen und auswerten", "Running and evaluating experiments", "Realizar y evaluar ensayos", "Réaliser et exploiter des essais"]],
-    },
-    sprache: [
-      "Versuchsprotokolle genau formulieren, Sicherheitsdatenblätter lesen, Ergebnisse im Team besprechen – oft auf Englisch.",
-      "Word lab reports precisely, read safety data sheets, discuss results in the team – often in English.",
-      "Redactar protocolos con precisión, leer fichas de seguridad, comentar resultados en equipo, a menudo en inglés.",
-      "Rédiger des protocoles précis, lire les fiches de sécurité, discuter des résultats en équipe, souvent en anglais.",
-    ],
     wort: [
       ["die Probe", "sample", "la muestra", "l'échantillon"],
       ["der Messkolben", "volumetric flask", "el matraz aforado", "la fiole jaugée"],
@@ -166,24 +119,9 @@ export const BERUFE_2: readonly Beruf[] = [
     fach: { klima: 3, daten: 2, zahlen: 1, code: 1 },
     sozial: ["allein", "team", "erklaeren", "genau"],
     orte: ["buero", "draussen"],
-    staerken: ["mathe", "logik", "neugier", "kommunikation"],
     wege: [
       { t: "s", ab: "abi", s: [{ k: "studium", n: ["meteorologie"], y: 3 }, { k: "master", n: ["meteorologie"], y: 2, opt: true }] },
       { t: "s", ab: "abi", s: [{ k: "studium", n: ["physik", "mathematik"], y: 3 }, { k: "master", n: ["meteorologie"], y: 2, x: ["je nach Hochschule möglich", "possible depending on the university", "posible según la universidad", "possible selon l'université"] }] },
-    ],
-    weiter: ["promotion", "masterspez"],
-    ki: {
-      p: 43,
-      h: [29, 29, 29, 43],
-      fid: 58757,
-      ja: [["Wetterbeobachtung", "Weather observation", "Observación meteorológica", "Observation météo"], ["Datenaufbereitung", "Data preparation", "Preparación de datos", "Préparation des données"]],
-      nein: [["Klimatologie", "Climatology", "Climatología", "Climatologie"], ["Gutachten", "Expert reports", "Informes periciales", "Expertises"]],
-    },
-    sprache: [
-      "Komplizierte Vorhersagen in einfache Sätze fassen – im Radio, im Fernsehen oder als Warnung für Rettungsdienste.",
-      "Put complex forecasts into simple sentences – on radio, TV or as warnings for emergency services.",
-      "Convertir previsiones complejas en frases sencillas: en la radio, la televisión o como aviso para emergencias.",
-      "Traduire des prévisions complexes en phrases simples : à la radio, à la télévision ou en alerte pour les secours.",
     ],
     wort: [
       ["der Niederschlag", "precipitation", "la precipitación", "les précipitations"],
@@ -214,23 +152,7 @@ export const BERUFE_2: readonly Beruf[] = [
     fach: { pflanzen: 3, bauen: 2, klima: 1 },
     sozial: ["haende", "team"],
     orte: ["draussen"],
-    staerken: ["fitness", "hand", "raum", "team"],
     wege: [{ t: "a", ab: "frei", s: [{ k: "ausbildung", y: 3 }] }],
-    weiter: ["meister_gaertner", "techniker_galabau", "landschaftsbau"],
-    azubis: { n: 3375, p: 41, ab: "msa" },
-    ki: {
-      p: 33,
-      h: [14, 14, 14, 33],
-      fid: 585,
-      ja: [["Grünflächenpflege", "Maintaining green spaces", "Mantenimiento de zonas verdes", "Entretien des espaces verts"], ["Bewässerungstechnik", "Irrigation technology", "Técnica de riego", "Technique d'irrigation"]],
-      nein: [["Baumpflege", "Tree care", "Cuidado de árboles", "Soins des arbres"], ["Wege- und Terrassenbau", "Building paths and terraces", "Construcción de caminos y terrazas", "Construction d'allées et de terrasses"]],
-    },
-    sprache: [
-      "Wünsche der Kundschaft verstehen, Pflanzen mit deutschem und lateinischem Namen kennen, Arbeiten im Team absprechen.",
-      "Understand what clients want, know plants by common and Latin names, coordinate work in the team.",
-      "Entender los deseos del cliente, conocer plantas por su nombre común y latino, coordinar el trabajo en equipo.",
-      "Comprendre les souhaits des clients, connaître les plantes par leur nom courant et latin, coordonner le travail en équipe.",
-    ],
     wort: [
       ["der Strauch", "shrub", "el arbusto", "l'arbuste"],
       ["pflastern", "to pave", "pavimentar", "paver"],
@@ -260,29 +182,7 @@ export const BERUFE_2: readonly Beruf[] = [
     fach: { klima: 3, tuefteln: 2, labor: 1 },
     sozial: ["haende", "team", "genau"],
     orte: ["werkstatt", "draussen"],
-    staerken: ["technik", "verantwortung", "sorgfalt", "fitness"],
     wege: [{ t: "a", ab: "frei", s: [{ k: "ausbildung", y: 3 }] }],
-    weiter: ["meister_kreislauf", "techniker_umwelt", "umwelttechnik"],
-    azubis: { n: 105, p: 52, ab: "msa", b: "ih" },
-    ki: {
-      p: 57,
-      h: [33, 33, 50, 57],
-      fid: 14758,
-      ja: [["Abfalltrennung", "Waste separation", "Separación de residuos", "Tri des déchets"], ["Recycling", "Recycling", "Reciclaje", "Recyclage"]],
-      nein: [["Kreislaufwirtschaft", "Circular economy", "Economía circular", "Économie circulaire"], ["thermische Entsorgung", "Waste incineration", "Incineración de residuos", "Incinération des déchets"]],
-      x: [
-        "Werte des Vorgängerberufs Fachkraft für Kreislauf- und Abfallwirtschaft.",
-        "Figures for the predecessor occupation (specialist in recycling and waste management).",
-        "Datos de la profesión anterior (especialista en reciclaje y gestión de residuos).",
-        "Chiffres du métier précédent (spécialiste du recyclage et de la gestion des déchets).",
-      ],
-    },
-    sprache: [
-      "Mit Fahrerinnen und Fahrern, Kundschaft und Behörden sprechen, Lieferscheine und Vorschriften genau lesen.",
-      "Talk to drivers, customers and authorities, read delivery notes and regulations carefully.",
-      "Hablar con conductores, clientes y autoridades, leer con atención albaranes y normativas.",
-      "Échanger avec chauffeurs, clients et autorités, lire attentivement bons de livraison et règlements.",
-    ],
     wort: [
       ["der Wertstoff", "recyclable material", "el material reciclable", "la matière recyclable"],
       ["die Mülltrennung", "waste separation", "la separación de residuos", "le tri des déchets"],
@@ -312,25 +212,10 @@ export const BERUFE_2: readonly Beruf[] = [
     fach: { pflegen: 3, medizin: 2, helfen: 2, psyche: 1 },
     sozial: ["helfen", "kontakt", "team", "tempo"],
     orte: ["klinik", "vorort"],
-    staerken: ["empathie", "belastbar", "verantwortung", "team", "fitness"],
     wege: [
       { t: "a", ab: "msa", s: [{ k: "ausbildung", y: 3, x: ["Pflegeschule und Einrichtungen, mit Vergütung; in Teilzeit bis 5 Jahre", "nursing school and placements, paid; part-time up to 5 years", "escuela de enfermería y prácticas, remunerada; a tiempo parcial hasta 5 años", "école de soins et stages, rémunérée ; à temps partiel jusqu'à 5 ans"] }] },
       { t: "a", ab: "esa", s: [{ k: "aus", n: ["pflegehilfe", "ausbildung2"], y: [1, 2] }, { k: "ausbildung", y: 3 }] },
       { t: "s", ab: "hzb", s: [{ k: "studium", n: ["pflege"], y: [3, 4] }] },
-    ],
-    weiter: ["fachpflege", "praxisanleitung", "pflegemanagement"],
-    ki: {
-      p: 11,
-      h: [null, null, 21, 11],
-      fid: 132172,
-      ja: [["Pflegedokumentation", "Care documentation", "Documentación de cuidados", "Dossier de soins"], ["Hygiene", "Hygiene", "Higiene", "Hygiène"]],
-      nein: [["Patientenbetreuung", "Patient care", "Atención al paciente", "Prise en charge des patients"], ["Sterbebegleitung", "End-of-life care", "Acompañamiento al final de la vida", "Accompagnement en fin de vie"]],
-    },
-    sprache: [
-      "Zuhören, beruhigen, erklären – oft mit Menschen aus vielen Ländern; Übergaben und Pflegeberichte genau formulieren.",
-      "Listen, reassure, explain – often with people from many countries; word handovers and care reports precisely.",
-      "Escuchar, tranquilizar, explicar, a menudo con personas de muchos países; redactar con precisión relevos e informes.",
-      "Écouter, rassurer, expliquer, souvent avec des personnes de nombreux pays ; formuler précisément transmissions et rapports.",
     ],
     wort: [
       ["die Schicht", "shift", "el turno", "le poste de travail"],
@@ -362,7 +247,6 @@ export const BERUFE_2: readonly Beruf[] = [
     fach: { medizin: 3, helfen: 2, labor: 1, psyche: 1 },
     sozial: ["helfen", "kontakt", "leiten", "tempo"],
     orte: ["klinik"],
-    staerken: ["verantwortung", "empathie", "belastbar", "logik", "neugier"],
     wege: [
       {
         t: "s",
@@ -373,26 +257,6 @@ export const BERUFE_2: readonly Beruf[] = [
           { k: "weiterbildung", n: ["facharzt"], y: [5, 6], x: BEZAHLTE_STELLE },
         ],
       },
-    ],
-    weiter: ["facharzt", "promotion", "selbststaendig"],
-    ki: {
-      p: 0,
-      h: [0, 0, 0, 0],
-      fid: 58709,
-      ja: [],
-      nein: [["Diagnose", "Diagnosis", "Diagnóstico", "Diagnostic"], ["Therapie", "Treatment", "Tratamiento", "Traitement"]],
-      x: [
-        "Keine Kerntätigkeit gilt als durch Computer ersetzbar – KI hilft aber zum Beispiel beim Auswerten von Röntgenbildern.",
-        "No core task counts as replaceable by computers – but AI helps, for example, with reading X-ray images.",
-        "Ninguna tarea central se considera sustituible, aunque la IA ayuda, por ejemplo, a analizar radiografías.",
-        "Aucune tâche centrale n'est jugée remplaçable, mais l'IA aide par exemple à analyser des radiographies.",
-      ],
-    },
-    sprache: [
-      "Fachsprache in verständliche Worte übersetzen, schlechte Nachrichten einfühlsam überbringen, Arztbriefe schreiben.",
-      "Translate medical jargon into plain words, break bad news with care, write medical letters.",
-      "Traducir la jerga médica a palabras sencillas, dar malas noticias con tacto, escribir informes médicos.",
-      "Traduire le jargon médical en mots simples, annoncer avec tact les mauvaises nouvelles, rédiger des comptes rendus.",
     ],
     wort: [
       ["die Diagnose", "diagnosis", "el diagnóstico", "le diagnostic"],
@@ -424,24 +288,9 @@ export const BERUFE_2: readonly Beruf[] = [
     fach: { medizin: 3, schutz: 3, helfen: 2 },
     sozial: ["tempo", "helfen", "team", "kontakt"],
     orte: ["vorort", "klinik"],
-    staerken: ["belastbar", "verantwortung", "fitness", "team", "empathie"],
     wege: [
       { t: "a", ab: "msa", s: [{ k: "ausbildung", y: 3, x: ["Rettungswache, Klinik und Schule, mit Vergütung; in Teilzeit 5 Jahre", "ambulance station, hospital and school, paid; part-time 5 years", "base de ambulancias, hospital y escuela, remunerada; a tiempo parcial 5 años", "poste de secours, hôpital et école, rémunérée ; à temps partiel 5 ans"] }] },
       { t: "a", ab: "esa", s: [{ k: "aus", n: ["ausbildung2"], y: 2 }, { k: "ausbildung", y: 3 }] },
-    ],
-    weiter: ["praxisanleitung", "rettungswesen"],
-    ki: {
-      p: 0,
-      h: [0, 0, 0, 0],
-      fid: 122461,
-      ja: [],
-      nein: [["Notfallmedizin", "Emergency care", "Medicina de urgencias", "Médecine d'urgence"], ["Reanimation", "Resuscitation", "Reanimación", "Réanimation"]],
-    },
-    sprache: [
-      "In Sekunden klar kommunizieren – mit dem Team, der Leitstelle und verängstigten Menschen. Danach ein genaues Protokoll.",
-      "Communicate clearly within seconds – with the team, dispatch and frightened people. Then write a precise report.",
-      "Comunicar con claridad en segundos: con el equipo, la central y personas asustadas. Después, un informe preciso.",
-      "Communiquer clairement en quelques secondes : avec l'équipe, le centre d'appels et des personnes effrayées. Puis un rapport précis.",
     ],
     wort: [
       ["der Rettungswagen", "ambulance", "la ambulancia", "l'ambulance"],
@@ -473,25 +322,10 @@ export const BERUFE_2: readonly Beruf[] = [
     fach: { bewegung: 3, medizin: 2, helfen: 2 },
     sozial: ["helfen", "kontakt", "haende", "erklaeren"],
     orte: ["klinik"],
-    staerken: ["empathie", "hand", "fitness", "geduld", "kommunikation"],
     wege: [
       { t: "a", ab: "msa", s: [{ k: "schulisch", y: 3, x: ["Berufsfachschule; je nach Land und Schule ggf. Schulgeld", "vocational school; fees possible depending on state and school", "escuela profesional; según el estado puede haber tasas", "école professionnelle ; frais possibles selon le Land"] }] },
       { t: "a", ab: "esa", s: [{ k: "aus", n: ["ausbildung2"], y: 2 }, { k: "schulisch", y: 3 }] },
       { t: "s", ab: "hzb", s: [{ k: "studium", n: ["physiotherapie"], y: [3, 4] }] },
-    ],
-    weiter: ["manuelle_therapie", "physiotherapie", "selbststaendig"],
-    ki: {
-      p: 0,
-      h: [0, 0, 0, 0],
-      fid: 8747,
-      ja: [],
-      nein: [["Manuelle Therapie", "Manual therapy", "Terapia manual", "Thérapie manuelle"], ["Bewegungstherapie", "Exercise therapy", "Terapia de movimiento", "Rééducation par le mouvement"]],
-    },
-    sprache: [
-      "Übungen so erklären und vormachen, dass sie zu Hause gelingen; motivieren und Fortschritte dokumentieren.",
-      "Explain and demonstrate exercises so they work at home; motivate and document progress.",
-      "Explicar y mostrar ejercicios para que salgan bien en casa; motivar y documentar los progresos.",
-      "Expliquer et montrer les exercices pour qu'ils réussissent à la maison ; motiver et noter les progrès.",
     ],
     wort: [
       ["der Muskel", "muscle", "el músculo", "le muscle"],
@@ -523,23 +357,7 @@ export const BERUFE_2: readonly Beruf[] = [
     fach: { medizin: 2, pflegen: 2, planen: 2, helfen: 1 },
     sozial: ["kontakt", "helfen", "team", "genau"],
     orte: ["klinik"],
-    staerken: ["organisation", "empathie", "sorgfalt", "belastbar", "service"],
     wege: [{ t: "a", ab: "frei", s: [{ k: "ausbildung", y: 3 }] }],
-    weiter: ["fachwirt_gesundheit", "praxismanager", "gesundheitsmanagement"],
-    azubis: { n: 16995, p: 50, ab: "msa" },
-    ki: {
-      p: 80,
-      h: [50, 50, 56, 80],
-      fid: 33213,
-      ja: [["Abrechnung", "Billing", "Facturación", "Facturation"], ["Praxisorganisation", "Running the practice", "Organización de la consulta", "Organisation du cabinet"]],
-      nein: [["Patientenbetreuung", "Patient care", "Atención al paciente", "Prise en charge des patients"]],
-    },
-    sprache: [
-      "Am Empfang freundlich und klar bleiben, auch wenn es voll ist; Fachbegriffe verstehen und für Patienten übersetzen.",
-      "Stay friendly and clear at reception, even when it's busy; understand medical terms and explain them to patients.",
-      "Ser amable y claro en recepción aunque haya mucha gente; entender términos médicos y explicarlos a los pacientes.",
-      "Rester aimable et clair à l'accueil, même en pleine affluence ; comprendre les termes médicaux et les expliquer.",
-    ],
     wort: [
       ["der Termin", "appointment", "la cita", "le rendez-vous"],
       ["die Blutabnahme", "blood test", "la extracción de sangre", "la prise de sang"],
@@ -569,7 +387,6 @@ export const BERUFE_2: readonly Beruf[] = [
     fach: { psyche: 3, helfen: 2, medizin: 1, sprachen: 1 },
     sozial: ["helfen", "kontakt", "erklaeren"],
     orte: ["klinik"],
-    staerken: ["empathie", "geduld", "kommunikation", "verantwortung", "belastbar"],
     wege: [
       {
         t: "s",
@@ -582,20 +399,6 @@ export const BERUFE_2: readonly Beruf[] = [
           { k: "weiterbildung", n: ["fachpt"], y: 5, x: ["mindestens 5 Jahre, als bezahlte Stelle", "at least 5 years, as a paid job", "al menos 5 años, como puesto remunerado", "au moins 5 ans, comme poste rémunéré"] },
         ],
       },
-    ],
-    weiter: ["fachpt", "promotion", "selbststaendig"],
-    ki: {
-      p: 6,
-      h: [null, null, null, 6],
-      fid: 118890,
-      ja: [["Psychologische Diagnostik", "Psychological assessment", "Diagnóstico psicológico", "Bilan psychologique"]],
-      nein: [["Gesprächstherapie", "Talking therapy", "Terapia conversacional", "Thérapie par la parole"], ["Krisenintervention", "Crisis intervention", "Intervención en crisis", "Intervention de crise"]],
-    },
-    sprache: [
-      "Sprache ist das wichtigste Werkzeug: genau zuhören, helfen, Gefühle zu benennen, behutsam nachfragen.",
-      "Language is the main tool: listen closely, help people name feelings, ask questions with care.",
-      "El lenguaje es la herramienta principal: escuchar con atención, ayudar a nombrar emociones, preguntar con cuidado.",
-      "Le langage est l'outil principal : écouter attentivement, aider à nommer les émotions, questionner avec délicatesse.",
     ],
     wort: [
       ["das Gefühl", "feeling", "el sentimiento", "le sentiment"],

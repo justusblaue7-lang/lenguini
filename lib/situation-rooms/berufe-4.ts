@@ -1,6 +1,6 @@
 /**
  * Berufskompass, Teil 4: Gestaltung & Kunst (W), Wirtschaft & Recht (NW) – Nr. 37–48.
- * Daten nach BERUFENET (Zugang, Dauer, Ausbildungsstart 2024), IAB Job-Futuromat (2022),
+ * Daten nach BERUFENET (Zugang, Dauer, Studienfächer),
  * Steuerberatungsgesetz § 36 und Deutsches Richtergesetz §§ 5a, 5b.
  */
 
@@ -32,7 +32,6 @@ export const BERUFE_4: readonly Beruf[] = [
     fach: { zeichnen: 3, social: 2, film: 1 },
     sozial: ["ideen", "genau", "team", "kontakt"],
     orte: ["buero", "studio"],
-    staerken: ["kreativ", "sorgfalt", "kommunikation", "belastbar"],
     wege: [
       { t: "s", ab: "hzb", s: [{ k: "auswahl", x: MAPPE }, { k: "studium", n: ["kommdesign", "design"], y: [3, 4] }, { k: "master", n: ["kommdesign", "design"], y: [1, 2], opt: true }] },
       { t: "a", ab: "msa", s: [{ k: "schulisch", n: ["kommdesigner"], y: 3, x: BFS }] },
@@ -42,26 +41,6 @@ export const BERUFE_4: readonly Beruf[] = [
         x: ["verwandter Ausbildungsberuf: ähnliche Aufgaben, andere Berufsbezeichnung", "related apprenticeship: similar tasks, different job title", "formación afín: tareas parecidas, otra denominación", "métier apparenté : tâches proches, autre intitulé"],
         s: [{ k: "ausbildung", n: ["mgdp"], y: 3 }],
       },
-    ],
-    weiter: ["masterspez", "projektleitung", "selbststaendig"],
-    ki: {
-      p: 80,
-      h: [20, 20, 20, 80],
-      fid: 59263,
-      ja: [["Layout", "Layout", "Maquetación", "Mise en page"], ["Digitale Bildbearbeitung", "Digital image editing", "Edición digital de imágenes", "Retouche d'images numérique"]],
-      nein: [["Kundenberatung", "Advising clients", "Asesoramiento al cliente", "Conseil client"], ["Kommunikationsdesign", "Communication design", "Diseño de comunicación", "Design de communication"]],
-      x: [
-        "Von 20 % (2019) auf 80 % (2022): Software übernimmt immer mehr Gestaltungsschritte, inzwischen auch generative KI. Kundenberatung zählt nicht dazu.",
-        "From 20% (2019) to 80% (2022): software takes over more and more design steps, now including generative AI. Advising clients is not one of them.",
-        "Del 20 % (2019) al 80 % (2022): el software asume cada vez más pasos de diseño, ahora también la IA generativa. El asesoramiento al cliente no.",
-        "De 20 % (2019) à 80 % (2022) : les logiciels prennent en charge de plus en plus d'étapes de création, désormais aussi l'IA générative. Pas le conseil client.",
-      ],
-    },
-    sprache: [
-      "Briefings genau lesen, Ideen überzeugend präsentieren und mit wenigen Worten und Bildern viel sagen.",
-      "Read briefs carefully, present ideas convincingly and say a lot with few words and images.",
-      "Leer los briefings con atención, presentar ideas de forma convincente y decir mucho con pocas palabras e imágenes.",
-      "Lire attentivement les briefs, présenter ses idées de façon convaincante et dire beaucoup avec peu de mots et d'images.",
     ],
     wort: [
       ["das Layout", "layout", "la maquetación", "la mise en page"],
@@ -92,7 +71,6 @@ export const BERUFE_4: readonly Beruf[] = [
     fach: { raeume: 3, bauen: 2, zeichnen: 2, klima: 1, planen: 1 },
     sozial: ["ideen", "team", "leiten", "ueberzeugen"],
     orte: ["buero", "vorort"],
-    staerken: ["raum", "kreativ", "organisation", "verantwortung", "mathe"],
     wege: [
       {
         t: "s",
@@ -116,20 +94,6 @@ export const BERUFE_4: readonly Beruf[] = [
           { k: "zulassung", n: ["architektenliste"] },
         ],
       },
-    ],
-    weiter: ["projektleitung", "selbststaendig", "promotion"],
-    ki: {
-      p: 57,
-      h: [20, 20, 40, 57],
-      fid: 15706,
-      ja: [["Ausführungsplanung", "Detailed design drawings", "Planos de ejecución", "Plans d'exécution"], ["Kalkulation", "Cost estimates", "Cálculo de costes", "Calcul des coûts"]],
-      nein: [["Bauleitung", "Site management", "Dirección de obra", "Direction de chantier"], ["Denkmalschutz", "Heritage conservation", "Protección del patrimonio", "Protection du patrimoine"]],
-    },
-    sprache: [
-      "Ideen mit Worten und Skizzen verkaufen, mit Bauherren, Handwerk und Ämtern verhandeln, Ausschreibungen exakt formulieren.",
-      "Sell ideas with words and sketches, negotiate with clients, trades and authorities, word tenders precisely.",
-      "Vender ideas con palabras y bocetos, negociar con promotores, oficios y administración, redactar licitaciones con precisión.",
-      "Défendre ses idées par les mots et le croquis, négocier avec maîtres d'ouvrage, artisans et administrations, rédiger des appels d'offres précis.",
     ],
     wort: [
       ["der Grundriss", "floor plan", "el plano de planta", "le plan"],
@@ -166,23 +130,7 @@ export const BERUFE_4: readonly Beruf[] = [
     fach: { bauen: 3, raeume: 2, tuefteln: 1, zeichnen: 1 },
     sozial: ["haende", "genau", "team", "ideen"],
     orte: ["werkstatt", "vorort"],
-    staerken: ["hand", "raum", "sorgfalt", "kreativ", "mathe"],
     wege: [{ t: "a", ab: "frei", s: [{ k: "ausbildung", y: 3 }] }],
-    weiter: ["meister_tischler", "techniker_holz", "gestalter_hw", "innenarchitektur"],
-    azubis: { n: 7500, p: 44, ab: "msa" },
-    ki: {
-      p: 58,
-      h: [58, 58, 58, 58],
-      fid: 4458,
-      ja: [["Maschinen bedienen", "Operating machines", "Manejo de máquinas", "Conduite de machines"], ["Möbelbau aus Holz", "Building wooden furniture", "Fabricación de muebles de madera", "Fabrication de meubles en bois"]],
-      nein: [["Innenausbau", "Interior fitting", "Acabados interiores", "Agencement intérieur"], ["Treppenbau", "Building stairs", "Construcción de escaleras", "Fabrication d'escaliers"]],
-    },
-    sprache: [
-      "Kundenwünsche genau erfragen, Zeichnungen und Stücklisten lesen, Holzarten und Lösungen anschaulich erklären.",
-      "Find out exactly what customers want, read drawings and parts lists, explain woods and solutions vividly.",
-      "Averiguar con precisión qué quiere el cliente, leer planos y listas de piezas, explicar maderas y soluciones.",
-      "Cerner précisément les souhaits du client, lire plans et nomenclatures, expliquer essences et solutions.",
-    ],
     wort: [
       ["die Hobelbank", "workbench", "el banco de carpintero", "l'établi"],
       ["die Maserung", "wood grain", "la veta", "le veinage"],
@@ -212,7 +160,6 @@ export const BERUFE_4: readonly Beruf[] = [
     fach: { mode: 3, zeichnen: 2, handel: 1, social: 1 },
     sozial: ["ideen", "haende", "team", "international"],
     orte: ["studio", "buero"],
-    staerken: ["kreativ", "hand", "sorgfalt", "kommunikation"],
     wege: [
       {
         t: "s",
@@ -230,26 +177,6 @@ export const BERUFE_4: readonly Beruf[] = [
         x: ["verwandter Ausbildungsberuf: Schneidern als handwerkliche Grundlage, oft vor einem Designstudium", "related apprenticeship: tailoring as a craft basis, often before a design degree", "formación afín: la sastrería como base artesanal, a menudo antes de estudiar diseño", "métier apparenté : la couture comme base artisanale, souvent avant des études de design"],
         s: [{ k: "ausbildung", n: ["massschneider"], y: 3 }],
       },
-    ],
-    weiter: ["masterspez", "selbststaendig"],
-    ki: {
-      p: 80,
-      h: [30, 40, 40, 80],
-      fid: 59267,
-      ja: [["Schnitttechnik", "Pattern making", "Patronaje", "Patronage"], ["Entwurf", "Designing", "Diseño de bocetos", "Conception de modèles"]],
-      nein: [["Kollektionsentwicklung", "Developing collections", "Desarrollo de colecciones", "Développement de collections"], ["Kundenberatung", "Advising clients", "Asesoramiento al cliente", "Conseil client"]],
-      x: [
-        "Von 40 % (2019) auf 80 % (2022): Programme übernehmen Entwurf, Schnitt und Musterteile. Ganze Kollektionen zu entwickeln zählt nicht dazu.",
-        "From 40% (2019) to 80% (2022): software takes over designing, pattern making and samples. Developing whole collections is not part of that.",
-        "Del 40 % (2019) al 80 % (2022): los programas asumen diseño, patronaje y muestras. Desarrollar colecciones completas no.",
-        "De 40 % (2019) à 80 % (2022) : les logiciels prennent en charge conception, patronage et échantillons. Pas le développement de collections entières.",
-      ],
-    },
-    sprache: [
-      "Ideen und Moodboards präsentieren, Trends in Worte fassen, mit Produktion und Handel oft auf Englisch abstimmen.",
-      "Present ideas and mood boards, put trends into words, coordinate with production and retail, often in English.",
-      "Presentar ideas y moodboards, poner tendencias en palabras, coordinarse con producción y comercio, a menudo en inglés.",
-      "Présenter idées et planches d'inspiration, mettre les tendances en mots, échanger avec production et distribution, souvent en anglais.",
     ],
     wort: [
       ["der Schnitt", "pattern", "el patrón", "le patron"],
@@ -280,23 +207,7 @@ export const BERUFE_4: readonly Beruf[] = [
     fach: { buehne: 3, strom: 2, film: 1, tuefteln: 1 },
     sozial: ["team", "tempo", "haende"],
     orte: ["studio", "vorort"],
-    staerken: ["technik", "belastbar", "team", "fitness"],
     wege: [{ t: "a", ab: "frei", s: [{ k: "ausbildung", y: 3 }] }],
-    weiter: ["meister_vt", "veranstaltungstechnik"],
-    azubis: { n: 1383, p: 55, ab: "hr" },
-    ki: {
-      p: 73,
-      h: [null, 73, 73, 73],
-      fid: 129456,
-      ja: [["Lichttechnik", "Lighting technology", "Técnica de iluminación", "Technique d'éclairage"], ["Beschallungstechnik", "Sound reinforcement", "Técnica de sonorización", "Sonorisation"]],
-      nein: [["Elektroinstallation", "Electrical installation", "Instalación eléctrica", "Installation électrique"], ["Auf- und Umbau der Bühne", "Building and changing the stage", "Montaje y cambio de escenario", "Montage et changement de décor"]],
-    },
-    sprache: [
-      "Über Funk und Headset knapp und eindeutig sprechen, englische Technik-Rider lesen, Sicherheitsanweisungen klar geben.",
-      "Speak briefly and clearly over radio and headset, read technical riders in English, give clear safety instructions.",
-      "Hablar de forma breve y clara por radio y auriculares, leer riders técnicos en inglés, dar instrucciones de seguridad claras.",
-      "Parler de façon brève et claire à la radio et au casque, lire des fiches techniques en anglais, donner des consignes de sécurité nettes.",
-    ],
     wort: [
       ["der Scheinwerfer", "spotlight", "el foco", "le projecteur"],
       ["das Mischpult", "mixing desk", "la mesa de mezclas", "la table de mixage"],
@@ -326,7 +237,6 @@ export const BERUFE_4: readonly Beruf[] = [
     fach: { zeichnen: 2, tuefteln: 2, raeume: 1, mode: 1, klima: 1 },
     sozial: ["ideen", "team", "haende", "genau"],
     orte: ["studio", "werkstatt", "buero"],
-    staerken: ["kreativ", "raum", "technik", "hand"],
     wege: [
       { t: "s", ab: "hzb", s: [{ k: "auswahl", x: MAPPE }, { k: "studium", n: ["produktdesign", "design"], y: [3, 4] }, { k: "master", n: ["produktdesign"], y: [1, 2], opt: true }] },
       {
@@ -334,26 +244,6 @@ export const BERUFE_4: readonly Beruf[] = [
         ab: "frei",
         s: [{ k: "ausbildung", n: ["tpd"], y: 3.5 }, { k: "praxis", y: 3, x: BERUFLICH }, { k: "auswahl", x: MAPPE }, { k: "studium", n: ["produktdesign"], y: [3, 4] }],
       },
-    ],
-    weiter: ["masterspez", "projektleitung", "selbststaendig"],
-    ki: {
-      p: 80,
-      h: [10, 20, 20, 80],
-      fid: 59261,
-      ja: [["Entwurf", "Designing", "Diseño de bocetos", "Conception"], ["Formgestaltung", "Shaping form", "Diseño de formas", "Conception des formes"]],
-      nein: [["Entwicklung", "Development", "Desarrollo", "Développement"], ["Kundenberatung", "Advising clients", "Asesoramiento al cliente", "Conseil client"]],
-      x: [
-        "Von 20 % (2019) auf 80 % (2022): Software übernimmt immer mehr Gestaltungsschritte, inzwischen auch generative KI. Entwicklung und Kundenberatung zählen nicht dazu.",
-        "From 20% (2019) to 80% (2022): software takes over more and more design steps, now including generative AI. Development and advising clients are not among them.",
-        "Del 20 % (2019) al 80 % (2022): el software asume cada vez más pasos de diseño, ahora también la IA generativa. El desarrollo y el asesoramiento no.",
-        "De 20 % (2019) à 80 % (2022) : les logiciels prennent en charge de plus en plus d'étapes de création, désormais aussi l'IA générative. Pas le développement ni le conseil client.",
-      ],
-    },
-    sprache: [
-      "Ideen mit Skizze und Wort überzeugend präsentieren, Nutzerinnen und Nutzer befragen, mit Technik und Marketing verhandeln.",
-      "Present ideas convincingly in sketches and words, interview users, negotiate with engineering and marketing.",
-      "Presentar ideas con bocetos y palabras, entrevistar a usuarios, negociar con ingeniería y marketing.",
-      "Présenter ses idées par le croquis et la parole, interroger les utilisateurs, négocier avec l'ingénierie et le marketing.",
     ],
     wort: [
       ["der Prototyp", "prototype", "el prototipo", "le prototype"],
@@ -384,7 +274,6 @@ export const BERUFE_4: readonly Beruf[] = [
     fach: { zahlen: 3, recht: 2, planen: 1 },
     sozial: ["genau", "kontakt", "leiten", "allein"],
     orte: ["buero"],
-    staerken: ["mathe", "sorgfalt", "logik", "verantwortung", "kommunikation"],
     wege: [
       {
         t: "s",
@@ -432,20 +321,6 @@ export const BERUFE_4: readonly Beruf[] = [
         ],
       },
     ],
-    weiter: ["fachberater_stb", "wirtschaftspruefer", "selbststaendig"],
-    ki: {
-      p: 62,
-      h: [45, 73, 73, 62],
-      fid: 7566,
-      ja: [["Buchführung", "Bookkeeping", "Contabilidad", "Comptabilité"], ["Steuererklärungen anfertigen", "Preparing tax returns", "Preparar declaraciones de impuestos", "Établir des déclarations fiscales"]],
-      nein: [["Steuerberatung", "Tax advice", "Asesoría fiscal", "Conseil fiscal"], ["Steuergestaltung", "Tax planning", "Planificación fiscal", "Optimisation fiscale"]],
-    },
-    sprache: [
-      "Die Fachsprache des Steuerrechts in klare Worte übersetzen, Einsprüche präzise begründen, vertraulich beraten.",
-      "Translate the jargon of tax law into plain words, argue objections precisely, give confidential advice.",
-      "Traducir la jerga fiscal a palabras claras, fundamentar recursos con precisión, asesorar con confidencialidad.",
-      "Traduire le jargon fiscal en mots simples, motiver les réclamations avec précision, conseiller en toute confidentialité.",
-    ],
     wort: [
       ["die Steuererklärung", "tax return", "la declaración de impuestos", "la déclaration d'impôts"],
       ["der Steuerbescheid", "tax assessment", "la liquidación tributaria", "l'avis d'imposition"],
@@ -481,25 +356,9 @@ export const BERUFE_4: readonly Beruf[] = [
     fach: { handel: 3, zahlen: 2, planen: 2, daten: 1 },
     sozial: ["team", "kontakt", "ueberzeugen", "genau"],
     orte: ["buero"],
-    staerken: ["organisation", "mathe", "kommunikation", "sorgfalt", "service"],
     wege: [
       { t: "a", ab: "frei", s: [{ k: "ausbildung", y: 3 }] },
       { t: "s", ab: "hzb", s: [{ k: "dual", n: ["bwl"], y: [3, 4.5], x: [`${BEZAHLT[0]}; je nach Hochschule mit IHK-Abschluss`, `${BEZAHLT[1]}; depending on the university with the chamber exam`, `${BEZAHLT[2]}; según la universidad, con el título de la Cámara`, `${BEZAHLT[3]} ; selon l'école, avec le diplôme de la chambre de commerce`] }] },
-    ],
-    weiter: ["fachwirt_industrie", "bilanzbuchhalter", "bwl"],
-    azubis: { n: 15282, p: 61, ab: "hr" },
-    ki: {
-      p: 60,
-      h: [50, 50, 50, 60],
-      fid: 7964,
-      ja: [["Buchführung", "Bookkeeping", "Contabilidad", "Comptabilité"], ["Kalkulation", "Costing", "Cálculo de costes", "Calcul des coûts"]],
-      nein: [["Finanzierung", "Financing", "Financiación", "Financement"], ["Personalwesen", "Human resources", "Recursos humanos", "Ressources humaines"]],
-    },
-    sprache: [
-      "Angebote, E-Mails und Verhandlungen sicher führen – oft auf Englisch – und Zahlen verständlich präsentieren.",
-      "Handle offers, emails and negotiations confidently – often in English – and present figures clearly.",
-      "Gestionar ofertas, correos y negociaciones con seguridad, a menudo en inglés, y presentar cifras con claridad.",
-      "Gérer offres, e-mails et négociations avec assurance, souvent en anglais, et présenter les chiffres clairement.",
     ],
     wort: [
       ["das Angebot", "quote, offer", "la oferta", "le devis"],
@@ -530,29 +389,7 @@ export const BERUFE_4: readonly Beruf[] = [
     fach: { handel: 3, daten: 2, social: 1, code: 1 },
     sozial: ["team", "tempo", "kontakt", "ideen"],
     orte: ["buero"],
-    staerken: ["organisation", "service", "logik", "kreativ"],
     wege: [{ t: "a", ab: "frei", s: [{ k: "ausbildung", y: 3 }] }],
-    weiter: ["fachwirt_ecommerce", "ecommerce"],
-    azubis: { n: 1368, p: 55, ab: "hr" },
-    ki: {
-      p: 57,
-      h: [null, null, 36, 57],
-      fid: 130925,
-      ja: [["Reklamationen bearbeiten", "Handling complaints", "Gestión de reclamaciones", "Traitement des réclamations"], ["Onlineshop-Systeme", "Online shop systems", "Sistemas de tienda en línea", "Systèmes de boutique en ligne"]],
-      nein: [["Kundenberatung", "Advising customers", "Asesoramiento al cliente", "Conseil client"], ["Social-Media-Kommunikation", "Social media communication", "Comunicación en redes sociales", "Communication sur les réseaux sociaux"]],
-      x: [
-        "Den Ausbildungsberuf gibt es erst seit 2018 – deshalb Werte erst ab 2019.",
-        "This apprenticeship has only existed since 2018 – so there are figures only from 2019.",
-        "Esta formación existe solo desde 2018; por eso hay datos a partir de 2019.",
-        "Cet apprentissage n'existe que depuis 2018 ; les chiffres commencent donc en 2019.",
-      ],
-    },
-    sprache: [
-      "Produkttexte schreiben, die verkaufen, freundlich per Chat und Mail antworten, Kampagnen und Daten oft auf Englisch auswerten.",
-      "Write product copy that sells, reply kindly by chat and email, analyse campaigns and data, often in English.",
-      "Escribir textos de producto que venden, responder con amabilidad por chat y correo, analizar campañas y datos, a menudo en inglés.",
-      "Rédiger des fiches produits qui vendent, répondre aimablement par chat et e-mail, analyser campagnes et données, souvent en anglais.",
-    ],
     wort: [
       ["der Warenkorb", "shopping basket", "el carrito", "le panier"],
       ["die Retoure", "return", "la devolución", "le retour"],
@@ -582,7 +419,6 @@ export const BERUFE_4: readonly Beruf[] = [
     fach: { recht: 3, schreiben: 2, helfen: 1 },
     sozial: ["ueberzeugen", "kontakt", "genau", "allein"],
     orte: ["buero", "vorort"],
-    staerken: ["sprache", "logik", "durchsetzung", "belastbar", "sorgfalt"],
     wege: [
       {
         t: "s",
@@ -596,20 +432,6 @@ export const BERUFE_4: readonly Beruf[] = [
           { k: "zulassung", n: ["rak"] },
         ],
       },
-    ],
-    weiter: ["fachanwalt", "promotion", "selbststaendig"],
-    ki: {
-      p: 33,
-      h: [33, 33, 33, 33],
-      fid: 8241,
-      ja: [["Juristische Fachsprache", "Legal terminology", "Terminología jurídica", "Terminologie juridique"]],
-      nein: [["Rechtsvertretung", "Legal representation", "Representación legal", "Représentation en justice"], ["Rechtswissenschaft", "Legal scholarship", "Ciencia jurídica", "Science juridique"]],
-    },
-    sprache: [
-      "Sprache ist das Werkzeug: präzise argumentieren, Verträge wasserdicht formulieren, vor Gericht überzeugend reden.",
-      "Language is the tool: argue precisely, draft watertight contracts, speak persuasively in court.",
-      "La lengua es la herramienta: argumentar con precisión, redactar contratos sin fisuras, hablar con convicción ante el tribunal.",
-      "La langue est l'outil : argumenter avec précision, rédiger des contrats sans faille, plaider avec conviction.",
     ],
     wort: [
       ["der Vertrag", "contract", "el contrato", "le contrat"],
@@ -646,23 +468,7 @@ export const BERUFE_4: readonly Beruf[] = [
     fach: { planen: 2, handel: 2, sprachen: 2, buehne: 1 },
     sozial: ["kontakt", "team", "international", "tempo"],
     orte: ["vorort", "buero"],
-    staerken: ["service", "kommunikation", "belastbar", "organisation", "team"],
     wege: [{ t: "a", ab: "frei", s: [{ k: "ausbildung", y: 3 }] }],
-    weiter: ["fachwirt_gast", "hotelbetriebswirt", "hotelmanagement"],
-    azubis: { n: 6138, p: 39, ab: "msa" },
-    ki: {
-      p: 50,
-      h: [38, 38, 50, 50],
-      fid: 10006,
-      ja: [["Empfang", "Front desk", "Recepción", "Réception"], ["Reservierung", "Reservations", "Reservas", "Réservations"]],
-      nein: [["Gästebetreuung", "Looking after guests", "Atención a los huéspedes", "Accompagnement des clients"], ["Restaurantservice", "Restaurant service", "Servicio de restaurante", "Service en salle"]],
-    },
-    sprache: [
-      "Gäste aus aller Welt freundlich in mehreren Sprachen empfangen, Wünsche erfragen, Beschwerden souverän lösen.",
-      "Welcome guests from all over the world in several languages, ask about their wishes, handle complaints with poise.",
-      "Recibir con amabilidad a huéspedes de todo el mundo en varios idiomas, preguntar por sus deseos, resolver quejas con aplomo.",
-      "Accueillir des clients du monde entier en plusieurs langues, cerner leurs souhaits, traiter les réclamations avec aisance.",
-    ],
     wort: [
       ["die Rezeption", "reception", "la recepción", "la réception"],
       ["die Buchung", "booking", "la reserva", "la réservation"],
@@ -692,31 +498,9 @@ export const BERUFE_4: readonly Beruf[] = [
     fach: { planen: 2, handel: 1, motoren: 1, daten: 1 },
     sozial: ["team", "tempo", "haende", "genau"],
     orte: ["werkstatt"],
-    staerken: ["organisation", "sorgfalt", "fitness", "team"],
     wege: [
       { t: "a", ab: "frei", s: [{ k: "ausbildung", y: 3 }] },
       { t: "a", ab: "frei", s: [{ k: "ausbildung", n: ["fachlagerist"], y: 2 }, { k: "ausbildung", y: 1, x: ["drittes Jahr zur Fachkraft – die zwei Jahre werden angerechnet", "a third year to become a specialist – the two years count", "un tercer año para ser técnico/a: se reconocen los dos años", "une troisième année pour devenir agent/e qualifié/e : les deux ans sont reconnus"] }] },
-    ],
-    weiter: ["meister_logistik", "fachwirt_logistik", "logistik"],
-    azubis: { n: 8874, p: 48, ab: "msa", b: "ih" },
-    ki: {
-      p: 92,
-      h: [45, 73, 82, 92],
-      fid: 27449,
-      ja: [["Kommissionieren", "Order picking", "Preparación de pedidos", "Préparation de commandes"], ["Wareneingangskontrolle", "Checking incoming goods", "Control de entrada de mercancías", "Contrôle des arrivages"]],
-      nein: [["Lagerwirtschaft", "Warehouse management", "Gestión de almacenes", "Gestion des stocks"]],
-      x: [
-        "Von 45 % (2013) auf 92 % (2022): Förderanlagen und Lagerverwaltungssysteme übernehmen immer mehr Schritte.",
-        "From 45% (2013) to 92% (2022): conveyor systems and warehouse management software take over more and more steps.",
-        "Del 45 % (2013) al 92 % (2022): los sistemas de transporte y de gestión de almacenes asumen cada vez más pasos.",
-        "De 45 % (2013) à 92 % (2022) : convoyeurs et logiciels de gestion d'entrepôt prennent en charge de plus en plus d'étapes.",
-      ],
-    },
-    sprache: [
-      "Lieferscheine und Etiketten genau lesen, im Team knapp und klar absprechen, mit Speditionen telefonieren.",
-      "Read delivery notes and labels carefully, communicate briefly and clearly in the team, phone haulage firms.",
-      "Leer albaranes y etiquetas con atención, coordinarse de forma breve y clara, llamar a las agencias de transporte.",
-      "Lire attentivement bons de livraison et étiquettes, échanger brièvement et clairement en équipe, appeler les transporteurs.",
     ],
     wort: [
       ["der Lieferschein", "delivery note", "el albarán", "le bon de livraison"],

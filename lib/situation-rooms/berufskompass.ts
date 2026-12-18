@@ -1,7 +1,7 @@
 /**
  * Berufskompass: was Panel und Raum gemeinsam brauchen – Treffer zum gespeicherten Stand und das
  * Bild für das Zifferblatt im Raum (Richtungen in der Raumsprache, eigenes Profil, gewählter Beruf,
- * passende Berufe hervorgehoben, Richtung der Nadel).
+ * die Top 5 hervorgehoben, Richtung der Nadel).
  */
 
 import { BERUFE, berufById } from "./berufe-liste";
@@ -11,11 +11,11 @@ import type { TargetLang } from "./vocab";
 
 export { loadKompass } from "./berufe";
 
-/** so viele Treffer leuchten auf dem Zifferblatt */
-export const TOP = 6;
+/** die Top 5: so viele Berufe zeigt der Kompass (und so viele leuchten auf dem Zifferblatt) */
+export const TOP = 5;
 
 export function treffer(s: KompassStand): Treffer[] {
-  return abgleich(BERUFE, { fach: s.fach, sozial: s.sozial, weg: s.weg, orte: s.orte });
+  return abgleich(BERUFE, { fach: s.fach, sozial: s.sozial, weg: s.weg });
 }
 
 export function kompassFaceOf(s: KompassStand, lang: TargetLang, list?: readonly Treffer[]): { face: KompassFace; needle: number | null } {

@@ -1,16 +1,12 @@
 /**
- * Berufskompass (Raum A, Berufs-Atelier): 48 Berufsbilder – Ausbildungs- und Studienberufe – mit
- * Tätigkeit, fachlichen und sozialen Interessen, den verschiedenen Wegen in den Beruf, Weiterbildung,
- * Zahlen zum Ausbildungsstart und zum Wandel durch Computer und KI. Dazu ein Kompass aus 32
- * Interessen in acht Richtungen, ein Abgleich mit den eigenen Interessen und Stärken und Satzanfänge
- * zum Nachdenken in der Zielsprache. Gespeichert im Browser, ohne React und ohne three.js.
+ * Berufskompass (Raum A, Berufs-Atelier): 60 Berufsbilder – Ausbildungs- und Studienberufe – mit
+ * Tätigkeit, fachlichen und sozialen Interessen, Arbeitsorten und den Wegen in den Beruf. Dazu ein
+ * Kompass aus 32 Interessen in acht Richtungen, die Top 5 zu den eigenen Interessen und
+ * Satzanfänge zum Nachdenken in der Zielsprache. Gespeichert im Browser, ohne React und ohne three.js.
  *
- * Quellen (Stand Dezember 2026):
- *  - BERUFENET der Bundesagentur für Arbeit: Steckbriefe, Zugang, Dauer, Studienfächer,
- *    Ausbildungsstatistik 2024 (Ausbildungsanfänger/innen und ihre schulische Vorbildung)
- *  - IAB Job-Futuromat: Substituierbarkeitspotenzial je Beruf 2013/2016/2019/2022 (Datenstand 2024)
- *  - Steuerberatungsgesetz § 36, Deutsches Richtergesetz §§ 5a, 5b, Approbationsordnungen
- *  - KldB 2010: fünfte Ziffer = Anforderungsniveau (1 Helfer, 2 Fachkraft, 3 Spezialist, 4 Experte)
+ * Quellen (Stand Dezember 2026): BERUFENET der Bundesagentur für Arbeit (Steckbriefe, Zugang,
+ * Dauer, Studienfächer); Steuerberatungsgesetz § 36, Deutsches Richtergesetz §§ 5a, 5b,
+ * Approbationsordnungen; KMK-Beschluss 2009 (Hochschulzugang für beruflich Qualifizierte).
  */
 
 import type { TargetLang } from "./vocab";
@@ -114,31 +110,6 @@ export const PLACES: readonly { id: PlaceId; name: L4 }[] = [
   { id: "vorort", name: ["Unterwegs & vor Ort", "Out in the field", "Sobre el terreno", "Sur le terrain"] },
 ];
 
-export type StrengthId =
-  | "sorgfalt" | "logik" | "mathe" | "technik" | "raum" | "hand" | "kreativ" | "sprache" | "kommunikation" | "empathie"
-  | "team" | "belastbar" | "verantwortung" | "organisation" | "durchsetzung" | "neugier" | "service" | "fitness" | "geduld";
-export const STRENGTHS: readonly { id: StrengthId; name: L4 }[] = [
-  { id: "sorgfalt", name: ["Sorgfalt", "Care & accuracy", "Esmero", "Rigueur"] },
-  { id: "logik", name: ["Logisches Denken", "Logical thinking", "Pensamiento lógico", "Logique"] },
-  { id: "mathe", name: ["Mathe & Zahlen", "Maths & numbers", "Matemáticas", "Maths et chiffres"] },
-  { id: "technik", name: ["Technisches Verständnis", "Technical understanding", "Comprensión técnica", "Sens technique"] },
-  { id: "raum", name: ["Räumliches Vorstellungsvermögen", "Spatial thinking", "Visión espacial", "Vision dans l'espace"] },
-  { id: "hand", name: ["Handgeschick", "Manual skill", "Habilidad manual", "Habileté manuelle"] },
-  { id: "kreativ", name: ["Kreativität", "Creativity", "Creatividad", "Créativité"] },
-  { id: "sprache", name: ["Sprachgefühl", "Feel for language", "Sensibilidad lingüística", "Aisance avec les mots"] },
-  { id: "kommunikation", name: ["Kommunikation", "Communication", "Comunicación", "Communication"] },
-  { id: "empathie", name: ["Einfühlungsvermögen", "Empathy", "Empatía", "Empathie"] },
-  { id: "team", name: ["Teamfähigkeit", "Teamwork", "Trabajo en equipo", "Esprit d'équipe"] },
-  { id: "belastbar", name: ["Belastbarkeit", "Resilience", "Resistencia al estrés", "Résistance au stress"] },
-  { id: "verantwortung", name: ["Verantwortungsbewusstsein", "Sense of responsibility", "Sentido de la responsabilidad", "Sens des responsabilités"] },
-  { id: "organisation", name: ["Organisationstalent", "Organisation", "Organización", "Sens de l'organisation"] },
-  { id: "durchsetzung", name: ["Durchsetzungsvermögen", "Assertiveness", "Asertividad", "Assurance"] },
-  { id: "neugier", name: ["Neugier", "Curiosity", "Curiosidad", "Curiosité"] },
-  { id: "service", name: ["Kundenorientierung", "Customer focus", "Orientación al cliente", "Sens du service"] },
-  { id: "fitness", name: ["Körperliche Fitness", "Physical fitness", "Forma física", "Condition physique"] },
-  { id: "geduld", name: ["Geduld", "Patience", "Paciencia", "Patience"] },
-];
-
 // ---------------------------------------------------------------------------
 // Wege in den Beruf
 // ---------------------------------------------------------------------------
@@ -240,16 +211,7 @@ export interface Beruf {
   fach: Partial<Record<InterestId, 1 | 2 | 3>>;
   sozial: readonly SocialId[];
   orte: readonly PlaceId[];
-  staerken: readonly StrengthId[];
   wege: readonly Weg[];
-  /** Weiterbildung und Aufstieg (NAMEN) */
-  weiter: readonly string[];
-  /** Ausbildungsstart 2024 (BERUFENET): Zahl, größte Gruppe in Prozent und ihr Abschluss, ggf. Bereich */
-  azubis?: { n: number; p: number; ab: "msa" | "hr"; b?: "hw" | "ih" };
-  /** IAB Job-Futuromat: Potenzial 2022, Verlauf 2013/2016/2019/2022, Kerntätigkeiten ja/nein */
-  ki: { p: number; h: readonly [number | null, number | null, number | null, number | null]; fid: number; ja: readonly L4[]; nein: readonly L4[]; x?: L4 };
-  /** wofür Sprache in diesem Beruf gebraucht wird */
-  sprache: L4;
   /** vier Fachbegriffe */
   wort: readonly [L4, L4, L4, L4];
   /** reglementiert / geschützte Bezeichnung */
@@ -259,18 +221,7 @@ export interface Beruf {
   kluft: Kluft;
 }
 
-export const KI_YEARS = [2013, 2016, 2019, 2022] as const;
 export const berufenetUrl = (id: number) => `https://web.arbeitsagentur.de/berufenet/beruf/${id}`;
-export const FUTUROMAT_URL = "https://job-futuromat.iab.de/";
-
-/** Anforderungsniveau aus der fünften Ziffer der KldB 2010 */
-export const NIVEAU: Record<1 | 2 | 3 | 4, L4> = {
-  1: ["Helfer/in", "Assistant level", "Nivel auxiliar", "Niveau auxiliaire"],
-  2: ["Fachkraft", "Skilled level", "Nivel cualificado", "Niveau qualifié"],
-  3: ["Spezialist/in", "Specialist level", "Nivel especialista", "Niveau spécialiste"],
-  4: ["Expert/in", "Expert level", "Nivel experto", "Niveau expert"],
-};
-export const niveauOf = (kldb: string) => (Math.min(4, Math.max(1, Number(kldb[4]) || 2)) as 1 | 2 | 3 | 4);
 
 /** Dauer eines Schritts in der Sprache, z. B. „3,5 Jahre“, „12–14 Monate“ */
 export function dauer(s: Step, lang: TargetLang): string | null {
@@ -287,8 +238,30 @@ export function dauer(s: Step, lang: TargetLang): string | null {
   return parts.length ? parts.join(" ") : null;
 }
 
+/**
+ * Für den schnellen Blick: höchstens ein Weg ohne und einer mit Studium (der jeweils erste, also
+ * übliche), ohne freiwillige Schritte. `dual`: Das Studium gibt es auch als duales Studium.
+ */
+export interface KurzWeg {
+  t: "a" | "s";
+  ab: StartId;
+  s: readonly Step[];
+  dual: boolean;
+}
+export function kurzWege(b: Beruf): KurzWeg[] {
+  const out: KurzWeg[] = [];
+  for (const t of ["a", "s"] as const) {
+    const all = b.wege.filter((w) => w.t === t);
+    if (!all.length) continue;
+    const s = all[0].s.filter((x) => !x.opt);
+    const dual = t === "s" && !s.some((x) => x.k === "dual") && all.some((w) => w.s.some((x) => x.k === "dual"));
+    out.push({ t, ab: all[0].ab, s, dual });
+  }
+  return out;
+}
+
 // ---------------------------------------------------------------------------
-// Abgleich
+// Abgleich: die Top 5
 // ---------------------------------------------------------------------------
 
 export type WegFilter = "alle" | "a" | "s";
@@ -297,24 +270,22 @@ export interface Auswahl {
   fach: readonly InterestId[];
   sozial: readonly SocialId[];
   weg: WegFilter;
-  orte: readonly PlaceId[];
 }
 
 export interface Treffer {
   b: Beruf;
-  /** Passung 0–1 */
+  /** ordnet nur die Reihenfolge – angezeigt wird keine Zahl */
   p: number;
   fach: InterestId[];
   sozial: SocialId[];
-  orte: PlaceId[];
 }
 
 export const hatWeg = (b: Beruf, w: WegFilter) => w === "alle" || b.wege.some((x) => x.t === w);
 
 /**
- * Passung: Kosinus zwischen den gewählten Interessen (je 1) und den gewichteten Interessen des
- * Berufs (1–3) – 70 % fachlich, 30 % sozial; Arbeitsorte zählen leicht mit. Der Weg (Ausbildung oder
- * Studium) filtert hart. Berufe ohne gemeinsames fachliches Interesse fallen weg.
+ * Reihenfolge: Kosinus zwischen den gewählten Interessen (je 1) und den gewichteten Interessen des
+ * Berufs (1–3) – 70 % fachlich, 30 % sozial. Der Weg (ohne oder mit Studium) filtert hart. Berufe
+ * ohne gemeinsames fachliches Interesse fallen weg. Der Wert sortiert nur; gezeigt werden Ränge.
  */
 export function abgleich(list: readonly Beruf[], a: Auswahl): Treffer[] {
   if (!a.fach.length) return [];
@@ -327,10 +298,8 @@ export function abgleich(list: readonly Beruf[], a: Auswahl): Treffer[] {
     const f = fach.reduce((s, i) => s + (b.fach[i] ?? 0), 0) / Math.sqrt(a.fach.length * ws.reduce((s, w) => s + w * w, 0));
     const sozial = a.sozial.filter((s) => b.sozial.includes(s));
     const s = a.sozial.length ? sozial.length / Math.sqrt(a.sozial.length * b.sozial.length) : 0;
-    const orte = a.orte.filter((o) => b.orte.includes(o));
-    let p = a.sozial.length ? 0.7 * f + 0.3 * s : f;
-    if (a.orte.length) p = 0.9 * p + (orte.length ? 0.1 : 0);
-    out.push({ b, p: Math.min(1, p), fach, sozial, orte });
+    const p = a.sozial.length ? 0.7 * f + 0.3 * s : f;
+    out.push({ b, p, fach, sozial });
   }
   return out.sort((x, y) => y.p - x.p || x.b.nr - y.b.nr);
 }
@@ -382,17 +351,13 @@ export function nadel(fach: readonly InterestId[]): { deg: number | null; top: D
 }
 
 // ---------------------------------------------------------------------------
-// Satzanfänge zum Nachdenken (Vergleich)
+// Satzanfänge zum Nachdenken: kurz, in einfacher Sprache
 // ---------------------------------------------------------------------------
 
 export const SAETZE: readonly L4[] = [
-  ["Ich kann mir vorstellen, als … zu arbeiten, weil …", "I could imagine working as … because …", "Me imagino trabajando como … porque …", "Je me verrais bien travailler comme … parce que …"],
-  ["Mich reizt besonders, dass …", "What appeals to me most is that …", "Lo que más me atrae es que …", "Ce qui m'attire le plus, c'est que …"],
-  ["Eine Stärke, die ich mitbringe, ist …", "One strength I would bring is …", "Una fortaleza que aporto es …", "Une force que j'apporte, c'est …"],
-  ["Daran müsste ich noch arbeiten: …", "Something I would still need to work on: …", "Algo que todavía tendría que mejorar: …", "Ce que je devrais encore travailler : …"],
-  ["Der Weg dorthin führt über … oder über …", "You can get there through … or through …", "Se puede llegar a través de … o de …", "On peut y arriver par … ou par …"],
-  ["Computer und KI könnten hier … übernehmen; Menschen braucht es weiter für …", "Computers and AI could take over … here; people will still be needed for …", "Aquí los ordenadores y la IA podrían encargarse de …; las personas seguirán siendo necesarias para …", "Ici, les ordinateurs et l'IA pourraient prendre en charge … ; on aura toujours besoin de personnes pour …"],
-  ["Im Vergleich zu … passt … besser zu mir, weil …", "Compared with …, … suits me better because …", "Comparado con …, … me encaja mejor porque …", "Par rapport à …, … me correspond mieux parce que …"],
+  ["Mir gefällt an diesem Beruf, dass …", "What I like about this job: …", "Lo que me gusta de este trabajo: …", "Ce qui me plaît dans ce métier : …"],
+  ["Nicht so gut finde ich, dass …", "What I don’t like so much: …", "Lo que no me gusta tanto: …", "Ce qui me plaît moins : …"],
+  ["Ich kann mir (nicht) vorstellen, so zu arbeiten, weil …", "I can / can’t imagine working like this because …", "Me imagino / No me imagino trabajando así porque …", "Je me vois / Je ne me vois pas travailler comme ça parce que …"],
 ];
 
 // ---------------------------------------------------------------------------
@@ -404,15 +369,11 @@ export interface KompassStand {
   fach: InterestId[];
   sozial: SocialId[];
   weg: WegFilter;
-  orte: PlaceId[];
-  staerken: StrengthId[];
   /** gewählter Beruf (Profil, Lenguinis Kleidung) */
   sel: string | null;
-  /** zweiter Beruf zum Vergleichen */
-  cmp: string | null;
 }
 
-export const freshKompass = (): KompassStand => ({ v: 1, fach: [], sozial: [], weg: "alle", orte: [], staerken: [], sel: null, cmp: null });
+export const freshKompass = (): KompassStand => ({ v: 1, fach: [], sozial: [], weg: "alle", sel: null });
 
 const KEY = "sr-berufskompass-1";
 export function loadKompass(): KompassStand {
@@ -428,10 +389,7 @@ export function loadKompass(): KompassStand {
       fach: only(s.fach, INTERESTS),
       sozial: only(s.sozial, SOCIAL),
       weg: s.weg === "a" || s.weg === "s" ? s.weg : "alle",
-      orte: only(s.orte, PLACES),
-      staerken: only(s.staerken, STRENGTHS),
       sel: typeof s.sel === "string" ? s.sel : null,
-      cmp: typeof s.cmp === "string" ? s.cmp : null,
     };
   } catch {
     return freshKompass();
