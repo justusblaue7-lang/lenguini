@@ -11,15 +11,48 @@ import type { TargetLang } from "../../vocab";
 import { handTex, gallery, piece, potted, prop } from "./common";
 import { skyDome, clearGlass, BERLIN_VIEW, OUTSIDE_DEF } from "./outside";
 import { backdrop } from "../backdrop";
-import type { RoomBuilder } from "../ctx";
+import type { RoomBuilder, RoomCtx } from "../ctx";
 import { mobileWhiteboard, boardView, BOARD_ASPECT, besideBoard } from "../props-board";
 import { roomShelf, shelfView } from "../props-shelf";
 
 /**
- * B – Der ideale Job: lichtes Atrium nach der Vorlage (Glasfassade über zwei Geschosse,
- * Galerie mit Glasbrüstung, Kupfer-Pendelleuchten, Kücheninsel, Lounge). Lenguini sitzt in
- * der Lounge im Sessel und schaut zum Eingang.
+ * A – Berufs-Atelier: lichtes Atrium (Glasfassade über zwei Geschosse, Galerie mit Glasbrüstung,
+ * Kupfer-Pendelleuchten, Kücheninsel, Lounge). Vor der Treppe liegt der Berufskompass – ein
+ * großes Zifferblatt im Boden mit Kupferrand und Nadel; Lenguini steht in der Mitte, trägt die
+ * Kleidung des gewählten Berufs und lässt sich drehen. Er schaut zum Eingang.
  */
+
+/** Berufskompass: Mitte und Radius des Zifferblatts */
+const KOMPASS = { x: 4.2, z: -0.75, r: 1.22, h: 0.05 };
+
+function kompass(ctx: RoomCtx, copper: THREE.Material) {
+  const { r, h } = KOMPASS;
+  const g = group();
+  const ink = mat("#2b2522", { surf: "matte" });
+  // Kupferband ringsum, oben ein breiter Rand; das Zifferblatt liegt 4 mm tiefer
+  M(G.cyl(r + 0.03, r + 0.034, h, 96, true), copper, [0, h / 2, 0], undefined, g);
+  M(G.ring(r - 0.015, r + 0.03, 128), copper, [0, h, 0], [-Math.PI / 2, 0, 0], g);
+  M(G.cyl(r - 0.015, r - 0.015, 0.004, 96, true), ink, [0, h - 0.002, 0], undefined, g, { noShadow: true });
+  M(G.circle(r - 0.015, 128), ctx.kompassFace(), [0, h - 0.004, 0], [-Math.PI / 2, 0, 0], g, { noShadow: true });
+  // Nadel: Drehring um Lenguinis Füße, nach Norden orange, nach Süden Tinte
+  const needle = group(g, [0, h + 0.002, 0]);
+  M(G.torus(0.27, 0.013, 10, 72), copper, [0, 0.012, 0], [Math.PI / 2, 0, 0], needle, { noShadow: true });
+  const arm = (key: string, len: number, w: number) =>
+    G.custom(`kompass-arm-${key}`, () => {
+      const s = new THREE.Shape();
+      s.moveTo(-w / 2, 0.265);
+      s.lineTo(w / 2, 0.265);
+      s.lineTo(0, len);
+      s.closePath();
+      const geo = new THREE.ExtrudeGeometry(s, { depth: 0.004, bevelEnabled: true, bevelThickness: 0.002, bevelSize: 0.003, bevelSegments: 1 });
+      geo.rotateX(-Math.PI / 2);
+      return geo;
+    });
+  M(arm("n", 0.81 * r, 0.1), mat("#F26A21", { surf: "lacquer" }), [0, 0.004, 0], undefined, needle, { noShadow: true });
+  M(arm("s", 0.5 * r, 0.1), mat("#2b2522", { surf: "lacquer" }), [0, 0.004, 0], [0, Math.PI, 0], needle, { noShadow: true });
+  ctx.kompassNeedle(needle);
+  return g;
+}
 export const buildJob: RoomBuilder = (ctx) => {
   const { t } = ctx;
   const W = 14;
@@ -119,8 +152,7 @@ export const buildJob: RoomBuilder = (ctx) => {
   couch.add(model("throw_pillows_01", { part: 0, tint: mat("#efe4d2"), x: -0.82, y: 0.5, z: 0.02, rot: [-0.32, 0.4, 0.06], scale: 0.95 }));
   couch.add(model("throw_pillows_01", { part: 1, tint: ctx.accent, x: 0.86, y: 0.5, z: 0.02, rot: [-0.32, -0.35, -0.08], scale: 0.95 }));
   ctx.place(item(couch, { vocab: "sofa", movable: true, id: "sofa" }), 0.4, 3.7, Math.PI);
-  piece(ctx, "modern_arm_chair_01", { vocab: "armchair" }, -1.7, 1.2, 0.9, { tint: ctx.accent, scale: [1.06, 1, 1] });
-  ctx.tutor({ x: -1.7 + Math.sin(0.9) * 0.12, z: 1.2 + Math.cos(0.9) * 0.12, ry: 0.9, pose: "sit", seat: 0.44 });
+  piece(ctx, "modern_arm_chair_01", { vocab: "armchair", movable: true, id: "sessel-1" }, -1.7, 1.2, 0.9, { tint: ctx.accent, scale: [1.06, 1, 1] });
   piece(ctx, "modern_arm_chair_01", { vocab: "armchair", movable: true, id: "sessel-2" }, 2.5, 1.1, -0.9, { tint: ctx.accent, scale: [1.06, 1, 1] });
   piece(ctx, "modern_coffee_table_01", { vocab: "coffeeTable", movable: true, id: "couchtisch" }, 0.5, 2.15, 0, { ry: Math.PI / 2, scale: [1.15, 1.02, 1.15], ssr: true });
   const book = item(
@@ -213,6 +245,13 @@ export const buildJob: RoomBuilder = (ctx) => {
   const shelf = item(roomShelf("job"), { vocab: "shelf" });
   ctx.place(shelf, shX, shZ, 0.45);
   ctx.spot("shelf", shelf, shelfView(shX, shZ, 0.45));
+
+  // Berufskompass vor der Treppe, Lenguini steht in der Mitte und schaut zum Eingang
+  const kp = item(kompass(ctx, copper), { vocab: "compass", noBlob: true });
+  ctx.place(kp, KOMPASS.x, KOMPASS.z, 0, { bake: false });
+  ctx.block(KOMPASS.x - KOMPASS.r - 0.05, KOMPASS.z - KOMPASS.r - 0.05, KOMPASS.x + KOMPASS.r + 0.05, KOMPASS.z + KOMPASS.r + 0.05);
+  ctx.spot("kompass", kp, { eye: [3.55, 2.45, 2.35], look: [4.25, 0.45, -0.8], plain: true, mark: [KOMPASS.x, 0.3, KOMPASS.z + KOMPASS.r + 0.08] });
+  ctx.tutor({ x: KOMPASS.x, z: KOMPASS.z, ry: -0.14, pose: "stand", y: KOMPASS.h });
 
   ctx.zone({ x0: -W / 2 + 0.35, z0: -D / 2 + 0.35, x1: W / 2 - 0.35, z1: D / 2 - 0.35, level: 0, y: 0 });
 

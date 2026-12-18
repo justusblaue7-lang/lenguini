@@ -571,6 +571,8 @@ export class Tiger {
   readonly headWorld = new THREE.Vector3();
   /** Halsansatz (lokal): hier sitzen Schal, Halstuch und Fliege */
   readonly neckAt = new THREE.Vector3();
+  /** Requisiten der Haltung (Klemmbrett, Buch …) – Berufskleidung blendet sie aus */
+  readonly props: THREE.Object3D[] = [];
   private U: LookUniforms;
   private look: TigerLook;
   private lidMat: THREE.MeshLambertMaterial | null = null;
@@ -592,6 +594,11 @@ export class Tiger {
     const tg = new Tiger(pose, look);
     tg.build(geo, t, prop);
     return tg;
+  }
+
+  /** Unterarm rechts (Ursprung am Ellbogen): was hier hängt, schwingt beim Winken mit */
+  get forearm(): THREE.Object3D {
+    return this.armF;
   }
 
   /** Neu einkleiden: Fell, Augen, Oberteil (sofort, ohne neue Netze oder Shader). */
@@ -742,6 +749,7 @@ export class Tiger {
         o.receiveShadow = true;
       });
       this.root.add(spoon);
+      this.props.push(spoon);
     } else if (prop === "clipboard") {
       const board = new THREE.Group();
       const wood = windowLit(new THREE.MeshLambertMaterial({ color: "#b98a5e" }));
@@ -765,6 +773,7 @@ export class Tiger {
         o.receiveShadow = true;
       });
       this.root.add(board);
+      this.props.push(board);
     } else if (prop === "sketchpad") {
       // Zeichenblock mit Spiralbindung in der linken Pfote, der Bleistift in der rechten zeichnet auf
       // dem obersten Blatt (Bild des Blatts: Mesh „sketchpage“, die Seite setzt es selbst)
@@ -821,6 +830,7 @@ export class Tiger {
       pg.name = "pencil";
       pg.visible = this.pose !== "sitDraw" || sk.seat < 1.5;
       this.root.add(pg);
+      this.props.push(pad);
       for (const g of [pad, pg])
         g.traverse((m) => {
           m.castShadow = true;
@@ -848,6 +858,7 @@ export class Tiger {
         o.receiveShadow = true;
       });
       this.root.add(book);
+      this.props.push(book);
     }
     this.root.updateMatrixWorld(true);
   }

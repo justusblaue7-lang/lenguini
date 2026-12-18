@@ -65,7 +65,7 @@ export function ShelfPanel({ roomId, onRead, onClose }: { roomId: RoomId; onRead
   };
 
   return (
-    <aside data-sr-hud data-sr-panel aria-label={t("Bücherregal", "Bookshelf")} className={`${PANEL} absolute bottom-4 right-4 top-[8.5rem] flex w-[24rem] flex-col overflow-hidden phone:inset-x-2 phone:bottom-[5.25rem] phone:top-[4.75rem] phone:w-auto [@media(max-height:520px)]:!bottom-2 [@media(max-height:520px)]:!right-20 [@media(max-height:520px)]:!top-14`}>
+    <aside data-sr-hud data-sr-panel aria-label={t("Bücherregal", "Bookshelf")} className={`${PANEL} absolute bottom-4 right-4 top-[var(--sr-top-r,8.5rem)] flex w-[24rem] flex-col overflow-hidden phone:inset-x-2 phone:bottom-[5.25rem] phone:top-[4.75rem] phone:w-auto [@media(max-height:520px)]:!bottom-2 [@media(max-height:520px)]:!right-20 [@media(max-height:520px)]:!top-14`}>
       <div className="flex items-start justify-between gap-3 px-5 pt-4">
         <div>
           <p className="text-[0.7rem] font-semibold uppercase tracking-[0.2em] text-[#C65220]/80">{t("Bücherregal", "Bookshelf")}</p>

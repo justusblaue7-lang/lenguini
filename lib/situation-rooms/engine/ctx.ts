@@ -16,6 +16,8 @@ export interface SpotView {
   follow?: V3;
   /** ohne Umriss (z. B. Legerios Theke: daneben öffnet sich gleich ein Panel) */
   plain?: boolean;
+  /** Markierung an dieser Stelle im Raum statt über der Mitte des Objekts */
+  mark?: V3;
 }
 
 export interface PlaceOpts {
@@ -141,6 +143,13 @@ export interface RoomCtx {
    * Wahlkreis, beschlossene Bauten. Gefüllt über `setLengione` der Engine; bis dahin Anfangsstand.
    */
   mapSlot(): THREE.Material;
+  /**
+   * Berufskompass (Raum A): Zifferblatt auf dem Boden, gefüllt über `setKompass` der Engine (bis
+   * dahin der gespeicherte Stand). Norden der Textur zeigt nach −z.
+   */
+  kompassFace(): THREE.Material;
+  /** Nadel des Berufskompasses: dreht sich um ihr eigenes y, Norden (0°) zeigt nach −z */
+  kompassNeedle(obj: THREE.Object3D): void;
   /** Stadtmodell (Bausteine verschiebbar) */
   city(spec: CitySpec): void;
   /** Rückruf bei jedem Wechsel der Lichtstimmung (z. B. gemaltes Fensterbild Tag/Nacht) */

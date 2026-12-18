@@ -59,8 +59,8 @@ export const ROOMS: RoomInfo[] = [
       en: "Find out which job really suits you, and convince them in a job interview in your target language.",
     },
     greeting: {
-      de: "Schön, dass du da bist! Setz dich zu mir – wir finden heraus, was zu dir passt. Wenn du festhängst, klick mich an.",
-      en: "Good to see you! Take a seat – let’s find out what suits you. If you get stuck, just click me.",
+      de: "Schön, dass du da bist! Komm zu mir an den Berufskompass – wir finden heraus, was zu dir passt. Wenn du festhängst, klick mich an.",
+      en: "Good to see you! Come over to the Career Compass – let’s find out what suits you. If you get stuck, just click me.",
     },
     spots: [
       {

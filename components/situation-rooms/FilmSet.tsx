@@ -148,7 +148,7 @@ export function FilmPanel(p: PanelProps) {
       data-sr-film
       data-sr-shift
       aria-label={t("Filmset", "Film set")}
-      className="absolute bottom-4 left-4 top-24 z-[6] flex w-[25rem] flex-col overflow-hidden rounded-[2px] border border-[#1C120C]/14 bg-[#FFFBF6] text-[#1C120C] phone:inset-x-2 phone:bottom-[5.25rem] phone:top-auto phone:h-[56%] phone:w-auto [@media(max-height:520px)]:!bottom-2 [@media(max-height:520px)]:!right-auto [@media(max-height:520px)]:!top-14 [@media(max-height:520px)]:!h-auto [@media(max-height:520px)]:!w-[min(23rem,56vw)]"
+      className="absolute bottom-4 left-4 top-[var(--sr-top,6rem)] z-[6] flex w-[25rem] flex-col overflow-hidden rounded-[2px] border border-[#1C120C]/14 bg-[#FFFBF6] text-[#1C120C] phone:inset-x-2 phone:bottom-[5.25rem] phone:top-auto phone:h-[56%] phone:w-auto [@media(max-height:520px)]:!bottom-2 [@media(max-height:520px)]:!right-auto [@media(max-height:520px)]:!top-14 [@media(max-height:520px)]:!h-auto [@media(max-height:520px)]:!w-[min(23rem,56vw)]"
     >
       <header className="flex items-center justify-between gap-3 px-5 pb-2 pt-3.5 phone:px-4 phone:pt-2">
         <div className="min-w-0">

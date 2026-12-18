@@ -26,6 +26,9 @@ import type { AddedItem, CatalogKind, FloorId, LightId, Placement, RoomLook } fr
 import type { VocabKey } from "../vocab";
 import type { CoverId } from "../verlag";
 import type { LengioneState } from "../lengione";
+import type { Kluft } from "../berufe";
+import type { KompassFace } from "../kompass-face";
+import { getSituationState } from "../store";
 
 /**
  * Der begehbare Raum: Laufen (WASD/Pfeile, Klick auf den Boden), Umsehen (Ziehen), Zoomen (Rad,
@@ -149,6 +152,8 @@ interface Loaded {
   covers: { m: THREE.MeshLambertMaterial; list: "own" | "shop"; slot: number; fallback: THREE.Texture; ei: number; tex: THREE.Texture | null; key: string }[];
   /** Stadtplan von Lengione (siehe RoomCtx.mapSlot) */
   maps: { m: THREE.MeshLambertMaterial; tex: THREE.CanvasTexture | null; key: string }[];
+  /** Berufskompass (Raum A): Zifferblatt, Nadel (Winkel in Grad ab Norden, Schwung, Ziel) */
+  kompass: { faces: { m: THREE.MeshLambertMaterial; tex: THREE.CanvasTexture | null; key: string }[]; needle: THREE.Object3D | null; deg: number; vel: number; target: number | null };
   /** Übersetzung in die Raumsprache */
   t: (de: string, en: string) => string;
 }
@@ -243,7 +248,7 @@ export class RoomViewer {
   private player: SVGGElement | null = null;
   private pointer = { x: 0, y: 0, inside: false };
   private pointers = new Map<number, { x: number; y: number }>();
-  private down: { x: number; y: number; t: number; mode: "look" | "item" | "pinch" | "piece" | "film" | "actor"; moved: number; d0?: number; fov0?: number; grab?: THREE.Vector3; actor?: number } | null = null;
+  private down: { x: number; y: number; t: number; mode: "look" | "item" | "pinch" | "piece" | "film" | "actor" | "spin"; moved: number; d0?: number; fov0?: number; grab?: THREE.Vector3; actor?: number } | null = null;
   private needPick = false;
   private accumN = 0;
   /** gemittelte Bilder in Lenguinis Ausschnitt seit seiner letzten Bewegung */
@@ -380,6 +385,7 @@ export class RoomViewer {
     const figureSpecs: FigureSpec[] = [];
     const covers: Loaded["covers"] = [];
     const maps: Loaded["maps"] = [];
+    const kompass: Loaded["kompass"] = { faces: [], needle: null, deg: 0, vel: 0, target: null };
     let citySpec: CitySpec | null = null;
     const moodHooks: ((id: LightId) => void)[] = [];
     const feeds: Loaded["feeds"] = [];
@@ -465,6 +471,15 @@ export class RoomViewer {
         maps.push({ m, tex: null, key: "" });
         return m;
       },
+      kompassFace: () => {
+        // leuchtet ein wenig selbst (Anzeige): auch in der Nachtstimmung lesbar
+        const m = this.bank.lambert("#F4EDE2", { unique: true, surf: "paper", emissive: "#ffffff", ei: 0.1 });
+        kompass.faces.push({ m, tex: null, key: "" });
+        return m;
+      },
+      kompassNeedle: (obj) => {
+        kompass.needle = obj;
+      },
       city: (spec) => {
         citySpec = spec;
       },
@@ -545,6 +560,7 @@ export class RoomViewer {
       const box = new THREE.Box3().setFromObject(s.obj);
       if (box.isEmpty()) s.obj.getWorldPosition(s.anchor).add(new THREE.Vector3(0, 1.1, 0));
       else s.anchor.set((box.min.x + box.max.x) / 2, box.max.y + 0.18, (box.min.z + box.max.z) / 2);
+      if (s.view.mark) s.anchor.set(...s.view.mark);
     });
     // Schatten nur von den ersten (wichtigsten) Lampen: jeder Schattenwurf kostet in jedem Bild
     // auf der ganzen Fläche, die die Lampe erreicht
@@ -569,7 +585,7 @@ export class RoomViewer {
     });
 
     this.scene.add(root);
-    const loaded: Loaded = { id, def, root, spots, movables, added: new Map(), arts, signs, boards, rects, levels, wall, floor, accent, glass, bulb, lamps, look: null, place: { name: placeName }, tiger: null, tutor: tutorSpec, city: null, moodHooks, feeds, film: filmBox.s, figures: [], covers, maps, t };
+    const loaded: Loaded = { id, def, root, spots, movables, added: new Map(), arts, signs, boards, rects, levels, wall, floor, accent, glass, bulb, lamps, look: null, place: { name: placeName }, tiger: null, tutor: tutorSpec, city: null, moodHooks, feeds, film: filmBox.s, figures: [], covers, maps, kompass, t };
     this.room = loaded;
     loadedRef = loaded;
     this.aimSun(def);
@@ -587,6 +603,12 @@ export class RoomViewer {
     if (covers.length && this.books) void this.applyCovers(loaded);
     // Stadtplan: beim Betreten kurz auf die Karte warten, damit der Tisch nicht leer erscheint
     if (maps.length) ctx.wait(this.applyMaps(loaded), 2500);
+    // Berufskompass: neuer Raum beginnt mit dem gespeicherten Stand (das Panel meldet sich neu)
+    this.kompassWant = null;
+    this.kluftWant = undefined;
+    this.spinT = this.spinNow = 0;
+    this.spinOn = false;
+    if (kompass.faces.length || kompass.needle) ctx.wait(this.applyKompass(loaded), 2500);
     this.applyLook(look);
     // nachgeladene Bilder (Fernsicht), Raumlicht und Oberflächen – kurz darauf warten
     if (this.giWait) ctx.wait(this.giWait, 5000);
@@ -620,6 +642,7 @@ export class RoomViewer {
             return;
           }
           this.placeTiger(loaded, tiger, spec);
+          if (loaded.kompass.needle) await this.applyKluft(loaded);
           this.shadowsDirty();
           this.feedsDirty = true;
           this.dirty = true;
@@ -887,7 +910,8 @@ export class RoomViewer {
   }
 
   tutorGesture(kind: TigerGesture) {
-    this.room?.tiger?.play(kind);
+    // mit Koffer oder Werkzeug in der rechten Pfote wird nicht gewinkt, nur genickt
+    this.room?.tiger?.play(this.kluftRight && kind !== "nod" ? "nod" : kind);
   }
 
   private placeFigure(r: Loaded, tiger: Tiger, spec: FigureSpec) {
@@ -974,6 +998,149 @@ export class RoomViewer {
     this.warmTextures();
     this.dirty = true;
     this.feedsDirty = true;
+  }
+
+  // -------------------------------------------------------------------------
+  // Berufskompass (Raum A)
+  // -------------------------------------------------------------------------
+
+  /** gewünschtes Zifferblatt (null = gespeicherter Stand) */
+  private kompassWant: { face: KompassFace; needle: number | null } | null = null;
+  /** Kleidung für Lenguini; `undefined` = die des gespeicherten Berufs */
+  private kluftWant: Kluft | null | undefined = undefined;
+  private kluftRight = false;
+  /** Lenguini drehen: Ziehen auf ihm dreht ihn (solange der Berufskompass offen ist) */
+  private spinOn = false;
+  private spinT = 0;
+  private spinNow = 0;
+
+  private roomLang(r: Loaded): TargetLang {
+    return getSituationState().lang ?? (r.t("de", "en") === "de" ? "en" : "de");
+  }
+
+  /** Zifferblatt und Nadel des Berufskompasses (Texte schon in der Raumsprache). */
+  setKompass(face: KompassFace | null, needle: number | null) {
+    this.kompassWant = face ? { face, needle } : null;
+    const r = this.room;
+    if (r && (r.kompass.faces.length || r.kompass.needle)) void this.applyKompass(r);
+  }
+
+  private async applyKompass(r: Loaded) {
+    const want = this.kompassWant;
+    const [faceMod, cov] = await Promise.all([import("../kompass-face"), import("../covers")]);
+    let k = want;
+    if (!k) {
+      const bk = await import("../berufskompass");
+      k = bk.kompassFaceOf(bk.loadKompass(), this.roomLang(r));
+    }
+    await cov.loadCoverFonts();
+    if (this.room !== r || this.kompassWant !== want || this.disposed) return;
+    r.kompass.target = k.needle;
+    const key = JSON.stringify(k.face);
+    let changed = false;
+    for (const c of r.kompass.faces) {
+      if (c.key === key) continue;
+      c.key = key;
+      const [w, h] = texSize(faceMod.KOMPASS_TEX, faceMod.KOMPASS_TEX);
+      const canvas = (c.tex?.image as HTMLCanvasElement | undefined) ?? document.createElement("canvas");
+      canvas.width = w;
+      canvas.height = h;
+      faceMod.paintKompass(canvas, k.face);
+      if (c.tex) c.tex.needsUpdate = true;
+      else {
+        const tex = new THREE.CanvasTexture(canvas);
+        tex.colorSpace = THREE.SRGBColorSpace;
+        tex.anisotropy = this.pipe.renderer.capabilities.getMaxAnisotropy();
+        c.tex = tex;
+        c.m.map = tex;
+        c.m.emissiveMap = tex;
+        c.m.color.set("#ffffff");
+        c.m.needsUpdate = true;
+      }
+      changed = true;
+    }
+    if (changed) this.warmTextures();
+    this.dirty = true;
+    this.feedsDirty = true;
+  }
+
+  /** Lenguinis Berufskleidung (null = er selbst). Gilt nur im Raum mit dem Berufskompass. */
+  setOutfit(k: Kluft | null) {
+    this.kluftWant = k;
+    const r = this.room;
+    if (r?.tiger && r.kompass.needle) void this.applyKluft(r);
+  }
+
+  private async applyKluft(r: Loaded) {
+    const want = this.kluftWant;
+    const mod = await import("./kluft");
+    let k: Kluft | null = want ?? null;
+    if (want === undefined) {
+      const [bk, list] = await Promise.all([import("../berufskompass"), import("../berufe-liste")]);
+      k = list.berufById(bk.loadKompass().sel)?.kluft ?? null;
+    }
+    const tg = r.tiger;
+    if (!tg || this.room !== r || this.kluftWant !== want || this.disposed) return;
+    // dieselbe Kleidung nicht neu anziehen
+    const key = JSON.stringify(k);
+    if (tg.root.userData.kluftKey === key) return;
+    tg.root.userData.kluftKey = key;
+    mod.wear(tg, k);
+    this.kluftRight = mod.rightHand(k);
+    this.regN = 0;
+    this.shadowsDirty();
+    this.dirty = true;
+    this.feedsDirty = true;
+  }
+
+  /** Ziehen auf Lenguini dreht ihn; aus = zurück in die Ausgangsstellung */
+  setSpin(on: boolean) {
+    this.spinOn = on;
+    if (!on) this.spinT = 0;
+  }
+
+  /** Lenguini um `delta` (rad) weiterdrehen (Knöpfe im Panel) */
+  spinTutor(delta: number) {
+    if (!this.room?.kompass.needle) return;
+    this.spinT += delta;
+  }
+
+  private spinStep(dt: number): boolean {
+    const r = this.room;
+    const tg = r?.tiger;
+    const spec = r?.tutor;
+    if (!r || !tg || !spec || !r.kompass.needle) return false;
+    if (Math.abs(this.spinT - this.spinNow) < 1e-4) return false;
+    this.spinNow = this.reduced ? this.spinT : damp(this.spinNow, this.spinT, 9, dt);
+    if (Math.abs(this.spinT - this.spinNow) < 2e-3) {
+      this.spinNow = this.spinT;
+      // erst wenn er steht: Schatten neu
+      this.shadowsDirty();
+    }
+    tg.root.rotation.y = spec.ry + this.spinNow;
+    this.regN = 0;
+    return true;
+  }
+
+  /** Nadel schwingt ein (gedämpfte Feder, mit leichtem Überschwingen) */
+  private kompassStep(dt: number): boolean {
+    const k = this.room?.kompass;
+    if (!k?.needle) return false;
+    const target = k.target ?? 0;
+    const d = ((((target - k.deg) % 360) + 540) % 360) - 180;
+    if (Math.abs(d) < 0.03 && Math.abs(k.vel) < 0.05) {
+      if (k.deg === target) return false;
+      k.deg = target;
+      k.vel = 0;
+    } else if (this.reduced) {
+      k.deg = target;
+      k.vel = 0;
+    } else {
+      k.vel += (d * 26 - k.vel * 6.5) * dt;
+      k.deg += k.vel * dt;
+    }
+    k.needle.rotation.y = (-k.deg * Math.PI) / 180;
+    return true;
   }
 
   // -------------------------------------------------------------------------
@@ -2273,6 +2440,9 @@ export class RoomViewer {
     if (this.sweepPending) this.sweepRender();
     if (this.feedsDirty) this.renderFeeds();
     const active = this.update(dt, now);
+    // Berufskompass: Nadel schwingt ein, Lenguini dreht sich
+    if (this.kompassStep(dt)) this.dirty = true;
+    if (this.spinStep(dt)) this.dirty = true;
     // Filmset: Kamera gleitet zum Ziel, Darsteller schauen und blinzeln
     let filmAnim = false;
     const film = this.room.film;
@@ -2731,7 +2901,7 @@ export class RoomViewer {
       this.down = { x: e.clientX, y: e.clientY, t: performance.now(), mode: "film", moved: 0 };
       return;
     }
-    let mode: "look" | "item" | "piece" | "actor" = "look";
+    let mode: "look" | "item" | "piece" | "actor" | "spin" = "look";
     let grab: THREE.Vector3 | undefined;
     let actor: number | undefined;
     // Filmset: Darsteller anfassen und auf einen anderen Platz ziehen
@@ -2744,6 +2914,11 @@ export class RoomViewer {
         grab = this.floorPoint(e.clientX, e.clientY, hit.owner);
         if (grab) grab.sub(hit.owner.position);
       }
+    }
+    // Berufskompass offen: Lenguini anfassen und drehen
+    if (this.mode === "explore" && this.spinOn && this.room?.kompass.needle) {
+      const hit = this.pick(e.clientX, e.clientY);
+      if (hit?.meta?.tutor) mode = "spin";
     }
     if (this.mode === "explore" && this.room?.city) {
       const hit = this.pick(e.clientX, e.clientY);
@@ -2829,6 +3004,13 @@ export class RoomViewer {
       }
       return;
     }
+    if (d.mode === "spin") {
+      if (d.moved > 3) {
+        this.spinT += dx * 0.012;
+        this.ev.onActivity?.();
+      }
+      return;
+    }
     if (d.mode === "piece" && this.pieceDrag) {
       const city = this.room?.city;
       const pd = this.pieceDrag;
@@ -2881,6 +3063,12 @@ export class RoomViewer {
     this.down = null;
     if (d.mode === "film") {
       this.filmChanged();
+      return;
+    }
+    if (d.mode === "spin") {
+      // kurzer Klick: Lenguini nickt (das Gespräch bleibt beim Kompass)
+      if (d.moved <= 6 && e.type === "pointerup") this.tutorGesture("nod");
+      this.needPick = true;
       return;
     }
     if (d.mode === "actor" && d.actor !== undefined) {
