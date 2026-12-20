@@ -1,9 +1,8 @@
 /**
  * Situation Rooms – Inhalte. Ein Situation Room verbindet räumliches und situatives Denken mit
- * einem Projekt, das der lernenden Person etwas bedeutet. Jeder Raum hat einen Auftrag mit vier
- * Aufgaben; jede Aufgabe gehört zu einem Objekt im Raum (`spot`).
- * In jedem Raum wartet Lenguini, der Tiger, als Tutor: Er begrüßt, gibt zu jeder Aufgabe einen
- * Tipp (`hint`) und bewertet die Abgaben – erst danach lässt sich der Raum frei gestalten.
+ * einem Projekt, das der lernenden Person etwas bedeutet. Keine Aufgabe ist vorgegeben: `tasks` ist der
+ * Aufgabenpool des Raums, im Raum unter „Projekte“ nach Operatoren gelistet (operatoren.ts); `spot` nennt
+ * das Objekt mit Material dazu. Lenguini, der Tiger, begrüßt und gibt zu jeder Aufgabe einen Tipp (`hint`).
  *
  * Reine Daten ohne three.js: die Seite liest sie für die Raumwahl, die 3D-Engine (engine/)
  * platziert die Spots über dieselben IDs.

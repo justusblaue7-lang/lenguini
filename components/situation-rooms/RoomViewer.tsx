@@ -8,20 +8,15 @@ import { useLocale } from "@/lib/i18n";
 import { usePrefersReducedMotion } from "@/lib/motion";
 import { ROOMS, roomById, type RoomId, type RoomTask } from "@/lib/situation-rooms/rooms";
 import {
-  approveAll,
   cityOf,
   getSituationState,
-  isUnlocked,
   learnWord,
   lookOf,
   resetCity,
   resetLook,
-  resetProgress,
   setCityPieces,
   setScenario,
   setTargetLang,
-  setTaskStatus,
-  tasksOf,
   updateLook,
   useSituationState,
   type CatalogKind,
@@ -37,7 +32,9 @@ import { boardPreview, loadBoard, type BoardDoc } from "./whiteboard/model";
 import { RecallPanel } from "./RecallPanel";
 import { posterSrc } from "./posters";
 import { ShelfPanel, type ShelfDoc } from "./ShelfPanel";
-import { briefIn, taskIn } from "@/lib/situation-rooms/task-lang";
+import { taskIn } from "@/lib/situation-rooms/task-lang";
+import { projekteVon } from "@/lib/situation-rooms/operatoren";
+import { ProjektListe } from "./ProjektListe";
 import { GermanToggle, TaskLang } from "./task-lang-ui";
 import { useRoomT, useRoomTv } from "./room-t";
 import { CLAPPER_PATH, ClapperIcon, FilmPanel, Viewfinder, type FilmApi, type FilmTab, type Take } from "./FilmSet";
@@ -69,6 +66,8 @@ const Berufskompass = dynamic(() => import("./Berufskompass").then((m) => m.Beru
  * Grundriss, Lenguini als Tutor (Sprechblase, Tipps, Bewertung) – und nach Freigabe freie Gestaltung.
  * In der Stadt der Zukunft zusätzlich das Stadtmodell mit Anzeigen und Baukasten.
  */
+
+const KEINE: RoomTask[] = [];
 
 type Mode = "explore" | "project" | "design";
 type PhoneTool = Mode | "board" | "shelf" | "recall" | "tutor" | "film" | "verlag" | "parlament" | "kompass";
@@ -136,6 +135,10 @@ function RecallIcon() {
 
 /** Handy und hochkantes Tablet – wie die Variante „phone“ in app/globals.css */
 const NARROW = "(max-width: 1023.98px), (max-height: 520px)";
+/** Ohne Auftrag steht wenig Text in den Feldern: nur so hoch wie der Inhalt, damit der Raum sichtbar bleibt */
+const KNAPP_LINKS = "h-fit max-h-[calc(100%-var(--sr-top,6rem)-1rem)] phone:max-h-[calc(100%-10rem)] [@media(max-height:520px)]:!max-h-[calc(100%-4rem)]";
+const KNAPP_RECHTS = "h-fit max-h-[calc(100%-var(--sr-top-r,8.5rem)-1rem)] phone:max-h-[calc(100%-10rem)] [@media(max-height:520px)]:!max-h-[calc(100%-4rem)]";
+const KNAPP_OBJEKT = "roomy:h-fit roomy:max-h-[calc(100%-var(--sr-top-r,8.5rem)-1rem)]";
 
 /** Warum es keinen 3D-Raum gibt: Das Gerät kann es nicht, er ließ sich nicht laden, oder so gewollt */
 type NoRoom = "webgl" | "load" | "flat";
@@ -166,9 +169,14 @@ export default function RoomViewer({
   const look = lookOf(state, roomId);
   // Auftrag einer Lehrkraft (Schulserver): eigene Aufgaben, feste Sprache, Whiteboard und Modell nach Vorgabe
   const auftrag = useAuftrag();
-  const roomTasks = auftrag ? auftrag.aufgaben : room.tasks;
-  const tasks: Record<string, TaskStatus> = auftrag ? auftrag.status : tasksOf(state, roomId);
-  const unlocked = auftrag ? roomTasks.length > 0 && roomTasks.every((x) => tasks[x.id] === "approved") : isUnlocked(state, roomId);
+  // Ohne Auftrag hängt keine Aufgabe an den Gegenständen: Der Raum ist frei, Aufgaben wählt man unter „Projekte“
+  const roomTasks = auftrag ? auftrag.aufgaben : KEINE;
+  const tasks: Record<string, TaskStatus> = auftrag ? auftrag.status : {};
+  const unlocked = !auftrag || (roomTasks.length > 0 && roomTasks.every((x) => tasks[x.id] === "approved"));
+  const projekte = useMemo(() => projekteVon(roomId, room.tasks), [roomId, room]);
+  // das aufgeklappte (= gewählte) Projekt; IDs sind nur je Raum eindeutig
+  const [gewaehlt, setGewaehlt] = useState<{ room: RoomId; id: string } | null>(null);
+  const projekt = gewaehlt?.room === roomId ? gewaehlt.id : null;
   const lang: TargetLang = auftrag ? auftrag.a.sprache : (state.lang ?? (locale === "de" ? "en" : "de"));
   const boardOn = !auftrag || auftrag.a.whiteboard.an;
   const modelOn = !auftrag || auftrag.a.modell.an;
@@ -264,7 +272,7 @@ export default function RoomViewer({
   const boardDefault = auftrag
     ? (roomTasks.find((x) => tasks[x.id] !== "approved" && auftrag.quelle(x.id)?.bearbeitung === "whiteboard") ?? roomTasks.find((x) => tasks[x.id] !== "approved") ?? roomTasks[0])?.id ?? null
     : null;
-  const boardFor = boardTask ?? boardDefault;
+  const boardFor = auftrag ? (boardTask ?? boardDefault) : projekt;
   const boardKey = auftrag ? auftrag.boardKey(boardFor ?? "notizen") : roomId;
   const boardRev = auftrag?.boardRev(boardFor ?? "notizen") ?? 0;
   const readBoard = () => (auftrag ? auftrag.board(boardFor ?? "notizen") : loadBoard(roomId));
@@ -291,8 +299,8 @@ export default function RoomViewer({
   for (const task of roomTasks) (spotTasks[task.spot] ??= []).push(task);
   // Handy: Im Auftrag öffnet ein Gegenstand mit Aufgaben gleich sein Feld, sonst erst auf Wunsch
   const taskFirst = (spot: string | null) => !!auftrag && !!spot && !!spotTasks[spot];
-  // Nummer am Gegenstand: im Auftrag die der Aufgaben („Aufgabe 3“ ist Marker 3), ohne Aufgabe keine
-  const spotLabel = (spot: string, i: number) => (auftrag ? nummernKurz((spotTasks[spot] ?? []).map((x) => roomTasks.indexOf(x) + 1)) : `${i + 1}`);
+  // Nummer am Gegenstand: die der Aufgaben im Auftrag („Aufgabe 3“ ist Marker 3), ohne Aufgabe keine
+  const spotLabel = (spot: string) => nummernKurz((spotTasks[spot] ?? []).map((x) => roomTasks.indexOf(x) + 1));
 
   // Neueste Werte für Engine-Rückrufe (außerhalb des Renderns aktualisiert)
   const latest = useRef({ roomId, lang, look, placeName, mode, works: cityEval.works, t, say, initialSpot, reduced, boardOn, modelOn, readBoard, showBoard, taskFirst, noRoom });
@@ -893,34 +901,11 @@ export default function RoomViewer({
     return () => window.clearTimeout(id);
   }, [word]);
 
-  // Bewertung durch den Tutor: Lenguini reagiert; nach der letzten Freigabe ist der Raum frei
-  const grade = (taskId: string, status: TaskStatus) => {
-    setTaskStatus(roomId, taskId, status);
-    const task = roomTasks.find((x) => x.id === taskId);
-    const title = task ? taskIn(roomId, task, "title", lang) : "";
-    if (status === "submitted") say(tv("Danke! Ich schaue mir „{title}“ an.", "Thanks! I’ll take a look at “{title}”.", { title }));
-    if (status === "revise") {
-      engineRef.current?.tutorGesture("nod");
-      say(tv("Fast! Bei „{title}“ geht noch mehr – lies meinen Tipp.", "Almost! “{title}” can go further – read my tip.", { title }));
-    }
-    if (status === "approved") {
-      engineRef.current?.tutorGesture("cheer");
-      if (isUnlocked(getSituationState(), roomId)) {
-        setCelebrate(roomId);
-        say(t("Alle vier bestanden – der Raum gehört dir!", "All four passed – the room is yours!"));
-      } else say(tv("„{title}“: bestanden. Stark gemacht!", "“{title}”: passed. Well done!", { title }));
-    }
-  };
-  const gradeAll = () => {
-    approveAll(roomId);
-    setCelebrate(roomId);
-    engineRef.current?.tutorGesture("cheer");
-    say(t("Alle vier bestanden – der Raum gehört dir!", "All four passed – the room is yours!"));
-  };
-
   const approvedCount = roomTasks.filter((task) => tasks[task.id] === "approved").length;
-  // Zähler bei Lenguini: öffentlich, was er prüfen soll – im Auftrag, wozu es eine Rückmeldung gibt
-  const waiting = roomTasks.filter((task) => tasks[task.id] === (auftrag ? "revise" : "submitted")).length;
+  // am Reiter: im Auftrag der Stand, sonst die Größe des Aufgabenpools
+  const zaehler = auftrag ? `${approvedCount}/${roomTasks.length}` : `${projekte.length}`;
+  // Zähler bei Lenguini: Aufgaben, zu denen es eine Rückmeldung gibt
+  const waiting = roomTasks.filter((task) => tasks[task.id] === "revise").length;
   const inspectSpot = inspecting ? room.spots.find((s) => s.id === inspecting) ?? null : null;
   const inspectTasks = inspecting ? spotTasks[inspecting] ?? [] : [];
   const spotIndex = inspecting ? room.spots.findIndex((s) => s.id === inspecting) : -1;
@@ -1051,7 +1036,7 @@ export default function RoomViewer({
   // Über ein Portal direkt in <body>: Vorfahren mit backdrop-filter oder transform (z. B. Neurolini)
   // würden „fixed“ sonst auf ihren eigenen Kasten begrenzen.
   return createPortal(
-    <TaskLang.Provider value={{ room: roomId, lang, german: taskGerman, setGerman: setTaskGerman, ...(auftrag ? { tasks: roomTasks, statuses: tasks, only: boardFor } : {}) }}>
+    <TaskLang.Provider value={{ room: roomId, lang, german: taskGerman, setGerman: setTaskGerman, tasks: auftrag ? roomTasks : projekte, statuses: tasks, only: boardFor, pool: !auftrag }}>
     <div role="dialog" aria-modal="true" aria-label={`Situation Room ${room.letter} – ${t(room.title.de, room.title.en)}`} className="fixed inset-0 z-[100] overflow-hidden bg-[#F6F1EA] text-[#1C120C] supports-[overflow:clip]:overflow-clip">
       <canvas ref={canvasRef} className="absolute inset-0 block h-full w-full touch-none select-none outline-none" />
 
@@ -1075,11 +1060,11 @@ export default function RoomViewer({
 
       {/* Hotspots */}
       {ready &&
-        room.spots.map((s, i) => {
+        room.spots.map((s) => {
           const list = spotTasks[s.id] ?? [];
           const st: TaskStatus = list.length && list.every((x) => tasks[x.id] === "approved") ? "approved" : "open";
-          // im Auftrag: Gegenstände ohne Aufgabe bleiben zurückhaltend (nur Wörter und Text)
-          const quiet = !!auftrag && !list.length;
+          // Gegenstände ohne Aufgabe bleiben zurückhaltend (nur Wörter und Text)
+          const quiet = !list.length;
           return (
             <button
               key={s.id}
@@ -1090,11 +1075,11 @@ export default function RoomViewer({
               data-sr-hud
               onClick={() => engineRef.current?.inspect(s.id)}
               className="group absolute left-0 top-0 -ml-5 -mt-5 flex h-10 w-10 items-center justify-center rounded-[2px] opacity-0 transition-opacity duration-200 focus-visible:outline-none"
-              aria-label={auftrag ? `${quiet ? "" : `${t("Aufgabe", "Task")} ${spotLabel(s.id, i)}: `}${t(s.title.de, s.title.en)}` : `${i + 1}: ${t(s.title.de, s.title.en)}`}
+              aria-label={`${quiet ? "" : `${t("Aufgabe", "Task")} ${spotLabel(s.id)}: `}${t(s.title.de, s.title.en)}`}
             >
               {!quiet && <span className="absolute inset-0 rounded-[2px] bg-[#F26A21]/25 motion-safe:animate-ping" style={{ animationDuration: "2.4s" }} />}
               <span className={`relative flex items-center justify-center rounded-[2px] font-bold ring-2 ring-white ${quiet ? "h-6 w-6 bg-white text-[0.7rem] text-[#1C120C]/55" : `h-8 min-w-8 whitespace-nowrap px-1.5 text-sm ${st === "approved" ? "bg-[#1C120C] text-[#F6A160]" : "bg-[#F26A21] text-white"}`} group-focus-visible:ring-[#1C120C]`}>
-                {quiet ? "Aa" : st === "approved" ? "✓" : spotLabel(s.id, i)}
+                {quiet ? "Aa" : st === "approved" ? "✓" : spotLabel(s.id)}
               </span>
               <span className="pointer-events-none absolute left-11 top-1/2 -translate-y-1/2 whitespace-nowrap rounded-[2px] bg-[#1C120C] px-3 py-1 text-[0.8rem] font-semibold text-white opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100">
                 {t(s.title.de, s.title.en)}
@@ -1200,11 +1185,11 @@ export default function RoomViewer({
                 <span className="ml-2 text-[0.75rem] font-medium text-white/55">{lang === locale ? hoverWord[locale === "de" ? "en" : "de"] : hoverWord[locale]}</span>
               </p>
             )}
-            {hoverSpot && <p className="mt-0.5 text-[0.72rem] font-semibold uppercase tracking-[0.14em] text-[#F6A160]">{t("Klicken: Aufgabe ansehen", "Click: view task")}</p>}
+            {hoverSpot && <p className="mt-0.5 text-[0.72rem] font-semibold uppercase tracking-[0.14em] text-[#F6A160]">{spotTasks[hoverSpot.id] ? t("Klicken: Aufgabe ansehen", "Click: view task") : t("Klicken: Objekt ansehen", "Click: view object")}</p>}
             {hover?.spot === "whiteboard" && <p className="mt-0.5 text-[0.72rem] font-semibold uppercase tracking-[0.14em] text-[#F6A160]">{t("Klicken: Whiteboard öffnen", "Click: open the whiteboard")}</p>}
             {hover?.spot === "verlag" && <p className="mt-0.5 text-[0.72rem] font-semibold uppercase tracking-[0.14em] text-[#F6A160]">{t("Klicken: Manuskript vorlegen", "Click: submit your manuscript")}</p>}
             {hover?.spot === "kompass" && <p className="mt-0.5 text-[0.72rem] font-semibold uppercase tracking-[0.14em] text-[#F6A160]">{t("Klicken: Berufskompass öffnen", "Click: open the Career Compass")}</p>}
-            {hover?.tutor && <p className="mt-0.5 text-[0.72rem] text-white/65">{berufShown ? t("Ziehen: Lenguini drehen", "Drag: turn Lenguini") : auftrag ? t("Klicken: Tipps zu den Aufgaben", "Click: tips for the tasks") : t("Klicken: Tipps und Bewertung", "Click: tips and assessment")}</p>}
+            {hover?.tutor && <p className="mt-0.5 text-[0.72rem] text-white/65">{berufShown ? t("Ziehen: Lenguini drehen", "Drag: turn Lenguini") : auftrag ? t("Klicken: Tipps zu den Aufgaben", "Click: tips for the tasks") : t("Klicken: Lenguini ansprechen", "Click: talk to Lenguini")}</p>}
             {hover?.piece && <p className="mt-0.5 text-[0.72rem] text-white/65">{t("Ziehen: verschieben · Klicken: auswählen", "Drag: move · Click: select")}</p>}
             {hover?.actor != null && <p className="mt-0.5 text-[0.72rem] text-white/65">{t("Ziehen: Platz ändern · Klicken: Kostüm", "Drag: move · Click: costume")}</p>}
             {hover?.movable && mode === "design" && <p className="mt-0.5 text-[0.72rem] text-white/65">{t("Klicken zum Auswählen", "Click to select")}</p>}
@@ -1262,7 +1247,7 @@ export default function RoomViewer({
             {(
               [
                 ["explore", t("Erkunden", "Explore")],
-                ["project", t("Projekt", "Project")],
+                ["project", auftrag ? t("Projekt", "Project") : t("Projekte", "Projects")],
                 ["design", t("Gestalten", "Design")],
               ] as [Mode, string][]
             ).map(([m, label]) => (
@@ -1274,11 +1259,7 @@ export default function RoomViewer({
                 onClick={() => {
                   if (m === "design" && !unlocked) {
                     setMode("project");
-                    say(
-                      auftrag
-                        ? t("Gestalten wird frei, sobald deine Lehrkraft alle Aufgaben als bestanden bewertet hat.", "Design unlocks as soon as your teacher has marked all tasks as passed.")
-                        : t("Gestalten wird frei, sobald ich alle vier Aufgaben als bestanden bewertet habe.", "Design unlocks once I’ve marked all four tasks as passed."),
-                    );
+                    say(t("Gestalten wird frei, sobald deine Lehrkraft alle Aufgaben als bestanden bewertet hat.", "Design unlocks as soon as your teacher has marked all tasks as passed."));
                     return;
                   }
                   setMode(m);
@@ -1292,7 +1273,7 @@ export default function RoomViewer({
               >
                 {label}
                 {m === "design" && !unlocked && <LockIcon />}
-                {m === "project" && <span className={`rounded-[2px] px-1.5 text-[0.7rem] ${mode === m ? "bg-white/15" : "bg-[#F26A21]/12 text-[#C65220]"}`}>{approvedCount}/{roomTasks.length}</span>}
+                {m === "project" && <span className={`rounded-[2px] px-1.5 text-[0.7rem] ${mode === m ? "bg-white/15" : "bg-[#F26A21]/12 text-[#C65220]"}`}>{zaehler}</span>}
               </button>
             ))}
           </div>
@@ -1451,7 +1432,7 @@ export default function RoomViewer({
       <nav data-sr-hud aria-label={t("Werkzeuge", "Tools")} className={`${PANEL} absolute bottom-20 right-4 z-[6] grid w-[17rem] [@media(max-height:520px)]:!bottom-4 [@media(max-height:520px)]:!right-20 grid-cols-3 gap-1 p-2 roomy:hidden`}>
         {(
           [
-            ...(ohneRaum ? [] : ([["project", t("Projekt", "Project"), false, "M8 5.5h11M8 12h11M8 18.5h11M4.5 5.5h.01M4.5 12h.01M4.5 18.5h.01"]] as const)),
+            ...(ohneRaum ? [] : ([["project", auftrag ? t("Projekt", "Project") : t("Projekte", "Projects"), false, "M8 5.5h11M8 12h11M8 18.5h11M4.5 5.5h.01M4.5 12h.01M4.5 18.5h.01"]] as const)),
             ...(filmHere ? ([["film", t("Filmset", "Film set"), filmShown, CLAPPER_PATH]] as const) : []),
             ...(verlagHere ? ([["verlag", t("Verlag", "Publisher"), verlagShown, BOOK_PATH]] as const) : []),
             ...(berufHere ? ([["kompass", t("Kompass", "Compass"), berufShown, COMPASS_PATH]] as const) : []),
@@ -1484,7 +1465,7 @@ export default function RoomViewer({
               </svg>
             )}
             {label}
-            {id === "project" && <span className={`absolute right-1 top-0.5 rounded-[2px] px-1 text-[0.58rem] ${on ? "bg-white/15" : "bg-[#F26A21]/12 text-[#C65220]"}`}>{approvedCount}/{roomTasks.length}</span>}
+            {id === "project" && <span className={`absolute right-1 top-0.5 rounded-[2px] px-1 text-[0.58rem] ${on ? "bg-white/15" : "bg-[#F26A21]/12 text-[#C65220]"}`}>{zaehler}</span>}
             {id === "tutor" && waiting > 0 && <span className="absolute right-2 top-0.5 flex h-4 min-w-4 items-center justify-center rounded-[2px] bg-[#F26A21] px-1 text-[0.6rem] font-bold text-white">{waiting}</span>}
           </button>
         ))}
@@ -1511,14 +1492,14 @@ export default function RoomViewer({
 
       {/* Projekt */}
       {mode === "project" && (
-        <aside data-sr-hud data-sr-panel className={`${PANEL} absolute bottom-4 left-4 top-[var(--sr-top,6rem)] flex ${ohneRaum ? "w-[min(42rem,calc(100vw-27.5rem))]" : "w-[25rem]"} flex-col overflow-hidden phone:inset-x-2 phone:bottom-[5.25rem] phone:top-[4.75rem] phone:w-auto [@media(max-height:520px)]:!bottom-2 [@media(max-height:520px)]:!right-20 [@media(max-height:520px)]:!top-14`}>
+        <aside data-sr-hud data-sr-panel className={`${PANEL} absolute bottom-4 left-4 top-[var(--sr-top,6rem)] ${auftrag ? "" : KNAPP_LINKS} flex ${ohneRaum ? "w-[min(42rem,calc(100vw-27.5rem))]" : "w-[25rem]"} flex-col overflow-hidden phone:inset-x-2 phone:bottom-[5.25rem] phone:top-[4.75rem] phone:w-auto [@media(max-height:520px)]:!bottom-2 [@media(max-height:520px)]:!right-20 [@media(max-height:520px)]:!top-14`}>
           <div data-rolle className="overflow-y-auto p-5">
+            {auftrag ? (
+              <>
             <div className="flex items-center justify-between gap-3">
               <p className="text-[0.7rem] font-semibold uppercase tracking-[0.2em] text-[#C65220]/80">{t("Projektauftrag", "Project brief")}</p>
               <GermanToggle />
             </div>
-            {auftrag ? (
-              <>
                 <p className="mt-2 font-serif text-[1.08rem] leading-[1.45] text-[#3A2216]">{auftrag.a.titel}</p>
                 <p className="mt-1 text-[0.8rem] text-[#1C120C]/55">
                   {[auftrag.a.klasse, auftrag.a.lehrkraft].filter(Boolean).join(" · ")}
@@ -1529,12 +1510,6 @@ export default function RoomViewer({
                     </>
                   )}
                 </p>
-              </>
-            ) : (
-              <p lang={taskGerman ? "de" : lang} className="mt-2 font-serif text-[1.08rem] leading-[1.45] text-[#3A2216]">
-                {briefIn(room, lang, taskGerman)}
-              </p>
-            )}
             <div className="mt-4 flex items-center gap-3">
               <div className="h-1.5 flex-1 overflow-hidden rounded-[2px] bg-[#1C120C]/8">
                 <div className="h-full rounded-[2px] bg-[#F26A21] transition-[width] duration-500" style={{ width: `${(approvedCount / Math.max(1, roomTasks.length)) * 100}%` }} />
@@ -1543,7 +1518,7 @@ export default function RoomViewer({
                 {approvedCount}/{roomTasks.length} {t("bestanden", "passed")}
               </span>
             </div>
-            {failed && auftrag && (
+            {failed && (
               <div role="status" className="mt-4 border-l-2 border-[#F26A21] bg-[#FFF4EA] px-3 py-2 text-[0.86rem] leading-[1.45] text-[#4A2A18]">
                 {failed === "webgl"
                   ? t("Dieses Gerät kann den 3D-Raum nicht darstellen. Aufgaben, Whiteboard und Material hast du trotzdem hier.", "This device can’t display the 3D room. You still have your tasks, the whiteboard and the materials here.")
@@ -1555,13 +1530,9 @@ export default function RoomViewer({
               </div>
             )}
             <ol className="mt-5 space-y-3">
-              {roomTasks.map((task, i) =>
-                auftrag ? (
+              {roomTasks.map((task, i) => (
                   <AuftragKarte key={task.id} index={i} task={task} expanded={!!failed} focus={failed && fokus.task === task.id ? fokus.n : 0} onShow={failed ? undefined : () => zeige(task.spot, task.id)} onBoard={failed && boardOn ? () => openBoard(task.id) : undefined} onRegal={failed && auftrag.dateien.length ? openShelf : undefined} onModell={failed && modelOn && roomId === "frieden" ? () => openModel(task.id) : undefined} modellText={modelText} />
-                ) : (
-                  <TaskCard key={task.id} index={i} task={task} status={tasks[task.id] ?? "open"} tutor={false} onGrade={grade} onShow={() => zeige(task.spot)} onBoard={() => openBoard(task.id)} />
-                ),
-              )}
+              ))}
             </ol>
             {unlocked ? (
               <div className="mt-5 rounded-xl bg-[#1C120C] p-4 text-white">
@@ -1575,12 +1546,21 @@ export default function RoomViewer({
             ) : ohneRaum ? null : (
               <p className="mt-5 flex gap-2 text-[0.84rem] leading-5 text-[#6B3B24]">
                 <LockIcon />
-                {auftrag
-                  ? t("Gestalten wird frei, sobald deine Lehrkraft alle Aufgaben als bestanden bewertet hat.", "Design unlocks as soon as your teacher has marked all tasks as passed.")
-                  : t("Gestalten wird frei, sobald dein Tutor alle vier Aufgaben als bestanden bewertet hat.", "Design unlocks as soon as your tutor has marked all four tasks as passed.")}
+                {t("Gestalten wird frei, sobald deine Lehrkraft alle Aufgaben als bestanden bewertet hat.", "Design unlocks as soon as your teacher has marked all tasks as passed.")}
               </p>
             )}
+              </>
+            ) : (
+              <>
+                <div className="flex min-h-8 items-center justify-between gap-3">
+                  <h2 className="text-[1.35rem] font-semibold tracking-[-0.03em]">{t("Projekte", "Projects")}</h2>
+                  <GermanToggle />
+                </div>
+                <ProjektListe list={projekte} offen={projekt} onOffen={(id) => setGewaehlt(id ? { room: roomId, id } : null)} onShow={failed ? undefined : zeige} onBoard={() => openBoard()} />
+              </>
+            )}
           </div>
+          {auftrag && (
           <div className="mt-auto border-t border-[#1C120C]/8 bg-[#FFF8F0]/80 p-4 phone:hidden">
             <button type="button" onClick={askTutor} className="flex w-full items-center gap-3 rounded-xl bg-white p-2 pr-4 text-left ring-1 ring-[#1C120C]/8 transition hover:ring-[#F26A21]">
               <span className="relative h-10 w-10 shrink-0 overflow-hidden rounded-[2px] bg-[#F26A21]">
@@ -1588,10 +1568,11 @@ export default function RoomViewer({
               </span>
               <span className="min-w-0">
                 <span className="block text-sm font-semibold">{t("Lenguini fragen", "Ask Lenguini")}</span>
-                <span className="block text-[0.78rem] text-[#1C120C]/55">{auftrag ? t("Tipps zu jeder Aufgabe", "Tips for every task") : t("Tipps zu jeder Aufgabe und die Bewertung deiner Abgaben", "Tips for every task and the assessment of your work")}</span>
+                <span className="block text-[0.78rem] text-[#1C120C]/55">{t("Tipps zu jeder Aufgabe", "Tips for every task")}</span>
               </span>
             </button>
           </div>
+          )}
         </aside>
       )}
 
@@ -1640,11 +1621,9 @@ export default function RoomViewer({
           list={roomTasks}
           assignment={!!auftrag}
           tasks={tasks}
-          onGrade={grade}
-          onGradeAll={gradeAll}
-          onReset={() => {
-            resetProgress(roomId);
-            say(t("Alles zurück auf Anfang. Los geht’s!", "Back to the start. Let’s go!"));
+          onProjekte={() => {
+            closeTutor();
+            setMode("project");
           }}
           onShow={(spot, task) => {
             if (!ohneRaum) return zeige(spot, task);
@@ -1684,7 +1663,7 @@ export default function RoomViewer({
         </div>
       )}
       {inspectSpot && (
-        <aside data-sr-hud data-sr-panel className={`${PANEL} absolute bottom-4 right-4 top-[var(--sr-top-r,8.5rem)] phone:inset-x-2 phone:bottom-2 phone:top-auto phone:z-[7] ${taskFirst(inspecting) ? "phone:max-h-[80%]" : "phone:max-h-[58%]"} [@media(max-height:520px)]:!max-h-[84%] phone:w-auto ${details && mode !== "project" ? "" : "phone:hidden"} flex ${isModel ? "w-[26rem]" : "w-[24rem]"} flex-col overflow-hidden`}>
+        <aside data-sr-hud data-sr-panel className={`${PANEL} absolute bottom-4 right-4 top-[var(--sr-top-r,8.5rem)] phone:inset-x-2 phone:bottom-2 phone:top-auto phone:z-[7] ${taskFirst(inspecting) ? "phone:max-h-[80%]" : "phone:max-h-[58%]"} [@media(max-height:520px)]:!max-h-[84%] ${auftrag ? "" : KNAPP_OBJEKT} phone:w-auto ${details && mode !== "project" ? "" : "phone:hidden"} flex ${isModel ? "w-[26rem]" : "w-[24rem]"} flex-col overflow-hidden`}>
           {/* je Gegenstand neu eingehängt, damit das Feld oben beginnt */}
           <div key={inspecting} data-rolle className="overflow-y-auto p-5">
             {herkunft && (
@@ -1749,10 +1728,9 @@ export default function RoomViewer({
             )}
             {/* im Auftrag zuerst die Aufgabe, dann das Stadtmodell */}
             {!auftrag && cityPanel}
-            {inspectTasks.length > 0 && (
+            {auftrag && inspectTasks.length > 0 && (
               <ol className="mt-5 space-y-3">
-                {inspectTasks.map((task) =>
-                  auftrag ? (
+                {inspectTasks.map((task) => (
                     <AuftragKarte
                       key={task.id}
                       index={roomTasks.indexOf(task)}
@@ -1764,10 +1742,7 @@ export default function RoomViewer({
                       onModell={modelOn && !(roomId === "zukunft" && inspecting === "modell") ? () => openModel(task.id) : undefined}
                       modellText={modelText}
                     />
-                  ) : (
-                    <TaskCard key={task.id} index={roomTasks.indexOf(task)} task={task} status={tasks[task.id] ?? "open"} tutor={false} onGrade={grade} onBoard={() => openBoard(task.id)} expanded />
-                  ),
-                )}
+                ))}
               </ol>
             )}
             {auftrag && cityPanel}
@@ -1779,7 +1754,7 @@ export default function RoomViewer({
           </div>
           <div className="mt-auto flex items-center justify-between gap-2 border-t border-[#1C120C]/8 bg-[#FFF8F0]/80 p-4 phone:hidden">
             <button type="button" onClick={() => setMode("project")} className={`${CHIP} bg-[#1C120C]/6 hover:bg-[#1C120C]/12`}>
-              {t("Alle Aufgaben", "All tasks")}
+              {auftrag ? t("Alle Aufgaben", "All tasks") : t("Projekte", "Projects")}
             </button>
             <button type="button" onClick={nextSpot} className={`${CHIP} bg-[#F26A21] text-white hover:bg-[#C65220]`}>
               {t("Nächstes Objekt", "Next object")} →
@@ -1826,7 +1801,7 @@ export default function RoomViewer({
 
       {/* Grundriss */}
       {plan && ready && (
-        <MiniMap plan={plan} playerRef={playerRef} spots={room.spots.map((s, i) => ({ id: s.id, label: spotLabel(s.id, i) }))} approved={room.spots.filter((sp) => (spotTasks[sp.id] ?? []).length > 0 && spotTasks[sp.id].every((x) => tasks[x.id] === "approved")).map((sp) => sp.id)} onTeleport={(x, z) => engineRef.current?.teleport(x, z)} onSpot={zeige} hidden={mode === "project" || onWall || touch || finder || filmShown || verlagShown || berufShown} />
+        <MiniMap plan={plan} playerRef={playerRef} spots={room.spots.map((s) => ({ id: s.id, label: spotLabel(s.id) }))} approved={room.spots.filter((sp) => (spotTasks[sp.id] ?? []).length > 0 && spotTasks[sp.id].every((x) => tasks[x.id] === "approved")).map((sp) => sp.id)} onTeleport={(x, z) => engineRef.current?.teleport(x, z)} onSpot={zeige} hidden={mode === "project" || onWall || touch || finder || filmShown || verlagShown || berufShown} />
       )}
 
       {/* Sucher der A-Kamera */}
@@ -1844,7 +1819,6 @@ export default function RoomViewer({
             letter={room.letter}
             title={auftrag.a.titel}
             t={t}
-            focusTask={boardFor}
             topic={auftrag.a.whiteboard.thema ? [auftrag.a.whiteboard.thema, auftrag.a.whiteboard.thema] : undefined}
             autoFeynman={auftrag.a.whiteboard.vorlage === "mindmap"}
             start={boardStart}
@@ -1853,7 +1827,7 @@ export default function RoomViewer({
             onClose={closeBoard}
           />
         ) : (
-          <Whiteboard key={roomId} roomId={roomId} letter={room.letter} title={t(room.title.de, room.title.en)} t={t} focusTask={boardTask} onClose={closeBoard} />
+          <Whiteboard key={roomId} roomId={roomId} letter={room.letter} title={t(room.title.de, room.title.en)} t={t} onClose={closeBoard} />
         ))}
 
       {/* Stadtparlament von Lengione (Politik-Bankett) */}
@@ -1920,9 +1894,7 @@ function TutorPanel({
   list,
   assignment,
   tasks,
-  onGrade,
-  onGradeAll,
-  onReset,
+  onProjekte,
   onShow,
   onClose,
   heat,
@@ -1934,20 +1906,18 @@ function TutorPanel({
   /** Auftrag: bewertet wird von der Lehrkraft, nicht hier */
   assignment: boolean;
   tasks: Record<string, TaskStatus>;
-  onGrade: (taskId: string, status: TaskStatus) => void;
-  onGradeAll: () => void;
-  onReset: () => void;
+  /** ohne Auftrag: zum Aufgabenpool des Raums */
+  onProjekte: () => void;
   onShow: (spot: string, task: string) => void;
   onClose: () => void;
   heat: boolean | null;
   onHeat: (on: boolean) => void;
 }) {
   const t = useRoomT();
-  const [demo, setDemo] = useState(false);
   const tl = useContext(TaskLang);
   const [openHint, setOpenHint] = useState<string | null>(() => list.find((x) => (tasks[x.id] ?? "open") !== "approved")?.id ?? null);
   return (
-    <aside data-sr-hud data-sr-panel className={`${PANEL} absolute bottom-4 right-4 top-[var(--sr-top-r,8.5rem)] phone:inset-x-2 phone:bottom-[5.25rem] phone:top-[4.75rem] phone:w-auto [@media(max-height:520px)]:!bottom-2 [@media(max-height:520px)]:!right-20 [@media(max-height:520px)]:!top-14 flex w-[24rem] flex-col overflow-hidden`} aria-label={t("Lenguini, dein Tutor", "Lenguini, your tutor")}>
+    <aside data-sr-hud data-sr-panel className={`${PANEL} absolute bottom-4 right-4 top-[var(--sr-top-r,8.5rem)] phone:inset-x-2 phone:bottom-[5.25rem] phone:top-[4.75rem] phone:w-auto [@media(max-height:520px)]:!bottom-2 [@media(max-height:520px)]:!right-20 [@media(max-height:520px)]:!top-14 ${assignment ? "" : KNAPP_RECHTS} flex w-[24rem] flex-col overflow-hidden`} aria-label={t("Lenguini, dein Tutor", "Lenguini, your tutor")}>
       <div className="flex items-center gap-3 border-b border-[#1C120C]/8 p-4">
         <span className="relative h-12 w-12 shrink-0 overflow-hidden rounded-[2px] bg-[#F26A21] ring-2 ring-white">
           <Image src="/lenguini-face.png" width={48} height={48} alt="" className="h-full w-full object-cover" />
@@ -1962,6 +1932,20 @@ function TutorPanel({
       </div>
       <div className="overflow-y-auto p-5">
         <p className="rounded-2xl rounded-tl-sm bg-white p-3.5 text-[0.92rem] leading-6 text-[#3A2216] ring-1 ring-[#1C120C]/8">{t(room.greeting.de, room.greeting.en)}</p>
+        {!assignment && (
+          <div className="mt-4 flex flex-wrap gap-2">
+            <button type="button" onClick={onProjekte} className={`${CHIP} bg-[#F26A21] text-white hover:bg-[#C65220]`}>
+              {t("Projekte ansehen", "View projects")}
+            </button>
+            {heat !== null && (
+              <button type="button" onClick={() => onHeat(!heat)} className={`${CHIP} bg-[#1C120C]/6 hover:bg-[#1C120C]/12`}>
+                {heat ? t("Hitzewelle beenden", "End the heatwave") : t("Hitzewelle ausrufen", "Declare a heatwave")}
+              </button>
+            )}
+          </div>
+        )}
+        {assignment && (
+        <>
         <div className="mt-5 flex items-center justify-between gap-3">
           <p className="text-[0.7rem] font-semibold uppercase tracking-[0.2em] text-[#1C120C]/45">{t("Tipps und Abgaben", "Tips and submissions")}</p>
           <GermanToggle />
@@ -1978,7 +1962,7 @@ function TutorPanel({
                     <span lang={tl.german ? "de" : tl.lang} className="block truncate text-[0.92rem] font-semibold">
                       {taskIn(tl.room, task, "title", tl.lang, tl.german)}
                     </span>
-                    <span className="block text-[0.74rem] text-[#1C120C]/50">{statusLabel(st, t, assignment)}</span>
+                    <span className="block text-[0.74rem] text-[#1C120C]/50">{statusLabel(st, t)}</span>
                   </span>
                   <span aria-hidden="true" className={`text-[#1C120C]/40 transition-transform ${open ? "rotate-90" : ""}`}>›</span>
                 </button>
@@ -1994,25 +1978,8 @@ function TutorPanel({
                     )}
                     <div className="mt-2.5 flex flex-wrap gap-2">
                       <button type="button" onClick={() => onShow(task.spot, task.id)} className={`${CHIP} bg-[#1C120C]/6 hover:bg-[#1C120C]/12`}>
-                        {assignment ? t("Zur Aufgabe", "Go to the task") : t("Im Raum zeigen", "Show in room")}
+                        {t("Zur Aufgabe", "Go to the task")}
                       </button>
-                      {(st === "open" || st === "revise") && !assignment && (
-                        <button type="button" onClick={() => onGrade(task.id, "submitted")} className={`${CHIP} bg-[#F26A21] text-white hover:bg-[#C65220]`}>
-                          {t("Abgeben", "Submit")}
-                        </button>
-                      )}
-                      {demo && st !== "approved" && (
-                        <>
-                          <button type="button" onClick={() => onGrade(task.id, "approved")} className={`${CHIP} bg-[#1C120C] text-white hover:bg-[#3A2216]`}>
-                            {t("Bestanden", "Passed")}
-                          </button>
-                          {st === "submitted" && (
-                            <button type="button" onClick={() => onGrade(task.id, "revise")} className={`${CHIP} bg-[#1C120C]/6 hover:bg-[#1C120C]/12`}>
-                              {t("Überarbeiten", "Revise")}
-                            </button>
-                          )}
-                        </>
-                      )}
                     </div>
                   </div>
                 )}
@@ -2020,42 +1987,15 @@ function TutorPanel({
             );
           })}
         </ol>
-      </div>
-      {!assignment && (
-      <div className="mt-auto border-t border-[#1C120C]/8 bg-[#FFF8F0]/80 p-4 phone:hidden">
-        <label className="flex cursor-pointer items-center justify-between gap-3 text-sm font-semibold">
-          <span>
-            {t("Tutor-Ansicht", "Tutor view")} <span className="font-normal text-[#1C120C]/50">(Demo)</span>
-          </span>
-          <input type="checkbox" checked={demo} onChange={(e) => setDemo(e.target.checked)} className="h-5 w-5 accent-[#F26A21]" />
-        </label>
-        <p className="mt-1 text-[0.78rem] leading-5 text-[#1C120C]/55">
-          {t("Im Unterricht bewertet dein Lenguini-Tutor jede Abgabe – hier kannst du es ausprobieren.", "In class, your Lenguini tutor assesses every submission – here you can try it out.")}
-        </p>
-        {demo && (
-          <div className="mt-3 flex flex-wrap gap-2">
-            <button type="button" onClick={onGradeAll} className={`${CHIP} bg-[#1C120C] text-white hover:bg-[#3A2216]`}>
-              {t("Alle als bestanden bewerten", "Mark all as passed")}
-            </button>
-            {heat !== null && (
-              <button type="button" onClick={() => onHeat(!heat)} className={`${CHIP} ${heat ? "bg-[#C65220] text-white" : "bg-[#F26A21]/14 text-[#8F3A1F] hover:bg-[#F26A21]/24"}`}>
-                {heat ? t("Hitzewelle beenden", "End the heatwave") : t("Hitzewelle ausrufen", "Declare a heatwave")}
-              </button>
-            )}
-            <button type="button" onClick={onReset} className={`${CHIP} bg-[#1C120C]/6 hover:bg-[#1C120C]/12`}>
-              {t("Zurücksetzen", "Reset")}
-            </button>
-          </div>
+        </>
         )}
       </div>
-      )}
     </aside>
   );
 }
 
-function statusLabel(st: TaskStatus, t: (de: string, en: string) => string, assignment = false) {
-  if (st === "submitted" && assignment) return t("Abgegeben – deine Lehrkraft prüft", "Submitted – your teacher is checking");
-  return st === "approved" ? t("Bestanden", "Passed") : st === "submitted" ? t("Abgegeben – Lenguini prüft", "Submitted – Lenguini is checking") : st === "revise" ? t("Überarbeiten", "Revise") : t("Offen", "Open");
+function statusLabel(st: TaskStatus, t: (de: string, en: string) => string) {
+  return st === "approved" ? t("Bestanden", "Passed") : st === "submitted" ? t("Abgegeben – deine Lehrkraft prüft", "Submitted – your teacher is checking") : st === "revise" ? t("Überarbeiten", "Revise") : t("Offen", "Open");
 }
 
 function CityPanel({
@@ -2194,66 +2134,6 @@ function InventionFields({ piece, onUpdate }: { piece: CityPiece; onUpdate: (pat
         </select>
       </label>
     </div>
-  );
-}
-
-function TaskCard({ index, task, status, tutor, onGrade, onShow, onBoard, expanded }: { index: number; task: RoomTask; status: TaskStatus; tutor: boolean; onGrade: (taskId: string, status: TaskStatus) => void; onShow?: () => void; onBoard?: () => void; expanded?: boolean }) {
-  const t = useRoomT();
-  const tl = useContext(TaskLang);
-  const tx = (f: "title" | "body" | "hint") => taskIn(tl.room, task, f, tl.lang, tl.german);
-  const txLang = tl.german ? "de" : tl.lang;
-  const label: Record<TaskStatus, [string, string, string]> = {
-    open: ["Offen", "Open", "bg-[#1C120C]/6 text-[#1C120C]/60"],
-    submitted: ["Abgegeben – Lenguini prüft", "Submitted – Lenguini is checking", "bg-[#F6A160]/25 text-[#8F3A1F]"],
-    revise: ["Überarbeiten", "Revise", "bg-[#C65220]/12 text-[#C65220]"],
-    approved: ["Bestanden", "Passed", "bg-[#1C120C] text-[#F6A160]"],
-  };
-  const [de, en, cls] = label[status];
-  return (
-    <li className={`list-none rounded-xl border p-4 ${status === "approved" ? "border-[#1C120C]/10 bg-white/70" : "border-[#1C120C]/10 bg-white"}`}>
-      <div className="flex items-start justify-between gap-3">
-        <p className="text-[0.68rem] font-semibold uppercase tracking-[0.16em] text-[#C65220]/80">
-          {t("Aufgabe", "Task")} {index + 1}
-        </p>
-        <span className={`shrink-0 rounded-[2px] px-2 py-0.5 text-[0.68rem] font-semibold ${cls}`}>{t(de, en)}</span>
-      </div>
-      <div className="mt-1.5 flex items-start justify-between gap-3">
-        <p lang={txLang} className="font-semibold leading-snug">
-          {tx("title")}
-        </p>
-        {expanded && <GermanToggle className="-mt-0.5" />}
-      </div>
-      <p lang={txLang} className="mt-1 text-[0.88rem] leading-[1.45] text-[#4A2A18]">
-        {tx("body")}
-      </p>
-      {expanded && (
-        <>
-          <p className="mt-2 flex gap-2 rounded-lg bg-[#F26A21]/8 px-2.5 py-2 text-[0.82rem] leading-5 text-[#6B3B24]">
-            <span className="relative mt-0.5 h-5 w-5 shrink-0 overflow-hidden rounded-[2px] bg-[#F26A21]">
-              <Image src="/lenguini-face.png" width={20} height={20} alt="" className="h-full w-full object-cover" />
-            </span>
-            <span lang={txLang}>{tx("hint")}</span>
-          </p>
-        </>
-      )}
-      <div className="mt-3 flex flex-wrap gap-2">
-        {onShow && (
-          <button type="button" onClick={onShow} className={`${CHIP} bg-[#1C120C]/6 hover:bg-[#1C120C]/12`}>
-            {t("Im Raum zeigen", "Show in room")}
-          </button>
-        )}
-        {onBoard && (
-          <button type="button" onClick={onBoard} className={`${CHIP} bg-[#1C120C]/6 hover:bg-[#1C120C]/12`}>
-            {t("Am Whiteboard arbeiten", "Work on the whiteboard")}
-          </button>
-        )}
-        {!tutor && (status === "open" || status === "revise") && (
-          <button type="button" onClick={() => onGrade(task.id, "submitted")} className={`${CHIP} bg-[#F26A21] text-white hover:bg-[#C65220]`}>
-            {t("Abgeben", "Submit")}
-          </button>
-        )}
-      </div>
-    </li>
   );
 }
 

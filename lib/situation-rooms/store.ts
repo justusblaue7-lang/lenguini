@@ -1,5 +1,5 @@
 import { useSyncExternalStore } from "react";
-import { ROOMS, type RoomId } from "./rooms";
+import type { RoomId } from "./rooms";
 import type { TargetLang, VocabKey } from "./vocab";
 import { START_CITY, type CityPiece, type Scenario } from "./city";
 
@@ -70,13 +70,8 @@ export interface RecallState {
   marks: Record<string, RecallMark>;
 }
 
-export interface RoomProgress {
-  tasks: Record<string, TaskStatus>;
-}
-
 interface State {
   v: 1;
-  progress: Partial<Record<RoomId, RoomProgress>>;
   looks: Partial<Record<RoomId, RoomLook>>;
   lang: TargetLang | null;
   city?: { pieces: CityPiece[]; scenario: Scenario };
@@ -98,7 +93,7 @@ export const DEFAULT_LOOK: RoomLook = {
   added: [],
 };
 
-const EMPTY: State = { v: 1, progress: {}, looks: {}, lang: null };
+const EMPTY: State = { v: 1, looks: {}, lang: null };
 let state: State = EMPTY;
 let loaded = false;
 
@@ -168,39 +163,6 @@ export function useSituationState(): State {
 
 export function lookOf(s: State, id: RoomId): RoomLook {
   return { ...DEFAULT_LOOK, ...(s.looks[id] ?? {}) };
-}
-
-export function tasksOf(s: State, id: RoomId): Record<string, TaskStatus> {
-  return s.progress[id]?.tasks ?? {};
-}
-
-export function isUnlocked(s: State, id: RoomId): boolean {
-  const room = ROOMS.find((r) => r.id === id);
-  if (!room) return false;
-  const t = tasksOf(s, id);
-  return room.tasks.every((task) => t[task.id] === "approved");
-}
-
-export function setTaskStatus(id: RoomId, taskId: string, status: TaskStatus) {
-  load();
-  const tasks = { ...tasksOf(state, id), [taskId]: status };
-  commit({ ...state, progress: { ...state.progress, [id]: { tasks } } });
-}
-
-export function approveAll(id: RoomId) {
-  load();
-  const room = ROOMS.find((r) => r.id === id);
-  if (!room) return;
-  const tasks: Record<string, TaskStatus> = {};
-  room.tasks.forEach((t) => (tasks[t.id] = "approved"));
-  commit({ ...state, progress: { ...state.progress, [id]: { tasks } } });
-}
-
-export function resetProgress(id: RoomId) {
-  load();
-  const progress = { ...state.progress };
-  delete progress[id];
-  commit({ ...state, progress });
 }
 
 export function updateLook(id: RoomId, patch: Partial<RoomLook>) {

@@ -78,8 +78,6 @@ interface Props {
   /** Zeile über dem Titel (Standard: „Whiteboard“) */
   kicker?: string;
   t: (de: string, en: string) => string;
-  /** Aufgabe, aus der das Whiteboard geöffnet wurde (sonst die erste offene) */
-  focusTask?: string | null;
   /** Thema in der Mitte der Feynman-Vorlage (sonst das des Raums) */
   topic?: [string, string];
   /** leeres Board gleich mit der Feynman-Vorlage öffnen */
@@ -118,7 +116,7 @@ function withText(list: BoardItem[], id: string, raw: string): BoardItem[] {
   return list.map((i) => (i === cur ? { ...cur, text } : i));
 }
 
-export function Whiteboard({ roomId, boardId, letter, title, kicker, t, focusTask = null, topic, autoFeynman = false, brief, start, onSave, status, onClose }: Props) {
+export function Whiteboard({ roomId, boardId, letter, title, kicker, t, topic, autoFeynman = false, brief, start, onSave, status, onClose }: Props) {
   const key = boardId ?? roomId;
   // beim Öffnen laden (das Board wird je Schlüssel neu eingehängt); leer + Vorlage → Feynman
   const [initial] = useState<BoardDoc>(() => {
@@ -1392,7 +1390,7 @@ export function Whiteboard({ roomId, boardId, letter, title, kicker, t, focusTas
 
       {/* Aufgabenstellung */}
       <div className="pointer-events-none absolute right-4 top-[5.25rem] z-[3] flex justify-end flat:right-2 flat:top-[4.75rem] stack:max-md:left-2 stack:max-md:right-2 stack:max-md:top-[7.75rem]">
-        {brief ? brief(items) : <WhiteboardTask focus={focusTask} />}
+        {brief ? brief(items) : <WhiteboardTask />}
       </div>
 
       {/* Werkzeuge – auf dem Handy unter der Kopfzeile, bei wenig Höhe zweispaltig */}
