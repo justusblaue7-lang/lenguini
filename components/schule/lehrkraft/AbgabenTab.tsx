@@ -7,13 +7,23 @@
  */
 
 import { useEffect, useRef, useState } from "react";
-import { codeAnzeige, woerterIn, type AbgabeInhalt, type Auftrag, type Status } from "@/lib/schule/typen";
+import { codeAnzeige, istVollstaendig, woerterIn, type AbgabeInhalt, type Auftrag, type Status } from "@/lib/schule/typen";
 import { GEFAHR, HAUPT, KARTE, LEISE, Meldung, TEXTFELD, ZWEIT, anfrage, datumKurz } from "../ui";
-import type { Eingabe } from "./Editor";
+import type { Eingabe } from "./useAuftragBearbeiten";
 
 type Stand = { status: Status; abgabe: AbgabeInhalt | null; rueckmeldung: { text: string; at: number } | null; arbeitet?: boolean };
 type Person = { id: string; name: string; erstellt: number; aktiv: number; aufgaben: Record<string, Stand> };
 type Auswahl = { sid: string; tid: string | null };
+
+/**
+ * Getippte, noch nicht gesendete Rückmeldungen („<Auftrag>/<Person>/<Aufgabe>“) – bleiben beim
+ * Blättern zwischen Abgaben und Reitern erhalten, bis die Lehrkraft sie sendet
+ */
+const ENTWUERFE = new Map<string, string>();
+export const offeneRueckmeldungen = () => ENTWUERFE.size > 0;
+function verwirfEntwuerfe(anfang: string) {
+  for (const k of [...ENTWUERFE.keys()]) if (k.startsWith(anfang)) ENTWUERFE.delete(k);
+}
 
 const STATUS: Record<Status | "arbeitet" | "leer", { text: string; cls: string }> = {
   leer: { text: "–", cls: "text-[#1C120C]/30" },
@@ -38,7 +48,8 @@ export function AbgabenTab({ a, e, onNeu }: { a: Auftrag; e: Eingabe; onNeu: (n:
   const [auswahl, setAuswahl] = useState<Auswahl | null>(null);
   const [allesWeg, setAllesWeg] = useState<"frage" | "laeuft" | null>(null);
   const detail = useRef<HTMLDivElement>(null);
-  const aufgaben = e.aufgaben;
+  // unvollständige Aufgaben sehen Lernende (noch) nicht – außer, es gibt schon Abgaben dazu
+  const aufgaben = e.aufgaben.filter((t) => istVollstaendig(t) || liste?.some((p) => p.aufgaben[t.id]?.abgabe));
 
   // neu laden = Version erhöhen; sonst alle 30 Sekunden und beim Zurückkehren zur Seite
   const [version, setVersion] = useState(0);
@@ -95,6 +106,7 @@ export function AbgabenTab({ a, e, onNeu }: { a: Auftrag; e: Eingabe; onNeu: (n:
     const r = await anfrage(`/api/schule/auftraege/${a.id}/abgaben`, { method: "DELETE" });
     setAllesWeg(null);
     if (!r.ok) return setFehler(r.fehler);
+    verwirfEntwuerfe(`${a.id}/`);
     setAuswahl(null);
     setVersion((v) => v + 1);
   };
@@ -209,7 +221,7 @@ export function AbgabenTab({ a, e, onNeu }: { a: Auftrag; e: Eingabe; onNeu: (n:
             onWeiter={() => waehle(weiter)}
             onSchliessen={() => setAuswahl(null)}
             onPerson={() => waehle({ sid: person.id, tid: null })}
-            onAufgaben={(x) => aktualisiere(person.id, (p) => ({ ...p, aufgaben: Object.fromEntries(Object.entries(x).map(([tid, st]) => [tid, { ...st, arbeitet: p.aufgaben[tid]?.arbeitet }])) }))}
+            onAufgaben={(x) => aktualisiere(person.id, (p) => ({ ...p, aufgaben: x }))}
           />
         )}
         {person && auswahl && !auswahl.tid && (
@@ -221,6 +233,7 @@ export function AbgabenTab({ a, e, onNeu }: { a: Auftrag; e: Eingabe; onNeu: (n:
             onAufgabe={(tid) => waehle({ sid: person.id, tid })}
             onSchliessen={() => setAuswahl(null)}
             onGeloescht={() => {
+              verwirfEntwuerfe(`${a.id}/${person.id}/`);
               setAuswahl(null);
               aktualisiere(person.id, () => null);
             }}
@@ -275,17 +288,31 @@ function AbgabeAnsicht({
   onPerson: () => void;
   onAufgaben: (x: Record<string, Stand>) => void;
 }) {
-  const [text, setText] = useState(stand?.rueckmeldung?.text ?? "");
+  const gesendet = stand?.rueckmeldung?.text ?? "";
+  const schluessel = `${a.id}/${person.id}/${aufgabe.id}`;
+  const [text, setText] = useState(() => ENTWUERFE.get(schluessel) ?? gesendet);
   const [busy, setBusy] = useState(false);
   const [fehler, setFehler] = useState<string | null>(null);
   const ab = stand?.abgabe;
+  const ungesendet = text.trim() !== gesendet.trim();
 
+  const schreibe = (s: string) => {
+    setText(s);
+    if (s.trim() === gesendet.trim()) ENTWUERFE.delete(schluessel);
+    else ENTWUERFE.set(schluessel, s);
+  };
   const setze = async (status: Status) => {
     setBusy(true);
     setFehler(null);
-    const r = await anfrage<{ aufgaben: Record<string, Stand> }>(`/api/schule/auftraege/${a.id}/abgaben/${person.id}`, { method: "PATCH", json: { aufgabe: aufgabe.id, status, text } });
+    const r = await anfrage<{ aufgaben: Record<string, Stand> }>(`/api/schule/auftraege/${a.id}/abgaben/${person.id}`, { method: "PATCH", json: { aufgabe: aufgabe.id, status, text, gesehen: ab?.at } });
     setBusy(false);
-    if (!r.ok) return setFehler(r.fehler);
+    if (!r.ok) {
+      // inzwischen neu abgegeben: gleich die neue Fassung zeigen, die getippte Rückmeldung bleibt
+      const neu = (r.daten as { aufgaben?: Record<string, Stand> } | null)?.aufgaben;
+      if (r.status === 409 && neu) onAufgaben(neu);
+      return setFehler(r.fehler);
+    }
+    ENTWUERFE.delete(schluessel);
     onAufgaben(r.daten.aufgaben);
   };
 
@@ -362,8 +389,8 @@ function AbgabeAnsicht({
           <label htmlFor="rueckmeldung" className="block text-[0.84rem] font-semibold text-[#1C120C]/75">
             Rückmeldung an {person.name}
           </label>
-          <textarea id="rueckmeldung" value={text} onChange={(ev) => setText(ev.target.value)} rows={6} maxLength={4000} placeholder="Was ist gelungen? Was soll noch besser werden?" className={`${TEXTFELD} mt-1.5`} />
-          <p className="mt-1 text-[0.78rem] leading-5 text-[#1C120C]/50">Erscheint im Raum bei der Aufgabe. Bei „Überarbeiten“ kann {person.name} neu abgeben.</p>
+          <textarea id="rueckmeldung" value={text} onChange={(ev) => schreibe(ev.target.value)} rows={6} maxLength={4000} placeholder="Was ist gelungen? Was soll noch besser werden?" className={`${TEXTFELD} mt-1.5`} />
+          <p className="mt-1 text-[0.78rem] leading-5 text-[#1C120C]/50">Erscheint in der Übersicht und im Raum bei der Aufgabe. Bei „Überarbeiten“ kann {person.name} neu abgeben.</p>
           <div className="mt-3 flex flex-wrap gap-2">
             <button type="button" disabled={busy} onClick={() => void setze("approved")} className={HAUPT}>
               Bestanden
@@ -377,7 +404,11 @@ function AbgabeAnsicht({
               Bewertung zurücknehmen
             </button>
           )}
-          {stand.rueckmeldung && <p className="mt-2 text-[0.78rem] text-[#1C120C]/50">Rückmeldung gespeichert am {datumKurz(stand.rueckmeldung.at)}</p>}
+          {ungesendet ? (
+            <p className="mt-2 text-[0.8rem] font-semibold text-[#A3360F]">Noch nicht gesendet – {person.name} sieht die Rückmeldung nach „Bestanden“ oder „Überarbeiten“.</p>
+          ) : (
+            stand.rueckmeldung && <p className="mt-2 text-[0.78rem] text-[#1C120C]/50">Rückmeldung gesendet am {datumKurz(stand.rueckmeldung.at)}</p>
+          )}
           {fehler && (
             <div className="mt-3">
               <Meldung art="fehler">{fehler}</Meldung>

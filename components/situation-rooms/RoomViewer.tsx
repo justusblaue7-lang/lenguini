@@ -48,7 +48,8 @@ import { loadLengione, saveLengione, type LengioneState } from "@/lib/situation-
 import type { KompassApi } from "./Berufskompass";
 import { useAuftrag } from "@/components/schule/AuftragKontext";
 import { AuftragKarte } from "@/components/schule/AuftragKarte";
-import { MODELL } from "@/lib/schule/raum";
+import { useSpeicherText } from "@/components/schule/Fassungen";
+import { MODELL, nummernKurz } from "@/lib/schule/raum";
 
 // Das Whiteboard erst laden, wenn es jemand öffnet
 const Whiteboard = dynamic(() => import("./whiteboard/Whiteboard").then((m) => m.Whiteboard), { ssr: false });
@@ -133,7 +134,29 @@ function RecallIcon() {
 }
 
 
-export default function RoomViewer({ roomId, onClose, onSwitch, initialSpot }: { roomId: RoomId; onClose: () => void; onSwitch: (id: RoomId) => void; initialSpot?: string }) {
+/** Handy und hochkantes Tablet – wie die Variante „phone“ in app/globals.css */
+const NARROW = "(max-width: 1023.98px), (max-height: 520px)";
+
+/** Warum es keinen 3D-Raum gibt: Das Gerät kann es nicht, er ließ sich nicht laden, oder so gewollt */
+type NoRoom = "webgl" | "load" | "flat";
+
+export default function RoomViewer({
+  roomId,
+  onClose,
+  onSwitch,
+  initialSpot,
+  startTask,
+  flat = false,
+}: {
+  roomId: RoomId;
+  onClose: () => void;
+  onSwitch: (id: RoomId) => void;
+  initialSpot?: string;
+  /** Auftrag: gleich zu dieser Aufgabe gehen (in der Übersicht gewählt) */
+  startTask?: string;
+  /** Auftrag ohne 3D-Raum bearbeiten (ältere Geräte, Vorlesehilfe): Aufgaben, Whiteboard und Material */
+  flat?: boolean;
+}) {
   const t = useRoomT();
   const tv = useRoomTv();
   const { locale } = useLocale();
@@ -161,8 +184,10 @@ export default function RoomViewer({ roomId, onClose, onSwitch, initialSpot }: {
   const closeRef = useRef<HTMLButtonElement>(null);
   const headRef = useRef<HTMLDivElement>(null);
 
-  const [failed, setFailed] = useState(false);
-  const [mode, setMode] = useState<Mode>("explore");
+  const [failed, setFailed] = useState<NoRoom | null>(flat ? "flat" : null);
+  // Auftrag ohne 3D-Raum: Die Aufgabenliste ist dann die ganze Ansicht und bleibt immer offen
+  const ohneRaum = !!failed && !!auftrag;
+  const [mode, setMode] = useState<Mode>(flat ? "project" : "explore");
   const [hover, setHover] = useState<PickInfo | null>(null);
   const [word, setWord] = useState<{ key: VocabKey; x: number; y: number } | null>(null);
   const [inspecting, setInspecting] = useState<string | null>(null);
@@ -174,6 +199,13 @@ export default function RoomViewer({ roomId, onClose, onSwitch, initialSpot }: {
   // Handy: Werkzeuge und Objekttexte öffnen sich nur auf Wunsch
   const [menu, setMenu] = useState(false);
   const [details, setDetails] = useState(false);
+  // aus der Aufgabenliste gewählt: diese Aufgabe steht im Feld des Gegenstands ganz oben
+  const startSpot = (startTask && auftrag?.quelle(startTask)?.objekt) || null;
+  const zurAufgabe = useRef<string | null>(startSpot && startTask ? startTask : null);
+  const [fokus, setFokus] = useState<{ task: string | null; n: number }>(flat && startTask ? { task: startTask, n: 1 } : { task: null, n: 0 });
+  // Auftrag: Wer von einer Aufgabe aus ans Regal, zu Lenguini oder ans Modell geht, steht beim
+  // Schließen wieder bei ihr. Geht man selbst weiter, vergisst onInspect das.
+  const [herkunft, setHerkunft] = useState<string | null>(null);
   const [plan, setPlan] = useState<PlanData | null>(null);
   const [celebrate, setCelebrate] = useState<RoomId | null>(null);
   const [citySel, setCitySel] = useState<string | null>(null);
@@ -182,6 +214,9 @@ export default function RoomViewer({ roomId, onClose, onSwitch, initialSpot }: {
   const [board, setBoard] = useState(false);
   const [bench, setBench] = useState(false);
   const [boardTask, setBoardTask] = useState<string | null>(null);
+  // Auftrag: Stand des Whiteboards beim Öffnen
+  const [boardStart, setBoardStart] = useState<BoardDoc | undefined>(undefined);
+  const speicherText = useSpeicherText();
   const [recallOpen, setRecallOpen] = useState(false);
   const [shelfOpen, setShelfOpen] = useState(false);
   const [reading, setReading] = useState<ShelfDoc | null>(null);
@@ -224,19 +259,56 @@ export default function RoomViewer({ roomId, onClose, onSwitch, initialSpot }: {
 
   const say = (text: string) => setBubble((b) => ({ text, n: (b?.n ?? 0) + 1 }));
 
+  // Auftrag: jede Aufgabe hat ihr eigenes Whiteboard – ohne gewählte Aufgabe das der ersten offenen
+  // (zuerst die, die am Whiteboard bearbeitet werden)
+  const boardDefault = auftrag
+    ? (roomTasks.find((x) => tasks[x.id] !== "approved" && auftrag.quelle(x.id)?.bearbeitung === "whiteboard") ?? roomTasks.find((x) => tasks[x.id] !== "approved") ?? roomTasks[0])?.id ?? null
+    : null;
+  const boardFor = boardTask ?? boardDefault;
+  const boardKey = auftrag ? auftrag.boardKey(boardFor ?? "notizen") : roomId;
+  const boardRev = auftrag?.boardRev(boardFor ?? "notizen") ?? 0;
+  const readBoard = () => (auftrag ? auftrag.board(boardFor ?? "notizen") : loadBoard(roomId));
+  const showBoard = (task = boardFor) => {
+    if (auftrag) {
+      // ab jetzt fest bei dieser Aufgabe, auch wenn sich inzwischen ändert, welche die erste offene ist
+      setBoardTask(task);
+      setBoardStart(auftrag.boardOeffnen(task ?? "notizen"));
+    }
+    setBoard(true);
+  };
+  // Ohne 3D-Raum bleiben im Auftrag die Aufgaben: Die Liste zeigt sie dann samt Antwortfeld
+  const noRoom = (why: NoRoom) => {
+    setFailed(why);
+    if (!auftrag) return;
+    setMode("project");
+    const task = zurAufgabe.current;
+    zurAufgabe.current = null;
+    if (task) setFokus((f) => ({ task, n: f.n + 1 }));
+  };
+
+  // Aufgaben je Gegenstand (im Auftrag können es mehrere sein – oder keine)
+  const spotTasks: Record<string, RoomTask[]> = {};
+  for (const task of roomTasks) (spotTasks[task.spot] ??= []).push(task);
+  // Handy: Im Auftrag öffnet ein Gegenstand mit Aufgaben gleich sein Feld, sonst erst auf Wunsch
+  const taskFirst = (spot: string | null) => !!auftrag && !!spot && !!spotTasks[spot];
+  // Nummer am Gegenstand: im Auftrag die der Aufgaben („Aufgabe 3“ ist Marker 3), ohne Aufgabe keine
+  const spotLabel = (spot: string, i: number) => (auftrag ? nummernKurz((spotTasks[spot] ?? []).map((x) => roomTasks.indexOf(x) + 1)) : `${i + 1}`);
+
   // Neueste Werte für Engine-Rückrufe (außerhalb des Renderns aktualisiert)
-  const latest = useRef({ roomId, lang, look, placeName, mode, works: cityEval.works, t, say, initialSpot, reduced, boardOn, modelOn });
+  const latest = useRef({ roomId, lang, look, placeName, mode, works: cityEval.works, t, say, initialSpot, reduced, boardOn, modelOn, readBoard, showBoard, taskFirst, noRoom });
   useLayoutEffect(() => {
-    latest.current = { roomId, lang, look, placeName, mode, works: cityEval.works, t, say, initialSpot, reduced, boardOn, modelOn };
+    latest.current = { roomId, lang, look, placeName, mode, works: cityEval.works, t, say, initialSpot, reduced, boardOn, modelOn, readBoard, showBoard, taskFirst, noRoom };
   });
 
   // Engine starten (einmal je Überlagerung)
   useEffect(() => {
+    if (flat) return;
     let alive = true;
     (async () => {
+      const mod = await import("@/lib/situation-rooms/engine").catch(() => null);
+      if (!alive || !canvasRef.current) return;
+      if (!mod) return latest.current.noRoom("load"); // keine Verbindung
       try {
-        const mod = await import("@/lib/situation-rooms/engine");
-        if (!alive || !canvasRef.current) return;
         const eng = new mod.RoomViewer(
           canvasRef.current,
           {
@@ -249,7 +321,15 @@ export default function RoomViewer({ roomId, onClose, onSwitch, initialSpot }: {
             },
             onInspect: (spot) => {
               setInspecting(spot);
-              setDetails(false);
+              setHerkunft(null);
+              const narrow = window.matchMedia(NARROW).matches;
+              setDetails(narrow && latest.current.taskFirst(spot));
+              // auf dem Handy liegt die Aufgabenliste vor dem Raum: Sie weicht dem Gegenstand
+              if (narrow && spot) setMode((m) => (m === "project" ? "explore" : m));
+              // beim Laden meldet die Engine erst „nichts gewählt“ – die gewünschte Aufgabe bleibt bis zum Gegenstand
+              const task = spot ? zurAufgabe.current : null;
+              if (spot) zurAufgabe.current = null;
+              setFokus((f) => ({ task, n: f.n + 1 }));
               setMenu(false);
               setOnWall(engineRef.current?.isWall(spot) ?? false);
               if (spot) {
@@ -268,9 +348,9 @@ export default function RoomViewer({ roomId, onClose, onSwitch, initialSpot }: {
                 return;
               }
               // Die Kamera fliegt vor die Tafel, dann öffnet sich das Whiteboard
-              if (spot === "whiteboard") window.setTimeout(() => setBoard(true), latest.current.reduced ? 0 : 480);
-              // … vor die Werkbank der Ideenwerkstatt, dann öffnet sich der Baukasten
-              if (spot === "prototypen" && latest.current.roomId === "business" && latest.current.modelOn) window.setTimeout(() => setBench(true), latest.current.reduced ? 0 : 480);
+              if (spot === "whiteboard") window.setTimeout(() => latest.current.showBoard(), latest.current.reduced ? 0 : 480);
+              // … vor die Werkbank der Ideenwerkstatt, dann öffnet sich der Baukasten (er läge sonst über der Aufgabe)
+              if (spot === "prototypen" && latest.current.roomId === "business" && latest.current.modelOn && !latest.current.taskFirst(spot)) window.setTimeout(() => setBench(true), latest.current.reduced ? 0 : 480);
               // … vor den Karteischrank, dann öffnet sich der Fragenkatalog
               if (spot === "recall") window.setTimeout(() => setRecallOpen(true), latest.current.reduced ? 0 : 420);
               // … vor das Bücherregal, dann öffnet sich das Regal mit den Texten
@@ -316,7 +396,7 @@ export default function RoomViewer({ roomId, onClose, onSwitch, initialSpot }: {
         engineRef.current = eng;
         setEngineTick((n) => n + 1);
       } catch {
-        if (alive) setFailed(true);
+        latest.current.noRoom("webgl");
       }
     })();
     return () => {
@@ -331,10 +411,25 @@ export default function RoomViewer({ roomId, onClose, onSwitch, initialSpot }: {
   // „Zur Aufgabe“ & Co., solange der Raum noch lädt (langsame Schulrechner): der Wunsch wird gemerkt
   // und nach dem Laden erfüllt, statt still zu verpuffen
   const geladen = useRef(false);
-  const wartet = useRef<string | null>(null);
-  const zeige = (spot: string) => {
+  const wartet = useRef<string | null>(startSpot);
+  const zeige = (spot: string, task?: string) => {
+    zurAufgabe.current = task ?? null;
     if (geladen.current && engineRef.current) engineRef.current.inspect(spot);
     else wartet.current = spot;
+  };
+  /** Auftrag: die Aufgabe, vor der man steht – oder von der man zum offenen Werkzeug kam */
+  const beiAufgabe = (): string | null => {
+    const da = (auftrag && inspecting && spotTasks[inspecting]) || [];
+    const task = da.find((x) => x.id === fokus.task) ?? da.find((x) => tasks[x.id] !== "approved") ?? da[0];
+    return task?.id ?? herkunft;
+  };
+  /** Werkzeug zu: zurück zur Aufgabe, von der man kam (false: es gab keine) */
+  const zurAufgabeZurueck = () => {
+    const task = roomTasks.find((x) => x.id === herkunft);
+    if (herkunft) setHerkunft(null);
+    if (!task || failed) return false;
+    zeige(task.spot, task.id);
+    return true;
   };
 
   // Raum laden (bei Raum- oder Sprachwechsel)
@@ -366,32 +461,24 @@ export default function RoomViewer({ roomId, onClose, onSwitch, initialSpot }: {
         } else window.setTimeout(() => eng.tutorGesture("wave"), 700);
       })
       .catch(() => {
-        if (alive) setFailed(true);
+        if (alive) latest.current.noRoom("load");
       });
     return () => {
       alive = false;
     };
   }, [loadKey, roomId, lang]);
 
-  // Auftrag: jede Aufgabe hat ihr eigenes Whiteboard – ohne gewählte Aufgabe das der ersten offenen
-  // (zuerst die, die am Whiteboard bearbeitet werden)
-  const boardDefault = auftrag
-    ? (roomTasks.find((x) => tasks[x.id] !== "approved" && auftrag.quelle(x.id)?.bearbeitung === "whiteboard") ?? roomTasks.find((x) => tasks[x.id] !== "approved") ?? roomTasks[0])?.id ?? null
-    : null;
-  const boardFor = boardTask ?? boardDefault;
-  const boardKey = auftrag ? auftrag.boardKey(boardFor ?? "notizen") : roomId;
-
   // Das eigene Board als Vorschau auf die Tafel im Raum legen
   useEffect(() => {
     if (!ready) return;
     let alive = true;
-    boardPreview(loadBoard(boardKey)).then((cv) => {
+    boardPreview(latest.current.readBoard()).then((cv) => {
       if (alive) engineRef.current?.setBoardImage(cv);
     });
     return () => {
       alive = false;
     };
-  }, [ready, boardKey]);
+  }, [ready, boardKey, boardRev]);
 
   // Solange das Whiteboard oder ein Text offen ist, ruht der Raum (spart Akku und GPU)
   useEffect(() => {
@@ -441,13 +528,21 @@ export default function RoomViewer({ roomId, onClose, onSwitch, initialSpot }: {
 
   const closeBoard = (doc: BoardDoc) => {
     setBoard(false);
-    engineRef.current?.leaveInspect();
-    if (auftrag && boardFor) auftrag.boardFertig(boardFor, doc);
+    // Im Auftrag gehört jedes Whiteboard zu einer Aufgabe: Dort wird abgegeben und, falls es zwei
+    // Fassungen gibt, entschieden – „Fertig“ führt deshalb immer zu ihr
+    const task = auftrag && !failed ? roomTasks.find((x) => x.id === boardFor) : undefined;
+    if (task) zeige(task.spot, task.id);
+    else engineRef.current?.leaveInspect();
+    auftrag?.boardFertig(boardFor ?? "notizen", doc);
     boardPreview(doc).then((cv) => engineRef.current?.setBoardImage(cv));
   };
-  // Whiteboard: aus einer Aufgabe heraus geöffnet, zeigt es genau diese Aufgabe an
+  // Whiteboard: aus einer Aufgabe heraus geöffnet, zeigt es genau diese Aufgabe an. Im Auftrag ist es
+  // sonst das der Aufgabe, vor der man steht, und dann das zuletzt benutzte (es hängt an der Wand)
   const openBoard = (taskId?: string) => {
-    setBoardTask(taskId ?? null);
+    const zuletzt = boardTask && tasks[boardTask] !== "approved" ? boardTask : null;
+    const wahl = taskId ?? (auftrag ? beiAufgabe() ?? zuletzt : null);
+    if (failed) return showBoard(wahl ?? boardDefault);
+    setBoardTask(wahl);
     setMode("explore");
     setTutorOpen(false);
     engineRef.current?.inspect("whiteboard");
@@ -602,6 +697,7 @@ export default function RoomViewer({ roomId, onClose, onSwitch, initialSpot }: {
   const leaveInspect = useCallback(() => engineRef.current?.leaveInspect(), []);
   // Recall: der Knopf öffnet das Panel (im Raum steht dafür kein eigener Gegenstand mehr)
   const openRecall = () => {
+    const von = beiAufgabe();
     setTutorOpen(false);
     setShelfOpen(false);
     setFilmOpen(false);
@@ -609,24 +705,27 @@ export default function RoomViewer({ roomId, onClose, onSwitch, initialSpot }: {
     setBerufOpen(false);
     if (inspecting) leaveInspect();
     setRecallOpen(true);
+    setHerkunft(von);
   };
   const closeRecall = () => {
     setRecallOpen(false);
-    if (inspecting === "recall") leaveInspect();
+    if (!zurAufgabeZurueck() && inspecting === "recall") leaveInspect();
   };
   // Bücherregal: der Knopf fliegt zum Regal im Raum, dort öffnet sich das Panel (onInspect)
   const openShelf = () => {
+    const von = beiAufgabe();
     setTutorOpen(false);
     setRecallOpen(false);
     setFilmOpen(false);
     setVerlagOpen(false);
     setBerufOpen(false);
-    if (engineRef.current && inspecting !== "shelf") engineRef.current.inspect("shelf");
+    if (engineRef.current && !failed && inspecting !== "shelf") engineRef.current.inspect("shelf");
     else setShelfOpen(true);
+    setHerkunft(von);
   };
   const closeShelf = () => {
     setShelfOpen(false);
-    if (inspecting === "shelf") leaveInspect();
+    if (!zurAufgabeZurueck() && inspecting === "shelf") leaveInspect();
   };
   // Filmset (Raum E): die Engine rechnet, die Oberfläche fragt nur in Ereignissen nach
   const filmApi = useMemo<FilmApi>(
@@ -651,14 +750,21 @@ export default function RoomViewer({ roomId, onClose, onSwitch, initialSpot }: {
     eng?.setFilm(next);
   };
   const openFilm = (tab?: FilmTab) => {
+    const von = beiAufgabe();
     if (tab) setFilmTab(tab);
     setMode("explore");
     setTutorOpen(false);
     setRecallOpen(false);
     setShelfOpen(false);
     setFilmOpen(true);
+    setHerkunft(von);
+  };
+  const closeFilm = () => {
+    setFilmOpen(false);
+    zurAufgabeZurueck();
   };
   const openFinder = () => {
+    const von = beiAufgabe();
     setTutorOpen(false);
     setRecallOpen(false);
     setShelfOpen(false);
@@ -666,10 +772,13 @@ export default function RoomViewer({ roomId, onClose, onSwitch, initialSpot }: {
     setMode("explore");
     setFinder(true);
     engineRef.current?.filmView(true);
+    setHerkunft(von);
   };
   const closeFinder = () => {
     setFinder(false);
     engineRef.current?.filmView(false);
+    // War das Filmset offen, ist es jetzt wieder da – sonst geht es zurück zur Aufgabe
+    if (!filmOpen) zurAufgabeZurueck();
   };
   const goRoom = (id: RoomId) => {
     setFinder(false);
@@ -688,6 +797,7 @@ export default function RoomViewer({ roomId, onClose, onSwitch, initialSpot }: {
   };
   // der Knopf fliegt an Legerios Theke, dort öffnet sich das Panel (onInspect)
   const openVerlag = () => {
+    const von = beiAufgabe();
     setMode("explore");
     setTutorOpen(false);
     setRecallOpen(false);
@@ -695,24 +805,40 @@ export default function RoomViewer({ roomId, onClose, onSwitch, initialSpot }: {
     setFilmOpen(false);
     if (engineRef.current && inspecting !== "verlag") engineRef.current.inspect("verlag");
     else setVerlagOpen(true);
+    setHerkunft(von);
   };
   const closeVerlag = () => {
     setVerlagOpen(false);
     setVerlagOverlay(false);
-    if (inspecting === "verlag") leaveInspect();
+    if (!zurAufgabeZurueck() && inspecting === "verlag") leaveInspect();
   };
   // Berufskompass (Raum A): der Knopf fliegt an den Kompass, dort öffnet sich das Panel (onInspect)
   const openBeruf = () => {
+    const von = beiAufgabe();
     setMode("explore");
     setTutorOpen(false);
     setRecallOpen(false);
     setShelfOpen(false);
     if (engineRef.current && inspecting !== "kompass") engineRef.current.inspect("kompass");
     else setBerufOpen(true);
+    setHerkunft(von);
   };
   const closeBeruf = () => {
     setBerufOpen(false);
-    if (inspecting === "kompass") leaveInspect();
+    if (!zurAufgabeZurueck() && inspecting === "kompass") leaveInspect();
+  };
+  // Werkbank (Raum F): an einem Gegenstand mit Aufgaben bleibt man nach dem Bauen stehen
+  const closeBench = () => {
+    setBench(false);
+    if ((inspecting === "prototypen" || inspecting === "zerlegt") && !taskFirst(inspecting)) leaveInspect();
+  };
+  const closeTutor = () => {
+    setTutorOpen(false);
+    zurAufgabeZurueck();
+  };
+  // Gegenstand verlassen: im Auftrag aus dem Stadtmodell zurück zur Aufgabe, sonst in den Raum
+  const verlassen = () => {
+    if (!zurAufgabeZurueck()) leaveInspect();
   };
   // Stadtparlament (Raum B): Änderung übernehmen und im Browser speichern
   const changeLengione = (s: LengioneState) => {
@@ -726,6 +852,11 @@ export default function RoomViewer({ roomId, onClose, onSwitch, initialSpot }: {
     setShelfOpen(false);
     setParlOpen(true);
   };
+  const zu = { finder: closeFinder, recall: closeRecall, shelf: closeShelf, verlag: closeVerlag, beruf: closeBeruf, film: closeFilm, tutor: closeTutor, objekt: verlassen };
+  const schliesse = useRef(zu);
+  useLayoutEffect(() => {
+    schliesse.current = zu;
+  });
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.key !== "Escape" || board || bench || verlagBusy || parlShown) return;
@@ -736,34 +867,24 @@ export default function RoomViewer({ roomId, onClose, onSwitch, initialSpot }: {
         el.blur();
         return;
       }
-      if (finder) {
-        setFinder(false);
-        engineRef.current?.filmView(false);
-      } else if (word) setWord(null);
+      const zu = schliesse.current;
+      if (finder) zu.finder();
+      else if (word) setWord(null);
       else if (citySel) engineRef.current?.cityDeselect();
-      else if (inspecting === "recall" || recallOpen) {
-        setRecallOpen(false);
-        if (inspecting === "recall") leaveInspect();
-      } else if (inspecting === "shelf" || shelfOpen) {
-        setShelfOpen(false);
-        if (inspecting === "shelf") leaveInspect();
-      } else if (inspecting === "verlag" || verlagShown) {
-        setVerlagOpen(false);
-        if (inspecting === "verlag") leaveInspect();
-      } else if (inspecting === "kompass" || berufShown) {
-        setBerufOpen(false);
-        if (inspecting === "kompass") leaveInspect();
-      }
-      else if (inspecting) leaveInspect();
-      else if (filmOpen) setFilmOpen(false);
-      else if (tutorOpen) setTutorOpen(false);
+      else if (inspecting === "recall" || recallOpen) zu.recall();
+      else if (inspecting === "shelf" || shelfOpen) zu.shelf();
+      else if (inspecting === "verlag" || verlagShown) zu.verlag();
+      else if (inspecting === "kompass" || berufShown) zu.beruf();
+      else if (inspecting) zu.objekt();
+      else if (filmOpen) zu.film();
+      else if (tutorOpen) zu.tutor();
       else if (selected) engineRef.current?.deselect();
-      else if (mode !== "explore") setMode("explore");
+      else if (mode !== "explore" && !ohneRaum) setMode("explore");
       else onClose();
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [word, inspecting, selected, mode, onClose, leaveInspect, tutorOpen, recallOpen, shelfOpen, citySel, board, bench, finder, filmOpen, verlagShown, verlagBusy, parlShown, berufShown]);
+  }, [word, inspecting, selected, mode, ohneRaum, onClose, tutorOpen, recallOpen, shelfOpen, citySel, board, bench, finder, filmOpen, verlagShown, verlagBusy, parlShown, berufShown]);
 
 
   useEffect(() => {
@@ -797,28 +918,28 @@ export default function RoomViewer({ roomId, onClose, onSwitch, initialSpot }: {
     say(t("Alle vier bestanden – der Raum gehört dir!", "All four passed – the room is yours!"));
   };
 
-  // Aufgaben je Gegenstand (im Auftrag können es mehrere sein – oder keine)
-  const spotTasks: Record<string, RoomTask[]> = {};
-  for (const task of roomTasks) (spotTasks[task.spot] ??= []).push(task);
-
   const approvedCount = roomTasks.filter((task) => tasks[task.id] === "approved").length;
-  const waiting = roomTasks.filter((task) => tasks[task.id] === "submitted").length;
+  // Zähler bei Lenguini: öffentlich, was er prüfen soll – im Auftrag, wozu es eine Rückmeldung gibt
+  const waiting = roomTasks.filter((task) => tasks[task.id] === (auftrag ? "revise" : "submitted")).length;
   const inspectSpot = inspecting ? room.spots.find((s) => s.id === inspecting) ?? null : null;
   const inspectTasks = inspecting ? spotTasks[inspecting] ?? [] : [];
   const spotIndex = inspecting ? room.spots.findIndex((s) => s.id === inspecting) : -1;
   const isModel = roomId === "zukunft" && inspecting === "modell" && modelOn;
+  const zurueckText = herkunft ? tv("Zurück zu Aufgabe {n}", "Back to task {n}", { n: roomTasks.findIndex((x) => x.id === herkunft) + 1 }) : t("Zurück in den Raum", "Back to the room");
   // Modell des Raums aus einer Aufgabe heraus öffnen
   const modelName = t(MODELL[roomId].de, MODELL[roomId].en);
-  const openModel = () => {
-    if (roomId === "job") return openBeruf();
+  const modelText = t(MODELL[roomId].auf.de, MODELL[roomId].auf.en);
+  const openModel = (taskId: string) => {
+    // Stadtparlament und Werkbank legen sich über den Raum – man bleibt bei der Aufgabe stehen
     if (roomId === "frieden") return openParl();
-    if (roomId === "bestseller") return openVerlag();
-    if (roomId === "studio") {
-      if (inspecting) leaveInspect();
-      return openFilm();
-    }
     if (roomId === "business") return setBench(true);
-    engineRef.current?.inspect("modell");
+    if (roomId === "job") openBeruf();
+    else if (roomId === "bestseller") openVerlag();
+    else if (roomId === "studio") {
+      if (inspecting) leaveInspect();
+      openFilm();
+    } else engineRef.current?.inspect("modell");
+    setHerkunft(taskId);
   };
 
   // Rückmeldungen der Lehrkraft (Abfrage im Hintergrund): Lenguini freut sich mit bzw. zeigt darauf
@@ -860,14 +981,14 @@ export default function RoomViewer({ roomId, onClose, onSwitch, initialSpot }: {
     const next = room.spots[(spotIndex + 1) % room.spots.length];
     engineRef.current?.inspect(next.id);
   };
-  const panelOpen = mode !== "explore" || tutorOpen || recallOpen || shelfOpen || filmShown || verlagShown || berufShown;
+  const panelOpen = (mode !== "explore" && !ohneRaum) || tutorOpen || recallOpen || shelfOpen || filmShown || verlagShown || berufShown;
   // Menü auf dem Handy
   const phoneTool = (id: PhoneTool) => {
     if (id === "board") return openBoard();
     if (id === "recall") return recallOpen ? closeRecall() : openRecall();
     if (id === "shelf") return shelfOpen ? closeShelf() : openShelf();
     if (id === "film") {
-      if (filmShown) return setFilmOpen(false);
+      if (filmShown) return closeFilm();
       if (inspecting) leaveInspect();
       return openFilm();
     }
@@ -875,10 +996,10 @@ export default function RoomViewer({ roomId, onClose, onSwitch, initialSpot }: {
     if (id === "kompass") return berufShown ? closeBeruf() : openBeruf();
     if (id === "parlament") return openParl();
     if (id === "tutor") {
-      if (tutorOpen) return setTutorOpen(false);
+      if (tutorOpen) return closeTutor();
       setRecallOpen(false);
       setShelfOpen(false);
-      setMode("explore");
+      if (!ohneRaum) setMode("explore");
       return askTutor();
     }
     setRecallOpen(false);
@@ -887,10 +1008,14 @@ export default function RoomViewer({ roomId, onClose, onSwitch, initialSpot }: {
     setFilmOpen(false);
     setVerlagOpen(false);
     setBerufOpen(false);
+    // Knopf unten rechts aus einem Werkzeug heraus: erst zur Aufgabe zurück, von der man kam
+    if (id === "explore" && zurAufgabeZurueck()) return;
+    setHerkunft(null);
     if (inspecting) leaveInspect();
-    setMode(id === "project" && mode === "project" ? "explore" : id);
+    setMode(ohneRaum ? "project" : id === "project" && mode === "project" ? "explore" : id);
   };
   const askTutor = () => {
+    const von = beiAufgabe();
     setRecallOpen(false);
     setShelfOpen(false);
     setFilmOpen(false);
@@ -898,30 +1023,55 @@ export default function RoomViewer({ roomId, onClose, onSwitch, initialSpot }: {
     setBerufOpen(false);
     setTutorOpen(true);
     engineRef.current?.talkToTutor();
+    setHerkunft(von);
   };
 
   const hoverWord = hover?.vocab ? VOCAB[hover.vocab] : null;
   const hoverSpot = hover?.spot ? room.spots.find((s) => s.id === hover.spot) : null;
   const other = (k: VocabKey) => VOCAB[k][lang === locale ? (locale === "de" ? "en" : "de") : locale];
 
+  const cityPanel = isModel && (
+    <CityPanel
+      pieces={city.pieces}
+      evalResult={cityEval}
+      heat={city.scenario === "hitze"}
+      selected={citySel}
+      lang={lang}
+      onAdd={(k) => engineRef.current?.cityAdd(k, k === "idee" ? { label: t("Neue Idee", "New idea"), boost: "klima" } : {})}
+      onRotate={(id) => engineRef.current?.cityRotate(id)}
+      onRemove={(id) => engineRef.current?.cityRemove(id)}
+      onUpdate={(id, patch) => setCityPieces(city.pieces.map((p) => (p.id === id ? { ...p, ...patch } : p)))}
+      onReset={() => {
+        resetCity();
+        engineRef.current?.cityDeselect();
+      }}
+    />
+  );
+
   // Über ein Portal direkt in <body>: Vorfahren mit backdrop-filter oder transform (z. B. Neurolini)
   // würden „fixed“ sonst auf ihren eigenen Kasten begrenzen.
   return createPortal(
     <TaskLang.Provider value={{ room: roomId, lang, german: taskGerman, setGerman: setTaskGerman, ...(auftrag ? { tasks: roomTasks, statuses: tasks, only: boardFor } : {}) }}>
-    <div role="dialog" aria-modal="true" aria-label={`Situation Room ${room.letter} – ${t(room.title.de, room.title.en)}`} className="fixed inset-0 z-[100] overflow-hidden bg-[#F6F1EA] text-[#1C120C]">
+    <div role="dialog" aria-modal="true" aria-label={`Situation Room ${room.letter} – ${t(room.title.de, room.title.en)}`} className="fixed inset-0 z-[100] overflow-hidden bg-[#F6F1EA] text-[#1C120C] supports-[overflow:clip]:overflow-clip">
       <canvas ref={canvasRef} className="absolute inset-0 block h-full w-full touch-none select-none outline-none" />
 
       {/* Vorschaubild, bis der Raum steht */}
       <div aria-hidden="true" className={`pointer-events-none absolute inset-0 transition-opacity duration-700 ${ready ? "opacity-0" : "opacity-100"}`}>
         <Image src={posterSrc(roomId, locale)} alt="" fill sizes="100vw" className="object-cover" loading="eager" />
-        <div className="absolute inset-0 grid place-items-center">
-          {failed ? (
-            <div className={`${PANEL} px-5 py-3 text-sm font-semibold`}>{t("Dieser Browser kann den Raum nicht darstellen (WebGL fehlt).", "This browser can’t display the room (WebGL missing).")}</div>
-          ) : (
+        {!failed && (
+          <div className="absolute inset-0 grid place-items-center">
             <span className="h-10 w-10 animate-spin rounded-[2px] border-[3px] border-white/50 border-t-[#F26A21]" />
-          )}
-        </div>
+          </div>
+        )}
       </div>
+      {failed && !auftrag && (
+        <div className="absolute inset-0 grid place-items-center">
+          <div role="alert" className={`${PANEL} px-5 py-3 text-sm font-semibold`}>
+            {failed === "webgl" ? t("Dieser Browser kann den Raum nicht darstellen (WebGL fehlt).", "This browser can’t display the room (WebGL missing).") : t("Der Raum konnte nicht geladen werden.", "The room couldn’t be loaded.")}
+            {failed === "load" && <RetryButton />}
+          </div>
+        </div>
+      )}
 
       {/* Hotspots */}
       {ready &&
@@ -940,11 +1090,11 @@ export default function RoomViewer({ roomId, onClose, onSwitch, initialSpot }: {
               data-sr-hud
               onClick={() => engineRef.current?.inspect(s.id)}
               className="group absolute left-0 top-0 -ml-5 -mt-5 flex h-10 w-10 items-center justify-center rounded-[2px] opacity-0 transition-opacity duration-200 focus-visible:outline-none"
-              aria-label={`${i + 1}: ${t(s.title.de, s.title.en)}`}
+              aria-label={auftrag ? `${quiet ? "" : `${t("Aufgabe", "Task")} ${spotLabel(s.id, i)}: `}${t(s.title.de, s.title.en)}` : `${i + 1}: ${t(s.title.de, s.title.en)}`}
             >
               {!quiet && <span className="absolute inset-0 rounded-[2px] bg-[#F26A21]/25 motion-safe:animate-ping" style={{ animationDuration: "2.4s" }} />}
-              <span className={`relative flex h-8 w-8 items-center justify-center rounded-[2px] text-sm font-bold ring-2 ring-white ${quiet ? "bg-white text-[#1C120C]/55" : st === "approved" ? "bg-[#1C120C] text-[#F6A160]" : "bg-[#F26A21] text-white"} group-focus-visible:ring-[#1C120C]`}>
-                {st === "approved" ? "✓" : i + 1}
+              <span className={`relative flex items-center justify-center rounded-[2px] font-bold ring-2 ring-white ${quiet ? "h-6 w-6 bg-white text-[0.7rem] text-[#1C120C]/55" : `h-8 min-w-8 whitespace-nowrap px-1.5 text-sm ${st === "approved" ? "bg-[#1C120C] text-[#F6A160]" : "bg-[#F26A21] text-white"}`} group-focus-visible:ring-[#1C120C]`}>
+                {quiet ? "Aa" : st === "approved" ? "✓" : spotLabel(s.id, i)}
               </span>
               <span className="pointer-events-none absolute left-11 top-1/2 -translate-y-1/2 whitespace-nowrap rounded-[2px] bg-[#1C120C] px-3 py-1 text-[0.8rem] font-semibold text-white opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100">
                 {t(s.title.de, s.title.en)}
@@ -1107,6 +1257,7 @@ export default function RoomViewer({ roomId, onClose, onSwitch, initialSpot }: {
         </div>
 
         <div className="pointer-events-auto flex items-center gap-2 phone:hidden">
+          {!ohneRaum && (
           <div className={`${PANEL} flex items-center gap-1 p-1.5`} role="tablist" aria-label={t("Modus", "Mode")}>
             {(
               [
@@ -1134,6 +1285,7 @@ export default function RoomViewer({ roomId, onClose, onSwitch, initialSpot }: {
                   setFilmOpen(false);
                   setVerlagOpen(false);
                   setBerufOpen(false);
+                  setHerkunft(null);
                   if (inspecting) leaveInspect();
                 }}
                 className={`${CHIP} flex items-center gap-1.5 ${mode === m ? "bg-[#1C120C] text-white" : "text-[#1C120C]/70 hover:bg-[#1C120C]/6"}`}
@@ -1144,10 +1296,11 @@ export default function RoomViewer({ roomId, onClose, onSwitch, initialSpot }: {
               </button>
             ))}
           </div>
+          )}
           {filmHere && (
             <button
               type="button"
-              onClick={() => (filmShown ? setFilmOpen(false) : openFilm())}
+              onClick={() => (filmShown ? closeFilm() : openFilm())}
               disabled={!ready}
               aria-pressed={filmShown}
               title={t("Filmset einrichten: Set, Besetzung, Kamera", "Set up the film set: set, cast, camera")}
@@ -1205,7 +1358,7 @@ export default function RoomViewer({ roomId, onClose, onSwitch, initialSpot }: {
           <button
             type="button"
             onClick={() => openBoard()}
-            disabled={!ready}
+            disabled={!ready && !failed}
             title={t("Whiteboard öffnen", "Open the whiteboard")}
             className={`${PANEL} flex h-12 items-center gap-2 px-3.5 text-sm font-semibold hover:bg-white disabled:opacity-50`}
           >
@@ -1285,7 +1438,7 @@ export default function RoomViewer({ roomId, onClose, onSwitch, initialSpot }: {
           data-sr-hud
           onClick={() => (panelOpen ? phoneTool("explore") : setMenu((m) => !m))}
           aria-expanded={menu}
-          aria-label={panelOpen ? t("Zurück in den Raum", "Back to the room") : t("Menü", "Menu")}
+          aria-label={panelOpen ? zurueckText : t("Menü", "Menu")}
           className={`${PANEL} absolute bottom-[max(1rem,env(safe-area-inset-bottom))] right-4 z-[7] flex h-12 w-12 items-center justify-center !rounded-[2px] roomy:hidden`}
         >
           <svg viewBox="0 0 24 24" className="h-6 w-6 text-[#C65220]" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
@@ -1298,12 +1451,12 @@ export default function RoomViewer({ roomId, onClose, onSwitch, initialSpot }: {
       <nav data-sr-hud aria-label={t("Werkzeuge", "Tools")} className={`${PANEL} absolute bottom-20 right-4 z-[6] grid w-[17rem] [@media(max-height:520px)]:!bottom-4 [@media(max-height:520px)]:!right-20 grid-cols-3 gap-1 p-2 roomy:hidden`}>
         {(
           [
-            ["project", t("Projekt", "Project"), false, "M8 5.5h11M8 12h11M8 18.5h11M4.5 5.5h.01M4.5 12h.01M4.5 18.5h.01"],
+            ...(ohneRaum ? [] : ([["project", t("Projekt", "Project"), false, "M8 5.5h11M8 12h11M8 18.5h11M4.5 5.5h.01M4.5 12h.01M4.5 18.5h.01"]] as const)),
             ...(filmHere ? ([["film", t("Filmset", "Film set"), filmShown, CLAPPER_PATH]] as const) : []),
             ...(verlagHere ? ([["verlag", t("Verlag", "Publisher"), verlagShown, BOOK_PATH]] as const) : []),
             ...(berufHere ? ([["kompass", t("Kompass", "Compass"), berufShown, COMPASS_PATH]] as const) : []),
             ...(parlHere ? ([["parlament", t("Parlament", "Council"), parlShown, PARLIAMENT_PATH]] as const) : []),
-            ...(unlocked ? ([["design", t("Gestalten", "Design"), false, "M4.5 19.5l1-4L16 5l3 3L8.5 18.5zM14 7l3 3"]] as const) : []),
+            ...(unlocked && !ohneRaum ? ([["design", t("Gestalten", "Design"), false, "M4.5 19.5l1-4L16 5l3 3L8.5 18.5zM14 7l3 3"]] as const) : []),
             ...(boardOn ? ([["board", t("Whiteboard", "Whiteboard"), false, "M3.5 4.5h17v11h-17zM8 19.5l4-4 4 4M7 9.5l3 2 3-3 4 2.5"]] as const) : []),
             ["shelf", t("Regal", "Shelf"), shelfOpen, SHELF_PATH],
             ["recall", t("Recall", "Recall"), recallOpen, "M5 4.5h10.5a1.5 1.5 0 0 1 1.5 1.5v12.5a1.5 1.5 0 0 1-1.5 1.5H5a1.5 1.5 0 0 1-1.5-1.5V6A1.5 1.5 0 0 1 5 4.5ZM7.5 9h5.5M7.5 12.5h3.5M20.5 8v9"],
@@ -1317,7 +1470,7 @@ export default function RoomViewer({ roomId, onClose, onSwitch, initialSpot }: {
               setMenu(false);
               phoneTool(id);
             }}
-            disabled={(id === "board" || id === "verlag" || id === "kompass") && !ready}
+            disabled={(id === "verlag" || id === "kompass" || (id === "board" && !failed)) && !ready}
             aria-pressed={on}
             className={`relative flex flex-col items-center gap-0.5 rounded-xl py-1.5 text-[0.66rem] font-semibold transition-colors disabled:opacity-40 ${on ? "bg-[#1C120C] text-white" : "text-[#1C120C]/70"}`}
           >
@@ -1358,8 +1511,8 @@ export default function RoomViewer({ roomId, onClose, onSwitch, initialSpot }: {
 
       {/* Projekt */}
       {mode === "project" && (
-        <aside data-sr-hud data-sr-panel className={`${PANEL} absolute bottom-4 left-4 top-[var(--sr-top,6rem)] flex w-[25rem] flex-col overflow-hidden phone:inset-x-2 phone:bottom-[5.25rem] phone:top-[4.75rem] phone:w-auto [@media(max-height:520px)]:!bottom-2 [@media(max-height:520px)]:!right-20 [@media(max-height:520px)]:!top-14`}>
-          <div className="overflow-y-auto p-5">
+        <aside data-sr-hud data-sr-panel className={`${PANEL} absolute bottom-4 left-4 top-[var(--sr-top,6rem)] flex ${ohneRaum ? "w-[min(42rem,calc(100vw-27.5rem))]" : "w-[25rem]"} flex-col overflow-hidden phone:inset-x-2 phone:bottom-[5.25rem] phone:top-[4.75rem] phone:w-auto [@media(max-height:520px)]:!bottom-2 [@media(max-height:520px)]:!right-20 [@media(max-height:520px)]:!top-14`}>
+          <div data-rolle className="overflow-y-auto p-5">
             <div className="flex items-center justify-between gap-3">
               <p className="text-[0.7rem] font-semibold uppercase tracking-[0.2em] text-[#C65220]/80">{t("Projektauftrag", "Project brief")}</p>
               <GermanToggle />
@@ -1390,10 +1543,21 @@ export default function RoomViewer({ roomId, onClose, onSwitch, initialSpot }: {
                 {approvedCount}/{roomTasks.length} {t("bestanden", "passed")}
               </span>
             </div>
+            {failed && auftrag && (
+              <div role="status" className="mt-4 border-l-2 border-[#F26A21] bg-[#FFF4EA] px-3 py-2 text-[0.86rem] leading-[1.45] text-[#4A2A18]">
+                {failed === "webgl"
+                  ? t("Dieses Gerät kann den 3D-Raum nicht darstellen. Aufgaben, Whiteboard und Material hast du trotzdem hier.", "This device can’t display the 3D room. You still have your tasks, the whiteboard and the materials here.")
+                  : failed === "load"
+                    ? t("Der 3D-Raum konnte nicht geladen werden. Aufgaben, Whiteboard und Material hast du trotzdem hier.", "The 3D room couldn’t be loaded. You still have your tasks, the whiteboard and the materials here.")
+                    : t("Du arbeitest ohne 3D-Raum.", "You’re working without the 3D room.")}
+                {modelOn && roomId !== "frieden" && ` ${tv("Nur „{name}“ braucht den Raum.", "Only “{name}” needs the room.", { name: modelName })}`}
+                {failed === "load" && <RetryButton />}
+              </div>
+            )}
             <ol className="mt-5 space-y-3">
               {roomTasks.map((task, i) =>
                 auftrag ? (
-                  <AuftragKarte key={task.id} index={i} task={task} onShow={() => zeige(task.spot)} />
+                  <AuftragKarte key={task.id} index={i} task={task} expanded={!!failed} focus={failed && fokus.task === task.id ? fokus.n : 0} onShow={failed ? undefined : () => zeige(task.spot, task.id)} onBoard={failed && boardOn ? () => openBoard(task.id) : undefined} onRegal={failed && auftrag.dateien.length ? openShelf : undefined} onModell={failed && modelOn && roomId === "frieden" ? () => openModel(task.id) : undefined} modellText={modelText} />
                 ) : (
                   <TaskCard key={task.id} index={i} task={task} status={tasks[task.id] ?? "open"} tutor={false} onGrade={grade} onShow={() => zeige(task.spot)} onBoard={() => openBoard(task.id)} />
                 ),
@@ -1401,12 +1565,14 @@ export default function RoomViewer({ roomId, onClose, onSwitch, initialSpot }: {
             </ol>
             {unlocked ? (
               <div className="mt-5 rounded-xl bg-[#1C120C] p-4 text-white">
-                <p className="font-semibold">{t("Freigeschaltet. Der Raum gehört dir.", "Unlocked. The room is yours.")}</p>
-                <button type="button" onClick={() => setMode("design")} className={`${CHIP} mt-3 bg-[#F26A21] text-white hover:bg-[#ff7a33]`}>
-                  {t("Jetzt gestalten", "Design it now")}
-                </button>
+                <p className="font-semibold">{ohneRaum ? t("Alle Aufgaben bestanden", "All tasks passed") : t("Freigeschaltet. Der Raum gehört dir.", "Unlocked. The room is yours.")}</p>
+                {!ohneRaum && (
+                  <button type="button" onClick={() => setMode("design")} className={`${CHIP} mt-3 bg-[#F26A21] text-white hover:bg-[#ff7a33]`}>
+                    {t("Jetzt gestalten", "Design it now")}
+                  </button>
+                )}
               </div>
-            ) : (
+            ) : ohneRaum ? null : (
               <p className="mt-5 flex gap-2 text-[0.84rem] leading-5 text-[#6B3B24]">
                 <LockIcon />
                 {auftrag
@@ -1443,7 +1609,7 @@ export default function RoomViewer({ roomId, onClose, onSwitch, initialSpot }: {
           api={filmApi}
           takes={takes}
           onFinder={openFinder}
-          onClose={() => setFilmOpen(false)}
+          onClose={closeFilm}
         />
       )}
 
@@ -1480,8 +1646,12 @@ export default function RoomViewer({ roomId, onClose, onSwitch, initialSpot }: {
             resetProgress(roomId);
             say(t("Alles zurück auf Anfang. Los geht’s!", "Back to the start. Let’s go!"));
           }}
-          onShow={zeige}
-          onClose={() => setTutorOpen(false)}
+          onShow={(spot, task) => {
+            if (!ohneRaum) return zeige(spot, task);
+            setTutorOpen(false);
+            setFokus((f) => ({ task, n: f.n + 1 }));
+          }}
+          onClose={closeTutor}
           heat={roomId === "zukunft" ? city.scenario === "hitze" : null}
           onHeat={(on) => {
             setScenario(on ? "hitze" : "normal");
@@ -1510,17 +1680,24 @@ export default function RoomViewer({ roomId, onClose, onSwitch, initialSpot }: {
             <svg viewBox="0 0 16 16" className="h-4 w-4 shrink-0 text-[#C65220]" aria-hidden="true"><path d="M4 10l4-4 4 4" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" /></svg>
           </button>
           <button type="button" onClick={nextSpot} aria-label={t("Nächstes Objekt", "Next object")} className="h-11 w-11 text-xl text-[#C65220]">→</button>
-          <button type="button" onClick={leaveInspect} aria-label={t("Zurück in den Raum", "Back to the room")} className="h-11 w-11 text-2xl leading-none text-[#1C120C]/60">×</button>
+          <button type="button" onClick={verlassen} aria-label={zurueckText} className="h-11 w-11 text-2xl leading-none text-[#1C120C]/60">×</button>
         </div>
       )}
       {inspectSpot && (
-        <aside data-sr-hud data-sr-panel className={`${PANEL} absolute bottom-4 right-4 top-[var(--sr-top-r,8.5rem)] phone:inset-x-2 phone:bottom-2 phone:top-auto phone:z-[7] phone:max-h-[58%] [@media(max-height:520px)]:!max-h-[84%] phone:w-auto ${details && mode !== "project" ? "" : "phone:hidden"} flex ${isModel ? "w-[26rem]" : "w-[24rem]"} flex-col overflow-hidden`}>
-          <div className="overflow-y-auto p-5">
+        <aside data-sr-hud data-sr-panel className={`${PANEL} absolute bottom-4 right-4 top-[var(--sr-top-r,8.5rem)] phone:inset-x-2 phone:bottom-2 phone:top-auto phone:z-[7] ${taskFirst(inspecting) ? "phone:max-h-[80%]" : "phone:max-h-[58%]"} [@media(max-height:520px)]:!max-h-[84%] phone:w-auto ${details && mode !== "project" ? "" : "phone:hidden"} flex ${isModel ? "w-[26rem]" : "w-[24rem]"} flex-col overflow-hidden`}>
+          {/* je Gegenstand neu eingehängt, damit das Feld oben beginnt */}
+          <div key={inspecting} data-rolle className="overflow-y-auto p-5">
+            {herkunft && (
+              <button type="button" onClick={verlassen} className={`${CHIP} mb-3 bg-[#F26A21] text-white hover:bg-[#C65220]`}>
+                ← {zurueckText}
+              </button>
+            )}
             <div className="flex items-start justify-between gap-3">
               <p className="text-[0.7rem] font-semibold uppercase tracking-[0.2em] text-[#C65220]/80">
-                {t("Objekt", "Object")} {spotIndex + 1} / {room.spots.length}
+                {t("Objekt", "Object")}
+                {!auftrag && ` ${spotIndex + 1} / ${room.spots.length}`}
               </p>
-              <button type="button" onClick={() => (details ? setDetails(false) : leaveInspect())} className="-mr-2 -mt-2 rounded-[2px] px-2 phone:h-11 phone:w-11 phone:text-2xl text-xl leading-none text-[#1C120C]/50 hover:text-[#1C120C]" aria-label={t("Schließen", "Close")}>
+              <button type="button" onClick={() => (details && !herkunft ? setDetails(false) : verlassen())} className="-mr-2 -mt-2 rounded-[2px] px-2 phone:h-11 phone:w-11 phone:text-2xl text-xl leading-none text-[#1C120C]/50 hover:text-[#1C120C]" aria-label={t("Schließen", "Close")}>
                 ×
               </button>
             </div>
@@ -1570,23 +1747,8 @@ export default function RoomViewer({ roomId, onClose, onSwitch, initialSpot }: {
                 {t("An der Werkbank bauen", "Build at the workbench")}
               </button>
             )}
-            {isModel && (
-              <CityPanel
-                pieces={city.pieces}
-                evalResult={cityEval}
-                heat={city.scenario === "hitze"}
-                selected={citySel}
-                lang={lang}
-                onAdd={(k) => engineRef.current?.cityAdd(k, k === "idee" ? { label: t("Neue Idee", "New idea"), boost: "klima" } : {})}
-                onRotate={(id) => engineRef.current?.cityRotate(id)}
-                onRemove={(id) => engineRef.current?.cityRemove(id)}
-                onUpdate={(id, patch) => setCityPieces(city.pieces.map((p) => (p.id === id ? { ...p, ...patch } : p)))}
-                onReset={() => {
-                  resetCity();
-                  engineRef.current?.cityDeselect();
-                }}
-              />
-            )}
+            {/* im Auftrag zuerst die Aufgabe, dann das Stadtmodell */}
+            {!auftrag && cityPanel}
             {inspectTasks.length > 0 && (
               <ol className="mt-5 space-y-3">
                 {inspectTasks.map((task) =>
@@ -1596,15 +1758,23 @@ export default function RoomViewer({ roomId, onClose, onSwitch, initialSpot }: {
                       index={roomTasks.indexOf(task)}
                       task={task}
                       expanded
+                      focus={fokus.task === task.id ? fokus.n : 0}
                       onBoard={boardOn ? () => openBoard(task.id) : undefined}
-                      onModell={modelOn && !(roomId === "zukunft" && inspecting === "modell") ? openModel : undefined}
-                      modellName={modelName}
+                      onRegal={auftrag.dateien.length ? openShelf : undefined}
+                      onModell={modelOn && !(roomId === "zukunft" && inspecting === "modell") ? () => openModel(task.id) : undefined}
+                      modellText={modelText}
                     />
                   ) : (
                     <TaskCard key={task.id} index={roomTasks.indexOf(task)} task={task} status={tasks[task.id] ?? "open"} tutor={false} onGrade={grade} onBoard={() => openBoard(task.id)} expanded />
                   ),
                 )}
               </ol>
+            )}
+            {auftrag && cityPanel}
+            {auftrag && (
+              <button type="button" onClick={() => phoneTool("project")} className={`${CHIP} mt-4 bg-[#1C120C]/6 hover:bg-[#1C120C]/12 roomy:hidden`}>
+                {t("Alle Aufgaben", "All tasks")}
+              </button>
             )}
           </div>
           <div className="mt-auto flex items-center justify-between gap-2 border-t border-[#1C120C]/8 bg-[#FFF8F0]/80 p-4 phone:hidden">
@@ -1656,7 +1826,7 @@ export default function RoomViewer({ roomId, onClose, onSwitch, initialSpot }: {
 
       {/* Grundriss */}
       {plan && ready && (
-        <MiniMap plan={plan} playerRef={playerRef} spots={room.spots.map((s) => s.id)} approved={room.spots.filter((sp) => (spotTasks[sp.id] ?? []).length > 0 && spotTasks[sp.id].every((x) => tasks[x.id] === "approved")).map((sp) => sp.id)} onTeleport={(x, z) => engineRef.current?.teleport(x, z)} onSpot={zeige} hidden={mode === "project" || onWall || touch || finder || filmShown || verlagShown || berufShown} />
+        <MiniMap plan={plan} playerRef={playerRef} spots={room.spots.map((s, i) => ({ id: s.id, label: spotLabel(s.id, i) }))} approved={room.spots.filter((sp) => (spotTasks[sp.id] ?? []).length > 0 && spotTasks[sp.id].every((x) => tasks[x.id] === "approved")).map((sp) => sp.id)} onTeleport={(x, z) => engineRef.current?.teleport(x, z)} onSpot={zeige} hidden={mode === "project" || onWall || touch || finder || filmShown || verlagShown || berufShown} />
       )}
 
       {/* Sucher der A-Kamera */}
@@ -1677,6 +1847,9 @@ export default function RoomViewer({ roomId, onClose, onSwitch, initialSpot }: {
             focusTask={boardFor}
             topic={auftrag.a.whiteboard.thema ? [auftrag.a.whiteboard.thema, auftrag.a.whiteboard.thema] : undefined}
             autoFeynman={auftrag.a.whiteboard.vorlage === "mindmap"}
+            start={boardStart}
+            onSave={(doc) => auftrag.boardSichern(boardFor ?? "notizen", doc)}
+            status={boardFor ? speicherText(auftrag.zustand(boardFor), auftrag.fehler(boardFor)) : null}
             onClose={closeBoard}
           />
         ) : (
@@ -1691,10 +1864,7 @@ export default function RoomViewer({ roomId, onClose, onSwitch, initialSpot }: {
         <Workbench
           t={t}
           lang={lang}
-          onClose={() => {
-            setBench(false);
-            if (inspecting === "prototypen" || inspecting === "zerlegt") leaveInspect();
-          }}
+          onClose={closeBench}
         />
       )}
     </div>
@@ -1767,7 +1937,7 @@ function TutorPanel({
   onGrade: (taskId: string, status: TaskStatus) => void;
   onGradeAll: () => void;
   onReset: () => void;
-  onShow: (spot: string) => void;
+  onShow: (spot: string, task: string) => void;
   onClose: () => void;
   heat: boolean | null;
   onHeat: (on: boolean) => void;
@@ -1814,13 +1984,17 @@ function TutorPanel({
                 </button>
                 {open && (
                   <div className="border-t border-[#1C120C]/6 px-3 pb-3 pt-2.5">
-                    <p className="text-[0.86rem] leading-[1.5] text-[#4A2A18]">
-                      <span className="font-semibold text-[#C65220]">{t("Tipp: ", "Tip: ")}</span>
-                      <span lang={tl.german ? "de" : tl.lang}>{taskIn(tl.room, task, "hint", tl.lang, tl.german)}</span>
-                    </p>
+                    {taskIn(tl.room, task, "hint", tl.lang, tl.german).trim() ? (
+                      <p className="text-[0.86rem] leading-[1.5] text-[#4A2A18]">
+                        <span className="font-semibold text-[#C65220]">{t("Tipp: ", "Tip: ")}</span>
+                        <span lang={tl.german ? "de" : tl.lang}>{taskIn(tl.room, task, "hint", tl.lang, tl.german)}</span>
+                      </p>
+                    ) : (
+                      <p className="text-[0.86rem] leading-[1.5] text-[#4A2A18]">{t("Zu dieser Aufgabe gibt es keinen Tipp. Lies sie noch einmal genau – und frag deine Lehrkraft, wenn du nicht weiterkommst.", "There’s no tip for this task. Read it again carefully – and ask your teacher if you’re stuck.")}</p>
+                    )}
                     <div className="mt-2.5 flex flex-wrap gap-2">
-                      <button type="button" onClick={() => onShow(task.spot)} className={`${CHIP} bg-[#1C120C]/6 hover:bg-[#1C120C]/12`}>
-                        {t("Im Raum zeigen", "Show in room")}
+                      <button type="button" onClick={() => onShow(task.spot, task.id)} className={`${CHIP} bg-[#1C120C]/6 hover:bg-[#1C120C]/12`}>
+                        {assignment ? t("Zur Aufgabe", "Go to the task") : t("Im Raum zeigen", "Show in room")}
                       </button>
                       {(st === "open" || st === "revise") && !assignment && (
                         <button type="button" onClick={() => onGrade(task.id, "submitted")} className={`${CHIP} bg-[#F26A21] text-white hover:bg-[#C65220]`}>
@@ -2247,7 +2421,8 @@ function Swatches({ colors, value, onPick, onReset }: { colors: string[]; value:
   );
 }
 
-function MiniMap({ plan, playerRef, spots, approved, onTeleport, onSpot, hidden }: { plan: PlanData; playerRef: React.RefObject<SVGGElement | null>; spots: string[]; approved: string[]; onTeleport: (x: number, z: number) => void; onSpot: (id: string) => void; hidden: boolean }) {
+/** Grundriss; `label` „“ = Gegenstand ohne Aufgabe (im Auftrag) */
+function MiniMap({ plan, playerRef, spots, approved, onTeleport, onSpot, hidden }: { plan: PlanData; playerRef: React.RefObject<SVGGElement | null>; spots: { id: string; label: string }[]; approved: string[]; onTeleport: (x: number, z: number) => void; onSpot: (id: string) => void; hidden: boolean }) {
   const t = useRoomT();
   const svgRef = useRef<SVGSVGElement>(null);
   const pad = 0.6;
@@ -2296,34 +2471,50 @@ function MiniMap({ plan, playerRef, spots, approved, onTeleport, onSpot, hidden 
             strokeDasharray={it.level === 1 ? "0.15 0.12" : undefined}
           />
         ))}
-        {plan.spots
-          .filter((s) => spots.includes(s.id))
-          .map((s) => {
-            const i = spots.indexOf(s.id);
-            const done = approved.includes(s.id);
-            return (
-              <g
-                key={s.id}
-                transform={`translate(${s.x} ${s.z})`}
-                className="cursor-pointer"
-                onClick={(e) => {
-                  e.stopPropagation();
-                  onSpot(s.id);
-                }}
-              >
-                <circle r="0.42" fill={done ? INK : "#F26A21"} />
-                <text y="0.16" textAnchor="middle" fontSize="0.48" fontWeight="700" fill="#fff">
-                  {done ? "✓" : i + 1}
-                </text>
-              </g>
-            );
-          })}
+        {plan.spots.map((s) => {
+          const label = spots.find((x) => x.id === s.id)?.label;
+          if (label === undefined) return null;
+          const done = approved.includes(s.id);
+          const w = Math.max(0.84, 0.4 + label.length * 0.3);
+          return (
+            <g
+              key={s.id}
+              transform={`translate(${s.x} ${s.z})`}
+              className="cursor-pointer"
+              onClick={(e) => {
+                e.stopPropagation();
+                onSpot(s.id);
+              }}
+            >
+              {label ? (
+                <>
+                  {w > 0.84 && !done ? <rect x={-w / 2} y="-0.42" width={w} height="0.84" fill="#F26A21" /> : <circle r="0.42" fill={done ? INK : "#F26A21"} />}
+                  <text y="0.16" textAnchor="middle" fontSize="0.48" fontWeight="700" fill="#fff">
+                    {done ? "✓" : label}
+                  </text>
+                </>
+              ) : (
+                <circle r="0.26" fill="#fff" stroke={INK} strokeOpacity="0.45" strokeWidth="0.07" />
+              )}
+            </g>
+          );
+        })}
         <g ref={playerRef}>
           <path d="M0 -0.75 L0.42 0.4 L0 0.15 L-0.42 0.4 Z" fill={INK} />
           <path d="M0 0 L-1.6 -2.6 A3 3 0 0 1 1.6 -2.6 Z" fill="#F26A21" fillOpacity="0.16" />
         </g>
       </svg>
     </div>
+  );
+}
+
+/** Nach einem Ladefehler: Seite neu laden (Gespeichertes bleibt) */
+function RetryButton() {
+  const t = useRoomT();
+  return (
+    <button type="button" onClick={() => window.location.reload()} className="ml-2 font-semibold text-[#8F3A1F] underline underline-offset-2">
+      {t("Noch einmal versuchen", "Try again")}
+    </button>
   );
 }
 

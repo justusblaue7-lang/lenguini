@@ -12,23 +12,34 @@ export const RAUM_IDS = ROOMS.map((r) => r.id) as RoomId[];
 export const SPRACHEN: TargetLang[] = ["en", "fr", "es", "de"];
 export const SPRACHE_NAME: Record<TargetLang, string> = { en: "Englisch", fr: "Französisch", es: "Spanisch", de: "Deutsch" };
 
-/** Das interaktive Modell jedes Raums (Name auf Deutsch und Englisch – im Raum übersetzt) */
-export const MODELL: Record<RoomId, { de: string; en: string; spot: string; was: string }> = {
-  job: { de: "Berufskompass", en: "Career Compass", spot: "kompass", was: "60 Berufe, Interessen wählen, Top 5, Wege in den Beruf" },
-  frieden: { de: "Stadtparlament", en: "City council", spot: "karte", was: "Stadtplan von Lengione, Maßnahmen beschließen, Wahlen" },
-  zukunft: { de: "Stadtmodell", en: "City model", spot: "modell", was: "Stadt aus Bausteinen bauen, sechs Anzeigen, Hitzewelle" },
-  bestseller: { de: "Verlag Legerio", en: "Legerio Publishing", spot: "verlag", was: "Manuskript schreiben, Umschlag wählen, Urteil des Verlags" },
-  studio: { de: "Filmset", en: "Film set", spot: "kamera", was: "Kulisse, Besetzung, Kostüme, Kamera und Aufnahmen" },
-  business: { de: "Werkbank", en: "Workbench", spot: "prototypen", was: "Produkt aus Alltagsdingen bauen und testen" },
+/** Das interaktive Modell jedes Raums: Name und Knopf auf Deutsch und Englisch (im Raum übersetzt) */
+export const MODELL: Record<RoomId, { de: string; en: string; auf: { de: string; en: string }; spot: string; was: string }> = {
+  job: { de: "Berufskompass", en: "Career Compass", auf: { de: "Berufskompass öffnen", en: "Open the Career Compass" }, spot: "kompass", was: "60 Berufe, Interessen wählen, Top 5, Wege in den Beruf" },
+  frieden: { de: "Stadtparlament", en: "City council", auf: { de: "Stadtparlament öffnen", en: "Open the city council" }, spot: "karte", was: "Stadtplan von Lengione, Maßnahmen beschließen, Wahlen" },
+  zukunft: { de: "Stadtmodell", en: "City model", auf: { de: "Zum Stadtmodell", en: "Go to the city model" }, spot: "modell", was: "Stadt aus Bausteinen bauen, sechs Anzeigen, Hitzewelle" },
+  bestseller: { de: "Verlag Legerio", en: "Legerio Publishing", auf: { de: "Zum Verlag Legerio", en: "Go to Legerio Publishing" }, spot: "verlag", was: "Manuskript schreiben, Umschlag wählen, Urteil des Verlags" },
+  studio: { de: "Filmset", en: "Film set", auf: { de: "Filmset öffnen", en: "Open the film set" }, spot: "kamera", was: "Kulisse, Besetzung, Kostüme, Kamera und Aufnahmen" },
+  business: { de: "Werkbank", en: "Workbench", auf: { de: "Zur Werkbank", en: "Go to the workbench" }, spot: "prototypen", was: "Produkt aus Alltagsdingen bauen und testen" },
 };
 
-/** Gegenstände eines Raums, an die Aufgaben gehängt werden können (die nummerierten Objekte) */
+/** Gegenstände eines Raums, an die Aufgaben gehängt werden können */
 export function objekteVon(raum: RoomId) {
   return roomById(raum).spots.map((s) => ({ id: s.id, titel: s.title, text: s.text }));
 }
 
 export function istObjekt(raum: RoomId, id: string) {
   return roomById(raum).spots.some((s) => s.id === id);
+}
+
+/** Nummern der Aufgaben an einem Gegenstand, kurz für den Marker: „2“, „1·3“, „1–3“ */
+export function nummernKurz(n: number[]): string {
+  const teile: [number, number][] = [];
+  for (const x of [...n].sort((a, b) => a - b)) {
+    const z = teile[teile.length - 1];
+    if (z && x === z[1] + 1) z[1] = x;
+    else teile.push([x, x]);
+  }
+  return teile.map(([a, b]) => (a === b ? `${a}` : b === a + 1 ? `${a}·${b}` : `${a}–${b}`)).join("·");
 }
 
 /** Wo das Modell im Raum steht: Aufgaben an diesem Gegenstand werden mit dem Modell bearbeitet */

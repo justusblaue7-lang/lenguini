@@ -9,10 +9,9 @@ import { useState } from "react";
 import { ROOMS, roomById, type RoomId } from "@/lib/situation-rooms/rooms";
 import type { TargetLang } from "@/lib/situation-rooms/vocab";
 import { MODELL, SPRACHEN, SPRACHE_NAME, objekteVon } from "@/lib/schule/raum";
-import { auftragEingabe } from "@/lib/schule/pruefen";
 import { AUFBEWAHRUNG, GRENZEN, loeschtAm, type Auftrag } from "@/lib/schule/typen";
 import { EINGABE, Feld, GEFAHR, KARTE, LEISE, Meldung, ZWEIT, anfrage, datumLang } from "../ui";
-import type { Aendere, Eingabe } from "./Editor";
+import type { Aendere, Eingabe } from "./useAuftragBearbeiten";
 
 /** Raum wechseln: Aufgaben wandern zum Gegenstand an gleicher Stelle im neuen Raum */
 function raumWechsel(x: Eingabe, raum: RoomId): Eingabe {
@@ -26,7 +25,22 @@ function raumWechsel(x: Eingabe, raum: RoomId): Eingabe {
   return { ...x, raum, aufgaben: x.aufgaben.map((t) => ({ ...t, objekt: ziel(t.objekt) })) };
 }
 
-export function EinstellungenTab({ a, e, aendere, onGeloescht, onKopie }: { a: Auftrag; e: Eingabe; aendere: Aendere; onGeloescht: () => void; onKopie: (id: string) => void }) {
+export function EinstellungenTab({
+  a,
+  e,
+  aendere,
+  sichern,
+  onGeloescht,
+  onKopie,
+}: {
+  a: Auftrag;
+  e: Eingabe;
+  aendere: Aendere;
+  /** Offenes speichern; false = geht gerade nicht */
+  sichern: () => Promise<boolean>;
+  onGeloescht: () => void;
+  onKopie: (id: string) => void;
+}) {
   const [raum, setRaum] = useState<RoomId | null>(null);
   const [weg, setWeg] = useState<"frage" | "laeuft" | null>(null);
   const [kopie, setKopie] = useState(false);
@@ -36,17 +50,14 @@ export function EinstellungenTab({ a, e, aendere, onGeloescht, onKopie }: { a: A
     setKopie(true);
     setFehler(null);
     // zuerst den aktuellen Stand sichern, damit die Kopie ihn sicher enthält
-    try {
-      auftragEingabe(e);
-    } catch (err) {
+    if (!(await sichern())) {
       setKopie(false);
-      return setFehler(`Bitte erst die Eingaben prüfen: ${err instanceof Error ? err.message : ""}`);
+      return setFehler("Ihre letzten Änderungen sind noch nicht gespeichert (siehe oben rechts). Danach können Sie den Auftrag kopieren.");
     }
-    const s = await anfrage(`/api/schule/auftraege/${a.id}`, { method: "PUT", json: e });
-    const r = s.ok ? await anfrage<{ auftrag: Auftrag }>(`/api/schule/auftraege/${a.id}/kopie`, { method: "POST" }) : s;
+    const r = await anfrage<{ auftrag: Auftrag }>(`/api/schule/auftraege/${a.id}/kopie`, { method: "POST" });
     setKopie(false);
     if (!r.ok) return setFehler(r.fehler);
-    onKopie((r.daten as { auftrag: Auftrag }).auftrag.id);
+    onKopie(r.daten.auftrag.id);
   };
   const loeschen = async () => {
     setWeg("laeuft");

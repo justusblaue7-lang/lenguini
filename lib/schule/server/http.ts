@@ -4,12 +4,12 @@
  * notwendig (Anmeldung), Drosselung je (gehashter) IP-Adresse.
  */
 import { NextResponse, type NextRequest } from "next/server";
-import { SCHULE, type Auftrag } from "../typen";
+import { RUHE_KOPF, SCHULE, type Auftrag, type Schueler } from "../typen";
 import { drossel, ipSchluessel, ueberLimit } from "./drosseln";
 import { liesBegrenzt } from "./auftraege";
 import { sitzung, type Lehrkraft } from "./konten";
-import { geraet } from "./abgaben";
-import { Ungueltig } from "../pruefen";
+import { geraet, geteiltesGeraet } from "./abgaben";
+import { Ungueltig, type Konflikt } from "../pruefen";
 
 export const LK_COOKIE = "lk";
 export const schuelerCookie = (code: string) => `sr_${code}`;
@@ -89,7 +89,10 @@ export function route<P = Record<string, never>>(h: (req: NextRequest, p: P) => 
       return await h(req, await ctx.params);
     } catch (e) {
       if (e instanceof Error && e.name === "Ungueltig") return fehler(400, e.message, (e as Ungueltig).feld);
+      if (e instanceof Error && e.name === "Konflikt") return json({ fehler: e.message, konflikt: (e as Konflikt).teile, ...(e as Konflikt).daten }, 409);
       if (e instanceof SyntaxError) return fehler(400, "Ungültige Anfrage");
+      // Tab mitten im Hochladen geschlossen: kein Fehler des Servers, und niemand wartet auf die Antwort
+      if (req.signal.aborted || (e as { code?: unknown } | null)?.code === "ECONNRESET") return fehler(400, "Anfrage abgebrochen");
       console.error("[schule]", e instanceof Error ? `${e.name}: ${e.message}` : "Fehler");
       return fehler(500, "Das hat nicht geklappt. Bitte gleich noch einmal versuchen.");
     }
@@ -105,15 +108,18 @@ export async function koerper(req: NextRequest, max = 64 * 1024): Promise<Record
   return d as Record<string, unknown>;
 }
 
+/** Die Seite fragt von selbst, seit Minuten war niemand da: verlängert keine Anmeldung */
+const ruht = (req: NextRequest) => req.headers.get(RUHE_KOPF) === "1";
+
 export async function lehrkraftAus(req: NextRequest): Promise<Lehrkraft | null> {
-  return sitzung(req.cookies.get(LK_COOKIE)?.value);
+  return sitzung(req.cookies.get(LK_COOKIE)?.value, ruht(req));
 }
 
 export function setzeLehrkraftCookie(res: NextResponse, req: NextRequest, wert: string, maxAge?: number) {
   res.cookies.set(LK_COOKIE, wert, { httpOnly: true, sameSite: "strict", secure: istHttps(req), path: "/", ...(maxAge ? { maxAge } : {}) });
 }
 
-/** Geräte-Schlüssel der Lernenden: auf eigenen Geräten 180 Tage, auf geteilten nur bis zum Schließen des Browsers */
+/** Geräte-Schlüssel der Lernenden: auf eigenen Geräten 180 Tage, auf geteilten bis zum Schließen des Browsers (höchstens GETEILT_RUHE ohne Nutzung) */
 export function setzeSchuelerCookie(res: NextResponse, req: NextRequest, code: string, wert: string, geteilt = false) {
   res.cookies.set(schuelerCookie(code), wert, { httpOnly: true, sameSite: "strict", secure: istHttps(req), path: "/", ...(geteilt ? {} : { maxAge: SCHUELER_TAGE * 24 * 60 * 60 }) });
 }
@@ -123,5 +129,17 @@ export function loescheCookie(res: NextResponse, name: string) {
 }
 
 export async function schuelerAus(req: NextRequest, a: Auftrag) {
-  return geraet(a, req.cookies.get(schuelerCookie(a.code))?.value);
+  return geraet(a, req.cookies.get(schuelerCookie(a.code))?.value, ruht(req));
+}
+/** auf diesem Gerät mit „Schulgerät oder geteilt“ angemeldet? */
+export function istGeteilt(req: NextRequest, a: Auftrag, x: Schueler) {
+  return geteiltesGeraet(x, req.cookies.get(schuelerCookie(a.code))?.value);
+}
+
+/**
+ * Geteiltes Gerät: Der Tab nennt die Person, für die er spricht. Ist inzwischen jemand anderes
+ * angemeldet, passt sie nicht mehr. Ohne Angabe (ältere Seite) entscheidet allein das Cookie.
+ */
+export function istAnderePerson(x: { id: string }, gemeint: unknown) {
+  return gemeint !== undefined && gemeint !== null && gemeint !== "" && gemeint !== x.id;
 }

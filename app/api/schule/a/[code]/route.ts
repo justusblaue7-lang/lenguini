@@ -1,4 +1,4 @@
-import { route, json, fehler, fehlversuch, lehrkraftAus, schuelerAus, zuVieleFehler } from "@/lib/schule/server/http";
+import { route, json, fehler, fehlversuch, istGeteilt, lehrkraftAus, schuelerAus, zuVieleFehler } from "@/lib/schule/server/http";
 import { auftragZumCode, oeffentlicheAnsicht } from "@/lib/schule/server/auftraege";
 import { ichStand } from "@/lib/schule/server/abgaben";
 import { codeNormal } from "@/lib/schule/typen";
@@ -15,5 +15,5 @@ export const GET = route<{ code: string }>(async (req, p) => {
   }
   const lk = await lehrkraftAus(req);
   const ich = await schuelerAus(req, a);
-  return json({ auftrag: await oeffentlicheAnsicht(a), ich: ich ? ichStand(ich) : null, vorschau: !!lk && lk.id === a.lk });
+  return json({ auftrag: await oeffentlicheAnsicht(a), ich: ich ? ichStand(ich) : null, geteilt: !!ich && istGeteilt(req, a, ich), vorschau: !!lk && lk.id === a.lk });
 });

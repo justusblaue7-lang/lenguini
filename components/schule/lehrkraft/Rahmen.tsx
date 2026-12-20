@@ -10,6 +10,7 @@ import { usePathname } from "next/navigation";
 import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from "react";
 import type { LehrkraftOeffentlich } from "@/lib/schule/typen";
 import { EINGABE, Feld, HAUPT, KARTE, KICKER, LEISE, Meldung, SchulRahmen, TEXTFELD, anfrage } from "../ui";
+import { darfVerlassen, vorDemAbmelden } from "./verlassen";
 
 type Status = { einrichtung: boolean; schule: string | null; adresse: string | null; lehrkraft: LehrkraftOeffentlich | null };
 
@@ -81,13 +82,21 @@ export function LehrkraftRahmen({ children }: { children: ReactNode }) {
   if (!s.lehrkraft) return <Anmelden schule={s.schule} onFertig={laden} />;
 
   const abmelden = async () => {
+    if (!(await vorDemAbmelden())) return;
     await anfrage("/api/schule/abmelden", { method: "POST" });
     window.location.href = "/lehrkraft";
   };
   const nav = (href: string, label: string) => {
     const an = href === "/lehrkraft" ? pfad === "/lehrkraft" || pfad.startsWith("/lehrkraft/auftrag") : pfad.startsWith(href);
     return (
-      <Link href={href} aria-current={an ? "page" : undefined} className={`rounded-[2px] px-3 py-2 text-[0.9rem] font-semibold transition-colors ${an ? "bg-[#1C120C] text-white" : "text-[#1C120C]/70 hover:bg-[#1C120C]/6"}`}>
+      <Link
+        href={href}
+        onNavigate={(ev) => {
+          if (!darfVerlassen()) ev.preventDefault();
+        }}
+        aria-current={an ? "page" : undefined}
+        className={`rounded-[2px] px-3 py-2 text-[0.9rem] font-semibold transition-colors ${an ? "bg-[#1C120C] text-white" : "text-[#1C120C]/70 hover:bg-[#1C120C]/6"}`}
+      >
         {label}
       </Link>
     );
@@ -98,6 +107,7 @@ export function LehrkraftRahmen({ children }: { children: ReactNode }) {
       <SchulRahmen
         schule={s.schule}
         breit
+        darfWeg={darfVerlassen}
         kopfRechts={
           <nav className="flex flex-wrap items-center justify-end gap-1" aria-label="Bereich für Lehrkräfte">
             {nav("/lehrkraft", "Aufträge")}

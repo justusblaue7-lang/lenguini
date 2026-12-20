@@ -4,7 +4,7 @@ import { existsSync, readFileSync } from "node:fs";
 import { MINI_PDF, datenOrdnerFuerTest } from "./hilfe";
 import { pfad, schreib } from "../../lib/schule/server/daten";
 import { einrichten, einrichtungsCode, einladen, registrieren, type Lehrkraft } from "../../lib/schule/server/konten";
-import { aendern, anlegen, auftrag, auftragZumCode, auftraegeVon, dateiAntwort, dateiEntfernen, dateiHinzufuegen, eigenerAuftrag, kopieren, loeschen, neuerCode, oeffentlicheAnsicht } from "../../lib/schule/server/auftraege";
+import { aendern, anlegen, auftrag, auftragZumCode, auftraegeVon, dateiAntwort, dateiEntfernen, dateienOrdnen, dateiHinzufuegen, eigenerAuftrag, kopieren, loeschen, neuerCode, oeffentlicheAnsicht } from "../../lib/schule/server/auftraege";
 import { beispielAufgaben } from "../../lib/schule/raum";
 import { CODE_LAENGE, CODE_ZEICHEN, GRENZEN, type AuftragEingabe } from "../../lib/schule/typen";
 
@@ -47,6 +47,36 @@ test("ändern wirkt sofort (Zwischenspeicher wird verworfen)", async () => {
   await assert.rejects(aendern(lk, a.id, { ...eingabe(), raum: "keller" }), { feld: "raum" });
 });
 
+test("gleichzeitig bearbeiten: wer auf einem alten Stand aufbaut, überschreibt nichts", async () => {
+  const a = await anlegen(lk, eingabe({ titel: "Zwei Tabs" }));
+  assert.equal(a.stand, 0);
+  const schule = await aendern(lk, a.id, eingabe({ titel: "Im Lehrerzimmer" }), { stand: 0 });
+  assert.equal(schule.stand, 1);
+  // der Tab zu Hause kennt noch Stand 0
+  await assert.rejects(aendern(lk, a.id, eingabe({ titel: "Zu Hause, veraltet" }), { stand: 0 }), (e: Error & { teile: string[]; daten: { auftrag: { titel: string; stand: number } } }) => {
+    assert.equal(e.name, "Konflikt");
+    assert.deepEqual(e.teile, ["auftrag"]);
+    assert.equal(e.daten.auftrag.titel, "Im Lehrerzimmer");
+    assert.equal(e.daten.auftrag.stand, 1);
+    return true;
+  });
+  assert.equal((await eigenerAuftrag(lk, a.id))?.titel, "Im Lehrerzimmer");
+  // bewusst überschreiben (Stand 1) oder ohne Angabe (ältere Seite) geht
+  assert.equal((await aendern(lk, a.id, eingabe({ titel: "Meine Fassung" }), { stand: 1 })).stand, 2);
+  assert.equal((await aendern(lk, a.id, eingabe({ titel: "ohne Version" }))).stand, 3);
+  // Antwort im Netz verloren: dasselbe Fenster speichert mit der alten Version weiter – kein Konflikt
+  assert.equal((await aendern(lk, a.id, eingabe({ titel: "Fenster A" }), { stand: 3, fenster: "fensterA.1" })).stand, 4);
+  assert.equal((await aendern(lk, a.id, eingabe({ titel: "Fenster A, weiter" }), { stand: 3, fenster: "fensterA.2" })).stand, 5);
+  // … eine verspätete ältere Anfrage oder ein anderes Fenster dagegen schon
+  await assert.rejects(aendern(lk, a.id, eingabe({ titel: "verspätet" }), { stand: 3, fenster: "fensterA.1" }), { name: "Konflikt" });
+  await assert.rejects(aendern(lk, a.id, eingabe({ titel: "Fenster B" }), { stand: 3, fenster: "fensterB.9" }), { name: "Konflikt" });
+  const kopie = await kopieren(lk, a.id);
+  assert.equal(kopie.stand, 0);
+  assert.equal(kopie.fenster, undefined);
+  await loeschen(lk, a.id);
+  for (const k of await auftraegeVon(lk)) if (k.titel.endsWith("(Kopie)")) await loeschen(lk, k.id);
+});
+
 test("Material: nur PDF, Reihenfolge und Namen, Grenzen", async () => {
   const [a] = await auftraegeVon(lk);
   await assert.rejects(dateiHinzufuegen(lk, a.id, "x.pdf", Buffer.from("<html>kein pdf</html>".repeat(10))), { feld: "datei" });
@@ -55,9 +85,13 @@ test("Material: nur PDF, Reihenfolge und Namen, Grenzen", async () => {
   assert.equal(b.dateien[0].name, "..-..-Arbeitsblatt 1.pdf");
   b = await dateiHinzufuegen(lk, a.id, "Text 2.pdf", MINI_PDF);
   const [d1, d2] = b.dateien;
-  b = await aendern(lk, a.id, { ...eingabe(), dateien: [{ id: d2.id, name: "Zuerst" }, { id: d1.id, name: "Danach" }] });
+  const stand = b.stand;
+  b = await dateienOrdnen(lk, a.id, [{ id: d2.id, name: "Zuerst" }, { id: d1.id, name: "Danach" }]);
   assert.deepEqual(b.dateien.map((d) => d.name), ["Zuerst", "Danach"]);
-  // ohne „dateien“ bleibt alles, wie es ist
+  assert.equal(b.stand, stand, "Material zählt nicht als Änderung des Inhalts");
+  await assert.rejects(dateienOrdnen(andere, a.id, []), { feld: "id" });
+  await assert.rejects(dateienOrdnen(lk, a.id, "x"), { feld: "dateien" });
+  // Inhalt speichern lässt das Material, wie es ist
   b = await aendern(lk, a.id, eingabe());
   assert.deepEqual(b.dateien.map((d) => d.name), ["Zuerst", "Danach"]);
   const res = await dateiAntwort(b, d1.id, true);
@@ -81,6 +115,12 @@ test("Lernende sehen nur die öffentliche Ansicht", async () => {
   assert.equal(o.lehrkraft, "Frau Berger");
   assert.deepEqual(Object.keys(o.dateien[0]).sort(), ["groesse", "id", "name"]);
   assert.ok(!JSON.stringify(o).includes(lk.id));
+  // halbfertige Aufgaben sind gespeichert, aber für Lernende noch nicht sichtbar
+  const [fertig] = a.aufgaben;
+  const b = await aendern(lk, a.id, eingabe({ aufgaben: [fertig, { ...fertig, id: id(), auftrag: "" }] }));
+  assert.equal(b.aufgaben.length, 2);
+  assert.deepEqual((await oeffentlicheAnsicht(b)).aufgaben.map((t) => t.id), [fertig.id]);
+  await aendern(lk, a.id, eingabe({ aufgaben: a.aufgaben }));
 });
 
 test("neuer Code: der alte Link führt ins Leere", async () => {

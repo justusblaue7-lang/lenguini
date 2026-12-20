@@ -118,8 +118,8 @@ export function Aushang({ id }: { id: string }) {
               {[
                 "Namen oder Kürzel eingeben – keine E-Mail, kein Passwort.",
                 "Den Weiterarbeiten-Code notieren (für ein anderes Gerät oder später).",
-                "Raum betreten und die Aufgaben an den nummerierten Gegenständen bearbeiten.",
-                "Jede Aufgabe abgeben – die Rückmeldung erscheint im Raum.",
+                "Raum betreten. Die Nummer der Aufgabe steht im Raum an ihrem Gegenstand.",
+                "Jede Aufgabe abgeben. Die Rückmeldung steht später unter demselben Link.",
               ].map((t, i) => (
                 <li key={i} className="flex gap-4">
                   <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-[2px] bg-[#F26A21] font-semibold text-white print:border print:border-[#1C120C] print:bg-white print:text-[#1C120C]">{i + 1}</span>

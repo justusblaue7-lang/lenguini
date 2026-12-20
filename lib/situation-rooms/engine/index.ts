@@ -2277,11 +2277,14 @@ export class RoomViewer {
         },
       };
     } else {
+      // läuft schon eine Blende (etwa aus dem Sucher zurück), darf ihr Umschalten nicht verloren gehen
+      const vorher = this.fadeAnim && !this.fadeAnim.fired ? this.fadeAnim.mid : null;
       this.tween = null;
       this.fadeAnim = {
         t0: performance.now(),
         fired: false,
         mid: () => {
+          vorher?.();
           this.pos = feet;
           this.eye.copy(eye);
           this.yaw = this.yawT = yaw;

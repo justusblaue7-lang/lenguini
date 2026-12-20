@@ -7,12 +7,12 @@
  */
 
 import { useState } from "react";
-import { MODELL, beispielAufgaben, objekteVon } from "@/lib/schule/raum";
-import { GRENZEN, type AuftragAufgabe, type Bearbeitung } from "@/lib/schule/typen";
+import { MODELL, beispielAufgaben, nummernKurz, objekteVon } from "@/lib/schule/raum";
+import { GRENZEN, istVollstaendig, type AuftragAufgabe, type Bearbeitung } from "@/lib/schule/typen";
 import { neueIdBrowser } from "@/lib/schule/id";
 import { roomById } from "@/lib/situation-rooms/rooms";
 import { EINGABE, Feld, GEFAHR, KARTE, LEISE, TEXTFELD, ZWEIT } from "../ui";
-import type { Aendere, Eingabe } from "./Editor";
+import type { Aendere, Eingabe } from "./useAuftragBearbeiten";
 
 export function AufgabenTab({ e, aendere }: { e: Eingabe; aendere: Aendere }) {
   const objekte = objekteVon(e.raum);
@@ -41,7 +41,7 @@ export function AufgabenTab({ e, aendere }: { e: Eingabe; aendere: Aendere }) {
       <div>
         {e.aufgaben.length === 0 && (
           <div className={`${KARTE} p-5 text-[0.95rem] leading-6 text-[#1C120C]/70`}>
-            Noch keine Aufgaben. Hängen Sie Aufgaben an die Gegenstände im Raum – Lernende finden sie dort als nummerierte Punkte.
+            Noch keine Aufgaben. Hängen Sie Aufgaben an die Gegenstände im Raum – Lernende finden sie dort unter derselben Nummer wie hier.
           </div>
         )}
         <ol className="space-y-4">
@@ -75,17 +75,25 @@ export function AufgabenTab({ e, aendere }: { e: Eingabe; aendere: Aendere }) {
           Gegenstände in {room.letter} · {room.title.de}
         </p>
         <ol className="space-y-2">
-          {objekte.map((o, i) => (
-            <li key={o.id} className={`${KARTE} list-none p-3`}>
-              <span className="flex items-center gap-2 font-semibold text-[#1C120C]">
-                <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-[2px] bg-[#F26A21] text-[0.75rem] font-bold text-white">{i + 1}</span>
-                {o.titel.de}
-              </span>
-              <span className="mt-1 block text-[0.8rem] leading-5">{o.text.de}</span>
-            </li>
-          ))}
+          {objekte.map((o) => {
+            const nr = nummernKurz(e.aufgaben.flatMap((t, i) => (t.objekt === o.id ? [i + 1] : [])));
+            return (
+              <li key={o.id} className={`${KARTE} list-none p-3`}>
+                <span className="flex items-center justify-between gap-2 font-semibold text-[#1C120C]">
+                  {o.titel.de}
+                  {nr && (
+                    <span className="flex h-6 min-w-6 shrink-0 items-center justify-center whitespace-nowrap rounded-[2px] bg-[#F26A21] px-1.5 text-[0.75rem] font-bold text-white">
+                      <span className="sr-only">Aufgabe </span>
+                      {nr}
+                    </span>
+                  )}
+                </span>
+                <span className="mt-1 block text-[0.8rem] leading-5">{o.text.de}</span>
+              </li>
+            );
+          })}
         </ol>
-        <p className="text-[0.8rem]">Mehrere Aufgaben am selben Gegenstand sind möglich. Gegenstände ohne Aufgabe bleiben im Raum zum Entdecken (Wörter, Texte).</p>
+        <p className="text-[0.8rem]">Die Nummer zeigt, welche Aufgabe dort hängt – so steht sie auch im Raum. Mehrere Aufgaben am selben Gegenstand sind möglich. Gegenstände ohne Aufgabe bleiben zum Entdecken (Wörter, Texte).</p>
       </aside>
     </div>
   );
@@ -149,13 +157,14 @@ function AufgabeKarte({
         </div>
       </div>
       {weg && <p className="mt-1 text-[0.8rem] text-[#7A2E0E]">Abgaben zu dieser Aufgabe werden danach nicht mehr angezeigt.</p>}
+      {!istVollstaendig(t) && <p className="mt-1 text-[0.82rem] text-[#7A2E0E]">Noch unvollständig: Lernende sehen die Aufgabe, sobald Titel und Arbeitsauftrag ausgefüllt sind.</p>}
 
       <div className="mt-3 grid gap-4 sm:grid-cols-2">
         <Feld id={id("objekt")} label="Gegenstand im Raum">
           <select id={id("objekt")} value={t.objekt} onChange={(ev) => setze((x) => ({ ...x, objekt: ev.target.value }))} className={EINGABE}>
-            {objekte.map((o, k) => (
+            {objekte.map((o) => (
               <option key={o.id} value={o.id}>
-                {k + 1} · {o.titel.de}
+                {o.titel.de}
               </option>
             ))}
           </select>

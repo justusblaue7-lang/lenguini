@@ -10,6 +10,7 @@ import assert from "node:assert/strict";
 import { mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
+import { passwortPdf, textPdf } from "./proben.mjs";
 
 const pw = await import(process.env.PLAYWRIGHT ?? "playwright");
 const BASIS = process.env.LENGUINI_TEST_URL;
@@ -19,10 +20,12 @@ const PW = "ein-langes-passwort";
 if (!BASIS || !CODE) throw new Error("LENGUINI_TEST_URL und LENGUINI_TEST_EINRICHTUNGSCODE fehlen");
 
 const tmp = mkdtempSync(path.join(os.tmpdir(), "lenguini-e2e-"));
-const pdf = path.join(tmp, "Arbeitsblatt.pdf");
-writeFileSync(pdf, "%PDF-1.4\n1 0 obj<</Type/Catalog/Pages 2 0 R>>endobj 2 0 obj<</Type/Pages/Kids[]/Count 0>>endobj\ntrailer<</Root 1 0 R>>\n%%EOF\n");
-const png = path.join(tmp, "Tafelbild.png");
-writeFileSync(png, Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8/5+hHgAHggJ/PchI7wAAAABJRU5ErkJggg==", "base64"));
+const datei = (name, inhalt) => {
+  writeFileSync(path.join(tmp, name), inhalt);
+  return path.join(tmp, name);
+};
+const pdf = datei("Arbeitsblatt.pdf", textPdf([["Read the text", "Every morning Amira walks to the old harbour."]]));
+const png = datei("Tafelbild.png", Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8/5+hHgAHggJ/PchI7wAAAABJRU5ErkJggg==", "base64"));
 if (BILDER) mkdirSync(BILDER, { recursive: true });
 
 const probleme = [];
@@ -98,7 +101,26 @@ try {
   await assert.doesNotReject(lk.getByText("Belegt:").waitFor());
   assert.deepEqual(await lk.locator("li input[aria-label^='Name von Datei']").evaluateAll((l) => l.map((i) => i.value)), ["Arbeitsblatt.pdf", "Tafelbild.pdf"]);
   await bild(lk, "03-material");
-  schritt("Material hochgeladen (PDF und Bild → PDF)");
+  // Dateien, mit denen Lernende nichts anfangen könnten, fallen sofort auf – die gute dazwischen kommt an
+  await lk.locator("#hochladen").setInputFiles([
+    datei("Klausur.pdf", passwortPdf()),
+    datei("Kopie.webp", Buffer.from("UklGRiIAAABXRUJQVlA4IBYAAAAwAQCdASoBAAEADsD+JaQAA3AAAAAA", "base64")),
+    datei("Halb.pdf", textPdf([["Only half of it"]]).subarray(0, 180)),
+    datei("Leer.pdf", "%PDF-1.4\n1 0 obj<</Type/Catalog/Pages 2 0 R>>endobj 2 0 obj<</Type/Pages/Kids[]/Count 0>>endobj\ntrailer<</Root 1 0 R>>\n%%EOF\n"),
+    datei("Plan.docx", "PK"),
+    datei("Liste.txt", "Wörter"),
+    datei("Foto.jpg", "kein Bild"),
+  ]);
+  await lk.getByRole("tab", { name: "Material (3)" }).waitFor();
+  for (const t of ["„Klausur.pdf“ ist mit einem Passwort geschützt.", "„Halb.pdf“ lässt sich nicht öffnen.", "„Leer.pdf“ lässt sich nicht öffnen.", "„Plan.docx“ bitte zuerst als PDF speichern", "„Liste.txt“: nur PDF, JPG, PNG oder WebP.", "„Foto.jpg“: Dieser Browser kann das Bild nicht öffnen."]) await lk.getByRole("alert").filter({ hasText: t }).waitFor();
+  assert.equal(await lk.getByRole("alert").filter({ hasText: "„" }).count(), 6);
+  await bild(lk, "03b-material-hinweise");
+  const entfernen = lk.locator("li", { has: lk.locator("input[value='Kopie.pdf']") }).getByRole("button", { name: "Entfernen" });
+  await entfernen.click();
+  await lk.getByRole("button", { name: "Nein" }).waitFor();
+  await entfernen.click();
+  await lk.getByRole("tab", { name: "Material (2)" }).waitFor();
+  schritt("Material hochgeladen (PDF und Bild → PDF); unbrauchbare Dateien mit klarem Hinweis abgewiesen");
 
   // ── Teilen ────────────────────────────────────────────────────────────────────────────────
   await lk.getByRole("tab", { name: "Teilen" }).click();
@@ -115,6 +137,9 @@ try {
   beobachte(h, "Mia (Handy)");
   await h.goto(link);
   await h.locator("#name").fill("Mia");
+  await h.getByRole("button", { name: "Los geht’s" }).click();
+  await h.getByText("Bitte wähle eins von beiden.").waitFor(); // ohne Vorgabe: eigenes oder geteiltes Gerät?
+  await h.getByRole("radio", { name: /^Mein eigenes Gerät/ }).check();
   await bild(h, "05-handy-beitreten");
   await h.getByRole("button", { name: "Los geht’s" }).click();
   const weiter = (await h.locator("p.select-all").innerText()).trim();
@@ -136,6 +161,7 @@ try {
   await s.goto(link);
   await s.getByRole("tab", { name: "Weiterarbeiten" }).click();
   await s.locator("#weiter").fill(weiter.toUpperCase());
+  await s.getByRole("radio", { name: /^Mein eigenes Gerät/ }).check();
   await s.getByRole("button", { name: "Weiterarbeiten", exact: true }).click();
   await s.getByRole("button", { name: /Raum betreten/ }).click();
   await s.getByRole("tab", { name: "Project" }).waitFor({ timeout: 90000 });
@@ -165,7 +191,7 @@ try {
   schritt("Lehrkraft hat die Abgabe gesehen und Rückmeldung gegeben");
 
   // ── Mia sieht die Rückmeldung im Raum (Abfrage alle 45 Sekunden) ─────────────────────────
-  await s.getByText("Great start! Add one more example, please.").first().waitFor({ timeout: 80000 });
+  await s.getByRole("dialog").getByText("Great start! Add one more example, please.").first().waitFor({ timeout: 80000 });
   await bild(s, "10-laptop-rueckmeldung");
   schritt("Rückmeldung erscheint im Raum");
 
@@ -191,9 +217,22 @@ try {
   await bild(ds, "12-datenschutz");
   schritt("Vorschau, Aushang, Druckansicht und Datenschutzhinweise");
 
-  // ── Handy: Übersicht zeigt „Überarbeiten“; Abmelden löscht die Daten auf dem Gerät ──────
+  // ── Handy: Übersicht zeigt die Rückmeldung und führt direkt zur Aufgabe ──────────────────
   await h.reload();
-  await h.getByText("Überarbeiten").first().waitFor();
+  const zeile = h.getByRole("listitem").filter({ hasText: "Great start! Add one more example, please." });
+  await zeile.getByText("Überarbeiten", { exact: true }).waitFor();
+  await zeile.scrollIntoViewIfNeeded();
+  await bild(h, "13-handy-uebersicht");
+  await zeile.getByRole("button", { name: /^Zur Aufgabe \d$/ }).click();
+  const antwort = h.getByRole("dialog").getByLabel("Your answer");
+  await antwort.waitFor({ timeout: 90000 });
+  assert.equal(await antwort.inputValue(), "In my city there are green roofs and solar panels on every school.", "Antwort vom Laptop am Handy");
+  await bild(h, "14-handy-zur-aufgabe");
+  await h.goBack();
+  await h.getByRole("dialog").waitFor({ state: "detached" });
+  schritt("Handy: Die Übersicht zeigt die Rückmeldung und öffnet den Raum gleich bei der Aufgabe");
+
+  // ── Abmelden löscht die Daten auf dem Gerät ──────────────────────────────────────────────
   const vorher = await h.evaluate(() => Object.keys(localStorage).filter((k) => k.startsWith("schule:")).length);
   await h.getByRole("button", { name: "Abmelden" }).click();
   await h.locator("#name").waitFor();

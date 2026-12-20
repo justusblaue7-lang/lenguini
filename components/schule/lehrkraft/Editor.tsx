@@ -3,139 +3,46 @@
 /**
  * Auftrag bearbeiten: Aufgaben an den Gegenständen, Whiteboard und Modell, Material im Regal,
  * Teilen (Link, QR-Code, Aushang), Abgaben mit Rückmeldung, Einstellungen. Änderungen werden
- * automatisch gespeichert, sobald sie gültig sind (dieselbe Prüfung wie auf dem Server).
+ * automatisch gespeichert, sobald sie gültig sind (useAuftragBearbeiten).
  */
 
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { roomById } from "@/lib/situation-rooms/rooms";
 import { SPRACHE_NAME } from "@/lib/schule/raum";
-import { auftragEingabe } from "@/lib/schule/pruefen";
-import { codeAnzeige, type Auftrag, type AuftragEingabe } from "@/lib/schule/typen";
-import { Meldung, anfrage } from "../ui";
+import { TAG, codeAnzeige, type Auftrag } from "@/lib/schule/typen";
+import { HAUPT, LEISE, Meldung, ZWEIT, anfrage, datumKurz, uhrzeit } from "../ui";
 import { AufgabenTab } from "./AufgabenTab";
 import { WerkzeugeTab } from "./WerkzeugeTab";
 import { MaterialTab } from "./MaterialTab";
 import { TeilenTab } from "./TeilenTab";
-import { AbgabenTab } from "./AbgabenTab";
+import { AbgabenTab, offeneRueckmeldungen } from "./AbgabenTab";
 import { EinstellungenTab } from "./EinstellungenTab";
-
-export type Eingabe = Omit<AuftragEingabe, "dateien">;
-export type Aendere = (f: (x: Eingabe) => Eingabe) => void;
+import { useAuftragBearbeiten, type Stand } from "./useAuftragBearbeiten";
+import { bewache, darfVerlassen } from "./verlassen";
 
 type Tab = "aufgaben" | "werkzeuge" | "material" | "teilen" | "abgaben" | "einstellungen";
-type Stand = "gespeichert" | "wartet" | "speichert" | "ungueltig" | "fehler";
-
-const eingabeVon = (a: Auftrag): Eingabe => ({
-  titel: a.titel,
-  klasse: a.klasse,
-  raum: a.raum,
-  sprache: a.sprache,
-  aufgaben: a.aufgaben,
-  whiteboard: a.whiteboard,
-  modell: a.modell,
-  offen: a.offen,
-  bis: a.bis,
-  aufbewahrung: a.aufbewahrung,
-});
 
 export function Editor({ id }: { id: string }) {
   const router = useRouter();
   const such = useSearchParams();
-  const [a, setA] = useState<Auftrag | null>(null);
-  const [e, setE] = useState<Eingabe | null>(null);
-  const [ladeFehler, setLadeFehler] = useState<string | null>(null);
+  const { a, e, setA, aendere, stand, meldung, andere, ladeFehler, sichern, loesen } = useAuftragBearbeiten(id);
   const [tab, setTab] = useState<Tab>(() => (such.get("tab") === "abgaben" ? "abgaben" : "aufgaben"));
-  const [stand, setStand] = useState<Stand>("gespeichert");
-  const [meldung, setMeldung] = useState<string | null>(null);
-  const [version, setVersion] = useState(0);
   const [neueAbgaben, setNeueAbgaben] = useState(0);
 
-  const eRef = useRef(e);
-  // Änderungen, die noch nicht beim Server sind (Version der letzten Änderung bzw. Speicherung)
-  const zuletzt = useRef({ geaendert: 0, gesichert: 0 });
+  // getippte, nicht gesendete Rückmeldungen bleiben beim Blättern erhalten – gefragt wird erst beim Schließen und Abmelden
   useEffect(() => {
-    eRef.current = e;
-  });
-
-  useEffect(() => {
-    let alive = true;
-    void anfrage<{ auftrag: Auftrag }>(`/api/schule/auftraege/${id}`).then((r) => {
-      if (!alive) return;
-      if (!r.ok) return setLadeFehler(r.status === 404 ? "Diesen Auftrag gibt es nicht (mehr) – oder er gehört einer anderen Lehrkraft." : r.fehler);
-      setA(r.daten.auftrag);
-      setE(eingabeVon(r.daten.auftrag));
-    });
-    return () => {
-      alive = false;
-    };
-  }, [id]);
-
-  const aendere = useCallback<Aendere>((f) => {
-    setE((x) => (x ? f(x) : x));
-    setStand("wartet");
-    zuletzt.current.geaendert++;
-    setVersion((v) => v + 1);
-  }, []);
-
-  const sichern = useCallback(
-    async () => {
-      const x = eRef.current;
-      if (!x) return;
-      try {
-        auftragEingabe(x);
-      } catch (err) {
-        setStand("ungueltig");
-        setMeldung(err instanceof Error ? err.message : "Bitte Eingaben prüfen");
-        return;
-      }
-      setStand("speichert");
-      const nr = zuletzt.current.geaendert;
-      const r = await anfrage<{ auftrag: Auftrag }>(`/api/schule/auftraege/${id}`, { method: "PUT", json: x });
-      if (!r.ok) {
-        setStand("fehler");
-        setMeldung(r.fehler);
-        return;
-      }
-      setA(r.daten.auftrag);
-      setMeldung(null);
-      zuletzt.current.gesichert = Math.max(zuletzt.current.gesichert, nr);
-      // inzwischen weiter getippt? dann folgt gleich die nächste Speicherung
-      setStand((s) => (s === "speichert" && zuletzt.current.gesichert === zuletzt.current.geaendert ? "gespeichert" : s));
-    },
-    [id],
-  );
-
-  useEffect(() => {
-    if (!version) return;
-    const t = window.setTimeout(() => void sichern(), 900);
-    return () => window.clearTimeout(t);
-  }, [version, sichern]);
-
-  // Seite verlassen mit ungespeicherten Änderungen: noch senden (keepalive) bzw. warnen
-  const offen = stand === "wartet" || stand === "speichert";
-  useEffect(() => {
-    if (!offen) return;
     const warn = (ev: BeforeUnloadEvent) => {
-      ev.preventDefault();
+      if (offeneRueckmeldungen()) ev.preventDefault();
     };
     window.addEventListener("beforeunload", warn);
-    return () => window.removeEventListener("beforeunload", warn);
-  }, [offen]);
-  useEffect(
-    () => () => {
-      const x = eRef.current;
-      if (!x || zuletzt.current.gesichert === zuletzt.current.geaendert) return;
-      try {
-        auftragEingabe(x);
-        void fetch(`/api/schule/auftraege/${id}`, { method: "PUT", keepalive: true, headers: { "Content-Type": "application/json" }, body: JSON.stringify(x) });
-      } catch {
-        // ungültig: nichts senden
-      }
-    },
-    [id],
-  );
+    const frei = bewache({ haengt: false, sichern: () => Promise.resolve(!offeneRueckmeldungen()) });
+    return () => {
+      window.removeEventListener("beforeunload", warn);
+      frei();
+    };
+  }, []);
 
   if (ladeFehler)
     return (
@@ -163,11 +70,18 @@ export function Editor({ id }: { id: string }) {
   return (
     <div>
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <Link href="/lehrkraft" className="text-[0.9rem] font-semibold text-[#8F3A1F] hover:underline">
+        <Link
+          href="/lehrkraft"
+          onNavigate={(ev) => {
+            if (!darfVerlassen()) ev.preventDefault();
+          }}
+          className="text-[0.9rem] font-semibold text-[#8F3A1F] hover:underline"
+        >
           ← Alle Aufträge
         </Link>
-        <SpeicherStand stand={stand} meldung={meldung} />
+        <SpeicherStand stand={stand} meldung={meldung} onErneut={() => void sichern()} />
       </div>
+      {stand === "konflikt" && <KonfliktFrage id={a.id} andere={andere} meldung={meldung} loesen={loesen} />}
 
       <label htmlFor="titel" className="sr-only">
         Titel
@@ -176,6 +90,7 @@ export function Editor({ id }: { id: string }) {
         id="titel"
         value={e.titel}
         onChange={(ev) => aendere((x) => ({ ...x, titel: ev.target.value }))}
+        onBlur={() => !e.titel.trim() && aendere((x) => ({ ...x, titel: a.titel }))}
         maxLength={120}
         placeholder="Titel des Auftrags"
         className="mt-3 block w-full border-b border-transparent bg-transparent font-serif text-[1.9rem] leading-tight tracking-[-0.03em] outline-none hover:border-[#1C120C]/15 focus:border-[#F26A21] sm:text-[2.2rem]"
@@ -220,6 +135,7 @@ export function Editor({ id }: { id: string }) {
             a={a}
             e={e}
             aendere={aendere}
+            sichern={sichern}
             onGeloescht={() => router.push("/lehrkraft")}
             onKopie={(nid) => router.push(`/lehrkraft/auftrag/${nid}`)}
           />
@@ -231,17 +147,59 @@ export function Editor({ id }: { id: string }) {
   );
 }
 
-function SpeicherStand({ stand, meldung }: { stand: Stand; meldung: string | null }) {
-  if (stand === "ungueltig" || stand === "fehler")
+function SpeicherStand({ stand, meldung, onErneut }: { stand: Stand; meldung: string | null; onErneut: () => void }) {
+  if (stand === "ungueltig" || stand === "fehler" || stand === "konflikt")
     return (
       <span role="status" className="max-w-xl text-right text-[0.85rem] font-semibold text-[#A3360F]">
-        Nicht gespeichert: {meldung}
+        Nicht gespeichert{stand === "konflikt" ? " – bitte entscheiden, welche Fassung gilt" : `: ${meldung}`}
+        {stand === "fehler" && (
+          <button type="button" onClick={onErneut} className={`${LEISE} ml-2`}>
+            Jetzt speichern
+          </button>
+        )}
       </span>
     );
   return (
     <span role="status" className="text-[0.85rem] text-[#1C120C]/55">
       {stand === "gespeichert" ? "Alle Änderungen gespeichert" : "Speichert …"}
     </span>
+  );
+}
+
+/** Der Auftrag wurde inzwischen woanders geändert: ansehen und entscheiden, nichts überschreiben */
+function KonfliktFrage({ id, andere, meldung, loesen }: { id: string; andere: Auftrag | null; meldung: string | null; loesen: (wahl: "andere" | "meine") => Promise<void> }) {
+  const [busy, setBusy] = useState(false);
+  const [geoeffnet] = useState(() => Date.now());
+  const waehle = async (wahl: "andere" | "meine") => {
+    setBusy(true);
+    await loesen(wahl);
+    setBusy(false);
+  };
+  const n = andere?.aufgaben.length ?? 0;
+  return (
+    <div role="alert" className="mt-4 rounded-[2px] border border-[#A3360F]/35 bg-white p-4 text-[0.92rem] leading-6 sm:p-5">
+      <p className="font-semibold">Dieser Auftrag wurde auch in einem anderen Fenster oder auf einem anderen Gerät geändert.</p>
+      <p className="mt-1 text-[#1C120C]/70">
+        {andere && (
+          <>
+            Die andere Fassung ist von {geoeffnet - andere.geaendert < TAG / 2 ? `${uhrzeit(andere.geaendert)} Uhr` : datumKurz(andere.geaendert)} und hat {n === 1 ? "eine Aufgabe" : `${n} Aufgaben`}.{" "}
+          </>
+        )}
+        Ihre letzten Änderungen hier sind noch nicht gespeichert. Welche Fassung soll gelten?
+      </p>
+      <div className="mt-3 flex flex-wrap items-center gap-3">
+        <button type="button" disabled={busy} onClick={() => void waehle("andere")} className={HAUPT}>
+          Andere Fassung laden
+        </button>
+        <button type="button" disabled={busy} onClick={() => void waehle("meine")} className={ZWEIT}>
+          Meine Fassung behalten
+        </button>
+        <a href={`/lehrkraft/auftrag/${id}`} target="_blank" rel="noopener" className={LEISE}>
+          Andere Fassung im neuen Tab ansehen ↗
+        </a>
+      </div>
+      {meldung && <p className="mt-2 text-[0.85rem] font-semibold text-[#A3360F]">{meldung}</p>}
+    </div>
   );
 }
 

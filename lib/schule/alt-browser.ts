@@ -1,0 +1,7 @@
+/**
+ * Inline-Skript für <head>, nur im Schulserver: Ist der Browser zu alt (die Seiten brauchen Safari ab
+ * 16.4, Chrome und Edge ab 111 oder Firefox ab 128), stünde dort sonst ohne Erklärung „Auftrag wird
+ * geladen …“. Bewusst in altem JavaScript und ohne Stylesheet. Der Hinweis lässt sich schließen, falls
+ * die Seite trotzdem läuft.
+ */
+export const ALT_BROWSER_SCRIPT = `(function(){var ok=false;try{ok=CSS.supports("color","color-mix(in srgb,red,blue)")&&"registerProperty" in CSS}catch(e){}if(ok)return;function zeige(){var d=document.createElement("div");d.id="alt-browser";d.setAttribute("role","alert");d.style.cssText="position:fixed;left:0;right:0;bottom:0;z-index:2147483647;padding:14px 16px;background:#FFF4EA;border-top:3px solid #F26A21;color:#1C120C;font:16px/1.5 -apple-system,system-ui,sans-serif";d.innerHTML="<strong>Dieser Browser ist zu alt f\\u00fcr Lenguini.</strong> N\\u00f6tig ist Safari ab 16.4 (iPadOS oder iOS 16.4), Chrome oder Edge ab 111 oder Firefox ab 128. Bitte das Ger\\u00e4t aktualisieren oder ein anderes nehmen. ";var b=document.createElement("button");b.type="button";b.style.cssText="margin:0;padding:6px 10px;border:1px solid #1C120C;background:#fff;color:#1C120C;font:inherit";b.appendChild(document.createTextNode("Hinweis schlie\\u00dfen"));b.onclick=function(){d.parentNode.removeChild(d)};d.appendChild(b);document.body.appendChild(d)}if(document.readyState==="complete")zeige();else window.addEventListener("load",function(){setTimeout(zeige,0)})})();`;

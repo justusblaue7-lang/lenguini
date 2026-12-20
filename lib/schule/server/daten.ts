@@ -10,6 +10,7 @@
  *   auftraege/<id>.json             Aufträge
  *   dateien/<auftrag>/<datei>.pdf   Material im Bücherregal
  *   abgaben/<auftrag>/<schueler>.json, abgaben/<auftrag>/<schueler>-<aufgabe>.png
+ *   abgaben/<auftrag>/<schueler>.raum  Modell, Markierungen, Wortkarten, Notizen (JSON)
  */
 import { promises as fs } from "node:fs";
 import path from "node:path";
@@ -22,7 +23,7 @@ export function datenOrdner() {
 }
 
 /** ein Pfadsegment: nur Buchstaben, Ziffern, _ und - (also nie „..“ oder „/“), dazu eine feste Endung */
-const SEGMENT = /^[A-Za-z0-9_-]{1,90}(\.(json|pdf|png))?$/;
+const SEGMENT = /^[A-Za-z0-9_-]{1,90}(\.(json|pdf|png|raum))?$/;
 
 /** Pfad im Datenordner; jedes Segment muss eine einfache ID oder ein fester Name sein */
 export function pfad(...teile: string[]) {

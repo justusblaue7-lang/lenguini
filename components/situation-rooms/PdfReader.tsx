@@ -1,10 +1,11 @@
 "use client";
 
 import { fillRoom } from "@/lib/situation-rooms/room-i18n";
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
-import type { PDFDocumentProxy } from "pdfjs-dist";
+import { useCallback, useEffect, useEffectEvent, useLayoutEffect, useMemo, useRef, useState } from "react";
+import type { PDFDocumentProxy, PDFPageProxy } from "pdfjs-dist";
 import type { ShelfDoc } from "./ShelfPanel";
 import { annKey, loadAnn, type Annotations, type Highlight, type Note } from "@/lib/situation-rooms/pdf-annotate";
+import { ladePdfjs, oeffnePdf } from "@/lib/situation-rooms/pdfjs";
 import { DownloadButton } from "./DownloadButton";
 
 /**
@@ -12,15 +13,27 @@ import { DownloadButton } from "./DownloadButton";
  * Werkzeugen:
  *   Markieren – Text auswählen, er wird markiert (Klick auf eine Markierung entfernt sie);
  *               auf Touch-Geräten über den Knopf „Markieren“, der bei einer Auswahl erscheint.
+ *               Scans und Fotos haben keinen Text: Dort zieht man den Marker über die Stelle.
  *   Notiz     – auf eine Stelle der Seite klicken: am Rand entsteht eine Notiz auf dieser Höhe.
  * Seiten werden mit pdf.js gerendert (Bild + unsichtbare Textebene zum Auswählen), erst wenn sie
- * in die Nähe kommen. Markierungen und Notizen bleiben je Text im Browser gespeichert.
+ * in die Nähe kommen; entfernte geben ihren Speicher wieder frei (iPads haben wenig davon).
+ * Markierungen und Notizen bleiben je Text im Browser gespeichert.
  */
 
 type Tool = "mark" | "note";
 
 const uid = () => `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
 const HL = "rgba(246,161,96,0.5)";
+
+type Rechteck = Highlight["rects"][number];
+/** Markerstrich auf einem Scan (Anteile der Seite): so hoch wie eine Zeile, beim Ziehen über mehrere Zeilen höher */
+function strich([x0, y0]: [number, number], [x1, y1]: [number, number], ratio: number): Rechteck {
+  const zeile = 0.026 * Math.min(1, 1 / ratio); // gut 5 mm auf A4
+  const halten = (v: number) => Math.min(1, Math.max(0, v));
+  const x = halten(Math.min(x0, x1));
+  const y = halten(Math.min(y0, y1) - zeile / 2);
+  return [x, y, halten(Math.max(x0, x1)) - x, halten(Math.max(y0, y1) + zeile / 2) - y];
+}
 
 /** Rechtecke einer Zeile zusammenfassen (pdf.js liefert je Textstück ein Rechteck) */
 function mergeRects(rs: [number, number, number, number][]) {
@@ -43,6 +56,9 @@ const TEXT_LAYER_CSS = `
 .sr-tl > :not(.markedContent), .sr-tl .markedContent span:not(.markedContent) { z-index: 1; --font-height: 0; font-size: calc(var(--text-scale-factor) * var(--font-height)); --scale-x: 1; --rotate: 0deg; transform: rotate(var(--rotate)) scaleX(var(--scale-x)) scale(var(--min-font-size-inv)); }
 .sr-tl .markedContent { display: contents; }
 .sr-tl ::selection { background: rgba(242,106,33,0.32); color: transparent; }
+.sr-tl[data-main-rotation="90"] { transform: rotate(90deg) translateY(-100%); }
+.sr-tl[data-main-rotation="180"] { transform: rotate(180deg) translate(-100%, -100%); }
+.sr-tl[data-main-rotation="270"] { transform: rotate(270deg) translateX(-100%); }
 .sr-tl .endOfContent { display: block; position: absolute; inset: 100% 0 0; z-index: 0; cursor: default; user-select: none; }
 .sr-reader-note { field-sizing: content; }
 `;
@@ -57,6 +73,8 @@ export function PdfReader({ doc, t, onClose }: { doc: ShelfDoc; t: (de: string, 
   const [width, setWidth] = useState(0);
   const scrollRef = useRef<HTMLDivElement>(null);
   const pageRefs = useRef<Map<number, HTMLDivElement>>(new Map());
+  /** Scan oder Foto: mindestens eine Seite ohne auswählbaren Text */
+  const [scan, setScan] = useState(false);
   const [touch] = useState(() => typeof window !== "undefined" && window.matchMedia("(pointer: coarse)").matches);
   const [wide, setWide] = useState(true);
 
@@ -75,10 +93,10 @@ export function PdfReader({ doc, t, onClose }: { doc: ShelfDoc; t: (de: string, 
     let task: { promise: Promise<PDFDocumentProxy>; destroy(): Promise<void> } | null = null;
     (async () => {
       try {
-        const pdfjs = await import("pdfjs-dist/legacy/build/pdf.mjs");
-        pdfjs.GlobalWorkerOptions.workerSrc = "/pdf.worker.min.mjs";
-        task = pdfjs.getDocument({ url: doc.url });
-        const loaded = await task.promise;
+        const neu = await oeffnePdf({ url: doc.url });
+        if (!alive) return void neu.destroy(); // schon wieder zu
+        task = neu;
+        const loaded = await neu.promise;
         if (alive) setPdf(loaded);
       } catch {
         if (alive) setError(true);
@@ -182,6 +200,8 @@ export function PdfReader({ doc, t, onClose }: { doc: ShelfDoc; t: (de: string, 
     setActive(n.id);
   };
 
+  const zieheStrich = (page: number, rect: Rechteck) => setAnn((a) => ({ ...a, highlights: [...a.highlights, { id: uid(), page, rects: [rect] }] }));
+
   const pages = useMemo(() => (pdf ? Array.from({ length: pdf.numPages }, (_, i) => i + 1) : []), [pdf]);
   const name = doc.name.replace(/\.pdf$/i, "");
   const counts = `${ann.highlights.length} ${t(ann.highlights.length === 1 ? "Markierung" : "Markierungen", ann.highlights.length === 1 ? "highlight" : "highlights")} · ${ann.notes.length} ${t(ann.notes.length === 1 ? "Notiz" : "Notizen", ann.notes.length === 1 ? "note" : "notes")}`;
@@ -231,7 +251,9 @@ export function PdfReader({ doc, t, onClose }: { doc: ShelfDoc; t: (de: string, 
       </div>
       <p className="bg-[#FFFBF6]/80 px-4 py-1.5 text-center text-[0.74rem] text-[#1C120C]/55">
         {tool === "mark"
-          ? touch
+          ? scan
+            ? t("Über die Stelle ziehen: markieren · Markierung antippen: entfernen", "Drag across the passage: highlight · tap a highlight: remove")
+            : touch
             ? t("Text auswählen und „Markieren“ tippen · Markierung antippen: entfernen", "Select text and tap “Highlight” · tap a highlight: remove")
             : t("Text auswählen: markieren · Klick auf eine Markierung: entfernen", "Select text: highlight · click a highlight: remove")
           : t("Auf eine Stelle tippen: Notiz am Rand", "Tap a spot: note in the margin")}
@@ -262,6 +284,9 @@ export function PdfReader({ doc, t, onClose }: { doc: ShelfDoc; t: (de: string, 
                     else pageRefs.current.delete(n);
                   }}
                   onUp={(e) => onPageUp(n, e)}
+                  onStrich={(rect) => zieheStrich(n, rect)}
+                  onScan={() => setScan(true)}
+                  rollen={scrollRef}
                   t={t}
                 />
                 {wide && (
@@ -378,6 +403,9 @@ function PdfPage({
   onDeleteNote,
   pageRef,
   onUp,
+  onStrich,
+  onScan,
+  rollen,
   t,
 }: {
   pdf: PDFDocumentProxy;
@@ -392,6 +420,12 @@ function PdfPage({
   onDeleteNote: (id: string) => void;
   pageRef: (el: HTMLDivElement | null) => void;
   onUp: (e: React.PointerEvent<HTMLDivElement>) => void;
+  /** Markerstrich auf einer Seite ohne Text */
+  onStrich: (rect: Rechteck) => void;
+  /** Diese Seite hat keinen auswählbaren Text */
+  onScan: () => void;
+  /** Der rollende Bereich mit allen Seiten */
+  rollen: React.RefObject<HTMLDivElement | null>;
   t: (de: string, en: string) => string;
 }) {
   const boxRef = useRef<HTMLDivElement | null>(null);
@@ -399,62 +433,102 @@ function PdfPage({
   const textRef = useRef<HTMLDivElement>(null);
   const [ratio, setRatio] = useState(1.4142);
   const [near, setNear] = useState(n <= 2);
+  const [ohneText, setOhneText] = useState(false);
+  const [fehler, setFehler] = useState(false);
 
   // Seitenformat früh kennen (Platzhalter in richtiger Höhe)
   useEffect(() => {
     let alive = true;
-    pdf.getPage(n).then((p) => {
-      const v = p.getViewport({ scale: 1 });
-      if (alive) setRatio(v.height / v.width);
-    });
+    pdf.getPage(n).then(
+      (p) => {
+        const v = p.getViewport({ scale: 1 });
+        if (alive) setRatio(v.height / v.width);
+      },
+      () => {}, // zeigt sich unten beim Zeichnen
+    );
     return () => {
       alive = false;
     };
   }, [pdf, n]);
 
-  // erst rendern, wenn die Seite in die Nähe kommt
+  // gezeichnet wird, was in der Nähe ist
   useEffect(() => {
     const el = boxRef.current;
-    if (!el || near) return;
-    const io = new IntersectionObserver((es) => es.some((e) => e.isIntersecting) && setNear(true), { rootMargin: "800px 0px" });
+    if (!el) return;
+    const io = new IntersectionObserver((es) => setNear(es[es.length - 1].isIntersecting), { root: rollen.current, rootMargin: "1200px 0px" });
     io.observe(el);
     return () => io.disconnect();
-  }, [near]);
+  }, [rollen]);
 
+  const scanMelden = useEffectEvent(onScan);
   useEffect(() => {
-    if (!near) return;
+    const canvas = canvasRef.current;
+    const text = textRef.current;
+    if (!near || !canvas || !text) return;
     let alive = true;
+    let page: PDFPageProxy | null = null;
     let task: { cancel(): void } | null = null;
     let layer: { cancel(): void } | null = null;
     (async () => {
-      const [{ TextLayer }, page] = await Promise.all([import("pdfjs-dist/legacy/build/pdf.mjs"), pdf.getPage(n)]);
+      const [{ TextLayer }, seite] = await Promise.all([ladePdfjs(), pdf.getPage(n)]);
       if (!alive) return;
-      const base = page.getViewport({ scale: 1 });
+      page = seite;
+      const base = seite.getViewport({ scale: 1 });
       const scale = width / base.width;
-      const viewport = page.getViewport({ scale });
+      const viewport = seite.getViewport({ scale });
       const dpr = Math.min(2, window.devicePixelRatio || 1);
-      const canvas = canvasRef.current;
-      const text = textRef.current;
-      if (!canvas || !text) return;
       canvas.width = Math.floor(viewport.width * dpr);
       canvas.height = Math.floor(viewport.height * dpr);
-      const rt = page.render({ canvas, viewport, transform: dpr !== 1 ? [dpr, 0, 0, dpr, 0, 0] : undefined });
+      const rt = seite.render({ canvas, viewport, transform: dpr !== 1 ? [dpr, 0, 0, dpr, 0, 0] : undefined });
       task = rt;
       text.replaceChildren();
       text.style.setProperty("--total-scale-factor", String(scale));
       text.style.setProperty("--scale-factor", String(scale));
       text.style.setProperty("--scale-round-x", "1px");
       text.style.setProperty("--scale-round-y", "1px");
-      const tl = new TextLayer({ textContentSource: page.streamTextContent(), container: text, viewport });
+      const tl = new TextLayer({ textContentSource: seite.streamTextContent(), container: text, viewport });
       layer = tl;
-      await Promise.all([rt.promise.catch(() => {}), tl.render().catch(() => {})]);
-    })();
+      // Maße der ungedrehten Seite; pdf.js setzt sie mit round(), das Chrome erst ab 125 kennt
+      const quer = viewport.rotation % 180 !== 0;
+      text.style.width = `${quer ? viewport.height : viewport.width}px`;
+      text.style.height = `${quer ? viewport.width : viewport.height}px`;
+      const gelesen = tl.render().then(
+        () => {
+          // ein Stempel der Scan-App oder eine Seitenzahl macht aus einem Bild noch keinen Text
+          const leer = (text.textContent?.replace(/\s+/g, "").length ?? 0) < 40;
+          if (!alive) return;
+          setOhneText(leer);
+          if (leer) scanMelden();
+        },
+        () => {}, // ohne Textebene bleibt die Seite lesbar
+      );
+      await rt.promise;
+      await gelesen;
+      if (alive) setFehler(false);
+    })().catch(() => alive && setFehler(true));
     return () => {
       alive = false;
       task?.cancel();
       layer?.cancel();
+      // Speicher sofort zurückgeben: Safari erlaubt allen Zeichenflächen zusammen nur wenige hundert MB
+      text.replaceChildren();
+      canvas.width = canvas.height = 0;
+      page?.cleanup();
     };
   }, [near, pdf, n, width]);
+
+  // Scan: den Marker über die Stelle ziehen
+  const ziehbar = tool === "mark" && ohneText;
+  const start = useRef<[number, number] | null>(null);
+  const [zug, setZug] = useState<Rechteck | null>(null);
+  const punkt = (e: React.PointerEvent<HTMLDivElement>): [number, number] => {
+    const p = e.currentTarget.getBoundingClientRect();
+    return [(e.clientX - p.left) / p.width, (e.clientY - p.top) / p.height];
+  };
+  const abbrechen = () => {
+    start.current = null;
+    setZug(null);
+  };
 
   return (
     <div
@@ -462,18 +536,40 @@ function PdfPage({
         boxRef.current = el;
         pageRef(el);
       }}
-      onPointerUp={onUp}
-      className={`relative shrink-0 bg-white ${tool === "note" ? "cursor-copy" : ""}`}
-      style={{ width, height: Math.round(width * ratio) }}
+      onPointerDown={(e) => {
+        if (!ziehbar || !e.isPrimary || e.button !== 0 || (e.target as HTMLElement).closest("[data-note]")) return;
+        start.current = punkt(e);
+        e.currentTarget.setPointerCapture(e.pointerId);
+      }}
+      onPointerMove={(e) => {
+        if (!start.current || !e.isPrimary) return;
+        const hier = punkt(e);
+        // ein Antippen mit leichtem Zittern ist kein Strich
+        if (zug || Math.abs(hier[0] - start.current[0]) > 0.012) setZug(strich(start.current, hier, ratio));
+      }}
+      onPointerCancel={abbrechen}
+      onPointerUp={(e) => {
+        if (zug) onStrich(zug);
+        else onUp(e);
+        abbrechen();
+      }}
+      className={`relative shrink-0 bg-white ${tool === "note" ? "cursor-copy" : ziehbar ? "cursor-crosshair select-none" : ""}`}
+      // quer wischen markiert, senkrecht wischen blättert weiter
+      style={{ width, height: Math.round(width * ratio), touchAction: ziehbar ? "pan-y pinch-zoom" : undefined }}
     >
       <canvas ref={canvasRef} className="absolute inset-0 h-full w-full" aria-hidden="true" />
       {/* Markierungen unter der Textebene, über dem Bild */}
       <div className="pointer-events-none absolute inset-0 z-[1]" aria-hidden="true">
-        {highlights.flatMap((h) =>
+        {(zug ? [...highlights, { id: "zug", page: n, rects: [zug] }] : highlights).flatMap((h) =>
           h.rects.map(([x, y, w, hh], i) => <span key={`${h.id}-${i}`} className="absolute rounded-[2px] mix-blend-multiply" style={{ left: `${x * 100}%`, top: `${y * 100}%`, width: `${w * 100}%`, height: `${hh * 100}%`, background: HL }} />),
         )}
       </div>
       <div ref={textRef} className="sr-tl" />
+      {fehler && (
+        <p className="absolute inset-x-4 top-16 z-[2] mx-auto max-w-sm rounded-xl bg-[#FFF4EA] px-4 py-3 text-center text-[0.9rem] text-[#7A2E0E] ring-1 ring-[#C65220]/20">
+          {t("Diese Seite lässt sich hier nicht anzeigen. Lade den Text oben rechts herunter.", "This page can’t be displayed here. Download the text at the top right.")}
+        </p>
+      )}
       {/* Handy: Notizen als Fähnchen am rechten Rand, aufgeklappt als Karte */}
       {notes.map((x, i) => (
         <div key={x.id} data-note className="absolute right-1 z-[3]" style={{ top: `${x.y * 100}%` }}>

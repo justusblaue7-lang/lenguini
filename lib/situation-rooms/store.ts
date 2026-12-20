@@ -116,6 +116,14 @@ function load() {
   }
 }
 
+/** Browserspeicher neu lesen: Der Schulserver hat einen Stand von einem anderen Gerät hineingelegt */
+export function situationNeuLaden() {
+  state = EMPTY;
+  loaded = false;
+  load();
+  window.dispatchEvent(new Event(EVENT));
+}
+
 function commit(next: State) {
   state = next;
   try {

@@ -3,7 +3,7 @@
  * Anmeldung, Sitzungen, Einladungen für Kolleginnen und Kollegen, Passwort ändern, Konto löschen.
  * Lernende haben keine Konten.
  */
-import { TAG, type LehrkraftOeffentlich } from "../typen";
+import { STUNDE, TAG, type LehrkraftOeffentlich } from "../typen";
 import { Ungueltig, login as pruefeLogin, passwort as pruefePasswort, sauber } from "../pruefen";
 import { aendere, gesperrt, lies, loesche, pfad, schreib } from "./daten";
 import { attrappenHash, code, gleich, neueId, passwortHash, passwortPruefen, schluessel, sha } from "./krypto";
@@ -51,7 +51,8 @@ const EINLADUNGEN = () => pfad("einladungen.json");
 const SCHULE = () => pfad("schule.json");
 const EINRICHTUNG = () => pfad("einrichtung.json");
 
-export const KURZ = 12 * 60 * 60 * 1000;
+/** ohne „angemeldet bleiben“: so lange nach der letzten Nutzung (Lehrerpult-PC, auf dem niemand abgemeldet hat) */
+export const KURZ = 4 * STUNDE;
 export const LANG = 30 * TAG;
 
 const leer = <T>() => ({ v: 1 as const, liste: [] as T[] });
@@ -152,8 +153,11 @@ export async function abmelden(s: string) {
   await aendere<Liste<Sitzung>>(SITZUNGEN(), leer, (d) => ({ ...d, liste: d.liste.filter((x) => x.h !== h) }));
 }
 
-/** Lehrkraft zur Sitzung; verlängert kurze Sitzungen bei Aktivität (höchstens alle 10 Minuten geschrieben) */
-export async function sitzung(s: string | undefined | null): Promise<Lehrkraft | null> {
+/**
+ * Lehrkraft zur Sitzung; verlängert kurze Sitzungen bei Nutzung (höchstens alle 10 Minuten geschrieben).
+ * `ruht`: Die Seite fragt von selbst, seit Minuten war niemand da – das verlängert nichts.
+ */
+export async function sitzung(s: string | undefined | null, ruht = false): Promise<Lehrkraft | null> {
   if (!s || s.length > 100) return null;
   const h = sha(s);
   const jetzt = Date.now();
@@ -162,7 +166,7 @@ export async function sitzung(s: string | undefined | null): Promise<Lehrkraft |
   if (!x || x.bis < jetzt) return null;
   const lk = await lehrkraft(x.lk);
   if (!lk || lk.pwAt > x.at) return null;
-  if (!x.lang && jetzt - (x.bis - KURZ) > 10 * 60 * 1000) {
+  if (!x.lang && !ruht && jetzt - (x.bis - KURZ) > 10 * 60 * 1000) {
     await aendere<Liste<Sitzung>>(SITZUNGEN(), leer, (dd) => ({ ...dd, liste: dd.liste.map((y) => (y.h === h ? { ...y, bis: jetzt + KURZ } : y)).filter((y) => y.bis > jetzt) }));
   }
   return lk;

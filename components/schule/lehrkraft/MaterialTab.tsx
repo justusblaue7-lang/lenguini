@@ -3,15 +3,26 @@
 /**
  * Material im Bücherregal des Auftrags: PDFs hochladen (Bilder wandelt der Browser in PDF um),
  * umbenennen, sortieren, ansehen, entfernen. Lernende lesen es im Raum, markieren und notieren.
+ * Ob sich eine PDF öffnen lässt, zeigt sich gleich beim Hochladen und nicht erst im Unterricht.
  */
 
 import { useRef, useState } from "react";
-import { GRENZEN, type Auftrag } from "@/lib/schule/typen";
+import { GRENZEN, type Auftrag, type DateiOrdnung } from "@/lib/schule/typen";
+import { pruefePdf } from "@/lib/situation-rooms/pdfjs";
 import { EINGABE, GEFAHR, KARTE, LEISE, Meldung, ZWEIT, anfrage } from "../ui";
+
+/** Bilder: JPG, PNG und WebP kann jeder Browser öffnen, HEIC (iPhone) nur Safari – es zeigt sich beim Umwandeln */
+const BILD = /^image\/(png|jpeg|webp|gif|avif|bmp|heic|heif|tiff)$/;
+const BILD_ENDUNG = /\.(png|jpe?g|webp|gif|avif|bmp|heic|heif|tiff?)$/i;
+const OFFICE = /\.(docx?|dotx?|odt|rtf|pages|pptx?|odp|key|xlsx?|ods)$/i;
+const BEFUND = {
+  passwort: "ist mit einem Passwort geschützt. Lernende könnten die Datei nicht öffnen – bitte eine Fassung ohne Passwort hochladen.",
+  kaputt: "lässt sich nicht öffnen. Bitte das Dokument noch einmal als PDF speichern und dann hochladen.",
+};
 
 const groesse = (n: number) => (n > 1e6 ? `${(n / 1e6).toFixed(1)} MB` : `${Math.max(1, Math.round(n / 1e3))} KB`);
 
-/** Bild (JPG/PNG) → PDF mit einer Seite (A4, eingepasst) */
+/** Bild → PDF mit einer Seite (A4, eingepasst) */
 async function bildAlsPdf(datei: File): Promise<Blob> {
   const { jsPDF } = await import("jspdf");
   const url = URL.createObjectURL(datei);
@@ -45,39 +56,49 @@ async function bildAlsPdf(datei: File): Promise<Blob> {
 export function MaterialTab({ a, onAuftrag }: { a: Auftrag; onAuftrag: (a: Auftrag) => void }) {
   const input = useRef<HTMLInputElement>(null);
   const [busy, setBusy] = useState<string | null>(null);
-  const [fehler, setFehler] = useState<string | null>(null);
+  const [fehler, setFehler] = useState<string[]>([]);
   const [ziehen, setZiehen] = useState(false);
   const [weg, setWeg] = useState<string | null>(null);
   const gesamt = a.dateien.reduce((s, d) => s + d.groesse, 0);
 
   const hochladen = async (liste: FileList | File[]) => {
-    setFehler(null);
+    setFehler([]);
+    const melde = (s: string) => setFehler((l) => [...l, s]);
     let akt = a;
     for (const f of Array.from(liste)) {
       const pdf = f.type === "application/pdf" || /\.pdf$/i.test(f.name);
-      const bild = /^image\/(png|jpeg)$/.test(f.type) || /\.(png|jpe?g)$/i.test(f.name);
+      const bild = BILD.test(f.type) || BILD_ENDUNG.test(f.name);
       if (!pdf && !bild) {
-        setFehler(`„${f.name}“: nur PDF, JPG oder PNG.`);
+        melde(OFFICE.test(f.name) ? `„${f.name}“ bitte zuerst als PDF speichern (in Word: Datei → Speichern unter → Dateityp PDF) und dann hochladen.` : `„${f.name}“: nur PDF, JPG, PNG oder WebP.`);
         continue;
       }
       setBusy(f.name);
       try {
-        const blob = pdf ? f : await bildAlsPdf(f);
-        if (blob.size > GRENZEN.datei) {
-          setFehler(`„${f.name}“ ist zu groß (höchstens 20 MB).`);
+        const blob = pdf ? f : await bildAlsPdf(f).catch(() => null);
+        if (!blob) {
+          melde(`„${f.name}“: Dieser Browser kann das Bild nicht öffnen. Bitte als JPG oder PNG speichern und dann hochladen.`);
           continue;
         }
-        const name = pdf ? f.name : f.name.replace(/\.(png|jpe?g)$/i, ".pdf");
+        if (blob.size > GRENZEN.datei) {
+          melde(`„${f.name}“ ist zu groß (höchstens 20 MB).`);
+          continue;
+        }
+        const befund = pdf ? await pruefePdf(blob) : "lesbar";
+        if (befund !== "lesbar") {
+          melde(`„${f.name}“ ${BEFUND[befund]}`);
+          continue;
+        }
+        const name = pdf ? f.name : `${f.name.replace(BILD_ENDUNG, "")}.pdf`;
         const r = await fetch(`/api/schule/auftraege/${a.id}/dateien`, { method: "POST", headers: { "Content-Type": "application/pdf", "x-dateiname": encodeURIComponent(name.slice(0, GRENZEN.dateiname)) }, body: blob });
         const j = (await r.json().catch(() => ({}))) as { auftrag?: Auftrag; fehler?: string };
         if (!r.ok || !j.auftrag) {
-          setFehler(`„${f.name}“: ${j.fehler ?? "Hochladen fehlgeschlagen"}`);
+          melde(`„${f.name}“: ${j.fehler ?? "Hochladen fehlgeschlagen"}`);
           continue;
         }
         akt = j.auftrag;
         onAuftrag(akt);
       } catch {
-        setFehler(`„${f.name}“: Hochladen fehlgeschlagen – Verbindung prüfen.`);
+        melde(`„${f.name}“: Hochladen fehlgeschlagen – Verbindung prüfen.`);
       } finally {
         setBusy(null);
       }
@@ -85,13 +106,12 @@ export function MaterialTab({ a, onAuftrag }: { a: Auftrag; onAuftrag: (a: Auftr
     if (input.current) input.current.value = "";
   };
 
-  const speichern = async (dateien: { id: string; name: string }[]) => {
-    const r = await anfrage<{ auftrag: Auftrag }>(`/api/schule/auftraege/${a.id}`, {
-      method: "PUT",
-      json: { titel: a.titel, klasse: a.klasse, raum: a.raum, sprache: a.sprache, aufgaben: a.aufgaben, whiteboard: a.whiteboard, modell: a.modell, offen: a.offen, bis: a.bis, aufbewahrung: a.aufbewahrung, dateien },
-    });
+  /** Namen und Reihenfolge – der übrige Auftrag bleibt unberührt */
+  const speichern = async (dateien: DateiOrdnung) => {
+    setFehler([]);
+    const r = await anfrage<{ auftrag: Auftrag }>(`/api/schule/auftraege/${a.id}/dateien`, { method: "PUT", json: { dateien } });
     if (r.ok) onAuftrag(r.daten.auftrag);
-    else setFehler(r.fehler);
+    else setFehler([`Nicht gespeichert: ${r.fehler}`]);
   };
   const umbenennen = (id: string, name: string) => {
     const n = name.trim();
@@ -109,7 +129,7 @@ export function MaterialTab({ a, onAuftrag }: { a: Auftrag; onAuftrag: (a: Auftr
     const r = await anfrage<{ auftrag: Auftrag }>(`/api/schule/auftraege/${a.id}/dateien/${id}`, { method: "DELETE" });
     setWeg(null);
     if (r.ok) onAuftrag(r.daten.auftrag);
-    else setFehler(r.fehler);
+    else setFehler([r.fehler]);
   };
 
   return (
@@ -129,16 +149,20 @@ export function MaterialTab({ a, onAuftrag }: { a: Auftrag; onAuftrag: (a: Auftr
           className={`rounded-[2px] border-2 border-dashed p-6 text-center transition-colors ${ziehen ? "border-[#F26A21] bg-[#FFF4EA]" : "border-[#1C120C]/18 bg-white"}`}
         >
           <p className="text-[0.95rem] font-semibold">Dateien hierher ziehen</p>
-          <p className="mt-1 text-[0.84rem] text-[#1C120C]/55">PDF, JPG oder PNG · höchstens 20 MB je Datei, {GRENZEN.dateien} Dateien und 150 MB je Auftrag</p>
-          <input ref={input} type="file" accept="application/pdf,.pdf,image/png,image/jpeg" multiple className="sr-only" id="hochladen" onChange={(ev) => ev.target.files && void hochladen(ev.target.files)} />
+          <p className="mt-1 text-[0.84rem] text-[#1C120C]/55">PDF, JPG, PNG oder WebP · höchstens 20 MB je Datei, {GRENZEN.dateien} Dateien und 150 MB je Auftrag</p>
+          <input ref={input} type="file" accept="application/pdf,.pdf,image/png,image/jpeg,image/webp" multiple className="sr-only" id="hochladen" onChange={(ev) => ev.target.files && void hochladen(ev.target.files)} />
           <label htmlFor="hochladen" className={`${ZWEIT} mt-4 cursor-pointer`}>
             Dateien auswählen
           </label>
           {busy && <p className="mt-3 text-[0.88rem] text-[#1C120C]/65">Lädt hoch: {busy} …</p>}
         </div>
-        {fehler && (
-          <div className="mt-3">
-            <Meldung art="fehler">{fehler}</Meldung>
+        {fehler.length > 0 && (
+          <div className="mt-3 space-y-2">
+            {fehler.map((f, i) => (
+              <Meldung key={i} art="fehler">
+                {f}
+              </Meldung>
+            ))}
           </div>
         )}
 
@@ -186,7 +210,7 @@ export function MaterialTab({ a, onAuftrag }: { a: Auftrag; onAuftrag: (a: Auftr
       </div>
       <aside className="space-y-3 text-[0.86rem] leading-6 text-[#1C120C]/65">
         <p className="font-semibold text-[#1C120C]">Im Raum</p>
-        <p>Das Material steht im Bücherregal des Raums. Lernende lesen es dort, markieren Stellen, schreiben Randnotizen und laden es mit ihren Notizen herunter. Die Notizen bleiben auf ihrem Gerät.</p>
+        <p>Das Material steht im Bücherregal des Raums. Lernende lesen es dort, markieren Stellen, schreiben Randnotizen und laden es mit ihren Notizen herunter. Markierungen und Notizen sehen nur sie selbst.</p>
         <p className="font-semibold text-[#1C120C]">Urheberrecht</p>
         <p>Laden Sie nur Material hoch, das Sie im Unterricht verwenden dürfen (z. B. eigene Arbeitsblätter, Auszüge nach § 60a UrhG). Es ist nur für Ihre Lernenden mit dem Link erreichbar.</p>
       </aside>

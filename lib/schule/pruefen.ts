@@ -5,7 +5,8 @@
 import type { RoomId } from "../situation-rooms/rooms";
 import type { TargetLang } from "../situation-rooms/vocab";
 import { istObjekt, RAUM_IDS, SPRACHEN } from "./raum";
-import { AUFBEWAHRUNG, GRENZEN, type AuftragAufgabe, type AuftragEingabe, type Bearbeitung, type Hilfe, type ModellStand, type Status } from "./typen";
+import { AUFBEWAHRUNG, GRENZEN, type AuftragAufgabe, type AuftragEingabe, type Bearbeitung, type DateiOrdnung, type Hilfe, type ModellStand, type Status } from "./typen";
+import { textNormal } from "./verlauf";
 
 export class Ungueltig extends Error {
   feld: string;
@@ -16,13 +17,43 @@ export class Ungueltig extends Error {
   }
 }
 
+/**
+ * Ein anderes Gerät oder Fenster hat inzwischen gespeichert (HTTP 409). `teile` sagt, was betroffen
+ * ist; `daten` ist der aktuelle Stand, damit die Seite ohne Nachladen fragen kann.
+ */
+export class Konflikt extends Error {
+  teile: string[];
+  daten: Record<string, unknown>;
+  constructor(message: string, teile: string[], daten: Record<string, unknown>) {
+    super(message);
+    this.name = "Konflikt";
+    this.teile = teile;
+    this.daten = daten;
+  }
+}
+
+/** Kennung eines Fensters: Zufallswert je geöffneter Seite und laufende Nummer der Speicherung */
+export function fensterKennung(v: unknown): string | undefined {
+  return typeof v === "string" && /^[A-Za-z0-9_-]{6,24}\.\d{1,9}$/.test(v) ? v : undefined;
+}
+
+/**
+ * Spätere Speicherung desselben Fensters? Geht nur die Antwort des Servers im Netz verloren, kennt
+ * das Fenster die neue Version nicht – das ist kein Konflikt mit einem anderen Gerät. Eine
+ * verspätete ältere Anfrage (kleinere Nummer) überschreibt trotzdem nichts.
+ */
+export function selbesFenster(zuletzt: string | undefined, jetzt: string | undefined): boolean {
+  if (!zuletzt || !jetzt) return false;
+  const [a, n] = zuletzt.split(".");
+  const [b, m] = jetzt.split(".");
+  return a === b && Number(m) > Number(n);
+}
+
 /** Steuerzeichen raus (Zeilenumbrüche und Tabs bleiben, wo erlaubt), Unicode normalisieren */
 export function sauber(v: unknown, max: number, feld: string, o: { zeilen?: boolean; leer?: boolean } = {}): string {
   if (v === undefined || v === null) v = "";
   if (typeof v !== "string") throw new Ungueltig(feld, `${feld}: Text erwartet`);
-  let s = v.normalize("NFC").replace(o.zeilen ? /[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/g : /[\u0000-\u001F\u007F]/g, "");
-  s = o.zeilen ? s.replace(/\r\n?/g, "\n").replace(/\n{4,}/g, "\n\n\n") : s.replace(/\s+/g, " ");
-  s = s.trim();
+  const s = o.zeilen ? textNormal(v) : v.normalize("NFC").replace(/[\u0000-\u001F\u007F]/g, "").replace(/\s+/g, " ").trim();
   if (!o.leer && !s) throw new Ungueltig(feld, `${feld} fehlt`);
   if (s.length > max) throw new Ungueltig(feld, `${feld} ist zu lang (höchstens ${max} Zeichen)`);
   return s;
@@ -54,6 +85,7 @@ function hilfe(v: unknown, feld: string): Hilfe | null {
 
 const BEARBEITUNG: Bearbeitung[] = ["text", "whiteboard", "modell"];
 
+/** Titel und Arbeitsauftrag dürfen fehlen: So geht beim Schreiben nichts verloren (siehe istVollstaendig) */
 export function aufgabe(v: unknown, raum: RoomId, i: number, ids: Set<string>): AuftragAufgabe {
   if (!v || typeof v !== "object") throw new Ungueltig(`aufgabe${i}`, `Aufgabe ${i + 1} fehlt`);
   const a = v as Record<string, unknown>;
@@ -67,8 +99,8 @@ export function aufgabe(v: unknown, raum: RoomId, i: number, ids: Set<string>): 
   return {
     id: aid,
     objekt,
-    titel: sauber(a.titel, GRENZEN.aufgabeTitel, `${feld}: Titel`),
-    auftrag: sauber(a.auftrag, GRENZEN.aufgabeAuftrag, `${feld}: Arbeitsauftrag`, { zeilen: true }),
+    titel: sauber(a.titel, GRENZEN.aufgabeTitel, `${feld}: Titel`, { leer: true }),
+    auftrag: sauber(a.auftrag, GRENZEN.aufgabeAuftrag, `${feld}: Arbeitsauftrag`, { zeilen: true, leer: true }),
     tipp: sauber(a.tipp, GRENZEN.aufgabeTipp, `${feld}: Tipp`, { zeilen: true, leer: true }),
     bearbeitung,
     woerter: a.woerter === undefined || a.woerter === "" || a.woerter === null ? 0 : zahl(a.woerter, 0, GRENZEN.woerter, `${feld}: Wörter`),
@@ -100,12 +132,6 @@ export function auftragEingabe(v: unknown): AuftragEingabe {
   const md = (a.modell ?? {}) as Record<string, unknown>;
   const aufbewahrung = zahl(a.aufbewahrung ?? 90, 1, 3650, "Aufbewahrung");
   if (!(AUFBEWAHRUNG as readonly number[]).includes(aufbewahrung)) throw new Ungueltig("aufbewahrung", "Aufbewahrung: 30, 90, 180 oder 365 Tage");
-  const dateien = Array.isArray(a.dateien)
-    ? a.dateien.slice(0, GRENZEN.dateien).map((d, i) => {
-        const x = (d ?? {}) as Record<string, unknown>;
-        return { id: id(x.id, `Datei ${i + 1}`), name: sauber(x.name, GRENZEN.dateiname, `Datei ${i + 1}: Name`) };
-      })
-    : undefined;
   return {
     titel: sauber(a.titel, GRENZEN.titel, "Titel"),
     klasse: sauber(a.klasse, GRENZEN.klasse, "Klasse", { leer: true }),
@@ -121,8 +147,16 @@ export function auftragEingabe(v: unknown): AuftragEingabe {
     offen: a.offen !== false,
     bis: datum(a.bis),
     aufbewahrung,
-    dateien,
   };
+}
+
+/** Reihenfolge und Namen des Materials */
+export function dateiOrdnung(v: unknown): DateiOrdnung {
+  if (!Array.isArray(v)) throw new Ungueltig("dateien", "Liste der Dateien fehlt");
+  return v.slice(0, GRENZEN.dateien).map((d, i) => {
+    const x = (d ?? {}) as Record<string, unknown>;
+    return { id: id(x.id, `Datei ${i + 1}`), name: sauber(x.name, GRENZEN.dateiname, `Datei ${i + 1}: Name`) };
+  });
 }
 
 /** Name, den sich Lernende geben (Vorname oder Kürzel) */

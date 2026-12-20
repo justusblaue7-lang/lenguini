@@ -6,6 +6,9 @@ import { mkdtempSync, rmSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
 
+// Schulserver-Schalter wie im Build (lib/schule/typen.ts liest ihn beim Laden – hilfe.ts deshalb zuerst importieren)
+process.env.NEXT_PUBLIC_LENGUINI_SCHULE = "1";
+
 export function datenOrdnerFuerTest() {
   const d = mkdtempSync(path.join(os.tmpdir(), "lenguini-schule-test-"));
   process.env.LENGUINI_DATEN = d;

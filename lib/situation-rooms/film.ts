@@ -317,10 +317,11 @@ function valid(s: unknown): s is FilmState {
   return !!f && f.v === 1 && SETS.some((x) => x.id === f.set) && Array.isArray(f.actors) && !!f.cam && [24, 35, 50, 85].includes(f.cam.lens);
 }
 
-export function loadFilm(): FilmState {
+/** Stand aus dem Browser oder ein übergebener (Vergleich zweier Fassungen) */
+export function loadFilm(raw?: string): FilmState {
   if (typeof window === "undefined") return DEFAULT_FILM;
   try {
-    const s = JSON.parse(localStorage.getItem(KEY) ?? "null") as unknown;
+    const s = JSON.parse(raw ?? localStorage.getItem(KEY) ?? "null") as unknown;
     if (valid(s)) {
       const actors = s.actors
         .filter((a) => CAST.some((c) => c.id === a.cast))

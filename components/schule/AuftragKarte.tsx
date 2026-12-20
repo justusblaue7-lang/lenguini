@@ -7,13 +7,15 @@
  */
 
 import Image from "next/image";
-import { useContext, useState } from "react";
+import { useContext, useEffect, useRef, useState } from "react";
 import { taskIn } from "@/lib/situation-rooms/task-lang";
 import type { RoomTask } from "@/lib/situation-rooms/rooms";
 import { woerterIn, type Status } from "@/lib/schule/typen";
 import { TaskLang, GermanToggle } from "@/components/situation-rooms/task-lang-ui";
 import { useRoomT, useRoomTv } from "@/components/situation-rooms/room-t";
-import { useAuftrag, type Abgabefehler } from "./AuftragKontext";
+import type { Abgabefehler } from "@/lib/schule/abgleich";
+import { useAuftrag } from "./AuftragKontext";
+import { Fassungen, useSpeicherText } from "./Fassungen";
 
 const CHIP = "rounded-[2px] px-3 py-1.5 text-[0.8rem] font-semibold transition-colors";
 
@@ -27,31 +29,59 @@ export function useStatusText() {
   };
 }
 
+/** Im eigenen Feld nach oben rücken (scrollIntoView verschöbe auch den Raum dahinter) */
+function rolleZu(el: HTMLElement | null) {
+  const feld = el?.closest<HTMLElement>("[data-rolle]");
+  if (el && feld) feld.scrollTop += el.getBoundingClientRect().top - feld.getBoundingClientRect().top - 12;
+}
+
 export function AuftragKarte({
   index,
   task,
   expanded,
+  focus,
   onShow,
   onBoard,
+  onRegal,
   onModell,
-  modellName,
+  modellText,
 }: {
   index: number;
   task: RoomTask;
   /** im Objekt-Panel: mit Tipp und Antwortfeld; in der Liste kompakt */
   expanded?: boolean;
+  /** aus der Liste gewählt: nach oben rücken – bei jeder Wahl eine neue Zahl, 0 = nicht gewählt */
+  focus?: number;
   onShow?: () => void;
   onBoard?: () => void;
+  /** nur wenn die Lehrkraft Texte ins Bücherregal gestellt hat */
+  onRegal?: () => void;
   onModell?: () => void;
-  modellName?: string;
+  /** Beschriftung, etwa „Stadtmodell öffnen“ */
+  modellText?: string;
 }) {
   const t = useRoomT();
   const tv = useRoomTv();
   const tl = useContext(TaskLang);
   const au = useAuftrag();
   const statusText = useStatusText();
+  const speicherText = useSpeicherText();
   const [busy, setBusy] = useState(false);
   const [meldung, setMeldung] = useState<Abgabefehler | "ok" | null>(null);
+  const karte = useRef<HTMLLIElement>(null);
+  const frage = useRef<HTMLDivElement>(null);
+  const gerollt = useRef(0);
+  const zweiFassungen = !!au?.konflikt(task.id);
+  // Gewählte Aufgabe nach oben rücken. Gibt es zwei Fassungen, zählt zuerst die Frage danach – auch
+  // wenn sie erst eben entstanden ist (dann aber nicht, während hier jemand tippt)
+  useEffect(() => {
+    if (!focus) return;
+    const neu = gerollt.current !== focus;
+    gerollt.current = focus;
+    const tippt = document.activeElement instanceof HTMLTextAreaElement;
+    if (zweiFassungen && (neu || !tippt)) rolleZu(frage.current);
+    else if (neu) rolleZu(karte.current);
+  }, [focus, zweiFassungen]);
   if (!au) return null;
   const q = au.quelle(task.id);
   const st = au.status[task.id] ?? "open";
@@ -60,14 +90,14 @@ export function AuftragKarte({
   const text = au.text(task.id);
   const n = woerterIn(text);
   const soll = q?.woerter ?? 0;
-  const abgabe = au.abgabe(task.id);
   const rm = au.rueckmeldung(task.id);
   const zu = !au.a.offen;
   const fertig = st === "approved";
   const darf = !au.vorschau && !zu && !fertig;
-  const neu = st === "submitted" && !!abgabe && abgabe.text !== text;
+  const neu = st === "submitted" && au.neuSeitAbgabe(task.id);
   const [label, cls] = statusText(st);
-  const z = au.zustand(task.id);
+  const konflikt = au.konflikt(task.id);
+  const speicher = speicherText(au.zustand(task.id), au.fehler(task.id));
   const art = q?.bearbeitung ?? "text";
 
   const abgeben = async () => {
@@ -83,12 +113,16 @@ export function AuftragKarte({
     geschlossen: t("Deine Lehrkraft hat die Abgabe geschlossen.", "Your teacher has closed submissions."),
     bestanden: t("Diese Aufgabe ist schon bestanden.", "This task has already been passed."),
     offline: t("Gerade offline – deine Arbeit ist gesichert. Gib ab, sobald du wieder online bist.", "Offline right now – your work is safe. Submit once you’re back online."),
+    konflikt: t("Entscheide oben zuerst, welche Fassung gelten soll.", "First decide above which version to keep."),
+    neuer: t("Du hast inzwischen auf einem anderen Gerät weitergearbeitet. Hier steht jetzt dein neuester Stand. Sieh ihn dir an und gib dann ab.", "You’ve since continued on another device. This is now your latest version. Check it, then submit."),
+    "zu groß": t("Das Whiteboard ist zu groß zum Speichern. Nimm bitte ein paar Bilder heraus.", "The whiteboard is too large to save. Please remove a few images."),
+    entfernt: t("Deine Lehrkraft hat diese Aufgabe entfernt. Änderungen werden nicht mehr gespeichert.", "Your teacher has removed this task. Changes are no longer saved."),
     abgemeldet: t("Du bist auf diesem Gerät nicht mehr angemeldet. Geh zurück zur Übersicht.", "You’re no longer signed in on this device. Go back to the overview."),
     fehler: t("Das hat nicht geklappt. Versuch es gleich noch einmal.", "That didn’t work. Please try again in a moment."),
   };
 
   return (
-    <li className={`list-none rounded-[2px] border p-4 ${fertig ? "border-[#1C120C]/10 bg-white/70" : "border-[#1C120C]/12 bg-white"}`}>
+    <li ref={karte} className={`list-none rounded-[2px] border p-4 ${fertig ? "border-[#1C120C]/10 bg-white/70" : "border-[#1C120C]/12 bg-white"}`}>
       <div className="flex items-start justify-between gap-3">
         <p className="text-[0.68rem] font-semibold uppercase tracking-[0.16em] text-[#C65220]/80">
           {t("Aufgabe", "Task")} {index + 1}
@@ -124,6 +158,15 @@ export function AuftragKarte({
         </div>
       )}
 
+      {konflikt &&
+        (expanded ? (
+          <div ref={frage}>
+            <Fassungen tid={task.id} />
+          </div>
+        ) : (
+          <p className="mt-2 text-[0.82rem] font-semibold text-[#A3360F]">{t("Zwei Fassungen – öffne die Aufgabe und entscheide, welche gilt.", "Two versions – open the task and decide which one to keep.")}</p>
+        ))}
+
       {expanded && (
         <div className="mt-3">
           <label className="block text-[0.74rem] font-semibold text-[#1C120C]/60" htmlFor={`antwort-${task.id}`}>
@@ -149,13 +192,14 @@ export function AuftragKarte({
           />
           <div className="mt-1 flex items-center justify-between gap-3 text-[0.74rem] text-[#1C120C]/55">
             <span>{soll ? tv("{n} von etwa {soll} Wörtern", "{n} of about {soll} words", { n, soll }) : tv("{n} Wörter", "{n} words", { n })}</span>
-            <span aria-live="polite">
-              {z === "speichert" && t("Speichert …", "Saving …")}
-              {z === "gespeichert" && t("Gespeichert", "Saved")}
-              {z === "offline" && t("Offline – wird nachgeholt", "Offline – will sync later")}
-              {z === "fehler" && t("Nicht gespeichert", "Not saved")}
+            <span aria-live="polite" className={speicher?.problem ? "font-semibold text-[#A3360F]" : undefined}>
+              {speicher?.text}
             </span>
           </div>
+          {speicher?.problem && !konflikt && <p className="mt-1 text-[0.8rem] leading-snug text-[#A3360F]">{speicher.problem}</p>}
+          {art === "modell" && modellText && (
+            <p className="mt-1.5 text-[0.78rem] leading-snug text-[#1C120C]/60">{t("Beim Abgeben bekommt deine Lehrkraft dazu eine kurze Zusammenfassung von dem, was du im Modell gemacht hast.", "When you submit, your teacher also gets a short summary of what you did in the model.")}</p>
+          )}
         </div>
       )}
 
@@ -170,9 +214,14 @@ export function AuftragKarte({
             {t("Am Whiteboard arbeiten", "Work on the whiteboard")}
           </button>
         )}
-        {onModell && modellName && (
+        {onRegal && (
+          <button type="button" onClick={onRegal} className={`${CHIP} bg-[#1C120C]/6 hover:bg-[#1C120C]/12`}>
+            {t("Texte im Bücherregal", "Texts on the bookshelf")}
+          </button>
+        )}
+        {onModell && modellText && (
           <button type="button" onClick={onModell} className={`${CHIP} ${art === "modell" ? "bg-[#1C120C] text-white hover:bg-[#3A2216]" : "bg-[#1C120C]/6 hover:bg-[#1C120C]/12"}`}>
-            {tv("{name} öffnen", "Open {name}", { name: modellName })}
+            {modellText}
           </button>
         )}
         {expanded && darf && (st !== "submitted" || neu) && (

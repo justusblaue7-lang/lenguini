@@ -1,8 +1,8 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { Ungueltig, auftragEingabe, login, modellStand, passwort, sauber, schuelerName } from "../../lib/schule/pruefen";
+import { auftragEingabe, dateiOrdnung, login, modellStand, passwort, sauber, schuelerName, Ungueltig } from "../../lib/schule/pruefen";
 import { MODELL, RAUM_IDS, SPRACHEN, alsRaumAufgabe, beispielAufgaben, objekteVon } from "../../lib/schule/raum";
-import { CODE_ZEICHEN, GRENZEN, TAG, codeAnzeige, codeNormal, loeschtAm, woerterIn } from "../../lib/schule/typen";
+import { CODE_ZEICHEN, GRENZEN, TAG, codeAnzeige, codeNormal, istVollstaendig, loeschtAm, woerterIn } from "../../lib/schule/typen";
 
 let n = 0;
 const neueId = () => `id${String(++n).padStart(4, "0")}`;
@@ -37,7 +37,7 @@ test("auftragEingabe: gültiger Auftrag mit Standardwerten", () => {
   assert.equal(e.aufbewahrung, 90);
   assert.equal(e.aufgaben[0].woerter, 120);
   assert.equal(e.aufgaben[0].bearbeitung, "text");
-  assert.equal(e.dateien, undefined);
+  assert.equal("dateien" in e, false, "Material kommt nie mit dem Inhalt");
 });
 
 test("auftragEingabe: lehnt Ungültiges ab", () => {
@@ -51,11 +51,15 @@ test("auftragEingabe: lehnt Ungültiges ab", () => {
   wirft(() => auftragEingabe(basis({ aufgaben: [aufgabe({ objekt: "gibtsnicht" })] })), "Aufgabe 1");
   wirft(() => auftragEingabe(basis({ aufgaben: [aufgabe({ id: "../../etc" })] })), "Aufgabe 1: ID");
   wirft(() => auftragEingabe(basis({ aufgaben: [aufgabe({ woerter: 99999 })] })), "Aufgabe 1: Wörter");
+  // unvollständige Aufgaben gehen durch (nichts geht beim Schreiben verloren), gelten aber nicht als fertig
+  const halb = auftragEingabe(basis({ aufgaben: [aufgabe({ auftrag: "" }), aufgabe({ titel: "  " }), aufgabe()] })).aufgaben;
+  assert.deepEqual(halb.map(istVollstaendig), [false, false, true]);
   wirft(() => auftragEingabe(basis({ bis: "2026-02-30" })), "bis");
   wirft(() => auftragEingabe(basis({ bis: "morgen" })), "bis");
   wirft(() => auftragEingabe(basis({ aufbewahrung: 99999 })), "Aufbewahrung");
   wirft(() => auftragEingabe(basis({ aufbewahrung: 60 })), "aufbewahrung");
-  wirft(() => auftragEingabe(basis({ dateien: [{ id: "../x", name: "a" }] })), "Datei 1");
+  wirft(() => dateiOrdnung([{ id: "../x", name: "a" }]), "Datei 1");
+  wirft(() => dateiOrdnung({ 0: "x" }), "dateien");
   assert.equal(auftragEingabe(basis({ bis: "2027-01-31" })).bis, "2027-01-31");
   assert.equal(auftragEingabe(basis({ bis: "" })).bis, null);
 });

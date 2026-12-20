@@ -19,6 +19,19 @@ Weitere Unterlagen in diesem Ordner:
 | Leistung | 2 CPU-Kerne, 2 GB RAM, 10 GB Speicher plus Platz für Material (je Auftrag höchstens 150 MB). Zum Bauen des Images werden etwa 4 GB RAM benötigt. |
 | Für Hausaufgaben | Ein Name im DNS, zum Beispiel `lenguini.meine-schule.de`. Er muss auf den Server zeigen, und die Ports 80 und 443 müssen aus dem Internet erreichbar sein. |
 | Nur im Unterricht | Es reicht ein Rechner im Schulnetz, siehe Abschnitt 6. |
+| Geräte der Lernenden und Lehrkräfte | Safari ab 16.4 (iPadOS, iOS oder macOS), Chrome und Edge ab 111 oder Firefox ab 128 |
+
+**Wie viele gleichzeitig?** Gemessen auf einem Notebook (Apple M2) ohne Docker, 45 Sekunden ununterbrochenes Arbeiten, am Ende geben alle gleichzeitig ab:
+
+| | 60 Personen | 200 Personen | 60 Personen, nur Sparkerne |
+|---|---|---|---|
+| Antwort speichern (95 %) | 14 ms | 11 ms | 25 ms |
+| Abgeben, alle zugleich (95 %) | 0,16 s | 0,42 s | 0,67 s |
+| Arbeitsspeicher, höchstens | 236 MB | 532 MB | 397 MB |
+
+Auf einem Schulserver können die Werte anders ausfallen. Mehr als der Server bremst in der Regel das WLAN: Beim ersten Betreten lädt jedes Gerät etwa 6 bis 7 MB. Selbst messen lässt sich das mit `tests/schule/server/last.mjs`, aber **nur gegen einen frischen Testserver**, denn der Test legt Auftrag und Lernende an.
+
+**Ältere Geräte:** Unter den iPads reicht zum Beispiel die 5. Generation (2017). Zu alt sind das iPad Air 2 und das iPad mini 4, weil sie bei iPadOS 15 stehen bleiben, und Rechner mit Windows 7 oder 8.1, weil Chrome dort bei Fassung 109 endet. Auf solchen Geräten steht unten auf der Seite ein Hinweis.
 
 Die 3D-Räume werden auf den Geräten der Lernenden gezeichnet, nicht auf dem Server. Der Server liefert nur Dateien aus und speichert Abgaben. Er braucht deshalb wenig Leistung.
 
@@ -248,8 +261,11 @@ Die Daten im Volume bleiben erhalten. Lernende und Lehrkräfte bleiben angemelde
 | QR-Code zeigt eine interne Adresse | `LENGUINI_ADRESSE` fehlt. In der Compose-Datei wird sie aus `LENGUINI_DOMAIN` gesetzt. |
 | Upload bricht ab | Ein Proxy begrenzt die Größe von Anfragen. Lassen Sie 25 MB zu (Abschnitt 7). |
 | Viele Meldungen „Zu viele Versuche“ in einer Klasse | `LENGUINI_PROXY` fehlt hinter einem Proxy (Abschnitt 7) |
-| Lernende sehen einen Hinweis statt des Raums | Das Gerät oder der Browser kann kein WebGL. Verwenden Sie einen aktuellen Browser (Chrome, Edge, Firefox oder Safari). Auf sehr alten Geräten läuft der Raum nicht. |
-| „Dieser Auftrag nimmt keine Abgaben an“ | Die Lehrkraft hat den Auftrag geschlossen und kann ihn unter **Teilen → Abgabe** wieder öffnen. |
+| Lernende sehen einen Hinweis statt des 3D-Raums | Das Gerät oder der Browser kann kein WebGL. Verwenden Sie einen aktuellen Browser (Chrome, Edge, Firefox oder Safari). Auf älteren Geräten lassen sich die Aufgaben auch ohne 3D-Raum bearbeiten: Knopf **Aufgaben ohne 3D öffnen** unter dem Bild des Raums. |
+| „Dieser Browser ist zu alt für Lenguini“ | Aktualisieren Sie den Browser oder das Betriebssystem. Die nötigen Fassungen stehen in Abschnitt 1. |
+| „Deine Lehrkraft hat die Abgabe geschlossen“ | Die Lehrkraft kann den Auftrag unter **Teilen → Nimmt Abgaben an** wieder öffnen. |
+| Lernende müssen sich nach jeder Pause neu anmelden | Sie haben beim Beitreten **Schulgerät oder geteilt** gewählt. Dort endet die Anmeldung nach zwei Stunden ohne Nutzung. Mit dem Weiterarbeiten-Code geht es weiter. |
+| Lernende werden auf dem eigenen Gerät sofort abgemeldet | Der Browser verwirft Cookies, zum Beispiel im privaten Fenster oder nach einer Vorgabe der Geräteverwaltung (MDM). Lassen Sie Cookies und Websitedaten für die Adresse des Schulservers zu. |
 | Server startet nicht | `docker compose logs lenguini`. Ist der Datenordner für den Container-Benutzer (UID 1000) beschreibbar? |
 
 **Protokolle:** Das Protokoll des Dienstes enthält nur Startmeldungen, den Einrichtungscode, die Zahl gelöschter Abgaben und Fehler, aber keine Namen oder Inhalte. Caddy schreibt in der mitgelieferten Konfiguration keine Zugriffsprotokolle.

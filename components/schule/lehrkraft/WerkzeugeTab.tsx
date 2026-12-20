@@ -5,7 +5,7 @@
 import { MODELL } from "@/lib/schule/raum";
 import { GRENZEN } from "@/lib/schule/typen";
 import { EINGABE, Feld, KARTE, Meldung } from "../ui";
-import type { Aendere, Eingabe } from "./Editor";
+import type { Aendere, Eingabe } from "./useAuftragBearbeiten";
 
 export function WerkzeugeTab({ e, aendere }: { e: Eingabe; aendere: Aendere }) {
   const m = MODELL[e.raum];

@@ -13,7 +13,7 @@ export function DownloadButton({ doc, t, className = "" }: { doc: { id: string; 
       onClick={async () => {
         setBusy(true);
         try {
-          await downloadAnnotated(doc);
+          await downloadAnnotated(doc, t);
         } catch {
           window.location.href = doc.url;
         } finally {

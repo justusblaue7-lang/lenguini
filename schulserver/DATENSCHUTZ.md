@@ -29,10 +29,19 @@ Ob Ihr Land für digitale Lernwerkzeuge zusätzlich eine Freigabe, eine Anzeige 
 | Daten | Zweck | Wer sieht sie |
 |---|---|---|
 | Selbst gewählter Name (Vorname oder Kürzel, höchstens 40 Zeichen) | Zuordnung der Abgaben | Lehrkraft des Auftrags |
-| Entwürfe: Text, Whiteboard, Stand im Modell | Weiterarbeiten auf einem anderen Gerät | **nur die Lernenden selbst**. Die Lehrkraft sieht Entwürfe nicht. |
-| Abgaben: Text, Whiteboard als Bild, kurze Zusammenfassung des Modellstands (höchstens 40 Zeilen) | Bewertung und Rückmeldung | Lehrkraft des Auftrags |
-| Status je Aufgabe (offen, abgegeben, überarbeiten, bestanden), Rückmeldungen, Zeitpunkte | Unterricht, Löschfristen | Lernende selbst, Lehrkraft des Auftrags |
+| Entwürfe zu den Aufgaben: Text und Whiteboard | Weiterarbeiten auf einem anderen Gerät | **nur die Lernenden selbst**. Die Lehrkraft sieht nur, dass jemand an einer Aufgabe arbeitet. |
+| Arbeitsstand im Raum: Modell, Markierungen und Notizen im Material, Wortkarten, freie Notizen am Whiteboard, Gestaltung des Raums | Weiterarbeiten auf einem anderen Gerät | **nur die Lernenden selbst** |
+| Abgaben: Text, Whiteboard als Bild, bei Aufgaben mit Modell eine kurze Zusammenfassung des Modellstands (höchstens 40 Zeilen) | Bewertung und Rückmeldung | Lehrkraft des Auftrags |
+| Status je Aufgabe (offen, in Arbeit, abgegeben, überarbeiten, bestanden), Rückmeldungen, Zeitpunkte | Unterricht, Löschfristen | Lernende selbst, Lehrkraft des Auftrags |
 | Geräte-Schlüssel und Weiterarbeiten-Code, beide nur als SHA-256-Hash | Anmeldung ohne Konto | niemand, nicht umkehrbar |
+| Geteilte Geräte: Zeitpunkt der letzten Nutzung | Die Anmeldung endet nach zwei Stunden ohne Nutzung. | wird nirgends angezeigt |
+| Je Antwort, Whiteboard und Teil des Arbeitsstands: zufällige Kennzeichen der Browserfenster, dazu Prüfsumme und Zeitpunkt ihrer letzten Speicherungen (höchstens zwei je Fenster, höchstens zwölf Fenster) | Zwei Geräte oder Fenster überschreiben sich nicht gegenseitig. Der Server erkennt, ob eine Fassung die andere nur fortsetzt. | wird nirgends angezeigt |
+
+Frühere Fassungen werden nicht aufbewahrt. Die Prüfsummen sind kurze Zeichenfolgen zum Vergleichen und enthalten selbst keinen Text. Die zufälligen Kennzeichen gelten nur innerhalb eines Auftrags. Sie enthalten keine Angaben über das Gerät, und zwei Aufträge lassen sich damit nicht derselben Person zuordnen.
+
+**Eigene Bilder:** Lernende können am Whiteboard und bei der Gestaltung ihres Raums eigene Bilder einfügen. Der Browser zeichnet sie vorher neu und kleiner. Dabei gehen Metadaten wie der Aufnahmeort verloren. Das Whiteboard bittet darum, keine Fotos zu verwenden, auf denen Personen zu erkennen sind. Lehrkräfte sollten das ebenfalls ansprechen.
+
+**Berufskompass** (Modell im Berufs-Atelier): Er zeigt Berufe, die zu selbst gewählten Interessen passen. Er rechnet im Browser, bewertet niemanden und löst keine Entscheidung aus. Die Auswahl liegt wie jeder Arbeitsstand als Entwurf auf dem Schulserver. Die Lehrkraft erhält Interessen und vorgeschlagene Berufe nur, wenn die lernende Person eine Aufgabe mit diesem Modell abgibt; darauf weist die Aufgabe vor dem Abgeben hin. Lehrkräfte können das Modell je Auftrag ausschalten.
 
 ### Lehrkräfte
 
@@ -41,7 +50,8 @@ Ob Ihr Land für digitale Lernwerkzeuge zusätzlich eine Freigabe, eine Anzeige 
 | Anzeigename, Benutzername, Rolle (Lehrkraft oder Verwaltung) | Konto; der Anzeigename erscheint bei den Lernenden |
 | Passwort, nur als scrypt-Hash | Anmeldung |
 | Sitzungen, Einladungen und Passwort-Links, nur als Hash, mit Ablaufzeit | Anmeldung, Kontoverwaltung |
-| Aufträge (Titel, Klasse oder Kurs, Aufgaben, Einstellungen) und hochgeladenes Material (PDF) | Unterricht |
+| Aufträge (Titel, Klasse oder Kurs, Aufgaben, Einstellungen) mit Zeitpunkt und zufälligem Kennzeichen der letzten Speicherung | Unterricht; zwei Fenster überschreiben sich nicht gegenseitig |
+| Hochgeladenes Material (PDF). Bilder werden vorher in PDF umgewandelt und verlieren dabei ihre Metadaten. PDF-Dateien bleiben unverändert, auch der Name in den Dokumenteigenschaften. | Unterricht |
 
 ### Schule
 
@@ -54,13 +64,13 @@ Name der Schule und Kontakt für Datenschutzfragen. Beides ist öffentlich und e
 
 ### Nicht erhoben
 
-E-Mail-Adressen, Nachnamen, Klassenlisten, Geburtsdaten, Fotos, Standort, Geräte-Kennungen, Nutzungsstatistiken. Es gibt keine Tracker und keine Werbung. Es gibt kein Profiling und keine automatisierten Entscheidungen: Bewertet wird ausschließlich durch die Lehrkraft.
+E-Mail-Adressen, Nachnamen, Klassenlisten, Geburtsdaten, Standort, Merkmale des Geräts oder Browsers, Nutzungsstatistiken. Es gibt keine Tracker und keine Werbung. Das Verhalten der Lernenden wird nicht ausgewertet, und es gibt keine automatisierten Entscheidungen: Bewertet wird ausschließlich durch die Lehrkraft.
 
 ### Im Browser der Lernenden
 
-- **Speicher im Browser:** Der Raum speichert Fortschritt, Whiteboards, Markierungen und Wortkarten im Browser (localStorage), getrennt je Person und Auftrag. „Abmelden“ löscht diese Daten vom Gerät.
+- **Speicher im Browser:** Die Arbeit liegt zusätzlich im Browser (localStorage), getrennt je Person und Auftrag. So geht bei einem Funkloch nichts verloren. „Abmelden“ löscht diese Daten sofort vom Gerät; ohne Abmelden gelten die Fristen in Abschnitt 5.
+- **Geteilte Geräte:** Beim Beitreten wählen Lernende zwischen **Mein eigenes Gerät** und **Schulgerät oder geteilt**. Eine Vorauswahl gibt es nicht.
 - **Sprachausgabe:** Sie nutzt nur Stimmen auf dem Gerät. Es werden keine Texte an Sprachdienste geschickt.
-- **Rechenmodelle:** Modelle wie der Berufskompass rechnen nur im Browser.
 
 ## 4. Empfänger und Datenfluss
 
@@ -83,20 +93,21 @@ Gerät der Lernenden / Lehrkraft  ──HTTPS──▶  Schulserver (Caddy ▶ L
 | Alle Abgaben eines Auftrags | Automatisch, wenn im ganzen Auftrag so lange nichts passiert ist |
 | Auf Wunsch | Sofort: <br>• Lernende über „Meine Daten löschen“<br>• Lehrkraft für einzelne Personen, alle Abgaben oder den ganzen Auftrag |
 | Konto einer Lehrkraft | Bis die Verwaltung es entfernt. Dabei werden alle Aufträge, Materialien und Abgaben dieser Lehrkraft sofort gelöscht. |
-| Anmeldung von Lehrkräften | 12 Stunden nach der letzten Aktivität. Mit „angemeldet bleiben“ 30 Tage. |
-| Anmeldung von Lernenden (Cookie) | 180 Tage. Auf geteilten Geräten nur bis zum Schließen des Browsers. |
+| Anmeldung von Lehrkräften | 4 Stunden nach der letzten Nutzung. Mit „Angemeldet bleiben“ 30 Tage. |
+| Anmeldung von Lernenden (Cookie) | Auf eigenen Geräten 180 Tage. Auf geteilten Geräten beim Schließen des Browsers, spätestens 2 Stunden nach der letzten Nutzung. |
+| Daten im Browser der Lernenden | Sofort mit „Abmelden“ oder „Meine Daten löschen“. Sonst, sobald auf dem Gerät wieder ein Auftrag geöffnet wird und die Frist abgelaufen ist: <br>• geteilte Geräte: mit dem Ende der Anmeldung. Arbeit, die noch nicht auf dem Schulserver liegt, bleibt bis zu 8 Tage, damit sie sich mit dem Weiterarbeiten-Code retten lässt.<br>• eigene Geräte: nach der für den Auftrag gewählten Zeit |
 | Einladungen / Passwort-Links | 7 Tage bzw. 3 Tage, einmal verwendbar |
-| Zähler gegen das Ausprobieren | Im Arbeitsspeicher, spätestens nach 20 Minuten |
+| Zähler gegen Ausprobieren und Überlastung | Nur im Arbeitsspeicher, spätestens nach 20 Minuten. Der Zähler für hochgeladene Dateien je Lehrkraft (ohne IP-Adresse) spätestens nach 65 Minuten. |
 | Datensicherungen | Nach dem Sicherungskonzept der Schule. **Empfehlung: höchstens 30 Tage aufbewahren und verschlüsselt ablegen.** Sonst überdauern gelöschte Daten in der Sicherung. |
 
-Die gewählte Frist sehen die Lernenden schon beim Beitreten.
+Die gewählte Frist sehen die Lernenden schon beim Beitreten. Eine Seite, die nur offen steht, verlängert keine Anmeldung: Anfragen, die sie ohne Eingabe von selbst stellt, zählen nicht als Nutzung.
 
 ## 6. Rechte der Betroffenen – so werden sie umgesetzt
 
 | Recht | Umsetzung |
 |---|---|
 | Information (Art. 13) | Datenschutzhinweise unter `/datenschutz` mit Name und Datenschutz-Kontakt der Schule. Ein Hinweis beim Beitreten nennt Speicherort und Frist. |
-| Auskunft (Art. 15) | Lernende sehen ihre Arbeit und alle Rückmeldungen im Auftrag. Die Lehrkraft kann über **Abgaben → Alles drucken** eine Kopie erstellen und als PDF speichern. |
+| Auskunft (Art. 15) | Lernende sehen ihre gesamte Arbeit, auch die Entwürfe, und alle Rückmeldungen im Auftrag. Eine Kopie der Abgaben erstellt die Lehrkraft über **Abgaben → Alles drucken**; sie lässt sich als PDF speichern. Verlangt jemand auch eine Kopie der Entwürfe, kann die IT-Administration die Dateien dieser Person aus dem Datenordner bereitstellen (Ordner `abgaben`). |
 | Berichtigung (Art. 16) | Abgaben lassen sich nach „Überarbeiten“ neu abgeben. Bei einem falsch eingegebenen Namen löscht die Lehrkraft die Person; sie tritt danach neu bei. |
 | Löschung (Art. 17) | „Meine Daten löschen“ durch die Lernenden, Löschen durch die Lehrkraft, automatische Fristen (Abschnitt 5) |
 | Widerspruch (Art. 21) | Wer nicht teilnehmen soll, löscht seine Daten oder tritt nicht bei. Die Lehrkraft stellt eine gleichwertige Aufgabe ohne Lenguini. |
@@ -111,11 +122,12 @@ Die gewählte Frist sehen die Lernenden schon beim Beitreten.
   - Lehrkräfte sehen nur eigene Aufträge.
   - Das Verwaltungskonto sieht keine fremden Abgaben.
   - Lernende sehen nur ihre eigene Arbeit.
-  - Die Lehrkraft sieht nur Abgaben, keine Entwürfe.
+  - Die Lehrkraft sieht nur Abgaben, keine Entwürfe und keinen Arbeitsstand.
 - **Passwörter und Zugangsdaten:**
   - Passwörter haben mindestens 10 Zeichen und werden mit scrypt gehasht.
   - Sitzungen, Einladungen, Passwort-Links, Geräte-Schlüssel und Weiterarbeiten-Codes liegen nur als Hash vor.
   - Ein neues Passwort beendet alle bisherigen Sitzungen des Kontos.
+  - Vergessene Anmeldungen enden von selbst: bei Lehrkräften nach 4 Stunden, auf geteilten Geräten der Lernenden nach 2 Stunden ohne Nutzung.
 - **Cookies:** `HttpOnly`, `SameSite=Strict`, bei HTTPS `Secure`. Es gibt keine Cookies für Statistik oder Werbung.
 - **Schutzgrenzen gegen Ausprobieren:** Gezählt werden falsche Codes und Passwörter je Gerät und je Konto. Gefälschte Absenderadressen umgehen die Grenzen nicht.
 - **Transportverschlüsselung:** HTTPS mit automatisch erneuertem Zertifikat und HSTS (Caddy).
@@ -137,6 +149,7 @@ Die gewählte Frist sehen die Lernenden schon beim Beitreten.
 - **Schreiben und Pfade:**
   - Schreibende Anfragen werden nur von der eigenen Seite angenommen (Schutz vor CSRF).
   - Dateien werden atomar geschrieben.
+  - Arbeiten zwei Geräte oder Fenster an derselben Sache, überschreibt keines die neuere Fassung des anderen. Setzt eine Fassung die andere nur fort, gilt die neuere. Sind es zwei verschiedene, entscheidet die Person.
   - Ausbrüche aus dem Datenordner über Dateipfade sind ausgeschlossen.
 
 **Verfügbarkeit und Belastbarkeit**
@@ -149,8 +162,9 @@ Die gewählte Frist sehen die Lernenden schon beim Beitreten.
 
 - Keine E-Mail-Adressen und keine Konten für Lernende; Vornamen oder Kürzel genügen.
 - Löschfrist standardmäßig 90 Tage
-- Modus „Geteiltes Gerät“
-- „Abmelden“ löscht die Daten vom Gerät.
+- Ausdrückliche Wahl zwischen eigenem und geteiltem Gerät beim Beitreten
+- „Abmelden“ löscht die Daten vom Gerät. Wird es vergessen, räumt der Browser beim nächsten Öffnen eines Auftrags auf.
+- Vor dem Abgeben einer Aufgabe mit Modell steht dort, was die Lehrkraft erhält.
 - Keine Dienste Dritter
 
 **Überprüfung**
@@ -158,7 +172,8 @@ Die gewählte Frist sehen die Lernenden schon beim Beitreten.
 Automatische Tests prüfen bei jeder neuen Fassung:
 
 - Rechte, Schutz vor CSRF, Dateipfade, Drosselung, Cookies und Kopfzeilen
-- Löschen und Löschfristen
+- Löschen und Löschfristen, auf dem Server und im Browser
+- Gleichzeitiges Arbeiten auf mehreren Geräten und Arbeiten mit unterbrochener Verbindung: nichts geht verloren
 - Ablauf im Browser, einschließlich: keine Anfragen an fremde Server, keine Verstöße gegen die Content-Security-Policy
 
 ### Aufgabe der Schule bzw. des Betreibers
@@ -180,7 +195,7 @@ Automatische Tests prüfen bei jeder neuen Fassung:
 | **Zwecke** | Bereitstellung von Lernaufträgen in virtuellen Räumen, Bearbeitung und Abgabe durch Lernende im Unterricht und als Hausaufgabe, Rückmeldung durch Lehrkräfte |
 | **Rechtsgrundlage** | Art. 6 Abs. 1 lit. e, Abs. 3 DSGVO i. V. m. [Vorschrift des Landesschulgesetzes]; Cookies: § 25 Abs. 2 Nr. 2 TDDDG |
 | **Betroffene** | Schülerinnen und Schüler; Lehrkräfte |
-| **Datenkategorien** | Lernende: selbst gewählter Name, Arbeitsergebnisse (Text, Whiteboard, Modellstand), Bearbeitungsstatus, Rückmeldungen, Zeitpunkte, gehashte Zugangsschlüssel. Lehrkräfte: Anzeigename, Benutzername, Passwort-Hash, Aufträge, Material. Keine besonderen Kategorien nach Art. 9. |
+| **Datenkategorien** | Lernende: selbst gewählter Name, Arbeitsergebnisse und Entwürfe (Text, Whiteboard, Modellstand, Markierungen, Wortkarten, Notizen, Raumgestaltung), Bearbeitungsstatus, Rückmeldungen, Zeitpunkte, gehashte Zugangsschlüssel. Lehrkräfte: Anzeigename, Benutzername, Passwort-Hash, Aufträge, Material. Besondere Kategorien nach Art. 9 werden nicht abgefragt. |
 | **Empfänger** | Keine externen Empfänger. Intern: die jeweilige Lehrkraft; IT-Administration (technisch). [Ggf. Auftragsverarbeiter: Schulträger/IT-Dienstleister] |
 | **Drittlandübermittlung** | Keine |
 | **Löschfristen** | Siehe Abschnitt 5; gewählte Frist je Auftrag: [30/90/180/365 Tage] |
@@ -191,8 +206,8 @@ Automatische Tests prüfen bei jeder neuen Fassung:
 Die Verarbeitung ist eng begrenzt:
 
 - pseudonyme Namen
-- keine besonderen Kategorien von Daten
-- kein Profiling
+- keine Abfrage besonderer Kategorien von Daten
+- keine Auswertung des Verhaltens und keine automatisierten Entscheidungen (zum Berufskompass siehe Abschnitt 3)
 - keine systematische Überwachung
 - keine Weitergabe
 - kurze Fristen
@@ -210,6 +225,7 @@ Von den Kriterien der Leitlinien WP 248 ist in der Regel nur eines erfüllt: Min
 > - Das Programm läuft auf dem Server unserer Schule. Es werden keine Daten an Lenguini oder andere Anbieter übermittelt, es gibt keine Werbung und kein Tracking.
 > - Ihr Kind braucht kein Konto und keine E-Mail-Adresse. Es gibt nur einen Vornamen oder ein Kürzel ein.
 > - Gespeichert werden die Arbeitsergebnisse, damit die Lehrkraft sie ansehen und eine Rückmeldung geben kann. Sie werden automatisch [Frist] Tage nach der letzten Aktivität gelöscht; Ihr Kind kann sie jederzeit selbst löschen.
+> - Zu Hause speichert der Browser die Arbeit zusätzlich auf dem Gerät, das Ihr Kind benutzt. „Abmelden“ löscht sie dort.
 > - Benötigt wird ein Gerät mit aktuellem Browser (Laptop, Tablet oder Smartphone).
 >
 > Die vollständigen Datenschutzhinweise finden Sie unter [Adresse]/datenschutz. Bei Fragen wenden Sie sich an [Lehrkraft] oder an unsere/n Datenschutzbeauftragte/n [Kontakt].

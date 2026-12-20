@@ -10,6 +10,7 @@
  */
 import type { RoomId } from "../situation-rooms/rooms";
 import type { TargetLang } from "../situation-rooms/vocab";
+import type { Verlauf } from "./verlauf";
 
 /** Schulserver-Build? Auf lenguini.com (öffentliche Seite) gibt es keine Schulfunktionen. */
 export const SCHULE = process.env.NEXT_PUBLIC_LENGUINI_SCHULE === "1";
@@ -40,6 +41,9 @@ export interface AuftragAufgabe {
   /** Hilfe auf Deutsch (optional, für „Auf Deutsch“) */
   hilfe: Hilfe | null;
 }
+
+/** Lernende sehen eine Aufgabe erst mit Titel und Arbeitsauftrag – vorher ist sie ein Entwurf der Lehrkraft */
+export const istVollstaendig = (t: Pick<AuftragAufgabe, "titel" | "auftrag">) => !!t.titel.trim() && !!t.auftrag.trim();
 
 export interface WhiteboardEinstellung {
   an: boolean;
@@ -90,13 +94,17 @@ export interface Auftrag {
   geaendert: number;
   /** letzte Aktivität (Lernende oder Lehrkraft) – Grundlage der Löschfrist */
   aktiv: number;
+  /** Version des Inhalts (AuftragEingabe), zählt bei jedem Speichern hoch – erkennt gleichzeitiges Bearbeiten */
+  stand?: number;
+  /** Fenster, das zuletzt gespeichert hat („<Zufallswert je geöffneter Seite>.<laufende Nummer>“) */
+  fenster?: string;
 }
 
-/** Was die Lehrkraft ändern darf (PUT) */
-export type AuftragEingabe = Pick<Auftrag, "titel" | "klasse" | "raum" | "sprache" | "aufgaben" | "whiteboard" | "modell" | "offen" | "bis" | "aufbewahrung"> & {
-  /** Reihenfolge und Namen der Dateien (Hochladen und Löschen über eigene Wege) */
-  dateien?: Pick<AuftragDatei, "id" | "name">[];
-};
+/** Was die Lehrkraft ändern darf (PUT) – Material hat eigene Wege */
+export type AuftragEingabe = Pick<Auftrag, "titel" | "klasse" | "raum" | "sprache" | "aufgaben" | "whiteboard" | "modell" | "offen" | "bis" | "aufbewahrung">;
+
+/** Reihenfolge und Namen des Materials */
+export type DateiOrdnung = Pick<AuftragDatei, "id" | "name">[];
 
 /** Was Lernende vom Auftrag sehen */
 export interface AuftragOeffentlich {
@@ -130,6 +138,12 @@ export interface Entwurf {
   board: string | null;
   modell: ModellStand | null;
   at: number;
+  /** Versionen von Text und Whiteboard: erkennt, wenn ein Gerät mit veraltetem Stand speichert */
+  textAt?: number;
+  boardAt?: number;
+  /** Was jeder Tab zuletzt gespeichert hat (nur Prüfsummen): Wird hier eine Fassung nur fortgesetzt? */
+  textVerlauf?: Verlauf;
+  boardVerlauf?: Verlauf;
 }
 
 export interface AbgabeInhalt {
@@ -147,6 +161,13 @@ export interface AufgabeStand {
   rueckmeldung: { text: string; at: number } | null;
 }
 
+/** Teil des Raumstands (Modell, Markierungen, Wortkarten …): Version und die Arbeitslinie, die ihn zuletzt gespeichert hat (zufällige Kennung, raumstand.ts) */
+export interface RaumVersion {
+  at: number;
+  von?: string;
+  verlauf?: Verlauf;
+}
+
 /** Eine lernende Person in einem Auftrag (auf dem Server gespeichert) */
 export interface Schueler {
   v: 1;
@@ -154,18 +175,35 @@ export interface Schueler {
   name: string;
   /** SHA-256 der Geräte-Schlüssel (Cookie), höchstens TOKENS_MAX */
   tokens: string[];
+  /** geteilte Geräte: Hash des Geräte-Schlüssels → zuletzt benutzt (ohne Nutzung endet die Anmeldung) */
+  geteilt?: Record<string, number>;
   /** SHA-256 des Weiterarbeiten-Codes */
   weiter: string;
   erstellt: number;
   aktiv: number;
   aufgaben: Record<string, AufgabeStand>;
+  /** Versionen des Raumstands; die Inhalte liegen in <schueler>.raum */
+  raum?: Record<string, RaumVersion>;
+}
+
+/** Entwurf ohne das Whiteboard selbst (das kommt je Aufgabe), mit den Versionen beider Teile */
+export interface EntwurfStand {
+  text: string;
+  modell: ModellStand | null;
+  at: number;
+  textAt: number;
+  /** 0 = noch nie gespeichert */
+  boardAt: number;
+  hatBoard: boolean;
 }
 
 /** Was die lernende Person über sich bekommt (Entwürfe ohne Whiteboard – das kommt je Aufgabe) */
 export interface IchStand {
   id: string;
   name: string;
-  aufgaben: Record<string, { status: Status; entwurf: (Omit<Entwurf, "board"> & { boardAt: number | null }) | null; abgabe: AbgabeInhalt | null; rueckmeldung: { text: string; at: number } | null }>;
+  aufgaben: Record<string, { status: Status; entwurf: EntwurfStand | null; abgabe: AbgabeInhalt | null; rueckmeldung: { text: string; at: number } | null }>;
+  /** Versionen des Raumstands – die Inhalte holt der Browser nur, wenn sie neuer sind */
+  raum?: Record<string, RaumVersion>;
 }
 
 export interface LehrkraftOeffentlich {
@@ -201,6 +239,10 @@ export const GRENZEN = {
   board: 2 * 1024 * 1024,
   /** Bild des Whiteboards (Bytes) */
   bild: 4 * 1024 * 1024,
+  /** Raumstand einer Person: je Teil und zusammen (Bytes), Zahl der Teile */
+  raumteil: 2 * 1024 * 1024,
+  raumstand: 6 * 1024 * 1024,
+  raumteile: 40,
   modellZeilen: 40,
   modellZeile: 300,
   rueckmeldung: 4000,
@@ -213,7 +255,21 @@ export const GRENZEN = {
 export const AUFBEWAHRUNG = [30, 90, 180, 365] as const;
 export const AUFBEWAHRUNG_STANDARD = 90;
 
-export const TAG = 24 * 60 * 60 * 1000;
+export const STUNDE = 60 * 60 * 1000;
+export const TAG = 24 * STUNDE;
+
+/**
+ * Geteiltes Gerät: So lange ohne Nutzung, dann endet die Anmeldung. „Bis der Browser geschlossen
+ * wird“ genügt nicht – auf iPads und mit „Tabs wiederherstellen“ bleibt sie sonst bestehen.
+ */
+export const GETEILT_RUHE = 2 * STUNDE;
+/** … und so lange bleibt auf einem geteilten Gerät höchstens, was noch nicht auf dem Schulserver liegt */
+export const GETEILT_TAGE = 8;
+/**
+ * Kopfzeile des Browsers: Seit Minuten hat hier niemand etwas getan, die Seite fragt von selbst. Solche
+ * Anfragen verlängern keine Anmeldung – sonst liefe sie in einem offen gelassenen Tab nie ab.
+ */
+export const RUHE_KOPF = "x-lenguini-ruht";
 
 /** Zeichen für Codes: ohne 0/o, 1/l/i – gut abzuschreiben */
 export const CODE_ZEICHEN = "23456789abcdefghjkmnpqrstuvwxyz";

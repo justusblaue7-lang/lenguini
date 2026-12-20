@@ -61,7 +61,7 @@ export function WhiteboardTask({ focus }: { focus: string | null }) {
   const firstOpen = list.find((x) => status[x.id] !== "approved")?.id ?? list[0]?.id ?? "";
   const [id, setId] = useState(focus ?? firstOpen);
   // auf dem Handy zunächst als kleiner Reiter, damit die Fläche frei bleibt
-  const [open, setOpen] = useState(() => typeof window === "undefined" || window.innerWidth >= 768);
+  const [open, setOpen] = useState(() => typeof window === "undefined" || (window.innerWidth >= 768 && window.innerHeight > 520));
   const i = Math.max(0, list.findIndex((x) => x.id === id));
   const task = list[i];
   // Nummer der Aufgabe im ganzen Auftrag (auch wenn nur eine gezeigt wird)
@@ -89,7 +89,7 @@ export function WhiteboardTask({ focus }: { focus: string | null }) {
     );
 
   return (
-    <section aria-label={t("Aufgabenstellung", "Task")} className="pointer-events-auto w-[23rem] max-w-full rounded-2xl bg-white/96 p-4 ring-1 ring-[#1C120C]/8">
+    <section aria-label={t("Aufgabenstellung", "Task")} className="pointer-events-auto max-h-[min(26rem,calc(100dvh-9rem))] w-[23rem] max-w-full overflow-y-auto overscroll-contain rounded-2xl bg-white/96 p-4 ring-1 ring-[#1C120C]/8">
       <div className="flex items-center gap-1.5">
         <span className="mr-1 text-[0.66rem] font-semibold uppercase tracking-[0.18em] text-[#C65220]/80">{t("Aufgabe", "Task")}</span>
         {list.map((x, n) => {
@@ -119,15 +119,19 @@ export function WhiteboardTask({ focus }: { focus: string | null }) {
       <h3 lang={txLang} className="mt-3 text-[1.02rem] font-semibold leading-snug">
         {tx("title")}
       </h3>
-      <p lang={txLang} className="mt-1 text-[0.88rem] leading-[1.45] text-[#4A2A18]">
+      <p lang={txLang} className="mt-1 whitespace-pre-line text-[0.88rem] leading-[1.45] text-[#4A2A18]">
         {tx("body")}
       </p>
-      <p className="mt-2.5 flex gap-2 rounded-lg bg-[#F26A21]/8 px-2.5 py-2 text-[0.8rem] leading-[1.4] text-[#6B3B24]">
-        <span className="relative mt-0.5 h-5 w-5 shrink-0 overflow-hidden rounded-[2px] bg-[#F26A21]">
-          <Image src="/lenguini-face.png" width={20} height={20} alt="" className="h-full w-full object-cover" />
-        </span>
-        <span lang={txLang}>{tx("hint")}</span>
-      </p>
+      {tx("hint") && (
+        <p className="mt-2.5 flex gap-2 rounded-lg bg-[#F26A21]/8 px-2.5 py-2 text-[0.8rem] leading-[1.4] text-[#6B3B24]">
+          <span className="relative mt-0.5 h-5 w-5 shrink-0 overflow-hidden rounded-[2px] bg-[#F26A21]">
+            <Image src="/lenguini-face.png" width={20} height={20} alt="" className="h-full w-full object-cover" />
+          </span>
+          <span lang={txLang} className="whitespace-pre-line">
+            {tx("hint")}
+          </span>
+        </p>
+      )}
     </section>
   );
 }

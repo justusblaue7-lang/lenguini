@@ -4,8 +4,8 @@
  */
 import { createReadStream, promises as fs } from "node:fs";
 import { Readable } from "node:stream";
-import { AUFBEWAHRUNG_STANDARD, CODE_LAENGE, GRENZEN, loeschtAm, type Auftrag, type AuftragOeffentlich } from "../typen";
-import { auftragEingabe, sauber, Ungueltig } from "../pruefen";
+import { AUFBEWAHRUNG_STANDARD, CODE_LAENGE, GRENZEN, istVollstaendig, loeschtAm, type Auftrag, type AuftragOeffentlich } from "../typen";
+import { auftragEingabe, dateiOrdnung, fensterKennung, Konflikt, sauber, selbesFenster, Ungueltig } from "../pruefen";
 import { eintraege, gesperrt, lies, loesche, pfad, schreib, schreibBinaer } from "./daten";
 import { code, neueId } from "./krypto";
 import { lehrkraft, type Lehrkraft } from "./konten";
@@ -89,27 +89,42 @@ export async function anlegen(lk: Lehrkraft, eingabe: unknown): Promise<Auftrag>
   return gesperrt("auftraege-neu", async () => {
     if ((await auftraegeVon(lk)).length >= GRENZEN.auftraege) throw new Ungueltig("auftraege", `Höchstens ${GRENZEN.auftraege} Aufträge je Lehrkraft`);
     const jetzt = Date.now();
-    const a: Auftrag = { v: 1, id: neueId(), code: await freierCode(), lk: lk.id, ...e, dateien: [], erstellt: jetzt, geaendert: jetzt, aktiv: jetzt };
+    const a: Auftrag = { v: 1, id: neueId(), code: await freierCode(), lk: lk.id, ...e, dateien: [], erstellt: jetzt, geaendert: jetzt, aktiv: jetzt, stand: 0 };
     await speichere(a);
     return a;
   });
 }
 
-export async function aendern(lk: Lehrkraft, id: string, eingabe: unknown): Promise<Auftrag> {
+/**
+ * Inhalt des Auftrags speichern. `stand` ist die Version, auf der die Änderung beruht: Hat
+ * inzwischen ein anderes Fenster oder Gerät gespeichert, wird nichts überschrieben (Konflikt) –
+ * die Seite fragt dann nach. `fenster` erkennt die eigene Speicherung wieder, deren Antwort im Netz
+ * verloren ging.
+ */
+export async function aendern(lk: Lehrkraft, id: string, eingabe: unknown, von: { stand?: number; fenster?: string } = {}): Promise<Auftrag> {
   const e = auftragEingabe(eingabe);
+  const fenster = fensterKennung(von.fenster);
   return gesperrt(datei(id), async () => {
     const a = await eigenerAuftrag(lk, id);
     if (!a) throw new Ungueltig("id", "Auftrag nicht gefunden");
-    // Dateien: nur Reihenfolge und Namen kommen aus der Eingabe; was nicht (mehr) da ist, bleibt
-    let dateien = a.dateien;
-    if (e.dateien) {
-      const nach = new Map(e.dateien.map((d, i) => [d.id, { name: d.name, i }]));
-      dateien = a.dateien
-        .map((d) => ({ ...d, name: nach.get(d.id)?.name ?? d.name }))
-        .sort((x, y) => (nach.get(x.id)?.i ?? 999) - (nach.get(y.id)?.i ?? 999));
-    }
+    const stand = a.stand ?? 0;
+    if (von.stand !== undefined && von.stand !== stand && !selbesFenster(a.fenster, fenster)) throw new Konflikt("Dieser Auftrag wurde inzwischen in einem anderen Fenster oder auf einem anderen Gerät geändert.", ["auftrag"], { auftrag: a });
     const jetzt = Date.now();
-    const neu: Auftrag = { ...a, ...e, dateien, geaendert: jetzt, aktiv: jetzt };
+    const neu: Auftrag = { ...a, ...e, stand: stand + 1, fenster, geaendert: jetzt, aktiv: jetzt };
+    await speichere(neu);
+    return neu;
+  });
+}
+
+/** Reihenfolge und Namen des Materials; was nicht in der Liste steht, bleibt hinten unverändert */
+export async function dateienOrdnen(lk: Lehrkraft, id: string, liste: unknown): Promise<Auftrag> {
+  const ordnung = dateiOrdnung(liste);
+  return gesperrt(datei(id), async () => {
+    const a = await eigenerAuftrag(lk, id);
+    if (!a) throw new Ungueltig("id", "Auftrag nicht gefunden");
+    const nach = new Map(ordnung.map((d, i) => [d.id, { name: d.name, i }]));
+    const dateien = a.dateien.map((d) => ({ ...d, name: nach.get(d.id)?.name ?? d.name })).sort((x, y) => (nach.get(x.id)?.i ?? 999) - (nach.get(y.id)?.i ?? 999));
+    const neu: Auftrag = { ...a, dateien, geaendert: Date.now() };
     await speichere(neu);
     return neu;
   });
@@ -138,6 +153,8 @@ export async function kopieren(lk: Lehrkraft, id: string): Promise<Auftrag> {
       erstellt: jetzt,
       geaendert: jetzt,
       aktiv: jetzt,
+      stand: 0,
+      fenster: undefined,
     };
     for (const d of a.dateien) {
       try {
@@ -185,7 +202,7 @@ export async function oeffentlicheAnsicht(a: Auftrag): Promise<AuftragOeffentlic
     klasse: a.klasse,
     raum: a.raum,
     sprache: a.sprache,
-    aufgaben: a.aufgaben,
+    aufgaben: a.aufgaben.filter(istVollstaendig),
     whiteboard: a.whiteboard,
     modell: a.modell,
     dateien: a.dateien.map((d) => ({ id: d.id, name: d.name, groesse: d.groesse })),

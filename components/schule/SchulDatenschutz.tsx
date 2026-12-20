@@ -49,16 +49,20 @@ export function SchulDatenschutz() {
       </P>
       <ul className="list-disc pl-5">
         <L>der selbst gewählte Name (Vorname oder Kürzel),</L>
-        <L>Antworten, Whiteboards (bei der Abgabe auch als Bild) und – bei Aufgaben mit Modell – eine kurze Zusammenfassung des Modellstands,</L>
+        <L>Entwürfe, damit man auf einem anderen Gerät weiterarbeiten kann: Antworten und Whiteboards, der Stand im Modell des Raums, Markierungen im Material, Wortkarten, Notizen und die Gestaltung des Raums. Das sieht nur die lernende Person selbst; die Lehrkraft sieht lediglich, dass jemand an einer Aufgabe arbeitet,</L>
+        <L>Abgaben: Antwort, Whiteboard als Bild und – bei Aufgaben mit Modell – eine kurze Zusammenfassung dessen, was im Modell entstanden ist. Das sieht die Lehrkraft,</L>
         <L>Bearbeitungsstand, Rückmeldungen der Lehrkraft und Zeitpunkte,</L>
-        <L>ein Geräte-Schlüssel und ein Weiterarbeiten-Code (auf dem Server nur als nicht umkehrbarer Hash).</L>
+        <L>ein Geräte-Schlüssel und ein Weiterarbeiten-Code (auf dem Server nur als nicht umkehrbarer Hash), auf geteilten Geräten dazu der Zeitpunkt der letzten Nutzung,</L>
+        <L>zufällige Kennzeichen des Fensters und des Arbeitsstands, der zuletzt gespeichert wurde. Sie verhindern, dass sich zwei Geräte gegenseitig überschreiben, und sagen nichts über das Gerät aus.</L>
       </ul>
-      <P>Es werden keine E-Mail-Adressen, Nachnamen, Klassenlisten, Geräte- oder Standortdaten erhoben.</P>
+      <P>
+        Es werden keine E-Mail-Adressen, Nachnamen, Klassenlisten, Merkmale des Geräts oder Standortdaten erhoben. Wer am Whiteboard oder im eigenen Raum ein Bild einfügt, speichert es mit. Der Browser verkleinert es vorher und entfernt dabei Angaben wie den Aufnahmeort. Bitte keine Fotos verwenden, auf denen Personen zu erkennen sind.
+      </P>
       <P>
         <strong>Lehrkräfte</strong>: Anzeigename, Benutzername, Passwort (nur als scrypt-Hash), Sitzungen (nur als Hash), Aufträge und hochgeladenes Material.
       </P>
       <P>
-        <strong>Technisch</strong>: Zum Schutz vor Missbrauch (z. B. Ausprobieren von Passwörtern oder Codes) zählt der Server Anfragen je IP-Adresse – nur im Arbeitsspeicher, nur als Hash mit bei jedem Start neuem Zufallswert und nach spätestens einer Stunde verworfen. Gespeichert werden IP-Adressen vom Lenguini-Server nicht.
+        <strong>Technisch</strong>: Zum Schutz vor Missbrauch (z. B. Ausprobieren von Passwörtern oder Codes) zählt der Server Anfragen je IP-Adresse – nur im Arbeitsspeicher, nur als Hash mit bei jedem Start neuem Zufallswert und nach spätestens 20 Minuten verworfen. Gespeichert werden IP-Adressen vom Lenguini-Server nicht.
       </P>
 
       <H2>4. Zweck und Rechtsgrundlage</H2>
@@ -73,9 +77,10 @@ export function SchulDatenschutz() {
 
       <H2>6. Cookies und Speicher im Browser</H2>
       <ul className="list-disc pl-5">
-        <L>Anmeldung der Lernenden: ein Cookie je Auftrag, 180 Tage – auf geteilten Geräten nur bis zum Schließen des Browsers.</L>
-        <L>Anmeldung der Lehrkräfte: ein Cookie, 12 Stunden ab der letzten Aktivität, mit „angemeldet bleiben“ 30 Tage.</L>
-        <L>Der Raum speichert Fortschritt, Whiteboards, Markierungen und Wortkarten im Browser (localStorage), getrennt je Person und Auftrag. „Abmelden“ löscht diese Daten vom Gerät.</L>
+        <L>Anmeldung der Lernenden: ein Cookie je Auftrag, auf dem eigenen Gerät 180 Tage. Auf Schulgeräten und geteilten Geräten gilt es nur, bis der Browser geschlossen wird, und höchstens zwei Stunden ohne Nutzung.</L>
+        <L>Anmeldung der Lehrkräfte: ein Cookie, vier Stunden ab der letzten Nutzung, mit „Angemeldet bleiben“ 30 Tage.</L>
+        <L>Der Raum speichert die Arbeit der Lernenden auch im Browser (localStorage), getrennt je Person und Auftrag. „Abmelden“ löscht sie sofort vom Gerät.</L>
+        <L>Wer sich nicht abmeldet: Der Browser löscht abgelaufene Daten, sobald auf dem Gerät wieder ein Auftrag geöffnet wird – auf geteilten Geräten nach dem Ende der Anmeldung, auf eigenen nach der Löschfrist des Auftrags. Was noch nicht auf dem Schulserver liegt, bleibt auf geteilten Geräten bis zu acht Tage, damit die Person es mit ihrem Weiterarbeiten-Code retten kann.</L>
         <L>Die Sprachausgabe nutzt nur Stimmen, die auf dem Gerät selbst laufen; es wird kein Text an Dritte geschickt.</L>
       </ul>
 
@@ -90,7 +95,9 @@ export function SchulDatenschutz() {
       </P>
 
       <H2>9. Keine automatisierten Entscheidungen</H2>
-      <P>Bewertet wird ausschließlich durch die Lehrkraft. Es findet kein Profiling statt; Modelle wie der Berufskompass rechnen nur im Browser und geben nichts weiter.</P>
+      <P>
+        Bewertet wird ausschließlich durch die Lehrkraft. Das Verhalten der Lernenden wird nicht ausgewertet. Der Berufskompass im Berufs-Atelier zeigt Berufe, die zu selbst gewählten Interessen passen. Er rechnet im Browser und bewertet niemanden. Die Auswahl liegt als Entwurf auf dem Schulserver; die Lehrkraft bekommt sie nur, wenn jemand eine Aufgabe mit diesem Modell abgibt.
+      </P>
     </SchulRahmen>
   );
 }

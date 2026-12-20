@@ -7,9 +7,9 @@
 
 import { useState } from "react";
 import { renderSVG } from "uqr";
-import { codeAnzeige, type Auftrag } from "@/lib/schule/typen";
+import { codeAnzeige, istVollstaendig, type Auftrag } from "@/lib/schule/typen";
 import { EINGABE, Feld, GEFAHR, HAUPT, KARTE, LEISE, Meldung, ZWEIT, anfrage, datumLang } from "../ui";
-import type { Aendere, Eingabe } from "./Editor";
+import type { Aendere, Eingabe } from "./useAuftragBearbeiten";
 import { serverAdresse, useLehrkraft } from "./Rahmen";
 
 /** QR-Code als SVG (schwarz auf weiß, Rand für sicheres Scannen) */
@@ -68,6 +68,7 @@ export function TeilenTab({ a, e, aendere, onAuftrag }: { a: Auftrag; e: Eingabe
   const herkunft = serverAdresse(useLehrkraft().adresse);
   const link = `${herkunft}/a/${a.code}`;
   const svg = qrSvg(link);
+  const unfertig = e.aufgaben.filter((t) => !istVollstaendig(t)).length;
   const [kopiert, setKopiert] = useState<"ja" | "nein" | null>(null);
   const [neu, setNeu] = useState<"frage" | "laeuft" | null>(null);
   const [fehler, setFehler] = useState<string | null>(null);
@@ -100,7 +101,12 @@ export function TeilenTab({ a, e, aendere, onAuftrag }: { a: Auftrag; e: Eingabe
     <div className="grid gap-8 lg:grid-cols-[1fr_20rem]">
       <div className="space-y-6">
         {!e.offen && <Meldung art="fehler">Die Abgabe ist geschlossen: Lernende können den Auftrag ansehen, aber nichts mehr abgeben und nicht neu beitreten.</Meldung>}
-        {!e.aufgaben.length && <Meldung>Dieser Auftrag hat noch keine Aufgaben. Lernende sehen dann nur den Raum.</Meldung>}
+        {e.aufgaben.length === unfertig && <Meldung>Dieser Auftrag hat noch keine {unfertig ? "vollständigen " : ""}Aufgaben. Lernende sehen dann nur den Raum.</Meldung>}
+        {unfertig > 0 && unfertig < e.aufgaben.length && (
+          <Meldung>
+            {unfertig === 1 ? "Eine Aufgabe ist noch unvollständig. Lernende sehen sie" : `${unfertig} Aufgaben sind noch unvollständig. Lernende sehen sie`} erst mit Titel und Arbeitsauftrag.
+          </Meldung>
+        )}
 
         <section>
           <Feld id="link" label="Link für Ihre Lernenden" hinweis="Zum Beispiel im Lernmanagementsystem, im Messenger der Schule oder per Tafelbild teilen.">

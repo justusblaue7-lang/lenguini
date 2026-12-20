@@ -7,6 +7,7 @@
 
 import Link from "next/link";
 import type { ReactNode } from "react";
+import { ruheKopf } from "@/lib/schule/nutzung";
 
 export const KNOPF = "inline-flex h-12 items-center justify-center gap-2 rounded-[2px] px-5 text-[0.95rem] font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-55";
 export const HAUPT = `${KNOPF} bg-[#F26A21] text-white hover:bg-[#C65220]`;
@@ -45,12 +46,28 @@ export function Meldung({ art = "hinweis", children }: { art?: "hinweis" | "fehl
 }
 
 /** Kopf und Fuß der Schulseiten */
-export function SchulRahmen({ schule, breit = false, kopfRechts, children }: { schule?: string | null; breit?: boolean; kopfRechts?: ReactNode; children: ReactNode }) {
+export function SchulRahmen({
+  schule,
+  breit = false,
+  kopfRechts,
+  darfWeg,
+  children,
+}: {
+  schule?: string | null;
+  breit?: boolean;
+  kopfRechts?: ReactNode;
+  /** false = Link nicht folgen (Ungespeichertes) */
+  darfWeg?: () => boolean;
+  children: ReactNode;
+}) {
+  const link = (ev: { preventDefault: () => void }) => {
+    if (darfWeg && !darfWeg()) ev.preventDefault();
+  };
   return (
     <div className="flex min-h-screen flex-col bg-[#F6F1EA] text-[#1C120C]">
       <header className="border-b border-[#1C120C]/10 bg-[#FFFBF6]">
         <div className={`mx-auto flex items-center justify-between gap-4 px-5 py-3 ${breit ? "max-w-6xl" : "max-w-3xl"}`}>
-          <Link href="/" className="flex min-w-0 items-center gap-2.5">
+          <Link href="/" onNavigate={link} className="flex min-w-0 items-center gap-2.5">
             <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-[2px] bg-[#F26A21] font-serif text-lg font-bold text-white">L</span>
             <span className="min-w-0">
               <span className="block font-serif text-[1.15rem] leading-none tracking-[-0.02em]">Lenguini</span>
@@ -64,10 +81,10 @@ export function SchulRahmen({ schule, breit = false, kopfRechts, children }: { s
       <footer className="border-t border-[#1C120C]/10 bg-[#FFFBF6]">
         <div className={`mx-auto flex flex-wrap items-center gap-x-5 gap-y-1 px-5 py-4 text-[0.8rem] text-[#1C120C]/55 ${breit ? "max-w-6xl" : "max-w-3xl"}`}>
           <span>Lenguini Situation Rooms · Schulserver</span>
-          <Link href="/datenschutz" className="font-semibold text-[#8F3A1F] hover:underline">
+          <Link href="/datenschutz" onNavigate={link} className="font-semibold text-[#8F3A1F] hover:underline">
             Datenschutz
           </Link>
-          <Link href="/lehrkraft" className="font-semibold text-[#8F3A1F] hover:underline">
+          <Link href="/lehrkraft" onNavigate={link} className="font-semibold text-[#8F3A1F] hover:underline">
             Für Lehrkräfte
           </Link>
         </div>
@@ -76,26 +93,41 @@ export function SchulRahmen({ schule, breit = false, kopfRechts, children }: { s
   );
 }
 
-/** JSON-Anfrage an den Schulserver; Fehlermeldung des Servers als Text */
-export async function anfrage<T>(url: string, init?: RequestInit & { json?: unknown }): Promise<{ ok: true; daten: T; status: number } | { ok: false; fehler: string; feld?: string; status: number }> {
+export type Antwort<T> = { ok: true; daten: T; status: number } | { ok: false; fehler: string; feld?: string; status: number; daten: unknown };
+
+/**
+ * JSON-Anfrage an den Schulserver; Fehlermeldung des Servers als Text. Status 0 = keine Verbindung.
+ * `frist` (ms) bricht Anfragen ab, die in einem wackligen WLAN hängen bleiben.
+ */
+export async function anfrage<T>(url: string, init?: RequestInit & { json?: unknown; frist?: number }): Promise<Antwort<T>> {
+  const { json, frist, ...rest } = init ?? {};
+  const abbruch = frist ? new AbortController() : null;
+  const t = abbruch ? window.setTimeout(() => abbruch.abort(), frist) : 0;
   try {
-    const { json, ...rest } = init ?? {};
     const r = await fetch(url, {
       cache: "no-store",
+      ...(abbruch ? { signal: abbruch.signal } : {}),
       ...rest,
-      ...(json !== undefined ? { body: JSON.stringify(json), headers: { "Content-Type": "application/json", ...(rest.headers ?? {}) } } : {}),
+      headers: { ...ruheKopf(), ...(json !== undefined ? { "Content-Type": "application/json" } : {}), ...(rest.headers ?? {}) },
+      ...(json !== undefined ? { body: JSON.stringify(json) } : {}),
     });
     const d = (await r.json().catch(() => ({}))) as T & { fehler?: string; feld?: string };
-    if (!r.ok) return { ok: false, fehler: d.fehler ?? (r.status === 429 ? "Zu viele Versuche. Bitte kurz warten." : "Das hat nicht geklappt. Bitte gleich noch einmal versuchen."), feld: d.feld, status: r.status };
+    if (!r.ok) return { ok: false, fehler: d.fehler ?? (r.status === 429 ? "Zu viele Versuche. Bitte kurz warten." : "Das hat nicht geklappt. Bitte gleich noch einmal versuchen."), feld: d.feld, status: r.status, daten: d };
     return { ok: true, daten: d, status: r.status };
   } catch {
-    return { ok: false, fehler: "Keine Verbindung zum Schulserver. Bitte die Internet- bzw. WLAN-Verbindung prüfen.", status: 0 };
+    return { ok: false, fehler: "Keine Verbindung zum Schulserver. Bitte die Internet- bzw. WLAN-Verbindung prüfen.", status: 0, daten: null };
+  } finally {
+    window.clearTimeout(t);
   }
 }
 
 export function datumLang(ms: number | string) {
   const d = typeof ms === "string" ? new Date(`${ms}T12:00:00`) : new Date(ms);
   return d.toLocaleDateString("de-DE", { day: "numeric", month: "long", year: "numeric" });
+}
+
+export function uhrzeit(ms: number) {
+  return new Date(ms).toLocaleTimeString("de-DE", { hour: "2-digit", minute: "2-digit" });
 }
 
 export function datumKurz(ms: number) {

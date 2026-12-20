@@ -481,10 +481,11 @@ export function freshLengione(): LengioneState {
 }
 
 const KEY = "sr-lengione-1";
-export function loadLengione(): LengioneState {
+/** Stand aus dem Browser oder ein übergebener (Vergleich zweier Fassungen) */
+export function loadLengione(stand?: string): LengioneState {
   if (typeof window === "undefined") return freshLengione();
   try {
-    const raw = localStorage.getItem(KEY);
+    const raw = stand ?? localStorage.getItem(KEY);
     if (!raw) return freshLengione();
     const s = JSON.parse(raw) as LengioneState;
     if (s?.v !== 1 || !s.shares || !Array.isArray(s.decisions)) return freshLengione();

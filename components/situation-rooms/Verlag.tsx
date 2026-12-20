@@ -264,7 +264,12 @@ export function VerlagPanel(p: Props) {
     onTab("manuskript");
     bodyRef.current?.scrollTo({ top: 0 });
   };
-  const openPart = (id: PartId) => setOverlay(id === "blurb" || id === "scene" ? { kind: "text", part: id } : { kind: "map", map: id });
+  const openPart = (id: PartId) => {
+    if (id === "blurb" || id === "scene") return setOverlay({ kind: "text", part: id });
+    // Die Mindmap hängt an der Nummer des Manuskripts: Ein neues muss dafür schon gespeichert sein
+    change(() => {});
+    setOverlay({ kind: "map", map: id });
+  };
 
   const tabs: [VerlagTab, string][] = [
     ["manuskript", t("Manuskript", "Manuscript")],

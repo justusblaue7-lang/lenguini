@@ -376,10 +376,11 @@ export interface KompassStand {
 export const freshKompass = (): KompassStand => ({ v: 1, fach: [], sozial: [], weg: "alle", sel: null });
 
 const KEY = "sr-berufskompass-1";
-export function loadKompass(): KompassStand {
+/** Stand aus dem Browser oder ein übergebener (Vergleich zweier Fassungen) */
+export function loadKompass(stand?: string): KompassStand {
   if (typeof window === "undefined") return freshKompass();
   try {
-    const raw = localStorage.getItem(KEY);
+    const raw = stand ?? localStorage.getItem(KEY);
     if (!raw) return freshKompass();
     const s = JSON.parse(raw) as Partial<KompassStand>;
     if (s?.v !== 1) return freshKompass();

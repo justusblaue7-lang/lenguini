@@ -13,6 +13,8 @@ const istDatei = (p) => {
 };
 
 export async function resolve(spec, ctx, weiter) {
+  // Next.js hat keine „exports“ – ohne Bundler braucht Node die Endung (für die Schnittstellen in app/api)
+  if (spec === "next/server") return weiter("next/server.js", ctx);
   let ziel = null;
   if (spec.startsWith("@/")) ziel = path.join(WURZEL, spec.slice(2));
   else if ((spec.startsWith("./") || spec.startsWith("../")) && ctx.parentURL?.startsWith("file:")) ziel = fileURLToPath(new URL(spec, ctx.parentURL));

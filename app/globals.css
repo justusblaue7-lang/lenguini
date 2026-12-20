@@ -23,6 +23,12 @@
     @slot;
   }
 }
+/* Whiteboard: Die Werkzeugleiste passt nicht in einer Spalte (Handy quer, kurzes Handy hochkant) */
+@custom-variant knapp {
+  @media (max-height: 520px), (max-width: 767.98px) and (max-height: 720px) {
+    @slot;
+  }
+}
 
 /* motion-safe / motion-reduce hängen an data-motion am <html> (lib/motion.ts):
    Schalter "Bewegung reduzieren" vor Systemeinstellung, und die gilt nur mit

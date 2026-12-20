@@ -2,8 +2,11 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { datenOrdnerFuerTest } from "./hilfe";
-import { pfad } from "../../lib/schule/server/daten";
+import { aendere, lies, pfad } from "../../lib/schule/server/daten";
+import { sha } from "../../lib/schule/server/krypto";
+import { STUNDE } from "../../lib/schule/typen";
 import {
+  KURZ,
   abmelden,
   anmelden,
   brauchtEinrichtung,
@@ -60,6 +63,23 @@ test("Anmelden, Sitzung, Abmelden", async () => {
   assert.equal(await sitzung(r.sitzung.schluessel), null);
   assert.equal(await sitzung("x".repeat(500)), null);
   assert.equal(await sitzung(undefined), null);
+});
+
+test("Ohne „angemeldet bleiben“: vier Stunden nach der letzten Nutzung ist Schluss – ein offener Tab zählt nicht", async () => {
+  const r = (await anmelden("admin", PW, false))!;
+  const s = r.sitzung.schluessel;
+  assert.equal(r.sitzung.maxAge, undefined, "Cookie nur bis zum Schließen des Browsers");
+  const bis = async () => (await lies<{ liste: { h: string; bis: number }[] }>(pfad("sitzungen.json")))!.liste.find((x) => x.h === sha(s))!.bis;
+  const setze = async (rest: number) =>
+    aendere<{ v: 1; liste: { h: string; bis: number }[] }>(pfad("sitzungen.json"), () => ({ v: 1, liste: [] }), (d) => ({ ...d, liste: d.liste.map((x) => (x.h === sha(s) ? { ...x, bis: Date.now() + rest } : x)) }));
+  assert.ok(Math.abs((await bis()) - Date.now() - KURZ) < 5000);
+  await setze(STUNDE);
+  assert.ok(await sitzung(s, true), "fragt der Tab von selbst, gilt die Anmeldung noch …");
+  assert.ok((await bis()) - Date.now() <= STUNDE, "… wird aber nicht länger");
+  assert.ok(await sitzung(s));
+  assert.ok((await bis()) - Date.now() > 3.9 * STUNDE, "Nutzung verlängert");
+  await setze(-1);
+  assert.equal(await sitzung(s), null);
 });
 
 test("Einladungen: nur Verwaltung, einmal gültig, Benutzername eindeutig", async () => {

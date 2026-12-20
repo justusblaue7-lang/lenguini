@@ -4,6 +4,7 @@ import { CookieBanner } from "@/components/CookieBanner";
 import { LocaleProvider } from "@/lib/i18n";
 import { MOTION_INIT_SCRIPT } from "@/lib/motion-init";
 import { SCROLL_INIT_SCRIPT } from "@/lib/scroll-init";
+import { ALT_BROWSER_SCRIPT } from "@/lib/schule/alt-browser";
 import { SCHULE } from "@/lib/schule/typen";
 import "./globals.css";
 
@@ -91,6 +92,7 @@ export default function RootLayout({
       <head>
         <script dangerouslySetInnerHTML={{ __html: MOTION_INIT_SCRIPT }} />
         <script dangerouslySetInnerHTML={{ __html: SCROLL_INIT_SCRIPT }} />
+        {SCHULE && <script dangerouslySetInnerHTML={{ __html: ALT_BROWSER_SCRIPT }} />}
       </head>
       <body>
         <LocaleProvider>

@@ -304,10 +304,11 @@ function fresh(): VerlagState {
   return { v: 1, books: [b], current: b.id };
 }
 
-export function loadVerlag(): VerlagState {
+/** Stand aus dem Browser oder ein übergebener (Vergleich zweier Fassungen) */
+export function loadVerlag(raw?: string): VerlagState {
   if (typeof window === "undefined") return fresh();
   try {
-    const s = JSON.parse(localStorage.getItem(KEY) ?? "null") as VerlagState | null;
+    const s = JSON.parse(raw ?? localStorage.getItem(KEY) ?? "null") as VerlagState | null;
     if (s && s.v === 1 && Array.isArray(s.books) && s.books.length) {
       const books = s.books
         .filter((b) => b && typeof b.id === "string")

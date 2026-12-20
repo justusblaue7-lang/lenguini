@@ -86,19 +86,43 @@ interface Props {
   autoFeynman?: boolean;
   /** eigener Auftrag statt der Aufgabenstellung des Raums (bekommt den aktuellen Inhalt) */
   brief?: (items: BoardItem[]) => ReactNode;
+  /** Stand beim Öffnen und Speichern, falls nicht im Browser unter `boardId` (Auftrag im Schulserver) */
+  start?: BoardDoc;
+  onSave?(doc: BoardDoc): void;
+  /** Anzeige zum Speichern in der Kopfzeile; `problem` steht zusätzlich als Hinweis unten */
+  status?: { text: string; problem?: string | null } | null;
   onClose(doc: BoardDoc): void;
 }
 
 const MIN_K = 0.1;
 const MAX_K = 4;
 const ORANGE = "#F26A21";
+/** gespeichert wird so kurz nach einer Änderung – bei pausenlosem Tippen spätestens nach MAX */
+const SAVE_MS = 400;
+const SAVE_MAX_MS = 3000;
+/** Firefox kennt reine Textfelder („plaintext-only“) erst ab 136; davor ein gewöhnliches, das keine Formatierung annimmt */
+const NUR_TEXT = (() => {
+  if (typeof document === "undefined") return true;
+  const d = document.createElement("div");
+  d.setAttribute("contenteditable", "plaintext-only");
+  return d.contentEditable === "plaintext-only";
+})();
 const isMac = () => typeof navigator !== "undefined" && /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent);
 
-export function Whiteboard({ roomId, boardId, letter, title, kicker, t, focusTask = null, topic, autoFeynman = false, brief, onClose }: Props) {
+/** Text eines Knotens setzen; ein leeres Textfeld verschwindet samt seinen Verbindern */
+function withText(list: BoardItem[], id: string, raw: string): BoardItem[] {
+  const cur = list.find((i) => i.id === id);
+  if (!cur || !isNode(cur)) return list;
+  const text = raw.replace(/\u00a0/g, " ").replace(/\n+$/, "");
+  if (cur.shape === "text" && !text.trim()) return list.filter((i) => i.id !== id && !(isEdge(i) && (i.from === id || i.to === id)));
+  return list.map((i) => (i === cur ? { ...cur, text } : i));
+}
+
+export function Whiteboard({ roomId, boardId, letter, title, kicker, t, focusTask = null, topic, autoFeynman = false, brief, start, onSave, status, onClose }: Props) {
   const key = boardId ?? roomId;
   // beim Öffnen laden (das Board wird je Schlüssel neu eingehängt); leer + Vorlage → Feynman
   const [initial] = useState<BoardDoc>(() => {
-    const d = loadBoard(key);
+    const d = start ?? loadBoard(key);
     if (d.items.length || !autoFeynman) return d;
     const portrait = typeof window !== "undefined" && window.innerHeight > window.innerWidth * 1.15;
     return { v: 1, items: feynmanItems(roomId, 0, 0, t, portrait, topic) };
@@ -247,13 +271,44 @@ export function Whiteboard({ roomId, boardId, letter, title, kicker, t, focusTas
     return () => cancelAnimationFrame(id);
   }, []);
 
-  // Speichern (verzögert)
+  // Speichern: kurz nach jeder Änderung, auch mitten im Tippen (der Text eines offenen Zettels steht
+  // sonst nur auf dem Bildschirm) – und sofort, wenn die Seite verdeckt oder das Whiteboard entfernt
+  // wird: Tablets beenden Tabs im Hintergrund ohne Vorwarnung.
+  const saving = useRef({ timer: 0, since: 0 });
+  const onSaveRef = useRef(onSave);
+  useLayoutEffect(() => {
+    onSaveRef.current = onSave;
+  });
+  const saveNow = useCallback(() => {
+    if (!saving.current.timer) return;
+    window.clearTimeout(saving.current.timer);
+    saving.current = { timer: 0, since: 0 };
+    const id = editingRef.current;
+    const el = id ? stageRef.current?.querySelector<HTMLElement>(`[data-edit="${id}"]`) : null;
+    const doc: BoardDoc = { v: 1, items: id && el ? withText(itemsRef.current, id, el.innerText) : itemsRef.current, view: viewRef.current };
+    if (onSaveRef.current) onSaveRef.current(doc);
+    else if (!saveBoard(key, doc)) say(t("Speicher voll – bitte ein paar Bilder entfernen.", "Storage full – please remove a few images."));
+  }, [key, say, t]);
+  const saveSoon = useCallback(() => {
+    const s = saving.current;
+    window.clearTimeout(s.timer);
+    s.since ||= performance.now();
+    s.timer = window.setTimeout(saveNow, Math.min(SAVE_MS, Math.max(1, SAVE_MAX_MS - (performance.now() - s.since))));
+  }, [saveNow]);
+  useEffect(() => saveSoon(), [items, view, saveSoon]);
   useEffect(() => {
-    const id = window.setTimeout(() => {
-      if (!saveBoard(key, { v: 1, items, view })) say(t("Speicher voll – bitte ein paar Bilder entfernen.", "Storage full – please remove a few images."));
-    }, 400);
-    return () => window.clearTimeout(id);
-  }, [items, view, key, say, t]);
+    const hidden = () => {
+      if (document.visibilityState === "hidden") saveNow();
+    };
+    document.addEventListener("visibilitychange", hidden);
+    window.addEventListener("pagehide", saveNow);
+    return () => {
+      document.removeEventListener("visibilitychange", hidden);
+      window.removeEventListener("pagehide", saveNow);
+    };
+  }, [saveNow]);
+  // solange das Textfeld noch da ist: Layout-Effekte räumen vor dem Entfernen auf
+  useLayoutEffect(() => saveNow, [saveNow]);
 
   // ---------------------------------------------------------------------------
   // Bearbeiten
@@ -291,16 +346,11 @@ export function Whiteboard({ roomId, boardId, letter, title, kicker, t, focusTas
       editBefore.current = null;
       editingRef.current = null;
       setEditing(null);
-      const clean = text.replace(/ /g, " ").replace(/\n+$/, "");
-      const cur = itemsRef.current.find((i) => i.id === id);
-      if (!cur || !isNode(cur)) return;
-      let next: BoardItem[];
-      if (cur.shape === "text" && !clean.trim()) {
-        next = itemsRef.current.filter((i) => i.id !== id && !(isEdge(i) && (i.from === id || i.to === id)));
-        setSel([]);
-      } else next = itemsRef.current.map((i) => (i.id === id ? { ...(i as BoardNode), text: clean } : i));
+      const next = withText(itemsRef.current, id, text);
+      if (next === itemsRef.current) return;
       const prev = before.find((i) => i.id === id) as BoardNode | undefined;
       const now = next.find((i) => i.id === id) as BoardNode | undefined;
+      if (!now) setSel([]);
       const changed = !prev || !now || prev.text !== now.text || prev.h !== now.h || before.length !== next.length;
       if (changed) commit(next, before);
       else setItems(next);
@@ -518,7 +568,9 @@ export function Whiteboard({ roomId, boardId, letter, title, kicker, t, focusTas
     const active = document.activeElement as HTMLElement | null;
     if (active?.isContentEditable) active.blur();
     const doc: BoardDoc = { v: 1, items: itemsRef.current, view: viewRef.current };
-    saveBoard(key, doc);
+    window.clearTimeout(saving.current.timer);
+    saving.current.timer = 0;
+    if (!onSaveRef.current) saveBoard(key, doc);
     onClose(doc);
   }, [onClose, key]);
 
@@ -1086,7 +1138,7 @@ export function Whiteboard({ roomId, boardId, letter, title, kicker, t, focusTas
       {/* Fläche */}
       <div
         ref={stageRef}
-        className="absolute inset-0 touch-none overflow-hidden outline-none"
+        className="absolute inset-0 touch-none overflow-hidden outline-none supports-[overflow:clip]:overflow-clip"
         style={{
           cursor: dragKind === "pan" ? "grabbing" : cursor,
           backgroundImage: "radial-gradient(circle, rgba(28,18,12,0.17) 1.1px, transparent 1.4px)",
@@ -1178,7 +1230,7 @@ export function Whiteboard({ roomId, boardId, letter, title, kicker, t, focusTas
 
           {/* Knoten */}
           {nodes.map((n) => (
-            <NodeView key={n.id} n={n} editing={editing === n.id} linkOver={link?.over === n.id} tool={tool} onCommit={commitText} onGrow={growNode} onTab={(id, text) => {
+            <NodeView key={n.id} n={n} editing={editing === n.id} linkOver={link?.over === n.id} tool={tool} spell={!onSave} onCommit={commitText} onGrow={growNode} onType={saveSoon} onTab={(id, text) => {
               commitText(id, text);
               addChild(id, "e");
             }} />
@@ -1299,7 +1351,14 @@ export function Whiteboard({ roomId, boardId, letter, title, kicker, t, focusTas
         <div className="pointer-events-auto flex min-w-0 items-center gap-3 rounded-2xl bg-white/95 py-2 pl-2 pr-4 max-md:gap-2 max-md:pr-2 ring-1 ring-[#1C120C]/8">
           <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#F26A21] text-lg font-bold text-white">{letter}</span>
           <div className="min-w-0">
-            <p className="text-[0.68rem] font-semibold uppercase tracking-[0.2em] text-[#C65220]/80">{kicker ?? "Whiteboard"}</p>
+            <p className="text-[0.68rem] font-semibold uppercase tracking-[0.2em] text-[#C65220]/80">
+              <span className={status ? "max-md:hidden" : undefined}>{kicker ?? "Whiteboard"}</span>
+              {status && (
+                <span role="status" className={`normal-case tracking-normal md:ml-2 ${status.problem ? "text-[#A3360F]" : "font-medium text-[#1C120C]/55"}`}>
+                  {status.text}
+                </span>
+              )}
+            </p>
             <p className="max-w-[16rem] truncate text-[0.98rem] font-semibold leading-tight max-md:max-w-[9rem]">{title}</p>
           </div>
           <div className="ml-2 flex items-center gap-0.5 border-l border-[#1C120C]/10 pl-2 max-md:ml-0 max-md:pl-1">
@@ -1332,13 +1391,13 @@ export function Whiteboard({ roomId, boardId, letter, title, kicker, t, focusTas
       </div>
 
       {/* Aufgabenstellung */}
-      <div className="pointer-events-none absolute right-4 top-[5.25rem] z-[3] flex justify-end max-md:left-2 max-md:right-2 max-md:top-[7.25rem]">
+      <div className="pointer-events-none absolute right-4 top-[5.25rem] z-[3] flex justify-end flat:right-2 flat:top-[4.75rem] stack:max-md:left-2 stack:max-md:right-2 stack:max-md:top-[7.75rem]">
         {brief ? brief(items) : <WhiteboardTask focus={focusTask} />}
       </div>
 
-      {/* Werkzeuge */}
-      <div className="absolute left-4 top-1/2 flex -translate-y-1/2 items-start gap-2">
-        <div role="toolbar" aria-orientation="vertical" aria-label={t("Werkzeuge", "Tools")} className="flex flex-col gap-1 rounded-2xl bg-white/95 p-1.5 ring-1 ring-[#1C120C]/8">
+      {/* Werkzeuge – auf dem Handy unter der Kopfzeile, bei wenig Höhe zweispaltig */}
+      <div className="absolute left-4 top-1/2 flex -translate-y-1/2 items-start gap-2 flat:left-2 flat:top-[4.75rem] flat:translate-y-0 stack:max-md:left-2 stack:max-md:top-[7.75rem] stack:max-md:translate-y-0">
+        <div role="toolbar" aria-orientation="vertical" aria-label={t("Werkzeuge", "Tools")} className={WERKZEUGE}>
           <ToolButton on={tool === "select"} label={`${t("Auswählen", "Select")} (V)`} onClick={() => setTool("select")}>
             <Icon d="M5.5 3.5 18 11l-5.6 1.4L9.4 18z" />
           </ToolButton>
@@ -1379,7 +1438,7 @@ export function Whiteboard({ roomId, boardId, letter, title, kicker, t, focusTas
 
         {/* Optionen des Werkzeugs */}
         {(tool === "note" || tool === "shape" || tool === "pen" || tool === "marker") && (
-          <div className="flex flex-col gap-1 rounded-2xl bg-white/95 p-1.5 ring-1 ring-[#1C120C]/8">
+          <div className={WERKZEUGE}>
             {tool === "note" &&
               NOTE_FILLS.map((f) => (
                 <button key={f} type="button" title={t(...FILLS[f].label)} aria-label={t(...FILLS[f].label)} onClick={() => setNoteFill(f)} className={`h-8 w-8 rounded-lg transition ${noteFill === f ? "ring-2 ring-[#F26A21] ring-offset-2" : "ring-1 ring-[#1C120C]/10 hover:scale-105"}`} style={{ background: FILLS[f].bg }} />
@@ -1421,7 +1480,7 @@ export function Whiteboard({ roomId, boardId, letter, title, kicker, t, focusTas
       />
 
       {/* Zoom */}
-      <div className="absolute bottom-4 right-4 flex items-center gap-0.5 rounded-2xl bg-white/95 p-1.5 ring-1 ring-[#1C120C]/8">
+      <div className="absolute bottom-4 right-4 flex items-center gap-0.5 rounded-2xl bg-white/95 p-1.5 ring-1 ring-[#1C120C]/8 flat:bottom-2 flat:right-2">
         <IconButton label={`${t("Verkleinern", "Zoom out")} (${mod} −)`} onClick={() => zoomAt(stageSize().w / 2, stageSize().h / 2, 0.8)}>
           <Icon d="M6 12h12" />
         </IconButton>
@@ -1437,7 +1496,7 @@ export function Whiteboard({ roomId, boardId, letter, title, kicker, t, focusTas
       </div>
 
       {/* Hilfe */}
-      <div className="absolute bottom-4 left-4">
+      <div className="absolute bottom-4 left-4 flat:bottom-2 flat:left-[7.25rem]">
         <button type="button" onClick={() => setHelp((h) => !h)} aria-expanded={help} className="flex h-11 w-11 items-center justify-center rounded-2xl bg-white/95 text-[1.05rem] font-semibold ring-1 ring-[#1C120C]/8 hover:text-[#F26A21]" aria-label={t("Tastenkürzel", "Shortcuts")}>
           ?
         </button>
@@ -1462,19 +1521,23 @@ export function Whiteboard({ roomId, boardId, letter, title, kicker, t, focusTas
                 </li>
               ))}
             </ul>
-            <p className="mt-3 text-[0.78rem] text-[#4A2A18]/70">{t("Bilder hineinziehen oder einfügen – mit Strg/⌘+V oder Rechtsklick → Einfügen. Alles wird automatisch in diesem Browser gespeichert.", "Drag or paste images in – with Ctrl/⌘+V or right-click → Paste. Everything is saved automatically in this browser.")}</p>
+            <p className="mt-3 text-[0.78rem] text-[#4A2A18]/70">
+              {onSave
+                ? t("Bilder hineinziehen oder einfügen – mit Strg/⌘+V oder Rechtsklick → Einfügen. Bitte keine Fotos, auf denen Personen zu erkennen sind. Alles wird automatisch auf dem Server deiner Schule gespeichert.", "Drag or paste images in – with Ctrl/⌘+V or right-click → Paste. Please don’t use photos that show recognisable people. Everything is saved automatically on your school’s server.")
+                : t("Bilder hineinziehen oder einfügen – mit Strg/⌘+V oder Rechtsklick → Einfügen. Alles wird automatisch in diesem Browser gespeichert.", "Drag or paste images in – with Ctrl/⌘+V or right-click → Paste. Everything is saved automatically in this browser.")}
+            </p>
           </div>
         )}
       </div>
 
       {/* Leeres Board */}
       {empty && !draft && (
-        <div className="pointer-events-none absolute inset-0 grid place-items-center p-6">
-          <div className="pointer-events-auto w-full max-w-md rounded-[3px] bg-white/96 p-7 text-center ring-1 ring-[#1C120C]/8">
-            <p className="text-[0.7rem] font-semibold uppercase tracking-[0.2em] text-[#C65220]/80">{t("Dein Whiteboard", "Your whiteboard")}</p>
-            <h2 className="mt-2 text-2xl font-semibold tracking-[-0.03em]">{t("Ideen sammeln, ordnen, verbinden", "Collect, organise and connect ideas")}</h2>
-            <p className="mt-2 text-[0.95rem] leading-6 text-[#4A2A18]/85">{t("Notizen, Formen, Pfeile, Skizzen und Bilder – oder mit Feynman freie Assoziationen zum Thema sammeln.", "Sticky notes, shapes, arrows, sketches and images – or collect free associations on the topic with Feynman.")}</p>
-            <div className="mt-5 flex flex-wrap justify-center gap-2">
+        <div className="pointer-events-none absolute inset-0 grid place-items-center p-6 roomy:max-[1320px]:pr-[26rem] flat:pb-2 flat:pl-[7.75rem] flat:pr-[14rem] flat:pt-[4.75rem] stack:max-md:pl-[7.25rem] stack:max-md:pr-2 stack:max-md:pt-[11rem]">
+          <div className="pointer-events-auto w-full max-w-md rounded-[3px] bg-white/96 p-7 text-center ring-1 ring-[#1C120C]/8 flat:p-3.5 stack:max-md:p-4">
+            <p className="text-[0.7rem] font-semibold uppercase tracking-[0.2em] text-[#C65220]/80 flat:hidden">{t("Dein Whiteboard", "Your whiteboard")}</p>
+            <h2 className="mt-2 text-2xl font-semibold tracking-[-0.03em] flat:mt-0 flat:text-lg stack:max-md:text-lg stack:max-md:leading-tight">{t("Ideen sammeln, ordnen, verbinden", "Collect, organise and connect ideas")}</h2>
+            <p className="mt-2 text-[0.95rem] leading-6 text-[#4A2A18]/85 flat:mt-1 flat:text-[0.84rem] flat:leading-5 stack:max-md:text-[0.88rem] stack:max-md:leading-5">{t("Notizen, Formen, Pfeile, Skizzen und Bilder – oder mit Feynman freie Assoziationen zum Thema sammeln.", "Sticky notes, shapes, arrows, sketches and images – or collect free associations on the topic with Feynman.")}</p>
+            <div className="mt-5 flex flex-wrap justify-center gap-2 flat:mt-3 stack:max-md:mt-4">
               <button type="button" onClick={startFeynman} className="rounded-[2px] bg-[#F26A21] px-5 py-2.5 text-[0.9rem] font-semibold text-white transition hover:bg-[#C65220]">
                 {t("Feynman starten", "Start Feynman")}
               </button>
@@ -1490,7 +1553,7 @@ export function Whiteboard({ roomId, boardId, letter, title, kicker, t, focusTas
                 {t("Notiz anlegen", "Add a sticky note")}
               </button>
             </div>
-            <p className="mt-4 text-[0.8rem] text-[#4A2A18]/60">{t("Tipp: Doppelklick auf die Fläche legt eine Notiz an.", "Tip: double-click the canvas to add a sticky note.")}</p>
+            <p className="mt-4 text-[0.8rem] text-[#4A2A18]/60 phone:hidden">{t("Tipp: Doppelklick auf die Fläche legt eine Notiz an.", "Tip: double-click the canvas to add a sticky note.")}</p>
           </div>
         </div>
       )}
@@ -1521,6 +1584,12 @@ export function Whiteboard({ roomId, boardId, letter, title, kicker, t, focusTas
         </div>
       )}
 
+      {status?.problem && (
+        <p role="alert" className="pointer-events-none absolute bottom-20 left-1/2 w-max max-w-[min(30rem,calc(100vw-2rem))] -translate-x-1/2 rounded-[2px] border border-[#A3360F]/40 bg-white px-4 py-2.5 text-[0.88rem] font-semibold leading-snug text-[#A3360F] flat:bottom-2 flat:left-[10.75rem] flat:right-[13.5rem] flat:w-auto flat:translate-x-0 flat:px-3 flat:py-1.5 flat:text-[0.8rem]">
+          {status.problem}
+        </p>
+      )}
+
       {(toast || busy) && (
         <div role="status" className="pointer-events-none absolute bottom-6 left-1/2 -translate-x-1/2 rounded-[2px] bg-[#1C120C] px-4 py-2 text-[0.85rem] font-semibold text-white">
           {busy ? t("Einen Moment …", "One moment …") : toast}
@@ -1539,16 +1608,21 @@ const NodeView = memo(function NodeView({
   editing,
   linkOver,
   tool,
+  spell,
   onCommit,
   onGrow,
+  onType,
   onTab,
 }: {
   n: BoardNode;
   editing: boolean;
   linkOver: boolean;
   tool: Tool;
+  /** Rechtschreibprüfung des Browsers – im Auftrag aus, wie im Antwortfeld (manche Browser schicken den Text dafür ins Netz) */
+  spell: boolean;
   onCommit(id: string, text: string): void;
   onGrow(id: string, h: number): void;
+  onType(): void;
   onTab(id: string, text: string): void;
 }) {
   const ins = textInset(n);
@@ -1601,13 +1675,16 @@ const NodeView = memo(function NodeView({
         {editing ? (
           <div
             data-edit={n.id}
-            contentEditable="plaintext-only"
+            contentEditable={NUR_TEXT ? "plaintext-only" : true}
             suppressContentEditableWarning
-            spellCheck
+            spellCheck={spell}
             className="max-h-full w-full cursor-text whitespace-pre-wrap break-words outline-none [overflow-wrap:anywhere]"
             style={{ ...textStyle, userSelect: "text", WebkitUserSelect: "text" }}
             onPointerDown={(e) => e.stopPropagation()}
-            onInput={(e) => measure(e.currentTarget)}
+            onInput={(e) => {
+              measure(e.currentTarget);
+              onType();
+            }}
             onBlur={(e) => onCommit(n.id, e.currentTarget.innerText)}
             onKeyDown={(e) => {
               e.stopPropagation();
@@ -1620,8 +1697,19 @@ const NodeView = memo(function NodeView({
               } else if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) {
                 e.preventDefault();
                 e.currentTarget.blur();
-              }
+              } else if (!NUR_TEXT && e.key === "Enter") {
+                e.preventDefault();
+                document.execCommand("insertLineBreak"); // sonst je Zeile ein Absatz, und leere Zeilen zählten doppelt
+              } else if (!NUR_TEXT && (e.metaKey || e.ctrlKey) && /^[biu]$/i.test(e.key)) e.preventDefault();
             }}
+            onPaste={
+              NUR_TEXT
+                ? undefined
+                : (e) => {
+                    e.preventDefault();
+                    document.execCommand("insertText", false, e.clipboardData.getData("text/plain"));
+                  }
+            }
           >
             {n.text}
           </div>
@@ -1926,8 +2014,10 @@ function TextButton({ onClick, disabled, children }: { onClick(): void; disabled
   );
 }
 
+const WERKZEUGE = "flex flex-col gap-1 rounded-2xl bg-white/95 p-1.5 ring-1 ring-[#1C120C]/8 knapp:grid knapp:grid-cols-2 flat:max-h-[calc(100dvh-5.25rem)] flat:overflow-y-auto";
+
 function Sep() {
-  return <span className="mx-auto my-0.5 h-px w-6 bg-[#1C120C]/10" />;
+  return <span className="mx-auto my-0.5 h-px w-6 bg-[#1C120C]/10 knapp:hidden" />;
 }
 
 

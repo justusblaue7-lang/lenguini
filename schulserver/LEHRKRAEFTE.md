@@ -1,6 +1,6 @@
 # Lenguini Situation Rooms – Kurzanleitung für Lehrkräfte
 
-Mit Lenguini geben Sie Ihrer Lerngruppe einen **Auftrag in einem begehbaren 3D-Raum**. Sie hängen eigene Aufgaben an die nummerierten Gegenstände im Raum. Sie legen fest, ob am Whiteboard oder im Modell des Raums gearbeitet wird, und stellen Material ins Bücherregal. Lernende öffnen den Auftrag über Link, QR-Code oder Code, im Unterricht oder zu Hause. Sie geben ihre Arbeit ab, und Sie geben eine Rückmeldung, die direkt im Raum erscheint.
+Mit Lenguini geben Sie Ihrer Lerngruppe einen **Auftrag in einem begehbaren 3D-Raum**. Sie hängen eigene Aufgaben an die Gegenstände im Raum. Sie legen fest, ob am Whiteboard oder im Modell des Raums gearbeitet wird, und stellen Material ins Bücherregal. Lernende öffnen den Auftrag über Link, QR-Code oder Code, im Unterricht oder zu Hause. Sie geben ihre Arbeit ab, und Sie geben eine Rückmeldung, die direkt im Raum erscheint.
 
 Alles bleibt auf dem Server Ihrer Schule. Lernende brauchen kein Konto und keine E-Mail-Adresse.
 
@@ -9,6 +9,8 @@ Alles bleibt auf dem Server Ihrer Schule. Lernende brauchen kein Konto und keine
 ## 1. Anmelden
 
 Ihre Schul-IT oder die Verwaltung schickt Ihnen einen **Einladungslink**. Er ist sieben Tage gültig. Darüber legen Sie Ihren Namen, wie ihn Lernende sehen, Ihren Benutzernamen und Ihr Passwort fest. Danach melden Sie sich unter `https://<Adresse Ihrer Schule>/lehrkraft` an.
+
+Die Anmeldung endet vier Stunden nach der letzten Nutzung. Auf einem Gerät, das nur Sie benutzen, können Sie **Angemeldet bleiben (30 Tage)** wählen.
 
 Wenn Sie Ihr Passwort vergessen haben, gibt Ihnen die Verwaltung einen Link für ein neues. Ihre Aufträge bleiben erhalten.
 
@@ -32,19 +34,21 @@ Klicken Sie auf **+ Neuer Auftrag** und wählen Sie:
 - **Sprache im Raum:** Englisch, Französisch, Spanisch oder Deutsch (für DaZ/DaF). Bedienung, Gegenstände und Wörter im Raum erscheinen in dieser Sprache.
 - **Lenguinis vier Beispielaufgaben übernehmen:** ein guter Start. Sie können die Aufgaben danach frei ändern, löschen oder ergänzen.
 
-Alles wird automatisch gespeichert. Oben rechts steht „Alle Änderungen gespeichert“.
+Alles wird automatisch gespeichert. Oben rechts steht „Alle Änderungen gespeichert“. Haben Sie denselben Auftrag in zwei Fenstern geändert, fragt Lenguini, welche Fassung gelten soll.
 
 ## 3. Aufgaben
 
 Je Auftrag sind bis zu **8 Aufgaben** möglich. Für jede Aufgabe legen Sie fest:
 
-- **Gegenstand im Raum:** An diesem nummerierten Gegenstand finden die Lernenden die Aufgabe. Rechts sehen Sie, was an jedem Gegenstand zu entdecken ist. Mehrere Aufgaben am selben Gegenstand sind möglich.
+- **Gegenstand im Raum:** Dort finden die Lernenden die Aufgabe. Im Raum steht die Nummer der Aufgabe am Gegenstand. Rechts sehen Sie, was an jedem Gegenstand zu entdecken ist und welche Aufgabe daran hängt. Mehrere Aufgaben am selben Gegenstand sind möglich.
 - **Bearbeitung:**
   - **Text:** Antwortfeld mit Wortzähler.
   - **Whiteboard:** eigenes Whiteboard je Aufgabe.
-  - **Modell:** Die Arbeit am Modell des Raums wird bei der Abgabe zusammengefasst.
+  - **Modell:** Die Arbeit am Modell des Raums wird bei der Abgabe kurz zusammengefasst. Die Lernenden lesen das bei der Aufgabe, bevor sie abgeben.
 - **Titel und Arbeitsauftrag in der Zielsprache**, dazu optional ein **Tipp von Lenguini** und ein **Richtwert Wörter**.
 - **Hilfe auf Deutsch** (aufklappen): Lernende blenden sie im Raum mit „Auf Deutsch“ ein. Bleibt sie leer, steht dort der Text in der Zielsprache.
+
+Sie können in Ruhe vorbereiten, auch wenn der Link schon verteilt ist: Eine Aufgabe erscheint bei den Lernenden erst, wenn **Titel und Arbeitsauftrag** ausgefüllt sind.
 
 ## 4. Whiteboard & Modell
 
@@ -56,9 +60,9 @@ Je Auftrag sind bis zu **8 Aufgaben** möglich. Für jede Aufgabe legen Sie fest
 
 ## 5. Material (Bücherregal)
 
-- **Hochladen:** Laden Sie PDF-Dateien oder Bilder hoch. Bilder werden automatisch in PDF umgewandelt. Erlaubt sind bis zu **20 Dateien, je 20 MB, zusammen 150 MB**.
+- **Hochladen:** Laden Sie PDF-Dateien oder Bilder hoch, auch Scans vom Kopierer. Bilder werden automatisch in PDF umgewandelt. Word-Dokumente speichern Sie vorher als PDF. Erlaubt sind bis zu **20 Dateien, je 20 MB, zusammen 150 MB**. Lässt sich eine PDF nicht öffnen, zum Beispiel weil sie ein Passwort verlangt, sagt Lenguini das gleich beim Hochladen.
 - **Ordnen:** Sie können die Dateien umbenennen und die Reihenfolge ändern.
-- **Im Raum:** Die Lernenden finden das Material im Bücherregal.
+- **Im Raum:** Die Lernenden finden das Material im Bücherregal und über **Texte im Bücherregal** auch direkt in jeder Aufgabe. Sie können darin markieren und Notizen schreiben. Das sehen nur sie selbst. In Texten wählen sie die Stelle aus, auf Scans und Fotos ziehen sie den Marker darüber. Beides steht auch in der Datei, wenn sie das Material herunterladen.
 - **Rechte:** Laden Sie nur Material hoch, das Sie im Unterricht verwenden dürfen, zum Beispiel eigene Arbeitsblätter oder Auszüge nach § 60a UrhG. Es ist nur über den Link Ihres Auftrags erreichbar.
 
 ## 6. Teilen
@@ -79,29 +83,33 @@ Unter **Teilen** finden Sie:
 ## 7. Im Unterricht
 
 1. Zeigen Sie den **QR-Code am Beamer** oder verteilen Sie den Aushang.
-2. Die Lernenden geben ihren **Vornamen oder ein Kürzel** ein. Auf Schul-iPads und anderen geteilten Geräten setzen sie den Haken **Geteiltes Gerät**.
+2. Die Lernenden geben ihren **Vornamen oder ein Kürzel** ein. Dann wählen sie **Mein eigenes Gerät** oder, zum Beispiel auf Schul-iPads, **Schulgerät oder geteilt**.
 3. Sie notieren ihren **Weiterarbeiten-Code**, zum Beispiel ins Hausaufgabenheft. Damit geht es auf einem anderen Gerät oder zu Hause weiter.
-4. **Raum betreten:** Die Aufgaben hängen an den nummerierten Gegenständen. Unter „Projekt“ führt „Zur Aufgabe“ direkt hin; in der Zielsprache heißen die Knöpfe zum Beispiel „Project“ und „Go to the task“.
-5. Am Ende jede Aufgabe **abgeben**. Auf geteilten Geräten anschließend **Abmelden**. Das löscht die Daten vom Gerät.
+4. **Raum betreten:** Die Nummer der Aufgabe steht an ihrem Gegenstand. Wer in der Übersicht bei einer Aufgabe auf **Zur Aufgabe** tippt, steht im Raum gleich vor ihr. Gegenstände mit „Aa“ haben keine Aufgabe, dort gibt es Wörter und Texte zu entdecken. Unter „Projekt“ führt „Zur Aufgabe“ direkt hin; in der Zielsprache heißen die Knöpfe zum Beispiel „Project“ und „Go to the task“.
+5. Am Ende jede Aufgabe **abgeben**. Auf geteilten Geräten danach den Raum verlassen und auf der Übersichtsseite **Abmelden**. Das löscht die Daten vom Gerät.
 
 **Tipps:**
 
 - **Erster Start:** Ein Raum lädt beim ersten Mal etwa 6–8 MB je Gerät. Lassen Sie den Link deshalb am Anfang der Stunde öffnen.
-- **Geräte:** Gut geeignet sind Laptops, Tablets und Smartphones im Querformat mit einem aktuellen Browser. Auf sehr alten Geräten kann der Raum nicht dargestellt werden.
+- **Geräte:** Am besten eignen sich Laptops und Tablets mit einem aktuellen Browser. Smartphones gehen auch. iPads brauchen iPadOS 16.4 oder neuer. Ist ein Gerät zu alt, steht unten auf der Seite ein Hinweis.
+- **Der Raum ruckelt oder öffnet sich nicht:** Unter dem Bild des Raums steht **Aufgaben ohne 3D öffnen**. So lassen sich alle Aufgaben mit Text, Whiteboard und Material bearbeiten. Nur das Modell braucht den 3D-Raum. Das Stadtparlament geht auch ohne.
+- **Direkt aus der Aufgabe:** Whiteboard, Material und Modell öffnen sich aus der Aufgabe heraus. Beim Schließen sind die Lernenden wieder bei ihr.
 - **Sprachausgabe:** Kopfhörer sind sinnvoll, weil Wörter im Raum vorgelesen werden können.
 
 ## 8. Als Hausaufgabe
 
 - **Erreichbarkeit:** Das geht nur, wenn der Schulserver mit HTTPS von außen erreichbar ist. Unter **Teilen** sehen Sie, ob Ihre Adresse nur im Schulnetz funktioniert. Fragen Sie im Zweifel Ihre IT.
 - **Link:** Teilen Sie den Link wie gewohnt, zum Beispiel im Lernmanagementsystem.
-- **Weiterarbeiten:** Wer im Unterricht begonnen hat, arbeitet zu Hause mit dem **Weiterarbeiten-Code** weiter.
+- **Weiterarbeiten:** Wer im Unterricht begonnen hat, arbeitet zu Hause mit dem **Weiterarbeiten-Code** weiter. Alles kommt mit: Texte, Whiteboards, der Stand im Modell, Markierungen, Wortkarten und Notizen.
+- **Verbindung weg:** Die Arbeit bleibt im Browser und wird gespeichert, sobald der Schulserver wieder erreichbar ist. Bis dahin sollten die Lernenden sich nicht abmelden; Lenguini warnt sie davor.
+- **Zwei Fassungen:** Ging es auf zwei Geräten weiter, bevor das erste speichern konnte, zeigt Lenguini beide Fassungen. Die Lernenden entscheiden, welche gilt. Texte, Whiteboards und die Manuskripte bei Legerio lassen sich auch beide behalten.
 
 ## 9. Abgaben ansehen und Rückmeldung geben
 
 Unter **Abgaben** sehen Sie alle Lernenden und ihre Aufgaben als Übersicht. Der Stand einer Aufgabe ist einer dieser Werte: –, arbeitet, abgegeben, überarbeiten, bestanden. Neue Abgaben erscheinen von selbst.
 
 - **Abgabe öffnen:** Klicken Sie auf ein Feld. Sie sehen Text mit Wortzahl, das Whiteboard als Bild oder den Stand des Modells. **Entwürfe sehen Sie nicht.** Erst was abgegeben wurde, landet bei Ihnen.
-- **Rückmeldung schreiben**, dann **Bestanden** oder **Überarbeiten**. Bei „Überarbeiten“ kann die Person neu abgeben. Die Rückmeldung erscheint im Raum bei der Aufgabe.
+- **Rückmeldung schreiben**, dann **Bestanden** oder **Überarbeiten**. Erst damit wird sie gesendet. Bei „Überarbeiten“ kann die Person neu abgeben. Die Rückmeldung erscheint in der Übersicht und im Raum bei der Aufgabe.
 - **Nächste Abgabe →** springt zur nächsten offenen Abgabe.
 - **Alles drucken** erstellt eine Druckansicht aller Abgaben. Sie können sie auch als PDF speichern.
 - **Code vergessen?** Klicken Sie auf den Namen und dann auf **Neuen Code erzeugen**. Der alte Code wird damit ungültig.
@@ -117,6 +125,7 @@ Unter **Abgaben** sehen Sie alle Lernenden und ihre Aufgaben als Übersicht. Der
 ## 11. Datenschutz in Kürze
 
 - **Vornamen oder Kürzel:** Bitten Sie die Lernenden darum, nicht um vollständige Namen.
+- **Bilder:** Am Whiteboard können Lernende eigene Bilder einfügen. Bitten Sie darum, keine Fotos zu verwenden, auf denen Personen zu erkennen sind.
 - **Löschfrist:** Wählen Sie die Frist passend zur Unterrichtsreihe. Nicht mehr benötigte Abgaben können Sie auch selbst löschen.
 - **Daten löschen:** Lernende können ihre Daten jederzeit selbst löschen („Meine Daten löschen“).
 - **Datenschutzhinweise:** Sie stehen unter `/datenschutz`, mit dem Kontakt Ihrer Schule.
@@ -124,14 +133,20 @@ Unter **Abgaben** sehen Sie alle Lernenden und ihre Aufgaben als Übersicht. Der
 
 ## 12. Häufige Fragen
 
-**Ein Kind hat seinen Weiterarbeiten-Code verloren.**
+**Jemand hat den Weiterarbeiten-Code verloren.**
 Gehen Sie zu **Abgaben** und klicken Sie auf den Namen. Wählen Sie dort **Neuen Code erzeugen**.
 
-**Ein Kind hat sich mit einem falschen Namen angemeldet.**
-Löschen Sie die Person unter **Abgaben** und lassen Sie das Kind neu beitreten.
+**Jemand hat vergessen, sich am Schul-iPad abzumelden.**
+Es ist nichts verloren: Die Arbeit liegt auf dem Schulserver und geht mit dem Weiterarbeiten-Code weiter. Die Anmeldung endet nach zwei Stunden ohne Nutzung. Die Daten verschwinden vom iPad, sobald dort wieder ein Auftrag geöffnet wird.
 
-**Die Lernenden sehen „Dieser Auftrag nimmt keine Abgaben an“.**
-Öffnen Sie den Auftrag unter **Teilen → Abgabe** wieder.
+**Jemand soll zwischen zwei Fassungen wählen.**
+Die Person hat auf zwei Geräten gearbeitet, und eines konnte nicht rechtzeitig speichern. Lenguini zeigt beide Fassungen. Im Zweifel ist **Beide zusammen** die sichere Wahl (im Raum in der Zielsprache, zum Beispiel „Keep both“). Bei Legerio heißt der Knopf **Beide behalten**. Bei den anderen Modellen gilt nur eine Fassung; eine kurze Übersicht zeigt, was in jeder steckt.
+
+**Jemand hat sich mit einem falschen Namen angemeldet.**
+Löschen Sie die Person unter **Abgaben** und lassen Sie sie neu beitreten.
+
+**Die Lernenden lesen, dass der Auftrag oder die Abgabe geschlossen ist.**
+Setzen Sie unter **Teilen** den Haken bei **Nimmt Abgaben an**.
 
 **Der QR-Code funktioniert zu Hause nicht.**
 Die Adresse ist nur im Schulnetz erreichbar. Wenden Sie sich an Ihre IT.

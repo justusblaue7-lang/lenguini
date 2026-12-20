@@ -94,7 +94,7 @@ export function Uebersicht() {
                       {[a.klasse, `${r.letter} · ${r.title.de}`, SPRACHE_NAME[a.sprache]].filter(Boolean).join(" · ")}
                     </span>
                     <span className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-[0.8rem] text-[#1C120C]/55">
-                      <span>{a.aufgaben} Aufgaben</span>
+                      <span>{a.aufgaben === 1 ? "1 Aufgabe" : `${a.aufgaben} Aufgaben`}</span>
                       <span>{a.schueler} Lernende</span>
                       <span className="font-mono">{codeAnzeige(a.code)}</span>
                       <span>{a.offen ? (a.bis ? `bis ${datumLang(a.bis)}` : "offen") : "geschlossen"}</span>
