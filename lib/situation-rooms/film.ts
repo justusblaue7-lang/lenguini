@@ -298,10 +298,8 @@ export const MAX_ACTORS = 3;
 export const DEFAULT_FILM: FilmState = {
   v: 1,
   set: "florenz",
-  actors: [
-    { cast: "luna", x: -1.2, z: -3.9, ry: 0.55, outfit: outfitFor("luna") },
-    { cast: "leo", x: 1.2, z: -4.1, ry: -0.6, outfit: outfitFor("leo") },
-  ],
+  // das Set beginnt leer; wer mitspielt, wählen die Lernenden unter „Besetzung“
+  actors: [],
   cam: { lens: 35, dolly: 0.55, crane: 0.35, pan: 0, tilt: -0.03 },
   target: -1,
 };

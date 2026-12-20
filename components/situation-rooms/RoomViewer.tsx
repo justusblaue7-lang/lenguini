@@ -466,7 +466,7 @@ export default function RoomViewer({
         if (spot) {
           latest.current.initialSpot = undefined;
           window.setTimeout(() => eng.inspect(spot), gewuenscht ? 300 : 900);
-        } else window.setTimeout(() => eng.tutorGesture("wave"), 700);
+        }
       })
       .catch(() => {
         if (alive) latest.current.noRoom("load");
@@ -514,6 +514,13 @@ export default function RoomViewer({
     }, 350);
     return () => window.clearTimeout(id);
   }, [ready, roomId, verlag, lang]);
+
+  // Lenguini kommt erst auf Wunsch in den Raum: über den Knopf „Tutor“ – und als Modell für die
+  // Arbeitskleidung, solange der Berufskompass offen ist
+  const tutorDa = tutorOpen || berufShown || inspecting === "kompass";
+  useEffect(() => {
+    if (ready) engineRef.current?.setTutor(tutorDa);
+  }, [ready, tutorDa]);
 
   // Berufskompass: solange das Panel offen ist, lässt sich Lenguini anfassen und drehen
   useEffect(() => {
@@ -842,7 +849,7 @@ export default function RoomViewer({
   };
   const closeTutor = () => {
     setTutorOpen(false);
-    zurAufgabeZurueck();
+    if (!zurAufgabeZurueck()) engineRef.current?.leaveTutor();
   };
   // Gegenstand verlassen: im Auftrag aus dem Stadtmodell zurück zur Aufgabe, sonst in den Raum
   const verlassen = () => {
@@ -1159,7 +1166,7 @@ export default function RoomViewer({
 
       {/* Lenguinis Sprechblase über dem Kopf */}
       <div ref={bubbleRef} data-sr-hud data-on="0" className={`group/bubble pointer-events-none absolute left-0 top-0 z-[5] transition-opacity duration-300 data-[on='0']:opacity-0 ${berufShown ? "invisible" : ""}`}>
-        {ready && bubble && (
+        {ready && bubble && tutorDa && (
           <div className="absolute bottom-2 left-0 w-max max-w-[17rem] -translate-x-1/2">
             <button
               type="button"
@@ -1173,6 +1180,13 @@ export default function RoomViewer({
           </div>
         )}
       </div>
+
+      {/* Ist Lenguini nicht da, steht die Meldung als schlichter Hinweis unten in der Mitte */}
+      {ready && bubble && !tutorDa && (
+        <div role="status" data-sr-hud className="pointer-events-none absolute inset-x-4 bottom-6 z-[6] flex justify-center phone:bottom-24">
+          <p className={`${PANEL} max-w-[26rem] px-4 py-2.5 text-center text-[0.88rem] leading-snug`}>{bubble.text}</p>
+        </div>
+      )}
 
       {/* Wort unter dem Zeiger */}
       <div ref={hoverRef} aria-hidden="true" data-sr-hud className="pointer-events-none absolute left-0 top-0 z-10">

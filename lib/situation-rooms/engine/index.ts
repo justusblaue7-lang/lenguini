@@ -36,7 +36,7 @@ import { getSituationState } from "../store";
  * Gestalten (Möbel verschieben, drehen, entfernen, hinzufügen).
  * Gerendert wird nur bei Bedarf; in Bewegung mit angepasster Auflösung, im Stand gestochen scharf
  * (bis zu 64 versetzte Bilder werden gemittelt: glatte Kanten, weiche Schatten, matte Spiegelungen).
- * In jedem Raum wartet Lenguini, der Tiger, als Tutor; in der Stadt der Zukunft lässt sich das
+ * Lenguini, der Tiger, kommt als Tutor erst auf Wunsch dazu (`setTutor`); in der Stadt der Zukunft lässt sich das
  * Stadtmodell Baustein für Baustein umbauen.
  */
 
@@ -605,6 +605,7 @@ export class RoomViewer {
     if (maps.length) ctx.wait(this.applyMaps(loaded), 2500);
     // Berufskompass: neuer Raum beginnt mit dem gespeicherten Stand (das Panel meldet sich neu)
     this.kompassWant = null;
+    this.tutorFrom = null;
     this.kluftWant = undefined;
     this.spinT = this.spinNow = 0;
     this.spinOn = false;
@@ -685,10 +686,17 @@ export class RoomViewer {
     }
     this.win.draw(this.pipe.renderer, this.scene, 64);
     this.captureEnv();
+    // Lenguini beim Vorwärmen mitzeichnen, damit er später ohne Hänger erscheint
+    const tiger = loaded.tiger?.root;
+    if (tiger) tiger.visible = true;
     this.pipe.renderer.compile(this.scene, this.camera);
     this.warmTextures();
     this.warmPipeline();
     this.sweepRender();
+    if (tiger && !this.tutorOn) {
+      tiger.visible = false;
+      this.shadowsDirty();
+    }
     if (!look.added.length) setTimeout(() => void loadModels(CATALOG_MODELS), 4000);
     this.dirty = true;
     this.feedsDirty = true;
@@ -748,7 +756,7 @@ export class RoomViewer {
   private tigerRect(): [number, number, number, number] | null {
     const r = this.room;
     if (!r) return null;
-    const tigers = [r.tiger, ...r.figures.map((f) => f.tiger)].filter((x): x is Tiger => !!x);
+    const tigers = [r.tiger?.root.visible ? r.tiger : null, ...r.figures.map((f) => f.tiger)].filter((x): x is Tiger => !!x);
     let out: [number, number, number, number] | null = null;
     for (const tg of tigers) {
       const q = this.rectOf(tg);
@@ -878,6 +886,41 @@ export class RoomViewer {
     this.updateBlocker(tiger.root);
     tiger.update(0.016, performance.now(), this.eye, false);
     r.tiger = tiger;
+    this.stellTiger();
+  }
+
+  /** Lenguini ist nur da, wenn er gerufen wird (Knopf „Tutor“) oder der Berufskompass offen ist */
+  private tutorOn = false;
+  /** Standort, von dem aus er gerufen wurde */
+  private tutorFrom: { eye: THREE.Vector3; yaw: number; pitch: number; feet: Pos; at: THREE.Vector3 } | null = null;
+
+  setTutor(on: boolean) {
+    if (on === this.tutorOn) return;
+    this.tutorOn = on;
+    this.stellTiger();
+  }
+
+  private stellTiger() {
+    const tg = this.room?.tiger;
+    if (!tg || tg.root.visible === this.tutorOn) return;
+    tg.root.visible = this.tutorOn;
+    if (!this.tutorOn && this.hovered === tg.root) {
+      this.setHover(null);
+      this.emitHover(null);
+    }
+    this.updateBlocker(tg.root);
+    this.shadowsDirty();
+    this.dirty = true;
+    this.feedsDirty = true;
+    this.emitPlan();
+  }
+
+  /** Gespräch beendet: zurück an den Platz, von dem aus er gerufen wurde (außer man ist weitergegangen) */
+  leaveTutor() {
+    const f = this.tutorFrom;
+    this.tutorFrom = null;
+    if (!f || this.inspecting || Math.hypot(this.eye.x - f.at.x, this.eye.z - f.at.z) > 0.6) return;
+    this.flyOrFade(f.eye, f.yaw, f.pitch, this.baseFov, f.feet);
   }
 
   /** Ansicht „mit Lenguini sprechen“: leicht seitlich vor ihm, Blick aufs Gesicht. */
@@ -897,19 +940,25 @@ export class RoomViewer {
 
   /** Zu Lenguini gehen und ihn ansprechen. */
   talkToTutor() {
+    this.setTutor(true);
     const r = this.room;
     const v = this.tutorView();
     if (!r || !v) return;
+    const from = this.inspecting || this.tween ? null : { eye: this.eye.clone(), yaw: this.yawT, pitch: this.pitchT, feet: { ...this.pos }, at: v.eye.clone() };
+    if (from && from.eye.distanceTo(v.eye) > 0.6) this.tutorFrom = from;
+    else if (!from) this.tutorFrom = null;
     this.leaveInspect();
     const dir = v.look.clone().sub(v.eye);
     const yaw = Math.atan2(-dir.x, -dir.z);
     const pitch = Math.atan2(dir.y, Math.hypot(dir.x, dir.z));
     const feet = this.walker.nearestFree(v.eye.x, v.eye.z, r.levels[v.level] ?? 0) ?? this.pos;
     this.flyOrFade(v.eye, yaw, pitch, this.baseFov - 6, feet);
+    this.tutorGesture("wave");
     this.ev.onTutor?.();
   }
 
   tutorGesture(kind: TigerGesture) {
+    if (!this.tutorOn) return;
     // mit Koffer oder Werkzeug in der rechten Pfote wird nicht gewinkt, nur genickt
     this.room?.tiger?.play(this.kluftRight && kind !== "nod" ? "nod" : kind);
   }
@@ -2501,7 +2550,7 @@ export class RoomViewer {
     // Lenguini: Blickkontakt, Blinzeln, Gesten
     let anim = false;
     const tg = this.room.tiger;
-    if (tg && !document.hidden) {
+    if (tg?.root.visible && !document.hidden) {
       const ndc = tg.headWorld.clone().project(this.camera);
       const visible = ndc.z < 1 && Math.abs(ndc.x) < 1.1 && Math.abs(ndc.y) < 1.1;
       anim = tg.update(dt, now, this.eye, visible);
@@ -2757,7 +2806,7 @@ export class RoomViewer {
     if (bubble) {
       const tg = r.tiger;
       let on = false;
-      if (tg && !this.filmOn) {
+      if (tg?.root.visible && !this.filmOn) {
         v.copy(tg.headWorld).add(new THREE.Vector3(0, 0.36, 0));
         const toT = v.clone().sub(this.eye);
         v.project(this.camera);

@@ -525,8 +525,8 @@ export const ROOMS: RoomInfo[] = [
         vocab: "storyboard",
         title: { de: "Die Storyboard-Wand", en: "The storyboard wall" },
         text: {
-          de: "Lenguinis Abenteuer in sechs Szenen: von der Schatzkarte in der Dachstube bis auf den Gipfel. Ganz rechts der Drehort: die Rocky Mountains.",
-          en: "Lenguini’s adventure in six scenes: from the treasure map in the attic to the summit. On the far right the location: the Rocky Mountains.",
+          de: "Ein Abenteuer in sechs Szenen: von der Schatzkarte in der Dachstube bis auf den Gipfel. Ganz rechts der Drehort: die Rocky Mountains.",
+          en: "An adventure in six scenes: from the treasure map in the attic to the summit. On the far right the location: the Rocky Mountains.",
         },
       },
       {
@@ -617,8 +617,8 @@ export const ROOMS: RoomInfo[] = [
         vocab: "idea",
         title: { de: "Der Ideen-Generator", en: "The idea generator" },
         text: {
-          de: "In vier Schritten von der Idee bis zum ersten Verkauf: Lenguini macht aus einem alten Wasserkocher eine Lampe.",
-          en: "Four steps from the idea to the first sale: Lenguini turns an old kettle into a lamp.",
+          de: "In vier Schritten von der Idee bis zum ersten Verkauf: Aus einem alten Wasserkocher wird eine Lampe.",
+          en: "Four steps from the idea to the first sale: an old kettle becomes a lamp.",
         },
       },
       {

@@ -11,7 +11,7 @@ import type { TargetLang } from "../vocab";
  * mit Papierdicke – gestochen scharf und mit echtem Schatten; Schrift zeichnet der Canvas.
  *
  * Bilder in public/situation-rooms/walls (…-s.webp fürs Handy). Storyboard und Ideen-Generator sind
- * eigene Renderings von Lenguini; Fotos von Wikimedia Commons, Nachweise im Impressum.
+ * eigene Renderings (ohne Figur); Fotos von Wikimedia Commons, Nachweise im Impressum.
  */
 type T = (de: string, en: string) => string;
 type G2 = CanvasRenderingContext2D;
@@ -510,7 +510,7 @@ export function novelShelf(ctx: RoomCtx, t: T, o: { wood: THREE.Material; brass:
 }
 
 // ---------------------------------------------------------------------------
-// E – Storyboard: Lenguini und der Schatz der Wörter
+// E – Storyboard: Der Schatz der Wörter
 // ---------------------------------------------------------------------------
 
 export const STORY_WALL = { w: 4.26, h: 1.74 };
@@ -528,7 +528,7 @@ export function storyWall(ctx: RoomCtx, t: T) {
     M(G.sph(0.009, 12, 8), pin, [x, y, 0.016], undefined, p);
   };
   // Titel auf einem Streifen Kreppband
-  const title = t("Lenguini und der Schatz der Wörter", "Lenguini and the treasure of words");
+  const title = t("Der Schatz der Wörter", "The treasure of words");
   card(g, 2.4, 0.12, 900, (c, w, h) => {
     c.fillStyle = "#e6d9bb";
     c.fillRect(0, 0, w, h);
