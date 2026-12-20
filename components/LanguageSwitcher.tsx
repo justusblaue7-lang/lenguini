@@ -21,7 +21,7 @@ export function LanguageSwitcher({ className = "" }: { className?: string }) {
             type="button"
             onClick={() => setLocale(option.code)}
             aria-pressed={isActive}
-            className={`h-full px-2 text-[0.875rem] tracking-[-0.01em] transition-colors duration-200 last:-mr-2 hover:text-[#D0421B] focus-visible:outline focus-visible:outline-1 focus-visible:-outline-offset-4 focus-visible:outline-[#D0421B] sm:text-[0.8125rem] ${
+            className={`h-full px-2 text-[0.875rem] tracking-[-0.01em] transition-colors duration-200 last:-mr-2 hover:text-[#C4121A] focus-visible:outline focus-visible:outline-1 focus-visible:-outline-offset-4 focus-visible:outline-[#D0421B] sm:text-[0.8125rem] ${
               isActive ? "text-[#1C120C]" : "text-[#1C120C]/55"
             }`}
           >

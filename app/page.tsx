@@ -17,6 +17,7 @@ import { LessonLink } from "@/components/start/LessonLink";
 import { RoomCollage } from "@/components/start/RoomCollage";
 import { StartScene } from "@/components/start/StartScene";
 import { RoomsHeading } from "@/components/RoomsHeading";
+import { TITEL } from "@/components/titel";
 import { SituationRooms } from "@/components/situation-rooms/SituationRooms";
 import { useT, useLocale, LERNWELT_META_EN, type Locale } from "@/lib/i18n";
 import { usePrefersReducedMotion } from "@/lib/motion";
@@ -1407,7 +1408,7 @@ function LenguiniHome() {
         <div className="relative mx-auto max-w-6xl">
           <p className="font-serif text-xl italic text-[#C65220]">{t("Lerntechniken", "Learning techniques")}</p>
 
-          <h2 className="mt-6 text-[2rem] font-semibold leading-[1.08] tracking-[-0.04em] text-[#1C120C] sm:text-[clamp(2rem,4.5vw,3.4rem)]">
+          <h2 className={`mt-6 text-[2rem] leading-[1.08] text-[#1C120C] sm:text-[clamp(2rem,4.5vw,3.4rem)] ${TITEL}`}>
             {t("Simulation einer Unterrichtsstunde", "Simulation of a lesson")}
           </h2>
         </div>
@@ -1419,7 +1420,7 @@ function LenguiniHome() {
 
       <section id="sprachen" className="relative overflow-x-clip px-6 py-16 text-[#1C120C] sm:py-24 lg:py-28">
         <div className="relative mx-auto max-w-7xl">
-          <h2 className="text-[2rem] font-semibold leading-[1.03] tracking-[-0.04em] text-[#1C120C] sm:text-5xl lg:text-6xl">
+          <h2 className={`text-[2rem] leading-[1.05] text-[#1C120C] sm:text-5xl lg:text-6xl ${TITEL}`}>
             {t("Sprachangebot", "Languages we teach")}
           </h2>
 
@@ -1435,7 +1436,7 @@ function LenguiniHome() {
       <section id="konditionen" className="relative overflow-x-clip px-6 py-16 text-[#1C120C] sm:py-24 lg:py-28">
 
         <div className="relative mx-auto max-w-7xl">
-          <h2 className="max-w-4xl text-[2rem] font-semibold leading-[1.03] tracking-[-0.04em] text-[#1C120C] sm:text-5xl lg:text-6xl">
+          <h2 className={`max-w-4xl text-[2rem] leading-[1.05] text-[#1C120C] sm:text-5xl lg:text-6xl ${TITEL}`}>
             {t("Transparente Konditionen", "Transparent terms")}
           </h2>
 
@@ -1526,7 +1527,7 @@ function LenguiniHome() {
                 {t("Das Team", "The team")}
               </p>
 
-              <p className="mt-3 text-2xl font-medium tracking-[-0.025em] text-[#3A1D12]/80 sm:text-3xl">
+              <p className={`mt-3 text-2xl text-[#3A1D12] sm:text-3xl ${TITEL}`}>
                 {t("Persönliche Sprachbildung auf Augenhöhe.", "Personal language teaching, at eye level.")}
               </p>
             </div>
