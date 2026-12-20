@@ -50,7 +50,7 @@ export function SiteHeader({ view, onBook }: { view: SiteView; onBook?: () => vo
               <span className="max-lg:hidden">{t("Kostenlose Probestunde", "Free trial lesson")}</span>
             </button>
           )}
-          <LanguageSwitcher variant="text" />
+          <LanguageSwitcher />
         </div>
       </div>
     </header>

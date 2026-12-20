@@ -57,7 +57,12 @@ const nextConfig: NextConfig = {
           return [{ source: "/:path*", headers: SCHUL_HEADER }];
         },
       }
-    : {}),
+    : {
+        // Die Lernwelten als eigene Seiten gibt es nicht mehr: alte Links führen zum Sprachangebot
+        async redirects() {
+          return ["/deutsch", "/englisch", "/spanisch", "/franzoesisch"].map((source) => ({ source, destination: "/#sprachen", permanent: false }));
+        },
+      }),
 };
 
 export default nextConfig;

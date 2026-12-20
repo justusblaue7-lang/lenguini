@@ -6,8 +6,8 @@ import { useT } from "@/lib/i18n";
 import { MotionSwitch } from "./MotionSwitch";
 
 /**
- * Ein einziger, immer gleicher Footer für die ganze Seite (Landingpage +
- * alle vier Lernwelten). Bewusst schmal gehalten: drei Rechtslinks plus
+ * Ein einziger, immer gleicher Footer für die ganze Seite. Bewusst schmal
+ * gehalten: die Mailadresse, drei Rechtslinks plus
  * "Cookie-Einstellungen" (öffnet den Hinweis zur Reichweitenmessung erneut),
  * eine Copyright-Zeile – mehr braucht ein Impressum an
  * Sichtbarkeit nicht, mehr würde von den eigentlichen Inhalten ablenken.
@@ -29,9 +29,12 @@ export function Footer() {
     <footer className="relative border-t border-[#8F3A1F]/12 bg-[#FFFCF7] px-6 py-10">
       <div className="mx-auto flex max-w-7xl flex-col items-center gap-4 text-center">
         <nav
-          aria-label={t("Rechtliches", "Legal")}
+          aria-label={t("Kontakt und Rechtliches", "Contact and legal")}
           className="flex flex-wrap items-center justify-center gap-x-6 gap-y-2"
         >
+          <a href="mailto:lenguini_edu@icloud.com" className="inline-block py-2.5 text-sm font-semibold text-[#8F3A1F] transition hover:text-[#D0421B]">
+            lenguini_edu@icloud.com
+          </a>
           {LEGAL_LINKS.map((link) => (
             <Link
               key={link.href}

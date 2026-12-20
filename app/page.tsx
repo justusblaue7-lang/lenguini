@@ -2,17 +2,16 @@
 
 import dynamic from "next/dynamic";
 import Image from "next/image";
-import Link from "next/link";
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import type {
   CSSProperties,
   FormEvent,
-  PointerEvent as ReactPointerEvent,
   ReactNode,
 } from "react";
 import { GrainOverlay } from "@/components/GrainOverlay";
 import { Footer } from "@/components/Footer";
 import { SiteHeader } from "@/components/SiteHeader";
+import { SprachTool, type SprachToolArt } from "@/components/lernwelt/SprachTool";
 import { FutureLesson } from "@/components/lerntechniken/FutureLesson";
 import { LessonLink } from "@/components/start/LessonLink";
 import { RoomCollage } from "@/components/start/RoomCollage";
@@ -34,9 +33,6 @@ import { SchulStart } from "@/components/schule/SchulStart";
 
 /** Die frühere Startanimation – wird nur geladen, wenn sie in lib/startseite.ts eingeschaltet ist */
 const StartWalk = dynamic(() => import("@/components/start/StartWalk").then((m) => m.StartWalk));
-
-/** Der rote Verlauf der Seite für hervorgehobene Wörter in Überschriften. */
-const RED_GRADIENT = "text-[#D9381E]";
 
 function BigBenIcon({ className }: { className?: string }) {
   return (
@@ -190,42 +186,26 @@ function GoogleMeetIcon({ className }: { className?: string }) {
 // breaking the single tiger identity.
 // ---------------------------------------------------------------------------
 
-// Die vier Gradienten sind tonale Abstufungen INNERHALB der Tigerpalette
-// (ink -> rust -> orange -> creme), keine Flaggenfarben — deckt sich mit dem
-// Prinzip oben ("tonal variants... instead of national flag colors"). Jede
-// Sprache bekommt eine eigene Temperatur, ohne die Familie zu verlassen;
-// zusammen ergeben die vier Karten einen Verlauf von dunkel (DE) zu hell (FR).
+/** Das Sprachangebot – auch Grundlage der Sprach-Kürzel bei den Tutoren */
 const languages = [
   {
-    href: "/deutsch",
     code: "DE",
     name: "Deutsch",
-    subtitle: "Präzise & Ausdrucksstark",
-    gradient: "from-[#1C120C] via-[#723018] to-[#F26A21]",
     icon: BrandenburgerTorIcon,
   },
   {
-    href: "/englisch",
     code: "EN",
     name: "Englisch",
-    subtitle: "Global & Selbstbewusst",
-    gradient: "from-[#8F3A1F] via-[#D85A21] to-[#F6A160]",
     icon: BigBenIcon,
   },
   {
-    href: "/spanisch",
     code: "ES",
     name: "Spanisch",
-    subtitle: "Lebendig & Verbindend",
-    gradient: "from-[#D92F16] via-[#F26A21] to-[#FBCBA0]",
     icon: SagradaFamiliaIcon,
   },
   {
-    href: "/franzoesisch",
     code: "FR",
     name: "Französisch",
-    subtitle: "Elegant & Inspirierend",
-    gradient: "from-[#3A1D12] via-[#C65220] to-[#F7E4D2]",
     icon: EiffelTurmIcon,
   },
 ];
@@ -236,225 +216,82 @@ function langKey(code: string): LangKey {
   return code.toLowerCase() as LangKey;
 }
 
-/**
- * Die vier Regionen je Lernwelt – Name + Panorama-Foto (public/panorama/,
- * 24:9). Bewusst als schlanke lokale Kopie statt Import aus lernwelten-data.ts:
- * jene Datei zieht die kompletten A1–C2-Item-Bänke mit ins Landing-Bundle. Die
- * Namen/Pfade dort sind die Quelle der Wahrheit; hier reicht die Teilmenge, die
- * die Panorama-Karten (LernweltCard) für ihren Ken-Burns-Durchlauf brauchen.
- */
-const lernweltRegions: Record<string, Array<{ name: string; nameEn: string; panorama: string }>> = {
-  DE: [
-    { name: "Berlin", nameEn: "Berlin", panorama: "/panorama/berlin.jpg" },
-    { name: "München", nameEn: "Munich", panorama: "/panorama/muenchen.jpg" },
-    { name: "Hamburg", nameEn: "Hamburg", panorama: "/panorama/hamburg.jpg" },
-    { name: "Köln", nameEn: "Cologne", panorama: "/panorama/koeln.jpg" },
-  ],
-  EN: [
-    { name: "London", nameEn: "London", panorama: "/panorama/london.jpg" },
-    { name: "New York", nameEn: "New York", panorama: "/panorama/newyork.jpg" },
-    { name: "Sydney", nameEn: "Sydney", panorama: "/panorama/sydney.jpg" },
-    { name: "Dublin", nameEn: "Dublin", panorama: "/panorama/dublin.jpg" },
-  ],
-  ES: [
-    { name: "Madrid", nameEn: "Madrid", panorama: "/panorama/madrid.jpg" },
-    { name: "Barcelona", nameEn: "Barcelona", panorama: "/panorama/barcelona.jpg" },
-    { name: "Sevilla", nameEn: "Seville", panorama: "/panorama/sevilla.jpg" },
-    { name: "Buenos Aires", nameEn: "Buenos Aires", panorama: "/panorama/buenosaires.jpg" },
-  ],
-  FR: [
-    { name: "Paris", nameEn: "Paris", panorama: "/panorama/paris.jpg" },
-    { name: "Provence", nameEn: "Provence", panorama: "/panorama/provence.jpg" },
-    { name: "Elsass", nameEn: "Alsace", panorama: "/panorama/elsass.jpg" },
-    { name: "Québec", nameEn: "Québec", panorama: "/panorama/quebec.jpg" },
-  ],
+/** Panorama-Fotos je Sprache (public/panorama/) – die Karten blenden langsam durch. */
+const PANORAMEN: Record<LangKey, string[]> = {
+  de: ["berlin", "muenchen", "hamburg", "koeln"],
+  en: ["london", "newyork", "sydney", "dublin"],
+  es: ["madrid", "barcelona", "sevilla", "buenosaires"],
+  fr: ["paris", "provence", "elsass", "quebec"],
 };
 
 /**
- * Eine Lernwelt-Karte als lebendiges Fenster in die Sprache statt der bisherigen
- * flachen Verlaufs-Plakette:
- *
- *   - Das obere Feld zeigt echte Panorama-Fotos der vier Regionen und wandert
- *     im Ken-Burns-Takt durch alle vier (Auto-Advance nur im Viewport, pausiert
- *     unter dem Cursor – dort steuern die Punkte per Hover).
- *   - Cursor-Parallaxe: Foto und (stärker) die geätzte Landmarke verschieben
- *     sich gegen den Zeiger. Alles über CSS-Variablen am `<a>` – kein Re-Render
- *     pro Pointermove.
- *   - Marken-Tönung (`language.gradient`, multiply) hält die Sprach-Identität
- *     und den Textkontrast, damit Badge/Regionsname lesbar bleiben.
- *
- * `prefers-reduced-motion`: kein Auto-Advance, keine Parallaxe – die Karte zeigt
- * dann still das erste Regionsfoto (immer noch ein echtes Bild statt Verlauf).
+ * Eine Sprache im Sprachangebot: Foto, Name und genau zwei Funktionen – „Lenguini Tennis“ und
+ * „Einstufungstest“. Beide öffnen sich direkt über der Seite (SprachTool), es gibt keine Unterseiten.
+ * Das Foto wechselt nur, solange die Karte im Bild ist; mit „Bewegung reduzieren“ bleibt das erste stehen.
  */
-function LernweltCard({ language }: { language: (typeof languages)[number] }) {
+function SprachKarte({ language, onOpen }: { language: (typeof languages)[number]; onOpen: (art: SprachToolArt) => void }) {
   const t = useT();
   const reducedMotion = usePrefersReducedMotion();
-  const regions = lernweltRegions[language.code] ?? [];
-  const [region, setRegion] = useState(0);
-  const cardRef = useRef<HTMLAnchorElement>(null);
-  const hoveringRef = useRef(false);
-  const inViewRef = useRef(false);
+  const fotos = PANORAMEN[langKey(language.code)];
+  const [foto, setFoto] = useState(0);
+  const cardRef = useRef<HTMLElement>(null);
 
   useEffect(() => {
-    if (reducedMotion || regions.length < 2) return;
     const el = cardRef.current;
-    if (!el) return;
-
-    const observer = new IntersectionObserver(
-      ([entry]) => {
-        inViewRef.current = entry.isIntersecting;
-      },
-      { threshold: 0.35 },
-    );
+    if (reducedMotion || !el) return;
+    let inView = false;
+    const observer = new IntersectionObserver(([entry]) => (inView = entry.isIntersecting), { threshold: 0.35 });
     observer.observe(el);
-
-    const timer = window.setInterval(() => {
-      if (!inViewRef.current || hoveringRef.current) return;
-      setRegion((current) => (current + 1) % regions.length);
-    }, 4200);
-
+    const timer = window.setInterval(() => inView && setFoto((n) => (n + 1) % fotos.length), 4200);
     return () => {
       observer.disconnect();
       window.clearInterval(timer);
     };
-  }, [reducedMotion, regions.length]);
+  }, [reducedMotion, fotos.length]);
 
-  const handlePointerMove = (event: ReactPointerEvent<HTMLAnchorElement>) => {
-    if (event.pointerType !== "mouse" || reducedMotion) return;
-    const rect = event.currentTarget.getBoundingClientRect();
-    event.currentTarget.style.setProperty(
-      "--mx",
-      `${(event.clientX - rect.left) / rect.width - 0.5}`,
-    );
-    event.currentTarget.style.setProperty(
-      "--my",
-      `${(event.clientY - rect.top) / rect.height - 0.5}`,
-    );
-  };
-
-  const handlePointerLeave = (event: ReactPointerEvent<HTMLAnchorElement>) => {
-    hoveringRef.current = false;
-    event.currentTarget.style.setProperty("--mx", "0");
-    event.currentTarget.style.setProperty("--my", "0");
-  };
-
-  const activeRegion = regions[region];
+  const name = t(language.name, LERNWELT_META_EN[langKey(language.code)].name);
+  const funktionen: [SprachToolArt, string][] = [
+    ["tennis", "Lenguini Tennis"],
+    ["einstufung", t("Einstufungstest", "Placement test")],
+  ];
 
   return (
-    <Link
-      ref={cardRef}
-      href={language.href}
-      onPointerMove={handlePointerMove}
-      onPointerEnter={() => {
-        hoveringRef.current = true;
-      }}
-      onPointerLeave={handlePointerLeave}
-      className="group relative flex min-h-[26.875rem] w-full flex-col overflow-hidden rounded-[3px] border border-[#8F3A1F]/12 bg-[#FFFBF4]  transition duration-500 will-change-transform hover:-translate-y-2  sm:min-h-[28.125rem] md:w-auto"
-    >
-      {/* Panorama-Fenster */}
+    <article ref={cardRef} className="flex flex-col overflow-hidden rounded-[3px] border border-[#8F3A1F]/12 bg-[#FFFBF4]">
       <div className="relative h-48 overflow-hidden sm:h-52">
-        {regions.map((entry, index) => (
-          <div
-            key={entry.panorama}
-            aria-hidden={index !== region}
-            className="absolute inset-0 transition-opacity duration-[1100ms] ease-out motion-reduce:transition-none"
-            style={{ opacity: index === region ? 1 : 0 }}
-          >
-            {/* Sättigung als Einladung: das Panorama liegt in Ruhe leicht
-                gedämpft (saturate-[0.82]) und blüht beim Hover auf – dieselbe
-                Lesart wie beim Hero (entsättigt = im
-                Hintergrund, gesättigt = im Fokus), hier: „komm näher". Bewusst
-                kein volles grayscale – die Panoramen sollen im Ruhezustand
-                weiter als echte Fotos erkennbar bleiben, nicht wie ein
-                defektes Bild wirken. */}
-            <div
-              className="absolute inset-0 saturate-[0.82] transition-[transform,filter] duration-500 ease-out will-change-transform motion-reduce:!transform-none group-hover:saturate-[1.15]"
-              style={{
-                transform:
-                  "translate3d(calc(var(--mx, 0) * 14px), calc(var(--my, 0) * 9px), 0) scale(1.16)",
-              }}
-            >
-              <Image
-                src={entry.panorama}
-                alt=""
-                fill
-                sizes={fluid(340)}
-                loading="lazy"
-                className="object-cover"
-              />
-            </div>
-          </div>
+        {fotos.map((f, i) => (
+          <Image
+            key={f}
+            src={`/panorama/${f}.jpg`}
+            alt=""
+            fill
+            sizes={fluid(340)}
+            loading="lazy"
+            className={`object-cover transition-opacity duration-[1100ms] ease-out motion-reduce:transition-none ${i === foto ? "opacity-100" : "opacity-0"}`}
+          />
         ))}
-
-        {/* Marken-Tönung (hält die Farbfamilie) + Verläufe für Textkontrast.
-            Das Foto zeigt die Landmarke bereits – eine zusätzliche Icon-Ätzung
-            wäre hier nur Doppelung. */}
-        <div
-          className={`pointer-events-none absolute inset-0 bg-gradient-to-br ${language.gradient} opacity-[0.32] mix-blend-multiply`}
-        />
-        <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#1C120C]/58 via-[#1C120C]/6 to-[#1C120C]/12" />
-        <GrainOverlay opacity={0.06} />
-
-        <span className="absolute left-5 top-5 rounded-[2px] bg-[#1C120C]/55 px-2 py-0.5 text-[0.7rem] font-bold uppercase tracking-[0.1em] text-white">
-          {language.code}
-        </span>
-
-        {/* Aktive Region – rechts unten, damit das Medaillon links unten frei
-            bleibt. Name oben, Fortschrittspunkte darunter. */}
-        <div className="absolute bottom-4 right-5 flex flex-col items-end gap-1.5">
-          <span className="flex items-center gap-1.5 text-[0.72rem] font-semibold uppercase tracking-[0.12em] text-white [text-shadow:0_1px_12px_rgba(0,0,0,0.6)]">
-            <svg aria-hidden="true" viewBox="0 0 24 24" className="h-3 w-3" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
-              <path d="M12 21s7-6.5 7-11a7 7 0 0 0-14 0c0 4.5 7 11 7 11Z" />
-              <circle cx="12" cy="10" r="2.5" />
-            </svg>
-            {t(activeRegion?.name ?? "", activeRegion?.nameEn ?? "")}
-          </span>
-
-          <span className="flex gap-1.5">
-            {regions.map((entry, index) => (
-              <span
-                key={entry.panorama}
-                onPointerEnter={() => {
-                  if (!reducedMotion) setRegion(index);
-                }}
-                className={`h-1.5 rounded-[2px] transition-all duration-300 ${
-                  index === region ? "w-4 bg-white" : "w-1.5 bg-white/45"
-                }`}
-              />
-            ))}
-          </span>
-        </div>
       </div>
 
-      {/* Medaillon – überlappt Panorama und Kartenkörper */}
-      <div className="relative z-10 -mt-9 ml-6 flex h-[4.375rem] w-[4.375rem] shrink-0 items-center justify-center rounded-[2px] border-4 border-[#FFFBF4] transition duration-500">
-        <div className="absolute inset-0 rounded-[2px] bg-[#C2410C]" />
-        <language.icon className="relative h-9 w-9 text-white" />
+      <div className="relative z-10 -mt-9 ml-6 flex h-[4.375rem] w-[4.375rem] shrink-0 items-center justify-center rounded-[2px] border-4 border-[#FFFBF4] bg-[#C2410C]">
+        <language.icon className="h-9 w-9 text-white" />
       </div>
 
-      <div className="relative flex flex-1 flex-col px-6 pb-6 pt-3">
-        <h3 className="text-2xl font-semibold tracking-tight text-[#1C120C] sm:text-3xl">
-          {t(language.name, LERNWELT_META_EN[langKey(language.code)].name)}
-        </h3>
+      <h3 className="px-6 pb-5 pt-3 text-2xl font-semibold tracking-tight text-[#1C120C] sm:text-3xl">{name}</h3>
 
-        <div className="mt-4 flex flex-wrap gap-2">
-          <span className="rounded-[2px] border border-[#8F3A1F]/14 bg-white px-3 py-1 text-[0.65rem] font-semibold uppercase tracking-[0.1em] text-[#8F3A1F]/75">
-            A1 – C2
-          </span>
-          <span className="rounded-[2px] border border-[#8F3A1F]/14 bg-white px-3 py-1 text-[0.65rem] font-semibold uppercase tracking-[0.1em] text-[#8F3A1F]/75">
-            {t("4 Regionen", "4 regions")}
-          </span>
-        </div>
-
-        <div className="relative mt-auto flex items-center justify-between border-t border-[#8F3A1F]/10 pt-4">
-          <span className="text-sm font-semibold text-[#1C120C] underline decoration-[#C2410C]/40 underline-offset-4 group-hover:decoration-[#C2410C]">
-            {t("Lernwelt öffnen", "Open learning world")}
-          </span>
-
-          <span className="text-xl leading-none text-[#C2410C] transition duration-300 group-hover:translate-x-1">→</span>
-        </div>
+      <div className="mt-auto">
+        {funktionen.map(([art, label]) => (
+          <button
+            key={art}
+            type="button"
+            onClick={() => onOpen(art)}
+            aria-label={`${label} – ${name}`}
+            className="group flex min-h-14 w-full items-center justify-between gap-3 border-t border-[#8F3A1F]/12 px-6 text-left text-base font-medium text-[#1C120C] transition-colors duration-200 hover:bg-[#F7EDE0] hover:text-[#D0421B] focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[#D0421B]"
+          >
+            {label}
+            <span aria-hidden="true" className="text-lg leading-none text-[#C2410C] transition-transform duration-200 group-hover:translate-x-1">→</span>
+          </button>
+        ))}
       </div>
-    </Link>
+    </article>
   );
 }
 
@@ -565,11 +402,7 @@ function PricingCalculator() {
     >
       <div className="relative flex h-full flex-col justify-between gap-8">
         <div>
-          <p className="font-serif text-lg italic text-[#F0997B]">
-            {t("Klare Konditionen, live berechnet", "Clear pricing, calculated live")}
-          </p>
-
-          <div className="mt-6 flex flex-col gap-2 sm:flex-row sm:items-center sm:gap-4">
+          <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:gap-4">
             <span className="w-20 shrink-0 text-xs font-semibold uppercase tracking-[0.16em] text-white/50">
               {t("Dauer", "Duration")}
             </span>
@@ -1031,8 +864,7 @@ function BookingModal({
             </FormSection>
 
             <FormSection
-              label={t("Wunschtermin für den Kennenlerncall", "Preferred time for the intro call")}
-              hint={t("Vorschlag, keine feste Buchung — wir bestätigen per Mail.", "A suggestion, not a fixed booking — we'll confirm by email.")}
+              label={t("Wunschtermin für ein Kennenlerngespräch", "Preferred time for an intro call")}
             >
               {/* Kalender-Karte im Lenguini-Look: Tage in einem horizontal
                   scrollbaren Streifen (12 Tage, ~4–5 passen auf einen
@@ -1498,6 +1330,8 @@ const FIELD_GRAIN =
 
 function LenguiniHome() {
   const [bookingOpen, setBookingOpen] = useState(false);
+  const [tool, setTool] = useState<{ lang: LangKey; name: string; art: SprachToolArt } | null>(null);
+  const closeTool = useCallback(() => setTool(null), []);
   const t = useT();
 
   // Anker der Lichter im Farbfeld messen (Ober- und Unterkante jedes Abschnitts).
@@ -1524,6 +1358,7 @@ function LenguiniHome() {
   return (
     <main id="top" className="relative min-h-screen overflow-x-clip bg-[#F4ECE0] text-[#1C120C]">
       <BookingModal isOpen={bookingOpen} onClose={() => setBookingOpen(false)} />
+      {tool && <SprachTool {...tool} onClose={closeTool} />}
 
       <section className="relative z-10 bg-[#F4ECE0]">
         <GrainOverlay />
@@ -1572,10 +1407,8 @@ function LenguiniHome() {
         <div className="relative mx-auto max-w-6xl">
           <p className="font-serif text-xl italic text-[#C65220]">{t("Lerntechniken", "Learning techniques")}</p>
 
-          {/* Genau zwei Zeilen ab sm: Schriftgröße folgt der Breite, jede Zeile bricht nicht um */}
           <h2 className="mt-6 text-[2rem] font-semibold leading-[1.08] tracking-[-0.04em] text-[#1C120C] sm:text-[clamp(2rem,4.5vw,3.4rem)]">
-            <span className="sm:block sm:whitespace-nowrap">{t("Innovative Bildungspraxis, gestützt auf", "Innovative educational practice, backed by")}</span>{" "}
-            <span className={`sm:block sm:whitespace-nowrap ${RED_GRADIENT}`}>{t("neurodidaktischen Erkenntnissen.", "neurodidactic insights.")}</span>
+            {t("Simulation einer Unterrichtsstunde", "Simulation of a lesson")}
           </h2>
         </div>
 
@@ -1586,38 +1419,14 @@ function LenguiniHome() {
 
       <section id="sprachen" className="relative overflow-x-clip px-6 py-16 text-[#1C120C] sm:py-24 lg:py-28">
         <div className="relative mx-auto max-w-7xl">
-          <p className="font-serif text-xl italic text-[#C65220]">
-            {t("Sprachen", "Languages")}
-          </p>
+          <h2 className="text-[2rem] font-semibold leading-[1.03] tracking-[-0.04em] text-[#1C120C] sm:text-5xl lg:text-6xl">
+            {t("Sprachangebot", "Languages we teach")}
+          </h2>
 
-          <div className="mt-6 grid gap-10 md:grid-cols-[1.25fr_0.75fr] md:items-end">
-  <div className="relative">
-    <h2 className="relative max-w-6xl font-semibold tracking-[-0.075em]">
-      <span className="block text-5xl leading-[0.95] text-[#C96A33] md:text-6xl">
-        {t("Vier", "Four")}
-      </span>
-
-      <span className="relative mt-2 block whitespace-nowrap text-6xl leading-[0.86] text-[#1C120C] md:text-[clamp(3.75rem,8.6vw,6rem)] lg:text-[7.6rem]">
-        {t("Lern", "Learn")}
-        {t("welt", "ing")}
-        {t("en.", " worlds.")}
-      </span>
-    </h2>
-
-  </div>
-</div>
-
-          {/* Jede Karte ist ein Panorama-Fenster in die Sprache: das obere Feld
-              zeigt echte Fotos der vier Regionen und wandert im Ken-Burns-Takt
-              durch alle vier, mit Cursor-Parallaxe auf Foto und Landmarke. Die
-              Marken-Tönung hält die Farbfamilie (siehe `languages`), das
-              Icon-Medaillon überlappt Panorama und Körper per negativem Margin.
-              Details siehe LernweltCard. */}
-          {/* Handy: einspaltig, Tablet: zwei Spalten, Desktop: vier – alle sofort sichtbar,
-              kein verstecktes Wischen. */}
-          <div className="mt-12 grid grid-cols-1 gap-6 sm:mt-14 sm:grid-cols-2 md:mt-20 md:gap-8 lg:grid-cols-4">
+          {/* Je Sprache eine Karte mit genau zwei Funktionen. Handy: einspaltig, Tablet: zwei Spalten, Desktop: vier. */}
+          <div className="mt-10 grid grid-cols-1 gap-6 sm:mt-14 sm:grid-cols-2 md:gap-8 lg:grid-cols-4">
             {languages.map((language) => (
-              <LernweltCard key={language.name} language={language} />
+              <SprachKarte key={language.code} language={language} onOpen={(art) => setTool({ lang: langKey(language.code), name: language.name, art })} />
             ))}
           </div>
         </div>
@@ -1635,11 +1444,7 @@ function LenguiniHome() {
 
             <div className="relative flex flex-col justify-between overflow-hidden rounded-[3px] border-2 border-dashed border-[#F26A21]/45 bg-[#FFFBF4] p-8">
               <div className="relative">
-                <p className="font-serif text-lg italic text-[#C65220]">
-                  {t("Start hier", "Start here")}
-                </p>
-
-                <h3 className="mt-4 text-3xl font-semibold tracking-[-0.04em] text-[#1C120C]">
+                <h3 className="text-3xl font-semibold tracking-[-0.04em] text-[#1C120C]">
                   {t("Kostenloses Erstgespräch.", "Free intro call.")}
                 </h3>
 
@@ -1686,8 +1491,7 @@ function LenguiniHome() {
               {t("Erstgespräch vereinbaren", "Schedule intro call")}
             </button>
 
-            <p className="mt-6 text-sm text-[#3A1D12]/55">
-              {t("oder direkt per Mail:", "or directly by email:")}{" "}
+            <p className="mt-6 text-lg">
               <a
                 href="mailto:lenguini_edu@icloud.com"
                 className="font-semibold text-[#8F3A1F] underline underline-offset-2 hover:text-[#723018]"
