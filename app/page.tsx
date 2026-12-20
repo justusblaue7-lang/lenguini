@@ -15,6 +15,7 @@ import { SprachTool, type SprachToolArt } from "@/components/lernwelt/SprachTool
 import { FutureLesson } from "@/components/lerntechniken/FutureLesson";
 import { LessonLink } from "@/components/start/LessonLink";
 import { RoomCollage } from "@/components/start/RoomCollage";
+import { RoomRund } from "@/components/start/RoomRund";
 import { StartScene } from "@/components/start/StartScene";
 import { RoomsHeading } from "@/components/RoomsHeading";
 import { TITEL } from "@/components/titel";
@@ -1366,7 +1367,7 @@ function LenguiniHome() {
 
         <SiteHeader view="lernende" onBook={() => setBookingOpen(true)} />
 
-        {/* Drei Fassungen, umschaltbar in lib/startseite.ts */}
+        {/* Vier Fassungen, umschaltbar in lib/startseite.ts */}
         {START === "animation" ? (
           <StartWalk />
         ) : START === "skizzen" ? (
@@ -1375,7 +1376,7 @@ function LenguiniHome() {
           <>
             <StartScene />
             <div className="relative px-3 text-center sm:px-5">
-              <RoomCollage />
+              {START === "rund" ? <RoomRund /> : <RoomCollage />}
               <LessonLink className="mt-8" />
             </div>
           </>
@@ -1393,7 +1394,7 @@ function LenguiniHome() {
       >
         <div aria-hidden="true" className="pointer-events-none absolute inset-0 opacity-[0.05]" style={{ backgroundImage: FIELD_GRAIN, maskImage: "linear-gradient(transparent, #000 16rem)" }} />
 
-      <section id="warum" className={`relative overflow-x-clip px-6 pb-16 text-[#1C120C] sm:pb-24 lg:pb-28 ${START === "collage" ? "pt-20 sm:pt-28" : "pt-60 sm:pt-52"}`}>
+      <section id="warum" className={`relative overflow-x-clip px-6 pb-16 text-[#1C120C] sm:pb-24 lg:pb-28 ${START === "rund" || START === "collage" ? "pt-20 sm:pt-28" : "pt-60 sm:pt-52"}`}>
 
         <div className="relative mx-auto max-w-7xl">
           <RoomsHeading as="h2" sub={t("Ganzheitliches Projektlernen", "Holistic project learning")} />
