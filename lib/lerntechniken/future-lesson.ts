@@ -42,7 +42,7 @@ export interface Lesson {
 }
 
 export const ASSOC_ORDER: AssocId[] = ["energy", "infrastructure", "support", "cooperation", "participation"];
-/** Reihenfolge, in der das Stadtmodell umgebaut wird (= Stufen city2-model-1 … 6) */
+/** Reihenfolge, in der das Stadtmodell umgebaut wird (= Stufen city3-model-1 … 6) */
 export const CHANGE_ORDER: ChangeId[] = ["education", "energy", "parks", "reading", "labs", "transport"];
 
 /** Welche Assoziation aus A in welche Anpassung am Modell einfließt (leuchtet dann am Whiteboard auf) */

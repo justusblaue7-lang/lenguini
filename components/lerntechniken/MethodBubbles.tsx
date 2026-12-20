@@ -25,7 +25,7 @@ const TECH: { key: string; name: [string, string]; img: string; text: [string, s
   {
     key: "B",
     name: ["Situation Rooms", "Situation Rooms"],
-    img: "/lerntechniken/city2-circle.webp",
+    img: "/lerntechniken/city3-circle.webp",
     text: ["Interaktive Projektarbeit an kreativen, zukunfts­weisenden Themen", "Interactive project work on creative, forward-looking topics"],
     big: true,
   },
