@@ -11,10 +11,9 @@ import type {
 } from "react";
 import { GrainOverlay } from "@/components/GrainOverlay";
 import { Footer } from "@/components/Footer";
-import { LanguageSwitcher } from "@/components/LanguageSwitcher";
-import { MotionSwitch } from "@/components/MotionSwitch";
+import { SiteHeader } from "@/components/SiteHeader";
 import { FutureLesson } from "@/components/lerntechniken/FutureLesson";
-import { StartWalk } from "@/components/start/StartWalk";
+import { StartScene } from "@/components/start/StartScene";
 import { SituationRooms } from "@/components/situation-rooms/SituationRooms";
 import { useT, useLocale, LERNWELT_META_EN, type Locale } from "@/lib/i18n";
 import { usePrefersReducedMotion } from "@/lib/motion";
@@ -1491,7 +1490,6 @@ const FIELD_GRAIN =
 
 function LenguiniHome() {
   const [bookingOpen, setBookingOpen] = useState(false);
-  const [mobileNavOpen, setMobileNavOpen] = useState(false);
   const t = useT();
 
   // Anker der Lichter im Farbfeld messen (Ober- und Unterkante jedes Abschnitts).
@@ -1515,46 +1513,6 @@ function LenguiniHome() {
     return () => ro.disconnect();
   }, []);
 
-
-  // Mobiles Menü: Escape schließt, Body-Scroll ist gesperrt solange es offen
-  // ist (sonst scrollt die Seite unsichtbar hinter dem Panel weiter), und ein
-  // Resize über den md-Breakpoint hinaus (z. B. Tablet-Drehung ins Querformat)
-  // schließt es, damit es nicht offen "hängen bleibt", während die Desktop-Nav
-  // parallel sichtbar wird.
-  useEffect(() => {
-    if (!mobileNavOpen) return;
-
-    const onKeyDown = (event: globalThis.KeyboardEvent) => {
-      if (event.key === "Escape") setMobileNavOpen(false);
-    };
-    document.addEventListener("keydown", onKeyDown);
-
-    const mql = window.matchMedia("(min-width: 768px)");
-    const onBreakpointChange = () => {
-      if (mql.matches) setMobileNavOpen(false);
-    };
-    mql.addEventListener("change", onBreakpointChange);
-
-    const previousOverflow = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
-
-    return () => {
-      document.removeEventListener("keydown", onKeyDown);
-      mql.removeEventListener("change", onBreakpointChange);
-      document.body.style.overflow = previousOverflow;
-    };
-  }, [mobileNavOpen]);
-
-  // Eine gemeinsame Liste für Desktop-Nav und mobiles Menü – sonst laufen
-  // beide bei der nächsten Sektion-Umbenennung leicht auseinander.
-  const navLinks: Array<[string, string]> = [
-    ["#warum", t("Konzept", "Concept")],
-    ["#konzept", t("Lerntechniken", "Learning techniques")],
-    ["#sprachen", t("Sprachen", "Languages")],
-    ["#konditionen", t("Konditionen", "Pricing")],
-    ["#kontakt", t("Kontakt", "Contact")],
-  ];
-
   return (
     <main id="top" className="relative min-h-screen overflow-x-clip bg-[#F4ECE0] text-[#1C120C]">
       <BookingModal isOpen={bookingOpen} onClose={() => setBookingOpen(false)} />
@@ -1562,110 +1520,19 @@ function LenguiniHome() {
       <section className="relative z-10 bg-[#F4ECE0]">
         <GrainOverlay />
 
-        <nav className="relative z-20 mx-3 mt-4 flex max-w-7xl sm:mx-5 sm:mt-5 lg:mx-auto items-center justify-between gap-2 rounded-[3px] bg-[#EB5F24] px-4 py-3 max-[399px]:px-3 ">
-          <a
-            href="#top"
-            aria-label={t("Lenguini Startseite", "Lenguini home")}
-            className="group flex shrink-0 items-center gap-3"
+        <SiteHeader view="lernende">
+          <button
+            type="button"
+            onClick={() => setBookingOpen(true)}
+            className="shrink-0 rounded-[2px] bg-white px-4 py-3 text-sm font-semibold text-[#1C120C] transition duration-300 hover:bg-[#FFF1E6] hover:text-[#C2410C] max-[399px]:px-3 sm:px-6"
           >
-            <Image
-              src="/lenguini-logo-transparent.png"
-              alt="Lenguini Logo"
-              width={300}
-              height={360}
-              preload
-              className="h-14 w-auto shrink-0 object-contain min-[400px]:h-20 transition duration-300"
-            />
+            <span className="sm:hidden">{t("Probestunde", "Trial lesson")}</span>
+            <span className="hidden sm:inline">{t("Kostenlose Probestunde", "Free trial lesson")}</span>
+          </button>
+        </SiteHeader>
 
-            <span className="hidden leading-none sm:block">
-              <span className="block text-[1.35rem] font-semibold tracking-[-0.045em] text-white">
-                Lenguini
-              </span>
-              <span className="mt-1.5 block text-[0.7rem] font-semibold uppercase tracking-[0.2em] text-white/75">
-                {t("Sprachbildung", "Language education")}
-              </span>
-            </span>
-          </a>
-
-          <div className="hidden items-center gap-1 lg:flex">
-            {navLinks.map(([href, label]) => (
-              <a
-                key={href}
-                href={href}
-                className="px-3 py-2 text-sm font-semibold tracking-[-0.015em] text-white/90 underline decoration-transparent underline-offset-[6px] transition duration-200 hover:text-white hover:decoration-white"
-              >
-                {label}
-              </a>
-            ))}
-          </div>
-
-          <div className="flex items-center gap-2 sm:gap-3">
-            {/* auf sehr schmalen Handys (unter 360 px) steht die Sprachwahl im Menü */}
-            <LanguageSwitcher className="max-[359px]:hidden max-[399px]:[&>button]:px-2.5" />
-            <button
-              type="button"
-              onClick={() => setBookingOpen(true)}
-              className="shrink-0 rounded-xl bg-white px-4 py-3 text-sm font-semibold text-[#1C120C] max-[399px]:px-3  transition duration-300 hover:bg-[#FFF1E6] hover:text-[#C2410C] sm:px-6"
-            >
-              <span className="sm:hidden">{t("Probestunde", "Trial lesson")}</span>
-              <span className="hidden sm:inline">
-                {t("Kostenlose Probestunde", "Free trial lesson")}
-              </span>
-            </button>
-
-            {/* Menü für Handy und Tablet – die Nav-Leiste daneben erscheint erst ab lg (Desktop),
-                darunter gibt es sonst keinen Weg zu den Sektionen. */}
-            <button
-              type="button"
-              onClick={() => setMobileNavOpen((open) => !open)}
-              aria-expanded={mobileNavOpen}
-              aria-controls="mobile-nav-panel"
-              aria-label={
-                mobileNavOpen
-                  ? t("Menü schließen", "Close menu")
-                  : t("Menü öffnen", "Open menu")
-              }
-              className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-[#8F3A1F]/16 bg-white/70 text-[#3A1D12]  transition duration-300 hover:bg-white lg:hidden"
-            >
-              <svg aria-hidden="true" viewBox="0 0 20 20" className="h-5 w-5" fill="none">
-                <path
-                  d={mobileNavOpen ? "M5 5l10 10M15 5L5 15" : "M3 5.5h14M3 10h14M3 14.5h14"}
-                  stroke="currentColor"
-                  strokeWidth="1.6"
-                  strokeLinecap="round"
-                />
-              </svg>
-            </button>
-          </div>
-        </nav>
-
-        {mobileNavOpen && (
-          <div
-            id="mobile-nav-panel"
-            className="relative z-20 mx-3 mt-2 max-w-7xl px-0 sm:mx-5 lg:hidden"
-          >
-            <nav
-              aria-label={t("Hauptnavigation", "Main navigation")}
-              className="flex flex-col gap-1 rounded-[3px] border border-white/70 bg-[#FFFBF4]/96 p-3 "
-            >
-              {navLinks.map(([href, label]) => (
-                <a
-                  key={href}
-                  href={href}
-                  onClick={() => setMobileNavOpen(false)}
-                  className="rounded-2xl px-4 py-3.5 text-base font-semibold tracking-[-0.015em] text-[#3A1D12]/78 transition duration-200 hover:bg-[#F3EAE0] hover:text-[#8F3A1F]"
-                >
-                  {label}
-                </a>
-              ))}
-              <LanguageSwitcher className="mx-3 my-2 self-start min-[360px]:hidden" />
-              <MotionSwitch />
-            </nav>
-          </div>
-        )}
-
-        {/* Start: Lenguini geht zu seinem Bücherstapel, setzt sich, zeichnet und wirft die Skizzen zu den Situation Rooms (h1 wird getippt) */}
-        <StartWalk />
+        {/* Start: Lenguini sitzt auf seinem Bücherstapel, daneben wird die Überschrift (h1) getippt */}
+        <StartScene />
       </section>
 
       {/* Ab hier bis „Kontakt“ liegt alles auf EINEM Farbfeld (CONTENT_FIELD). Die Leiste ist
@@ -1677,7 +1544,7 @@ function LenguiniHome() {
         className="relative -mt-px"
         style={{ "--warum-t": "0px", "--warum-h": "1670px", "--konzept-t": "1670px", "--konzept-h": "1190px", "--sprachen-t": "2860px", "--sprachen-h": "970px", "--konditionen-t": "3830px", "--konditionen-h": "710px", "--kontakt-t": "4540px", "--kontakt-h": "1430px" } as CSSProperties}
       >
-        <div aria-hidden="true" className="pointer-events-none absolute inset-0 opacity-[0.05]" style={{ backgroundImage: FIELD_GRAIN }} />
+        <div aria-hidden="true" className="pointer-events-none absolute inset-0 opacity-[0.05]" style={{ backgroundImage: FIELD_GRAIN, maskImage: "linear-gradient(transparent, #000 16rem)" }} />
 
       <section id="warum" className="relative overflow-x-clip px-6 pb-16 pt-60 text-[#1C120C] sm:pb-24 sm:pt-52 lg:pb-28 lg:pt-52">
 
