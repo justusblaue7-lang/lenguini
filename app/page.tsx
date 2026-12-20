@@ -1,5 +1,6 @@
 "use client";
 
+import dynamic from "next/dynamic";
 import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
@@ -13,12 +14,16 @@ import { GrainOverlay } from "@/components/GrainOverlay";
 import { Footer } from "@/components/Footer";
 import { SiteHeader } from "@/components/SiteHeader";
 import { FutureLesson } from "@/components/lerntechniken/FutureLesson";
+import { LessonLink } from "@/components/start/LessonLink";
+import { RoomCollage } from "@/components/start/RoomCollage";
 import { StartScene } from "@/components/start/StartScene";
+import { RoomsHeading } from "@/components/RoomsHeading";
 import { SituationRooms } from "@/components/situation-rooms/SituationRooms";
 import { useT, useLocale, LERNWELT_META_EN, type Locale } from "@/lib/i18n";
 import { usePrefersReducedMotion } from "@/lib/motion";
 import type { LangKey } from "@/lib/lernwelten-data";
 import { fluid } from "@/lib/fluid";
+import { START } from "@/lib/startseite";
 import { SCHULE } from "@/lib/schule/typen";
 import { SchulStart } from "@/components/schule/SchulStart";
 
@@ -26,6 +31,9 @@ import { SchulStart } from "@/components/schule/SchulStart";
 // Hand-drawn landmark icons — untouched by design, only their container
 // styling elsewhere changes.
 // ---------------------------------------------------------------------------
+
+/** Die frühere Startanimation – wird nur geladen, wenn sie in lib/startseite.ts eingeschaltet ist */
+const StartWalk = dynamic(() => import("@/components/start/StartWalk").then((m) => m.StartWalk));
 
 /** Der rote Verlauf der Seite für hervorgehobene Wörter in Überschriften. */
 const RED_GRADIENT = "text-[#D9381E]";
@@ -1520,19 +1528,22 @@ function LenguiniHome() {
       <section className="relative z-10 bg-[#F4ECE0]">
         <GrainOverlay />
 
-        <SiteHeader view="lernende">
-          <button
-            type="button"
-            onClick={() => setBookingOpen(true)}
-            className="shrink-0 rounded-[2px] bg-white px-4 py-3 text-sm font-semibold text-[#1C120C] transition duration-300 hover:bg-[#FFF1E6] hover:text-[#C2410C] max-[399px]:px-3 sm:px-6"
-          >
-            <span className="sm:hidden">{t("Probestunde", "Trial lesson")}</span>
-            <span className="hidden sm:inline">{t("Kostenlose Probestunde", "Free trial lesson")}</span>
-          </button>
-        </SiteHeader>
+        <SiteHeader view="lernende" onBook={() => setBookingOpen(true)} />
 
-        {/* Start: Lenguini sitzt auf seinem Bücherstapel, daneben wird die Überschrift (h1) getippt */}
-        <StartScene />
+        {/* Drei Fassungen, umschaltbar in lib/startseite.ts */}
+        {START === "animation" ? (
+          <StartWalk />
+        ) : START === "skizzen" ? (
+          <StartScene sketches />
+        ) : (
+          <>
+            <StartScene />
+            <div className="relative px-3 text-center sm:px-5">
+              <RoomCollage />
+              <LessonLink className="mt-8" />
+            </div>
+          </>
+        )}
       </section>
 
       {/* Ab hier bis „Kontakt“ liegt alles auf EINEM Farbfeld (CONTENT_FIELD). Die Leiste ist
@@ -1546,14 +1557,10 @@ function LenguiniHome() {
       >
         <div aria-hidden="true" className="pointer-events-none absolute inset-0 opacity-[0.05]" style={{ backgroundImage: FIELD_GRAIN, maskImage: "linear-gradient(transparent, #000 16rem)" }} />
 
-      <section id="warum" className="relative overflow-x-clip px-6 pb-16 pt-60 text-[#1C120C] sm:pb-24 sm:pt-52 lg:pb-28 lg:pt-52">
+      <section id="warum" className={`relative overflow-x-clip px-6 pb-16 text-[#1C120C] sm:pb-24 lg:pb-28 ${START === "collage" ? "pt-20 sm:pt-28" : "pt-60 sm:pt-52"}`}>
 
         <div className="relative mx-auto max-w-7xl">
-          <h2 className="max-w-5xl font-semibold tracking-[-0.04em] text-[#1C120C]">
-            {/* pb: bei bg-clip-text malt der Verlauf nur bis zur Zeilenbox – ohne Polster verschwinden die Unterlängen (g) */}
-            <span className={`block pb-[0.14em] text-[2.4rem] leading-[1.02] sm:text-6xl lg:text-7xl ${RED_GRADIENT}`}>Lenguini Situation Rooms</span>
-            <span className="-mt-[0.1em] block text-[1.5rem] leading-[1.1] sm:text-3xl lg:text-[2.6rem]">{t("Ganzheitliches Projektlernen", "Holistic project learning")}</span>
-          </h2>
+          <RoomsHeading as="h2" sub={t("Ganzheitliches Projektlernen", "Holistic project learning")} />
 
           <SituationRooms />
         </div>

@@ -3,10 +3,12 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useT } from "@/lib/i18n";
 import { usePrefersReducedMotion } from "@/lib/motion";
+import { LessonLink } from "./LessonLink";
 
 /**
  * Start der Seite – ein stehendes Bild: Links auf der Linie sitzt Lenguini auf seinem Stapel aus vier
- * Sprachbüchern und zeichnet, darunter liegen seine Skizzen der sechs Situation Rooms. Bewegt ist
+ * Sprachbüchern und zeichnet. Mit `sketches` liegen darunter seine Skizzen der sechs Situation Rooms und
+ * der Knopf zur Projektstunde; ohne folgt dort die Collage (lib/startseite.ts). Bewegt ist
  * nur die Überschrift: Sie wird wie auf einer Tastatur getippt – Silben in schnellen Anschlägen,
  * kurze Lücken zwischen den Silben, etwas längere vor jedem neuen Wort. Mit „Bewegung reduzieren“
  * steht sie sofort da.
@@ -21,7 +23,8 @@ const K = 3.0; // Bildhöhe H : Schriftgröße
 const SEAT_GROUND = 0.946; // Boden unter dem Stapel (die Vorderkante liegt perspektivisch etwas tiefer)
 const TEXT_GAP = 0.3; // em zwischen Stapel und Überschrift
 const ALLOW = SEAT_W * K + TEXT_GAP; // em links vom Satz für Stapel und Lenguini
-const MAX_FS = 4.6; // rem – wächst mit der Desktop-Skalierung (globals.css)
+// größte Schrift in rem (wächst mit der Desktop-Skalierung, globals.css) – über der Collage kleiner, damit sie gleich zu sehen ist
+const MAX_FS = { sketches: 4.6, plain: 3.3 };
 const TEXT_LIFT = 0.2; // em zwischen Unterkante der Zeile und Linie (Platz für Unterlängen)
 const TYPE_DELAY = 350; // ms, bevor das Tippen beginnt
 const SKETCHES = ["job", "frieden", "zukunft", "bestseller", "studio", "business"] as const;
@@ -86,7 +89,7 @@ function keystrokes(text: string) {
   return times;
 }
 
-export function StartScene() {
+export function StartScene({ sketches = false }: { sketches?: boolean }) {
   const t = useT();
   const reduced = usePrefersReducedMotion();
   const sentence = t("Projektbasiertes Sprachenlernen", "Project-based language learning");
@@ -130,7 +133,7 @@ export function StartScene() {
       const m = Math.max(18, W * 0.045);
       const avail = W - 2 * m;
       // In der echten Größe messen: Safaris Serifenschrift (New York) läuft klein deutlich breiter als groß
-      let fs = Math.min(MAX_FS * rem, avail / (widthAt(100) / 100 + ALLOW));
+      let fs = Math.min((sketches ? MAX_FS.sketches : MAX_FS.plain) * rem, avail / (widthAt(100) / 100 + ALLOW));
       for (let i = 0; i < 4; i++) fs = Math.min(fs, avail / (widthAt(fs) / fs + ALLOW));
       const x0 = Math.max(m, (W - widthAt(fs) - ALLOW * fs) / 2);
       setGeo({ W, desktop: window.matchMedia("(min-width: 1200px)").matches, rem, fs, x0, tx: x0 + ALLOW * fs, rowH: fs * K * 1.02, top: 0 });
@@ -143,7 +146,7 @@ export function StartScene() {
       measure();
     });
     return () => ro.disconnect();
-  }, [sentence]);
+  }, [sentence, sketches]);
 
   // Oberkante der Zeile nachmessen (hängt am Innenabstand)
   useLayoutEffect(() => {
@@ -162,7 +165,7 @@ export function StartScene() {
   // Plätze der Skizzen: zwischen Stapel und Überschrift der Situation Rooms, locker verstreut
   useLayoutEffect(() => {
     const el = boxRef.current;
-    if (!geo || !geo.top || !el) return;
+    if (!sketches || !geo || !geo.top || !el) return;
     const place = () => {
       const box = el.getBoundingClientRect();
       const rel = (r: DOMRect) => ({ l: r.left - box.left, t: r.top - box.top, r: r.right - box.left, b: r.bottom - box.top });
@@ -214,7 +217,7 @@ export function StartScene() {
     place();
     window.addEventListener("resize", place);
     return () => window.removeEventListener("resize", place);
-  }, [geo, lineY]);
+  }, [geo, lineY, sketches]);
 
   // Tippen: Anschlag für Anschlag nach dem Tastatur-Rhythmus
   const ready = geo !== null && fontsReady;
@@ -242,7 +245,7 @@ export function StartScene() {
   }, [ready, typed, reduced, sentence]);
 
   return (
-    <div ref={boxRef} className="relative w-full select-none overflow-x-clip pb-[clamp(7rem,10vw,8.5rem)] pt-[clamp(2.75rem,5.5vw,5.5rem)]">
+    <div ref={boxRef} className={`relative w-full select-none overflow-x-clip ${sketches ? "pb-[clamp(7rem,10vw,8.5rem)] pt-[clamp(2.75rem,5.5vw,5.5rem)]" : "pb-14 pt-7"}`}>
       {/* Messsatz (gleiche Schrift, Größe setzt measure) */}
       <span ref={measRef} aria-hidden="true" className="invisible absolute left-0 top-0 whitespace-pre font-serif text-[100px] font-medium tracking-[-0.025em]">
         {sentence}
@@ -272,17 +275,9 @@ export function StartScene() {
       </p>
 
       {/* Zur Projektstunde – im freien Gang rechts, auf der Höhe der Skizzen */}
-      <a
-        ref={btnRef}
-        href="#konzept"
-        className={`absolute z-20 inline-flex -translate-x-1/2 -translate-y-1/2 items-center gap-2 whitespace-nowrap rounded-[2px] bg-white/90 px-5 py-2.5 text-sm font-semibold text-[#C2410C]  ring-1 ring-[#F26A21]/25 transition duration-500 hover:bg-white hover:text-[#F26A21] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1C120C] ${btnPos ? "" : "invisible"}`}
-        style={{ left: btnPos?.x ?? 0, top: btnPos?.y ?? 0 }}
-      >
-        <svg viewBox="0 0 20 20" className="h-4 w-4" aria-hidden="true">
-          <path d="M6.5 4.2v11.6L15.5 10z" fill="currentColor" />
-        </svg>
-        {t("Projektstunde ansehen", "Watch a project lesson")}
-      </a>
+      {sketches && (
+        <LessonLink ref={btnRef} className={`absolute z-20 -translate-x-1/2 -translate-y-1/2 ${btnPos ? "" : "invisible"}`} style={{ left: btnPos?.x ?? 0, top: btnPos?.y ?? 0 }} />
+      )}
 
       {/* Lenguini auf seinem Bücherstapel */}
       {geo && (

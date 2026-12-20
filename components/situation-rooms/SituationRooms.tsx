@@ -6,6 +6,7 @@ import { useEffect, useRef, useState } from "react";
 import { useLocale, useT } from "@/lib/i18n";
 import { ROOMS, type RoomId } from "@/lib/situation-rooms/rooms";
 import { usePrefersReducedMotion } from "@/lib/motion";
+import { ROOM_EVENT } from "@/lib/startseite";
 import { posterSrc } from "./posters";
 import { fluid } from "@/lib/fluid";
 
@@ -59,6 +60,16 @@ export function SituationRooms() {
     setOpen(id);
   };
 
+  // Aus der Collage am Seitenanfang gewählt
+  useEffect(() => {
+    const onRoom = (e: Event) => {
+      setAuto(false);
+      setActive((e as CustomEvent<RoomId>).detail);
+    };
+    window.addEventListener(ROOM_EVENT, onRoom);
+    return () => window.removeEventListener(ROOM_EVENT, onRoom);
+  }, []);
+
   // Fernsicht des selbst gewählten Raums vorab laden – nicht bei jedem Bilderwechsel
   useEffect(() => {
     activeRef.current = active;
@@ -102,7 +113,7 @@ export function SituationRooms() {
 
       <div className="mt-10 sm:mt-12">
         {/* Bühne */}
-        <div ref={stageRef} className="group relative aspect-[4/5] w-full overflow-hidden rounded-[3px] sm:aspect-[16/10] md:aspect-[16/9] bg-[#EFE6D8] ring-1 ring-[#1C120C]/12">
+        <div ref={stageRef} id="raeume" className="group relative scroll-mt-6 aspect-[4/5] w-full overflow-hidden rounded-[3px] sm:aspect-[16/10] md:aspect-[16/9] bg-[#EFE6D8] ring-1 ring-[#1C120C]/12">
           {ROOMS.map((r) => (
             <Image
               key={r.id}

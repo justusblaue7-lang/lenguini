@@ -2,6 +2,7 @@
 
 import { Footer } from "@/components/Footer";
 import { GrainOverlay } from "@/components/GrainOverlay";
+import { RoomsHeading } from "@/components/RoomsHeading";
 import { SiteHeader } from "@/components/SiteHeader";
 import { useT } from "@/lib/i18n";
 
@@ -48,12 +49,7 @@ export function InstitutionenPage() {
       <SiteHeader view="institutionen" />
 
       <div className="relative mx-auto max-w-7xl px-6 pb-20 pt-14 sm:pb-28 sm:pt-20 lg:pt-24">
-        <h1 className="max-w-5xl font-semibold tracking-[-0.04em]">
-          <span className="block pb-[0.14em] text-[2.4rem] leading-[1.02] text-[#D9381E] sm:text-6xl lg:text-7xl">Lenguini Situation Rooms</span>
-          <span className="-mt-[0.1em] block text-[1.5rem] leading-[1.1] sm:text-3xl lg:text-[2.6rem]">
-            {t("für Ihren Sprachunterricht", "for your language classes")}
-          </span>
-        </h1>
+        <RoomsHeading as="h1" sub={t("für Ihren Sprachunterricht", "for your language classes")} />
 
         <ol className="mt-14 sm:mt-20">
           {steps.map(({ title, text }, i) => (
