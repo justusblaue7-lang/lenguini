@@ -127,9 +127,6 @@ export function Zeitleiste({
         </div>
       </div>
 
-      <span className="shrink-0 pt-[0.1rem] text-[0.75rem] leading-5 tabular-nums text-[#1C120C]/55 max-sm:hidden">
-        {zeit(pos)} / {zeit(total)}
-      </span>
     </div>
   );
 }

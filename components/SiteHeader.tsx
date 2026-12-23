@@ -26,7 +26,7 @@ const GEWAEHLT = "text-[#D4440F]";
 let angeklickt: SiteView | null = null;
 
 /**
- * Kopf der Seite: eine weiße Leiste. Links das Logo (Tigerkopf), gleich daneben – durch eine Haarlinie
+ * Kopf der Seite: eine weiße Leiste. Links die Marke („Lenguini“ über dem Tigerkopf), gleich daneben – durch eine Haarlinie
  * getrennt und übereinander – die Wahl der Ansicht „Für Lernende“ (/) / „Für Lehrkräfte“
  * (/bildungsinstitutionen). Auf der Seite für Lernende (mit `onBook`) folgen die Reiter der Abschnitte,
  * rechts die Sprache. Unter 1200 px stehen die Reiter in einer zweiten Zeile, auf dem Handy seitlich
@@ -75,9 +75,13 @@ export function SiteHeader({ view, onBook }: { view: SiteView; onBook?: () => vo
 
   return (
     <header className="relative z-20 bg-white">
-      <div className="mx-auto flex h-16 max-w-[84rem] items-center gap-5 px-5 sm:px-8 lg:h-[4.5rem]">
+      <div className="mx-auto flex h-[4.25rem] max-w-[84rem] items-center gap-5 px-5 sm:px-8 lg:h-[4.75rem]">
         <Link href="/" aria-label={t("Lenguini Startseite", "Lenguini home")} className={`flex h-full shrink-0 items-center ${FOKUS}`}>
-          <Image src="/lenguini-kopf-tiger.webp" alt="" width={313} height={300} preload className="h-11 w-auto lg:h-12" />
+          {/* Die Marke: der Name über dem Tigerkopf */}
+          <span className="flex flex-col items-center">
+            <span className={`text-[1.05rem] leading-none text-[#1C120C] lg:text-[1.15rem] ${TITEL}`}>Lenguini</span>
+            <Image src="/lenguini-kopf-tiger.webp" alt="" width={313} height={300} preload className="mt-0.5 h-10 w-auto lg:h-11" />
+          </span>
         </Link>
 
         <nav aria-label={t("Ansicht wählen", "Choose a view")} className="flex shrink-0 flex-col justify-center border-l border-[#1C120C]/15 pl-4">
