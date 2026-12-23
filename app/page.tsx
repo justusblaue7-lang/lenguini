@@ -273,11 +273,7 @@ function SprachKarte({ language, onOpen }: { language: (typeof languages)[number
         ))}
       </div>
 
-      <div className="relative z-10 -mt-9 ml-6 flex h-[4.375rem] w-[4.375rem] shrink-0 items-center justify-center rounded-[2px] border-4 border-[#FFFBF4] bg-[#C2410C]">
-        <language.icon className="h-9 w-9 text-white" />
-      </div>
-
-      <h3 className="px-6 pb-5 pt-3 text-2xl font-semibold tracking-tight text-[#1C120C] sm:text-3xl">{name}</h3>
+      <h3 className="px-6 pb-5 pt-5 text-2xl font-semibold tracking-tight text-[#1C120C] sm:text-3xl">{name}</h3>
 
       <div className="mt-auto">
         {funktionen.map(([art, label]) => (
@@ -286,10 +282,9 @@ function SprachKarte({ language, onOpen }: { language: (typeof languages)[number
             type="button"
             onClick={() => onOpen(art)}
             aria-label={`${label} – ${name}`}
-            className="group flex min-h-14 w-full items-center justify-between gap-3 border-t border-[#8F3A1F]/12 px-6 text-left text-base font-medium text-[#1C120C] transition-colors duration-200 hover:bg-[#F7EDE0] hover:text-[#D0421B] focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[#D0421B]"
+            className={`flex min-h-14 w-full items-center justify-center border-t border-[#8F3A1F]/12 px-6 text-center text-[1.2rem] text-[#1C120C] transition-colors duration-200 hover:bg-[#F7EDE0] hover:text-[#D0421B] focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[#D0421B] ${TITEL}`}
           >
             {label}
-            <span aria-hidden="true" className="text-lg leading-none text-[#C2410C] transition-transform duration-200 group-hover:translate-x-1">→</span>
           </button>
         ))}
       </div>
@@ -1367,11 +1362,13 @@ function LenguiniHome() {
 
         <SiteHeader view="lernende" onBook={() => setBookingOpen(true)} />
 
-        {/* Vier Fassungen, umschaltbar in lib/startseite.ts */}
+        {/* Fünf Fassungen, umschaltbar in lib/startseite.ts */}
         {START === "animation" ? (
           <StartWalk />
         ) : START === "skizzen" ? (
           <StartScene sketches />
+        ) : START === "schlicht" ? (
+          <StartScene />
         ) : (
           <>
             <StartScene />
@@ -1394,10 +1391,10 @@ function LenguiniHome() {
       >
         <div aria-hidden="true" className="pointer-events-none absolute inset-0 opacity-[0.05]" style={{ backgroundImage: FIELD_GRAIN, maskImage: "linear-gradient(transparent, #000 16rem)" }} />
 
-      <section id="warum" className={`relative overflow-x-clip px-6 pb-16 text-[#1C120C] sm:pb-24 lg:pb-28 ${START === "rund" || START === "collage" ? "pt-20 sm:pt-28" : "pt-60 sm:pt-52"}`}>
+      <section id="warum" className={`relative overflow-x-clip px-6 pb-16 text-[#1C120C] sm:pb-24 lg:pb-28 ${START === "schlicht" ? "pt-10 sm:pt-14" : START === "rund" || START === "collage" ? "pt-20 sm:pt-28" : "pt-60 sm:pt-52"}`}>
 
         <div className="relative mx-auto max-w-7xl">
-          <RoomsHeading as="h2" sub={t("Ganzheitliches Projektlernen", "Holistic project learning")} />
+          <RoomsHeading as="h2" />
 
           <SituationRooms />
         </div>
@@ -1446,7 +1443,7 @@ function LenguiniHome() {
 
             <div className="relative flex flex-col justify-between overflow-hidden rounded-[3px] border-2 border-dashed border-[#F26A21]/45 bg-[#FFFBF4] p-8">
               <div className="relative">
-                <h3 className="text-3xl font-semibold tracking-[-0.04em] text-[#1C120C]">
+                <h3 className={`text-3xl text-[#1C120C] ${TITEL}`}>
                   {t("Kostenloses Erstgespräch.", "Free intro call.")}
                 </h3>
 
@@ -1481,7 +1478,7 @@ function LenguiniHome() {
 
         <div className="relative mx-auto max-w-7xl">
           <div className="mx-auto max-w-4xl text-center">
-            <h2 className="text-[1.9rem] font-semibold leading-[1.05] tracking-[-0.04em] text-[#1C120C] sm:text-5xl sm:leading-none">
+            <h2 className={`text-[1.9rem] leading-[1.05] text-[#1C120C] sm:text-5xl sm:leading-none ${TITEL}`}>
               {t("Kostenloses Erstgespräch vereinbaren.", "Schedule a free intro call.")}
             </h2>
 
@@ -1522,7 +1519,7 @@ function LenguiniHome() {
               Lenguini-Tutorenstation seit 2026, benannt nach den unterrichteten
               Sprachen. Der gemeinsame Satz „auf Augenhöhe" steht bewusst über
               allen. Zusammen decken sie alle vier Sprachen ab. */}
-          <div className="relative mt-12 sm:mt-14">
+          <div id="team" className="relative mt-12 scroll-mt-6 sm:mt-14">
             <div className="mx-auto max-w-2xl text-center">
               <p className="font-serif text-xl italic text-[#C65220]">
                 {t("Das Team", "The team")}

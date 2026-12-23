@@ -32,8 +32,8 @@ const SKETCH_AR = 408 / 680;
 const TILT = [-7, 5, -4, 8, -6, 3];
 /** Silbentrennung für den Tipp-Rhythmus */
 const SYLLABLES: Record<string, string> = {
-  "Projektbasiertes Sprachenlernen": "Pro|jekt|ba|sier|tes Spra|chen|ler|nen",
-  "Project-based language learning": "Pro|ject-|based lan|guage learn|ing",
+  "Projektbasierte 1:1-Sprachbildung": "Pro|jekt|ba|sier|te 1:1-|Spra|ch|bil|dung",
+  "Project-based 1:1 language education": "Pro|ject-|based 1:1 lan|guage ed|u|ca|tion",
 };
 
 interface Geo {
@@ -92,7 +92,7 @@ function keystrokes(text: string) {
 export function StartScene({ sketches = false }: { sketches?: boolean }) {
   const t = useT();
   const reduced = usePrefersReducedMotion();
-  const sentence = t("Projektbasiertes Sprachenlernen", "Project-based language learning");
+  const sentence = t("Projektbasierte 1:1-Sprachbildung", "Project-based 1:1 language education");
   const boxRef = useRef<HTMLDivElement>(null);
   const measRef = useRef<HTMLSpanElement>(null);
   const rowRef = useRef<HTMLSpanElement>(null);
@@ -268,10 +268,10 @@ export function StartScene({ sketches = false }: { sketches?: boolean }) {
       {/* Unter dem Strich, ganz dezent: die Sprachen */}
       <p
         ref={langRef}
-        className={`absolute font-medium uppercase leading-[1.5] tracking-[0.1em] text-[#4A2A18]/55 sm:tracking-[0.18em] ${geo ? "" : "invisible"}`}
-        style={{ left: geo ? (geo.W < 640 ? geo.x0 : geo.tx) : "5%", top: lineY + (geo ? Math.max(8, geo.fs * 0.16) : 8), fontSize: geo ? (geo.desktop ? Math.max(14, 0.9375 * geo.rem) : geo.W >= 640 ? 13 : 11) : 12, maxWidth: geo ? geo.W - (geo.W < 640 ? geo.x0 : geo.tx) - 12 : undefined }}
+        className={`absolute font-medium leading-[1.5] tracking-[0.02em] text-[#4A2A18]/60 ${geo ? "" : "invisible"}`}
+        style={{ left: geo ? (geo.W < 640 ? geo.x0 : geo.tx) : "5%", top: lineY + (geo ? Math.max(8, geo.fs * 0.16) : 8), fontSize: geo ? (geo.desktop ? Math.max(15, 1.0625 * geo.rem) : geo.W >= 640 ? 15 : 13) : 14, maxWidth: geo ? geo.W - (geo.W < 640 ? geo.x0 : geo.tx) - 12 : undefined }}
       >
-        {t("Deutsch · Englisch · Spanisch · Französisch", "German · English · Spanish · French")}
+        {t("Deutsch, Englisch, Spanisch, Französisch", "German, English, Spanish, French")}
       </p>
 
       {/* Zur Projektstunde – im freien Gang rechts, auf der Höhe der Skizzen */}

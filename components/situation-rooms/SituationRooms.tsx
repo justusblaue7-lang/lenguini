@@ -9,10 +9,11 @@ import { usePrefersReducedMotion } from "@/lib/motion";
 import { ROOM_EVENT } from "@/lib/startseite";
 import { posterSrc } from "./posters";
 import { fluid } from "@/lib/fluid";
+import { TITEL } from "@/components/titel";
 
 /**
- * Situation Rooms auf der Startseite: Raumwahl (A–F) mit gestochen scharfem Vorschaubild, darunter
- * der Ablauf in drei Schritten. „Ausprobieren – Raum betreten“ öffnet den begehbaren Raum im Vollbild; die
+ * Situation Rooms auf der Startseite: Raumwahl (nur die Titel) mit gestochen scharfem Vorschaubild, darunter
+ * der Ablauf in drei Schritten. „Erkunden“ öffnet den begehbaren Raum im Vollbild; die
  * 3D-Engine wird erst geladen, wenn die Sektion in die Nähe kommt (im Leerlauf vorgeladen, ebenso
  * Lenguini für den ersten Raum – er wird in einem Worker gerechnet).
  */
@@ -104,21 +105,14 @@ export function SituationRooms() {
 
   return (
     <div ref={rootRef}>
-      <p className="mt-7 max-w-2xl font-serif text-xl leading-[1.45] tracking-[-0.02em] text-[#4A2A18] sm:text-2xl sm:leading-[1.4]">
-        {t(
-          "Projekte, die sich in der Zielsprache der Lernenden an eigenen Interessen und Stärken orientieren",
-          "Projects in the learners’ target language, built around their own interests and strengths",
-        )}
-      </p>
-
-      <div className="mt-10 sm:mt-12">
+      <div className="mt-8 sm:mt-10">
         {/* Bühne */}
         <div ref={stageRef} id="raeume" className="group relative scroll-mt-6 aspect-[4/5] w-full overflow-hidden rounded-[3px] sm:aspect-[16/10] md:aspect-[16/9] bg-[#EFE6D8] ring-1 ring-[#1C120C]/12">
           {ROOMS.map((r) => (
             <Image
               key={r.id}
               src={posterSrc(r.id, locale)}
-              alt={t(`Situation Room ${r.letter}: ${r.place.de}`, `Situation Room ${r.letter}: ${r.place.en}`)}
+              alt={t(`${r.title.de}: ${r.place.de}`, `${r.title.en}: ${r.place.en}`)}
               fill
               sizes={fluid(1232)}
               quality={90}
@@ -138,7 +132,7 @@ export function SituationRooms() {
           </button>
           <div className="absolute inset-x-0 bottom-0 flex flex-col gap-5 p-5 text-white sm:flex-row sm:items-end sm:justify-between sm:p-9">
             <div className="max-w-xl">
-              <h3 className="text-3xl font-semibold leading-[1.05] tracking-[-0.03em] [text-shadow:0_1px_16px_rgba(28,18,12,0.6)] sm:text-[2.6rem]">{t(room.title.de, room.title.en)}</h3>
+              <h3 className={`text-3xl leading-[1.05] [text-shadow:0_1px_16px_rgba(28,18,12,0.6)] sm:text-[2.6rem] ${TITEL}`}>{t(room.title.de, room.title.en)}</h3>
             </div>
             <button
               type="button"
@@ -149,7 +143,7 @@ export function SituationRooms() {
               onBlur={() => setHold(false)}
               className="inline-flex shrink-0 items-center gap-3 self-start rounded-[2px] bg-white px-6 py-3.5 text-[1rem] font-semibold text-[#1C120C] transition hover:bg-[#FFF1E6] sm:self-auto"
             >
-              {t("Raum betreten", "Enter the room")}
+              {t("Erkunden", "Explore")}
               <span aria-hidden="true" className="flex h-7 w-7 items-center justify-center rounded-[2px] bg-[#F26A21] text-white">
                 →
               </span>
@@ -167,14 +161,13 @@ export function SituationRooms() {
               aria-selected={r.id === active}
               onClick={() => pick(r.id)}
               onDoubleClick={() => enter(r.id)}
-              className={`group relative overflow-hidden rounded-2xl text-left ring-1 transition ${r.id === active ? "ring-2 ring-[#F26A21]" : "ring-[#1C120C]/10 hover:ring-[#1C120C]/25"}`}
+              className={`group relative overflow-hidden rounded-[3px] text-left ring-1 transition ${r.id === active ? "ring-2 ring-[#F26A21]" : "ring-[#1C120C]/10 hover:ring-[#1C120C]/25"}`}
             >
               <span className="relative block aspect-[16/10] w-full bg-[#EFE6D8]">
                 <Image src={posterSrc(r.id, locale)} alt="" fill sizes={fluid(200)} quality={90} className={`object-cover transition duration-500 ${r.id === active ? "" : "opacity-80 saturate-[0.7] group-hover:opacity-100 group-hover:saturate-100"}`} />
               </span>
-              <span className="flex min-h-[3.25rem] items-center gap-2 bg-[#FFFBF6] px-2.5 py-2 sm:px-3">
-                <span className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-md text-[0.75rem] font-bold ${r.id === active ? "bg-[#F26A21] text-white" : "bg-[#1C120C]/8 text-[#1C120C]/70"}`}>{r.letter}</span>
-                <span className="line-clamp-2 hyphens-auto text-[0.82rem] font-semibold leading-tight text-[#1C120C] [overflow-wrap:anywhere]">{t(r.title.de, r.title.en)}</span>
+              <span className="flex min-h-[3.25rem] items-center justify-center bg-[#FFFBF6] px-2.5 py-2 text-center sm:px-3">
+                <span className={`line-clamp-2 hyphens-auto text-[1rem] leading-tight [overflow-wrap:anywhere] ${TITEL} ${r.id === active ? "text-[#C65220]" : "text-[#1C120C]"}`}>{t(r.title.de, r.title.en)}</span>
               </span>
             </button>
           ))}
@@ -184,24 +177,30 @@ export function SituationRooms() {
         <ol className="mt-14 grid gap-8 border-t border-[#1C120C]/12 pt-8 sm:grid-cols-3">
           {[
             [
-              t("Erkundung", "Exploration"),
-              t("Situation Rooms liefern Inspiration für die Anwendung von Sprache in Projekten", "Situation Rooms provide inspiration for using language in projects"),
-            ],
-            [
-              t("Angeleitete Bearbeitung", "Guided work"),
-              t("Kontextrelevante Projekte aus der Lebenswelt der Lernenden", "Context-relevant projects from the learner’s own world"),
-            ],
-            [
-              t("Konstruktion", "Construction"),
+              t("Konzept", "Concept"),
               t(
-                "Freie Gestaltung von Situation Rooms, um weiterführende Sprachanwendung in der Lebenswelt des Lernenden zu unterstützen",
-                "Freely designing Situation Rooms to support further use of the language in the learner’s own world",
+                "Situationsräume bieten eine immersive Umgebung, um Sprachbildung gezielt an eigenen Interessen und Stärken auszurichten",
+                "Situation Rooms offer an immersive setting that aligns language learning with each learner’s own interests and strengths",
+              ),
+            ],
+            [
+              t("Projektbearbeitung", "Project work"),
+              t(
+                "Lernende arbeiten in der Zielsprache an Projekten ihrer Wahl – Tutoren schaffen Interaktion und begleiten den Lernprozess",
+                "Learners work on projects of their choice in the target language – tutors create interaction and guide the learning process",
+              ),
+            ],
+            [
+              t("Evidenz", "Evidence"),
+              t(
+                "Situationsräume nutzen Feynman-Technik, situiertes Lernen und Active Recall, um den Lernerfolg zu maximieren",
+                "Situation Rooms use the Feynman technique, situated learning and active recall to maximise learning success",
               ),
             ],
           ].map(([title, body], i) => (
             <li key={title} className="list-none">
               <p className="text-sm font-semibold uppercase tracking-[0.2em] text-[#C65220]/80">0{i + 1}</p>
-              <p className="mt-2 text-xl font-semibold tracking-[-0.02em] text-[#1C120C]">{title}</p>
+              <p className={`mt-2 text-2xl text-[#1C120C] ${TITEL}`}>{title}</p>
               <p className="mt-2 text-[0.98rem] leading-[1.6] text-[#4A2A18]/85">{body}</p>
             </li>
           ))}

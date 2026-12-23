@@ -6,6 +6,7 @@ import { useT } from "@/lib/i18n";
 import { fluid } from "@/lib/fluid";
 import { usePrefersReducedMotion } from "@/lib/motion";
 import { MethodBubbles } from "./MethodBubbles";
+import { Zeitleiste } from "./Zeitleiste";
 import {
   ANSWER_SOURCES,
   ASSOC_ORDER,
@@ -38,8 +39,8 @@ import {
  *  B3  Dann vergleichen sie das neue Lengione mit ihrer eigenen Stadt (jetzt bist du dran).
  *  C   Eine Recall-Karte holt zurück, was in A und B schwer war.
  *
- * Kreise und Raum bilden einen Rahmen: oben die drei Techniken (Fortschritt als Ring, Anhalten und
- * Fortsetzen am Kreis, umdrehen für die Erklärung), darunter der Raum. Die Aufgabe steht als Karte
+ * Kreise und Raum bilden einen Rahmen: oben die drei Techniken (ein Klick dreht sie um und zeigt die
+ * Erklärung), darunter der Raum und eine gemeinsame Zeitleiste für die ganze Stunde. Die Aufgabe steht als Karte
  * oben rechts und ragt aus dem Bild in den Rand; unter 1200 px steht sie unter dem Bild, und das
  * Bild schwenkt auf das, woran gerade gearbeitet wird (Whiteboard, Modell).
  */
@@ -60,6 +61,11 @@ const TASKS_OF: TaskId[][] = [
   ["a1", "a2"],
   ["b1", "b2", "b3"],
   ["c"],
+];
+const PHASE_NAME: [string, string][] = [
+  ["Feynman-Technik", "Feynman technique"],
+  ["Situation Rooms", "Situation Rooms"],
+  ["Active Recall", "Active Recall"],
 ];
 const segAt = (ms: number) => [...SEGS].reverse().find((s) => ms >= START[s.id])?.id ?? "a1";
 const TICK = 100;
@@ -139,7 +145,8 @@ export function FutureLesson() {
     };
   }, []);
 
-  const playing = visible && !paused && !reduced;
+  const [dragging, setDragging] = useState(false);
+  const playing = visible && !paused && !reduced && !dragging;
   useEffect(() => {
     if (!playing) return;
     const id = window.setInterval(() => setPos((p) => (p + TICK >= TOTAL ? 0 : p + TICK)), TICK);
@@ -164,7 +171,6 @@ export function FutureLesson() {
   const typedLines = seg === "b2" ? Math.max(0, (local - B2_LEAD) / B2_LINE) : 0;
   const answers = seg === "c" ? (local < C_ASK ? 0 : Math.min(4, Math.floor((local - C_ASK) / C_STEP) + 1)) : 0;
   const rated = seg === "c" && local >= C_RATE;
-  const progress = TASKS_OF.map((ids) => ids.map((id) => (now >= START[id] + MS[id] ? 1 : now < START[id] ? 0 : (now - START[id]) / MS[id])));
 
   // --- Bildausschnitt ------------------------------------------------------------------------
   const wide = box.w > 0 && box.w / Math.max(1, box.h) > 2.1;
@@ -179,11 +185,6 @@ export function FutureLesson() {
   }
   const sh = sw * STILL_ASPECT;
   const s = sw / 100;
-
-  const go = (id: TaskId) => {
-    setPos(START[id]);
-    setPaused(false);
-  };
 
   // Ist die Stunde selbst auf Deutsch, braucht es keine Übersetzung der Aufgabe
   const card = <TaskCard seg={seg} lesson={lesson} lang={lang} t={t} de={de && lang !== "de"} onDe={() => setDe((v) => !v)} ideas={ideas} changes={changes} typedLines={typedLines} answers={answers} rated={rated} />;
@@ -214,14 +215,7 @@ export function FutureLesson() {
     <div className="mx-auto max-w-6xl">
       {/* Ein Rahmen: oben die drei Techniken (und die Sprache), darunter der Raum */}
       <div className="flex flex-col-reverse gap-3 lg:flex-row lg:items-start lg:justify-between">
-        <MethodBubbles
-          active={phase}
-          progress={progress}
-          paused={paused}
-          canPlay={!reduced}
-          onControl={(i) => (i === phase ? setPaused((p) => !p) : go(TASKS_OF[i][0]))}
-          onSeek={(i, k) => go(TASKS_OF[i][k])}
-        />
+        <MethodBubbles active={phase} />
         <div className="flex justify-end lg:pt-2">{langs}</div>
       </div>
 
@@ -322,6 +316,21 @@ export function FutureLesson() {
         <div className="absolute right-[-3.5%] top-[-9%] hidden w-[40%] lg:block" style={{ "--u": "1.08cqw" } as CSSProperties}>
           {card}
         </div>
+      </div>
+
+      {/* Eine Zeitleiste für die ganze Stunde – jederzeit vor- und zurückziehen */}
+      <div className="mt-4 sm:mt-5">
+        <Zeitleiste
+          pos={reduced ? now : pos}
+          total={TOTAL}
+          segs={SEGS.map((x) => ({ start: START[x.id], ms: x.ms }))}
+          phases={TASKS_OF.map((ids, i) => ({ name: t(...PHASE_NAME[i]), short: ["Feynman", "Situation Rooms", "Recall"][i], start: START[ids[0]] }))}
+          playing={playing || (dragging && !paused && visible && !reduced)}
+          canPlay={!reduced}
+          onPlay={() => setPaused((p) => !p)}
+          onSeek={setPos}
+          onDrag={setDragging}
+        />
       </div>
 
       {/* Unter 1200 px: die Aufgabe unter dem Bild */}

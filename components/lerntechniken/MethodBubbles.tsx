@@ -7,10 +7,8 @@ import { fluid } from "@/lib/fluid";
 
 /**
  * Die drei Lerntechniken als Bildtafeln über der Stunde: B Situation Rooms groß in der Mitte, A und C
- * ergänzen. Die Leiste unter jeder Tafel zeigt, wie weit die Stunde in dieser Technik ist (ein
- * Abschnitt je Aufgabe; ein Klick auf einen Abschnitt springt zur Aufgabe). Der kleine Knopf an der
- * Tafel hält die Stunde an und setzt sie fort – bei den anderen Tafeln startet er deren Schritt.
- * Ein Klick auf die Tafel selbst dreht sie um: hinten steht, was die Technik ist.
+ * ergänzen. Ein Klick auf die Tafel dreht sie um: hinten steht, was die Technik ist (darunter ein
+ * dezenter Hinweis). Den Ablauf der Stunde steuert die gemeinsame Zeitleiste unter dem Raum.
  */
 
 type Idx = 0 | 1 | 2;
@@ -38,22 +36,7 @@ const TECH: { key: string; name: [string, string]; img: string; text: [string, s
   },
 ];
 
-export function MethodBubbles({
-  active,
-  progress,
-  paused,
-  canPlay,
-  onControl,
-  onSeek,
-}: {
-  active: Idx;
-  /** je Technik: Fortschritt je Aufgabe (0 … 1) */
-  progress: number[][];
-  paused: boolean;
-  canPlay: boolean;
-  onControl: (i: Idx) => void;
-  onSeek: (i: Idx, task: number) => void;
-}) {
+export function MethodBubbles({ active }: { active: Idx }) {
   const t = useT();
   // Immer nur ein Kreis umgedreht – auf dem Handy wachsen sie dabei über die Nachbarn
   const [flipped, setFlipped] = useState<Idx | null>(null);
@@ -71,7 +54,6 @@ export function MethodBubbles({
     const m = TECH[i];
     const on = active === i;
     const flip = flipped === i;
-    const parts = progress[i];
     const name = t(...m.name);
     return (
       <li className="relative flex shrink-0 flex-col items-center">
@@ -104,22 +86,6 @@ export function MethodBubbles({
             </span>
           </button>
 
-          {/* Fortschritt: ein Abschnitt je Aufgabe, gerade Leiste unter der Tafel (klickbar) */}
-          <div className={`absolute inset-x-0 top-[calc(100%+0.35rem)] flex h-[0.3rem] gap-[0.3rem] transition-opacity duration-300 ${flip ? "pointer-events-none opacity-0" : "opacity-100"}`}>
-            {parts.map((f, k) => (
-              <button
-                key={k}
-                type="button"
-                tabIndex={flip ? -1 : 0}
-                onClick={() => onSeek(i, k)}
-                aria-label={t(`${name}: Aufgabe ${k + 1} ansehen`, `${name}: watch task ${k + 1}`)}
-                className="relative h-full flex-1 bg-[#1C120C]/10 before:absolute before:-inset-y-2 before:inset-x-0 before:content-[''] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1C120C]"
-              >
-                <span className="absolute inset-y-0 left-0 bg-[#F26A21] transition-[width] duration-300" style={{ width: `${Math.min(1, Math.max(0, f)) * 100}%` }} />
-              </button>
-            ))}
-          </div>
-
           {/* Buchstabe */}
           <span
             aria-hidden="true"
@@ -128,21 +94,6 @@ export function MethodBubbles({
             {m.key}
           </span>
 
-          {/* Anhalten / Fortsetzen bzw. diesen Schritt starten */}
-          {canPlay && (
-            <button
-              type="button"
-              onClick={() => onControl(i)}
-              aria-label={on ? (paused ? t("Fortsetzen", "Continue") : t("Anhalten", "Pause")) : t(`${name} starten`, `Start ${name}`)}
-              className={`absolute bottom-[1%] right-[1%] flex h-[clamp(1.7rem,3.4vw,2.3rem)] w-[clamp(1.7rem,3.4vw,2.3rem)] items-center justify-center rounded-[2px] border-2 border-[#FFFBF4]  transition duration-300 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1C120C] ${
-                on ? "bg-[#1C120C] text-white hover:bg-[#3A1D12]" : "bg-white text-[#F26A21] hover:bg-[#FFF1E6]"
-              } ${flip ? "pointer-events-none opacity-0" : "opacity-100"}`}
-            >
-              <svg viewBox="0 0 20 20" className="h-[45%] w-[45%]" aria-hidden="true">
-                {on && !paused ? <path d="M5.5 4h3.2v12H5.5zM11.3 4h3.2v12h-3.2z" fill="currentColor" /> : <path d="M6.5 3.8v12.4L16 10z" fill="currentColor" />}
-              </svg>
-            </button>
-          )}
         </div>
 
         <p className={`pointer-events-none absolute left-1/2 top-full mt-[clamp(1.05rem,1.8vw,1.35rem)] flex w-max -translate-x-1/2 items-center gap-1 font-serif font-semibold leading-none tracking-[-0.02em] transition-[color,opacity] duration-500 ${m.big ? "text-[clamp(0.82rem,1.7vw,1.15rem)]" : "text-[clamp(0.7rem,1.35vw,0.95rem)]"} ${on ? "text-[#1C120C]" : "text-[#1C120C]/55"} ${flip ? "opacity-0" : "opacity-100"}`}>
@@ -157,7 +108,7 @@ export function MethodBubbles({
   };
 
   return (
-    <>
+    <div>
       <ol aria-label={t("Die drei Lerntechniken", "The three learning techniques")} className="flex items-center justify-center gap-[clamp(0.3rem,1.4vw,1rem)] pb-[clamp(1.8rem,3.4vw,2.6rem)] pt-[2.4rem] lg:justify-start lg:pt-[clamp(0.4rem,1vw,0.8rem)]">
         {bubble(0)}
         {arrow(0)}
@@ -165,7 +116,10 @@ export function MethodBubbles({
         {arrow(1)}
         {bubble(2)}
       </ol>
+      <p className="mb-3 mt-1 text-center font-serif text-[0.8rem] italic text-[#1C120C]/45 lg:text-left">
+        {t("Ein Klick auf eine Lerntechnik zeigt ihre Erklärung.", "Click a learning technique to see what it is.")}
+      </p>
       <style>{`[data-motion="reduce"] .mb-flip { transition: none; }`}</style>
-    </>
+    </div>
   );
 }

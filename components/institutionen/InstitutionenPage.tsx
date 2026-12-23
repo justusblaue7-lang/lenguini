@@ -7,7 +7,7 @@ import { SiteHeader } from "@/components/SiteHeader";
 import { useT } from "@/lib/i18n";
 
 /**
- * „Für Bildungsinstitutionen“: Kernüberschrift und der Ablauf in vier Schritten. Zu jedem Schritt
+ * „Für Lehrkräfte“ (früher „Für Bildungsinstitutionen“): Kernüberschrift und der Ablauf in vier Schritten. Zu jedem Schritt
  * kommt eine Bildschirmaufnahme mit Ton; bis dahin hält ein Platzhalter (16:9) ihren Platz.
  */
 export function InstitutionenPage() {
