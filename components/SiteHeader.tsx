@@ -27,7 +27,7 @@ const GEWAEHLT = "text-[#D4440F]";
 let angeklickt: SiteView | null = null;
 
 /**
- * Kopf der Seite: eine weiße Leiste. Links die Marke („Lenguini“, Lenguinis Kopf als i-Punkt), gleich daneben – durch eine Haarlinie
+ * Kopf der Seite: eine weiße Leiste. Links die Marke (großer Tigerkopf, daneben „Lenguini“), gleich daneben – durch eine Haarlinie
  * getrennt und übereinander – die Wahl der Ansicht „Für Lernende“ (/) / „Für Lehrkräfte“
  * (/bildungsinstitutionen). Auf der Seite für Lernende (mit `onBook`) folgen die Reiter der Abschnitte,
  * rechts die Sprache. Unter 1200 px stehen die Reiter in einer zweiten Zeile, auf dem Handy seitlich
@@ -76,22 +76,12 @@ export function SiteHeader({ view, onBook }: { view: SiteView; onBook?: () => vo
 
   return (
     <header className="relative z-20 bg-white">
-      <div className="mx-auto flex h-[4.25rem] max-w-[84rem] items-center gap-5 px-5 sm:px-8 lg:h-[4.75rem]">
+      <div className="mx-auto flex h-[4.25rem] max-w-[84rem] items-center gap-3 px-4 sm:gap-5 sm:px-8 lg:h-[4.75rem]">
         <Link href="/" aria-label={t("Lenguini Startseite", "Lenguini home")} className={`flex h-full shrink-0 items-center ${FOKUS}`}>
-          {/* Die Marke: Lenguinis Kopf ist der Punkt auf dem letzten „i“ – sein Hals geht in den Stamm über */}
-          <span aria-hidden="true" className={`mt-[0.45em] whitespace-nowrap pr-[0.28em] text-[1.75rem] leading-none text-[#1C120C] lg:text-[2rem] ${TITEL}`}>
-            Lenguin
-            <span className="relative inline-block">
-              ı
-              <Image
-                src="/lenguini-kopf-tiger.webp"
-                alt=""
-                width={313}
-                height={300}
-                preload
-                className="absolute bottom-[0.66em] left-1/2 h-[0.72em] w-auto max-w-none -translate-x-[55%]"
-              />
-            </span>
+          {/* Die Marke: großer Tigerkopf links, daneben der Name in der Serife der Überschriften */}
+          <Image src="/lenguini-kopf-tiger.webp" alt="" width={313} height={300} preload className="h-10 w-auto sm:h-12 lg:h-[3.4rem]" />
+          <span aria-hidden="true" className={`ml-2 whitespace-nowrap pt-[0.12em] text-[1.4rem] sm:ml-2.5 sm:text-[1.65rem] leading-none text-[#1C120C] lg:text-[1.9rem] ${TITEL}`}>
+            Lenguini
           </span>
         </Link>
 
