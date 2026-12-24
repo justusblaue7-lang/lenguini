@@ -6,6 +6,7 @@ import { useState } from "react";
 import { LanguageSwitcher } from "@/components/LanguageSwitcher";
 import { TITEL } from "@/components/titel";
 import { useT } from "@/lib/i18n";
+import { lehrkraefteSichtbar } from "@/lib/startseite";
 
 export type SiteView = "lernende" | "institutionen";
 
@@ -84,7 +85,7 @@ export function SiteHeader({ view, onBook }: { view: SiteView; onBook?: () => vo
           </span>
         </Link>
 
-        <nav aria-label={t("Ansicht wählen", "Choose a view")} className="flex shrink-0 flex-col justify-center border-l border-[#1C120C]/15 pl-4">
+        {lehrkraefteSichtbar && <nav aria-label={t("Ansicht wählen", "Choose a view")} className="flex shrink-0 flex-col justify-center border-l border-[#1C120C]/15 pl-4">
           {views.map(({ key, href, label }) => (
             <Link
               key={key}
@@ -100,7 +101,7 @@ export function SiteHeader({ view, onBook }: { view: SiteView; onBook?: () => vo
               {label}
             </Link>
           ))}
-        </nav>
+        </nav>}
 
         {/* Ab 1200 px: die Reiter in der Leiste */}
         <div className="hidden h-full flex-1 justify-center lg:flex">{reiterListe}</div>

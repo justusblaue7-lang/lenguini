@@ -1,5 +1,6 @@
 import type { MetadataRoute } from "next";
 import { SCHULE } from "@/lib/schule/typen";
+import { lehrkraefteSichtbar } from "@/lib/startseite";
 
 const BASE_URL = "https://lenguini.com";
 
@@ -14,12 +15,16 @@ export default function sitemap(): MetadataRoute.Sitemap {
       changeFrequency: "weekly",
       priority: 1,
     },
-    {
-      url: `${BASE_URL}/bildungsinstitutionen`,
-      lastModified: now,
-      changeFrequency: "weekly",
-      priority: 0.9,
-    },
+    ...(lehrkraefteSichtbar
+      ? [
+          {
+            url: `${BASE_URL}/bildungsinstitutionen`,
+            lastModified: now,
+            changeFrequency: "weekly" as const,
+            priority: 0.9,
+          },
+        ]
+      : []),
     {
       url: `${BASE_URL}/impressum`,
       lastModified: now,

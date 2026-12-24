@@ -14,3 +14,11 @@ export const START: "schlicht" | "rund" | "collage" | "skizzen" | "animation" = 
 /** Wunsch aus dem Rund bzw. der Collage: dieser Raum soll in den Situation Rooms gezeigt werden (CustomEvent, detail = RoomId) */
 export const ROOM_EVENT = "lenguini:raum";
 export const showRoom = (id: RoomId) => window.dispatchEvent(new CustomEvent<RoomId>(ROOM_EVENT, { detail: id }));
+
+/**
+ * Ansicht „Für Lehrkräfte“ (/bildungsinstitutionen) auf der Live-Seite zeigen? Solange false, fehlt sie im
+ * Build (Seite 404, kein Eintrag in der Leiste und der Sitemap); im Dev-Server (npm run dev) ist sie immer
+ * da – zum Aufnehmen der Videos. Auf true stellen, sobald die Videos drin sind.
+ */
+export const LEHRKRAEFTE_LIVE = false;
+export const lehrkraefteSichtbar = LEHRKRAEFTE_LIVE || process.env.NODE_ENV !== "production";

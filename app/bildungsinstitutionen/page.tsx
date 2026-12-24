@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { InstitutionenPage } from "@/components/institutionen/InstitutionenPage";
 import { SCHULE } from "@/lib/schule/typen";
+import { lehrkraefteSichtbar } from "@/lib/startseite";
 
 export const metadata: Metadata = {
   title: "Für Lehrkräfte",
@@ -12,6 +13,6 @@ export const metadata: Metadata = {
 
 export default function BildungsinstitutionenPage() {
   // Schulserver: nur Aufträge, keine Seiten von lenguini.com
-  if (SCHULE) notFound();
+  if (SCHULE || !lehrkraefteSichtbar) notFound();
   return <InstitutionenPage />;
 }
