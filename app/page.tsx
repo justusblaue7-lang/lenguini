@@ -273,7 +273,7 @@ function SprachKarte({ language, onOpen }: { language: (typeof languages)[number
         ))}
       </div>
 
-      <h3 className="px-6 pb-5 pt-5 text-2xl font-semibold tracking-tight text-[#1C120C] sm:text-3xl">{name}</h3>
+      <h3 className={`px-6 pb-5 pt-5 text-[1.75rem] leading-tight text-[#1C120C] sm:text-[2rem] ${TITEL}`}>{name}</h3>
 
       <div className="mt-auto">
         {funktionen.map(([art, label]) => (
@@ -282,9 +282,10 @@ function SprachKarte({ language, onOpen }: { language: (typeof languages)[number
             type="button"
             onClick={() => onOpen(art)}
             aria-label={`${label} – ${name}`}
-            className={`flex min-h-14 w-full items-center justify-center border-t border-[#8F3A1F]/12 px-6 text-center text-[1.2rem] text-[#1C120C] transition-colors duration-200 hover:bg-[#F7EDE0] hover:text-[#D0421B] focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[#D0421B] ${TITEL}`}
+            className="group flex min-h-14 w-full items-center justify-between gap-3 border-t border-[#8F3A1F]/12 px-6 text-left text-base font-semibold tracking-tight text-[#1C120C] transition-colors duration-200 hover:bg-[#F7EDE0] hover:text-[#D0421B] focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[#D0421B]"
           >
             {label}
+            <span aria-hidden="true" className="text-lg leading-none text-[#C2410C] transition-transform duration-200 group-hover:translate-x-1">→</span>
           </button>
         ))}
       </div>
