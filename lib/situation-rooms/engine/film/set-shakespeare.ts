@@ -147,7 +147,8 @@ function heavensTex() {
     g.beginPath();
     g.ellipse(w / 2, h / 2, w * 0.3, h * 0.27, 0, 0, Math.PI * 2);
     g.stroke();
-    const signs = ["♈", "♉", "♊", "♋", "♌", "♍", "♎", "♏", "♐", "♑", "♒", "♓"];
+    // U+FE0E: Textdarstellung, sonst erscheinen die Zeichen auf Apple-Geräten als bunte Emoji
+    const signs = ["♈", "♉", "♊", "♋", "♌", "♍", "♎", "♏", "♐", "♑", "♒", "♓"].map((c) => c + "\uFE0E");
     g.font = `400 54px ${SERIF}`;
     g.textAlign = "center";
     g.textBaseline = "middle";
@@ -193,10 +194,17 @@ function bannerTex(kind: "lion" | "lily") {
       g.fillStyle = "#d4a64a";
       g.textAlign = "center";
       g.textBaseline = "middle";
-      g.font = `400 ${kind === "lion" ? 300 : 320}px ${SERIF}`;
-      g.fillText(kind === "lion" ? "♌" : "⚜", w / 2, h * 0.42);
-      g.font = `600 64px ${SERIF}`;
-      g.fillText(kind === "lion" ? "MDXCIX" : "GLOBE", w / 2, h * 0.75);
+      // Zeichen mit U+FE0E: sonst setzt macOS/iOS ein buntes Emoji statt der goldenen Schrift.
+      // Das rote Banner trägt nur die Jahreszahl (kein Tierkreiszeichen)
+      if (kind === "lily") {
+        g.font = `400 320px ${SERIF}`;
+        g.fillText("\u269C\uFE0E", w / 2, h * 0.42);
+        g.font = `600 64px ${SERIF}`;
+        g.fillText("GLOBE", w / 2, h * 0.75);
+      } else {
+        g.font = `600 68px ${SERIF}`;
+        g.fillText("MDXCIX", w / 2, h * 0.45);
+      }
       // Schwalbenschwanz unten
       g.globalCompositeOperation = "destination-out";
       g.beginPath();

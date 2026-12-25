@@ -1070,6 +1070,38 @@ export default function RoomViewer({
   const approvedCount = roomTasks.filter((task) => tasks[task.id] === "approved").length;
   // am Reiter: im Auftrag der Stand, sonst die Größe des Aufgabenpools
   const zaehler = auftrag ? `${approvedCount}/${roomTasks.length}` : `${projekte.length}`;
+
+  // Alle Werkzeuge gehören in die oberste Reihe, in jeder Sprache und Breite. Passt die Kopfzeile
+  // nicht, wird sie stufenweise dichter (data-fit am Element, ohne React-Zustand, vor dem Zeichnen):
+  // a – Wort „Sprache“ und Text am Schließen-Knopf weg, b – Sprachwahl als Auswahlliste,
+  // c – Raumbuchstaben A–F weg, d – Werkzeuge nur mit Symbol, e – Titel und Reiter schmaler
+  useLayoutEffect(() => {
+    const head = headRef.current;
+    if (!head) return;
+    const stufen = ["", "a", "a b", "a b c", "a b c d", "a b c d e"];
+    const passt = () => {
+      const tops: number[] = [];
+      for (const el of head.children) {
+        const b = el.getBoundingClientRect();
+        if (b.width > 0) tops.push(b.top);
+      }
+      return tops.every((t) => Math.abs(t - tops[0]) < 2);
+    };
+    const fit = () => {
+      for (const s of stufen) {
+        head.dataset.fit = s;
+        if (passt()) return;
+      }
+    };
+    fit();
+    let alive = true;
+    document.fonts?.ready.then(() => alive && fit());
+    window.addEventListener("resize", fit);
+    return () => {
+      alive = false;
+      window.removeEventListener("resize", fit);
+    };
+  }, [lang, roomId, auftrag, projekteName, zaehler, ohneRaum, boardOn, unlocked]);
   // Zähler bei Lenguini: Aufgaben, zu denen es eine Rückmeldung gibt
   const waiting = roomTasks.filter((task) => tasks[task.id] === "revise").length;
   const inspectSpot = inspecting ? room.spots.find((s) => s.id === inspecting) ?? null : null;
@@ -1399,10 +1431,10 @@ export default function RoomViewer({
         <div className={`${PANEL} pointer-events-auto flex min-w-0 items-center gap-3 py-2 pl-2 pr-4 phone:h-11 phone:gap-2 phone:bg-[#FFFBF6]/80 phone:px-3.5 phone:py-0`}>
           <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#F26A21] text-lg font-bold text-white phone:hidden">{room.letter}</span>
           <div className="min-w-0">
-            <p className="max-w-[16rem] truncate text-[0.98rem] font-semibold leading-tight phone:max-w-none">{t(room.title.de, room.title.en)}</p>
+            <p className="max-w-[16rem] truncate [[data-fit~=e]_&]:max-w-[8rem] text-[0.98rem] font-semibold leading-tight phone:max-w-none">{t(room.title.de, room.title.en)}</p>
           </div>
           {!auftrag && (
-          <div className="ml-2 hidden items-center gap-1 border-l border-[#1C120C]/10 pl-3 lg:flex" role="group" aria-label={t("Raum wechseln", "Switch room")}>
+          <div className="ml-2 hidden items-center gap-1 border-l border-[#1C120C]/10 pl-3 lg:flex [[data-fit~=c]_&]:hidden" role="group" aria-label={t("Raum wechseln", "Switch room")}>
             {ROOMS.map((r) => (
               <button
                 key={r.id}
@@ -1447,7 +1479,7 @@ export default function RoomViewer({
                   setHerkunft(null);
                   if (inspecting) leaveInspect();
                 }}
-                className={`${CHIP} flex items-center gap-1.5 ${mode === m ? "bg-[#1C120C] text-white" : "text-[#1C120C]/70 hover:bg-[#1C120C]/6"}`}
+                className={`${CHIP} flex items-center gap-1.5 [[data-fit~=e]_&]:px-2 ${mode === m ? "bg-[#1C120C] text-white" : "text-[#1C120C]/70 hover:bg-[#1C120C]/6"}`}
               >
                 {label}
                 {m === "design" && !unlocked && <LockIcon />}
@@ -1466,7 +1498,7 @@ export default function RoomViewer({
               className={`${PANEL} relative flex h-12 items-center gap-2 px-3.5 text-sm font-semibold hover:bg-white disabled:opacity-50 ${filmShown ? "ring-2 ring-[#F26A21]" : ""}`}
             >
               <ClapperIcon />
-              <span className="hidden lg:inline">{t("Filmset", "Film set")}</span>
+              <span className="hidden lg:inline [[data-fit~=d]_&]:hidden">{t("Filmset", "Film set")}</span>
             </button>
           )}
           {verlagHere && (
@@ -1481,7 +1513,7 @@ export default function RoomViewer({
               <svg viewBox="0 0 24 24" className="h-5 w-5 text-[#F26A21]" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
                 <path d={BOOK_PATH} />
               </svg>
-              <span className="hidden lg:inline">{t("Verlag", "Publisher")}</span>
+              <span className="hidden lg:inline [[data-fit~=d]_&]:hidden">{t("Verlag", "Publisher")}</span>
             </button>
           )}
           {berufHere && (
@@ -1496,7 +1528,7 @@ export default function RoomViewer({
               <svg viewBox="0 0 24 24" className="h-5 w-5 text-[#F26A21]" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
                 <path d={COMPASS_PATH} />
               </svg>
-              <span className="hidden lg:inline">{t("Kompass", "Compass")}</span>
+              <span className="hidden lg:inline [[data-fit~=d]_&]:hidden">{t("Kompass", "Compass")}</span>
             </button>
           )}
           {parlHere && (
@@ -1510,7 +1542,7 @@ export default function RoomViewer({
               <svg viewBox="0 0 24 24" className="h-5 w-5 text-[#F26A21]" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
                 <path d={PARLIAMENT_PATH} />
               </svg>
-              <span className="hidden lg:inline">{t("Stadtparlament", "City council")}</span>
+              <span className="hidden lg:inline [[data-fit~=d]_&]:hidden">{t("Stadtparlament", "City council")}</span>
             </button>
           )}
           {stadtHere && (
@@ -1525,7 +1557,7 @@ export default function RoomViewer({
               <svg viewBox="0 0 24 24" className="h-5 w-5 text-[#F26A21]" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
                 <path d={CITY_PATH} />
               </svg>
-              <span className="hidden lg:inline">{t("Stadtmodell", "City model")}</span>
+              <span className="hidden lg:inline [[data-fit~=d]_&]:hidden">{t("Stadtmodell", "City model")}</span>
             </button>
           )}
           {benchHere && (
@@ -1539,7 +1571,7 @@ export default function RoomViewer({
               <svg viewBox="0 0 24 24" className="h-5 w-5 text-[#F26A21]" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
                 <path d={BENCH_PATH} />
               </svg>
-              <span className="hidden lg:inline">{t("Werkbank", "Workbench")}</span>
+              <span className="hidden lg:inline [[data-fit~=d]_&]:hidden">{t("Werkbank", "Workbench")}</span>
             </button>
           )}
           {boardOn && (
@@ -1553,7 +1585,7 @@ export default function RoomViewer({
             <svg viewBox="0 0 24 24" className="h-5 w-5 text-[#F26A21]" aria-hidden="true">
               <path d="M3.5 4.5h17v11h-17zM8 19.5l4-4 4 4M7 9.5l3 2 3-3 4 2.5" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
             </svg>
-            <span className="hidden lg:inline">{t("Whiteboard", "Whiteboard")}</span>
+            <span className="hidden lg:inline [[data-fit~=d]_&]:hidden">{t("Whiteboard", "Whiteboard")}</span>
           </button>
           )}
           <button
@@ -1564,7 +1596,7 @@ export default function RoomViewer({
             className={`${PANEL} relative flex h-12 items-center gap-2 px-3.5 text-sm font-semibold hover:bg-white ${shelfOpen ? "ring-2 ring-[#F26A21]" : ""}`}
           >
             <ShelfIcon />
-            <span className="hidden lg:inline">{t("Bücherregal", "Bookshelf")}</span>
+            <span className="hidden lg:inline [[data-fit~=d]_&]:hidden">{t("Bücherregal", "Bookshelf")}</span>
           </button>
           <button
             type="button"
@@ -1574,7 +1606,7 @@ export default function RoomViewer({
             className={`${PANEL} relative flex h-12 items-center gap-2 px-3.5 text-sm font-semibold hover:bg-white ${recallOpen ? "ring-2 ring-[#F26A21]" : ""}`}
           >
             <RecallIcon />
-            <span className="hidden lg:inline">{t("Recall", "Recall")}</span>
+            <span className="hidden lg:inline [[data-fit~=d]_&]:hidden">{t("Recall", "Recall")}</span>
           </button>
           <button
             type="button"
@@ -1586,15 +1618,15 @@ export default function RoomViewer({
             <span className="relative h-9 w-9 overflow-hidden rounded-[2px] bg-[#F26A21] ring-2 ring-white">
               <Image src="/lenguini-face.png" width={36} height={36} alt="" className="h-full w-full object-cover" />
             </span>
-            <span className="hidden lg:inline">{t("Tutor", "Tutor")}</span>
+            <span className="hidden lg:inline [[data-fit~=d]_&]:hidden">{t("Tutor", "Tutor")}</span>
             {waiting > 0 && <span className="absolute -right-1 -top-1 flex h-5 min-w-5 items-center justify-center rounded-[2px] bg-[#F26A21] px-1 text-[0.7rem] font-bold text-white ring-2 ring-white">{waiting}</span>}
           </button>
         </div>
 
         <div className="pointer-events-auto ml-auto flex shrink-0 items-center gap-2">
           {!auftrag && (
-          <div className={`${PANEL} flex items-center gap-1 p-1.5 phone:hidden`} role="group" aria-label={t("Sprache im Raum", "Language of the room")}>
-            <span className="hidden px-2 text-[0.7rem] font-semibold uppercase tracking-[0.16em] text-[#1C120C]/45 xl:inline">{t("Sprache", "Language")}</span>
+          <div className={`${PANEL} flex items-center gap-1 p-1.5 phone:hidden [[data-fit~=b]_&]:hidden`} role="group" aria-label={t("Sprache im Raum", "Language of the room")}>
+            <span className="hidden px-2 text-[0.7rem] font-semibold uppercase tracking-[0.16em] text-[#1C120C]/45 xl:inline [[data-fit~=a]_&]:hidden">{t("Sprache", "Language")}</span>
             {TARGET_LANGS.map((l) => (
               <button
                 key={l.id}
@@ -1609,9 +1641,25 @@ export default function RoomViewer({
             ))}
           </div>
           )}
+          {!auftrag && (
+          <label className={`${PANEL} hidden h-12 items-center px-1.5 [[data-fit~=b]_&]:flex phone:!hidden`}>
+            <span className="sr-only">{t("Sprache im Raum", "Language of the room")}</span>
+            <select
+              value={lang}
+              onChange={(e) => setTargetLang(e.target.value as TargetLang)}
+              className="h-9 cursor-pointer rounded-[2px] bg-[#F26A21] px-2 text-[0.8rem] font-semibold uppercase text-white"
+            >
+              {TARGET_LANGS.map((l) => (
+                <option key={l.id} value={l.id}>
+                  {l.id.toUpperCase()}
+                </option>
+              ))}
+            </select>
+          </label>
+          )}
           <button ref={closeRef} type="button" onClick={onClose} aria-label={auftrag ? t("Zur Übersicht", "To the overview") : t("Zurück zur Seite", "Back to the page")} className={`${PANEL} flex h-12 items-center gap-2 whitespace-nowrap px-4 text-sm font-semibold hover:bg-white phone:h-11 phone:bg-[#FFFBF6]/80`}>
             <span aria-hidden="true" className="text-lg leading-none">×</span>
-            <span className="hidden xl:inline">{auftrag ? t("Zur Übersicht", "To the overview") : t("Zurück zur Seite", "Back to the page")}</span>
+            <span className="hidden xl:inline [[data-fit~=a]_&]:hidden">{auftrag ? t("Zur Übersicht", "To the overview") : t("Zurück zur Seite", "Back to the page")}</span>
           </button>
         </div>
       </div>
