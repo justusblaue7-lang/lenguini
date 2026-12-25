@@ -2,18 +2,21 @@
 
 /**
  * Projektmodus: Nach „Aufgabe beginnen“ arbeitet man ohne Ablenkung an genau einer Aufgabe.
- * Splitview: links das Bearbeitungsmedium (Stadtparlament, Raumansicht, Whiteboard …), rechts die
- * Aufgabe und das Ergebnis – schreiben und sprechen gehören zu jeder Aufgabe. Auf schmalen
- * Bildschirmen stehen beide Hälften untereinander, auf dem Handy wechselt man zwischen ihnen.
+ * Splitview: links die Werkzeuge – die lernende Person wählt, womit sie arbeitet (Raum, Modell,
+ * Whiteboard, Recall, Bücherregal); vorgewählt ist das Bearbeitungsmedium der Aufgabe. Rechts die
+ * Aufgabe, Schreiben und Sprechen (gehören zu jeder Aufgabe) und „Mein Ergebnis“: Was dazugehört,
+ * hakt sie an. „Ergebnis ansehen“ zeigt alles zusammen (ProjektErgebnis), im Auftrag mit der Abgabe.
+ * Auf schmalen Bildschirmen stehen beide Hälften untereinander, auf dem Handy wechselt man.
  *
- * Die Ansicht liegt über dem Raum (z 120–123). Der Raum selbst (Canvas) sitzt bei der Raumansicht
- * genau im linken Feld – RoomViewer legt ihn mit pmBereiche() dorthin.
+ * Die Ansicht liegt über dem Raum (z 120–124). Der Raum selbst (Canvas) sitzt bei der Raumansicht
+ * genau im Feld unter der Werkzeugleiste – RoomViewer legt ihn mit pmBereiche().feld dorthin.
  */
 
 import Image from "next/image";
 import { useCallback, useContext, useEffect, useMemo, useRef, useState, useSyncExternalStore, type CSSProperties, type ReactNode } from "react";
 import { operatorVon, OPERATOREN } from "@/lib/situation-rooms/operatoren";
 import type { RoomTask } from "@/lib/situation-rooms/rooms";
+import type { Teil, Werkzeug } from "@/lib/situation-rooms/ergebnis";
 import { taskIn } from "@/lib/situation-rooms/task-lang";
 import { AUFNAHME_LAENGE, aufnahmeFormat, aufnahmeLoeschen, aufnahmenVon, aufnahmeSpeichern, kannAufnehmen, type Aufnahme } from "@/lib/situation-rooms/aufnahmen";
 import { useRoomT, useRoomTv } from "./room-t";
@@ -24,6 +27,7 @@ export type PmTab = "medium" | "ergebnis";
 
 const KOPF = "3.5rem";
 const REITER = "2.75rem";
+const LEISTE = "2.75rem";
 const RECHTS = "min(30rem, 40vw)";
 
 function layoutJetzt(): PmLayout {
@@ -43,12 +47,31 @@ export function usePmLayout(): PmLayout {
   return useSyncExternalStore(abo, layoutJetzt, () => "seite");
 }
 
-/** Felder des Splitviews (absolute Lage im Raum-Dialog) */
-export function pmBereiche(layout: PmLayout): { medium: CSSProperties; ergebnis: CSSProperties } {
-  if (layout === "seite") return { medium: { left: 0, top: KOPF, bottom: 0, right: RECHTS }, ergebnis: { right: 0, top: KOPF, bottom: 0, width: RECHTS } };
-  if (layout === "oben") return { medium: { left: 0, right: 0, top: KOPF, bottom: "45%" }, ergebnis: { left: 0, right: 0, top: "55%", bottom: 0 } };
+/** Felder des Splitviews (absolute Lage im Raum-Dialog): links Werkzeugleiste und Feld, rechts das Ergebnis */
+export function pmBereiche(layout: PmLayout): { medium: CSSProperties; feld: CSSProperties; ergebnis: CSSProperties } {
+  const unter = (top: string) => `calc(${top} + ${LEISTE})`;
+  if (layout === "seite") return { medium: { left: 0, top: KOPF, bottom: 0, right: RECHTS }, feld: { left: 0, top: unter(KOPF), bottom: 0, right: RECHTS }, ergebnis: { right: 0, top: KOPF, bottom: 0, width: RECHTS } };
+  if (layout === "oben") return { medium: { left: 0, right: 0, top: KOPF, bottom: "45%" }, feld: { left: 0, right: 0, top: unter(KOPF), bottom: "45%" }, ergebnis: { left: 0, right: 0, top: "55%", bottom: 0 } };
   const top = `calc(${KOPF} + ${REITER})`;
-  return { medium: { left: 0, right: 0, top, bottom: 0 }, ergebnis: { left: 0, right: 0, top, bottom: 0 } };
+  return { medium: { left: 0, right: 0, top, bottom: 0 }, feld: { left: 0, right: 0, top: unter(top), bottom: 0 }, ergebnis: { left: 0, right: 0, top, bottom: 0 } };
+}
+
+const ICON: Record<Werkzeug, string> = {
+  raum: "M4 20V8.5l8-4.5 8 4.5V20M4 8.5l8 4.5 8-4.5M12 13v7",
+  modell: "M4 6.5l5-2 6 2 5-2v13l-5 2-6-2-5 2zM9 4.5v13M15 6.5v13",
+  whiteboard: "M3.5 4.5h17v11h-17zM8 19.5l4-4 4 4M7 9.5l3 2 3-3 4 2.5",
+  recall: "M8 4.5h11v12H8zM5 7.5v12h11",
+  regal: "M5 4v16M9 4v16M13.5 4.5l4 15M3 20h18",
+};
+
+export interface PmWerkzeug {
+  id: Werkzeug;
+  name: string;
+}
+export interface PmTeil {
+  id: Teil;
+  name: string;
+  an: boolean;
 }
 
 const KNOPF = "rounded-[2px] px-3 py-1.5 text-[0.8rem] font-semibold transition-colors";
@@ -56,34 +79,54 @@ const LABEL = "text-[0.68rem] font-semibold uppercase tracking-[0.18em] text-[#C
 
 export function ProjektModus({
   task,
-  mediumName,
   layout,
   tab,
   onTab,
   onEnde,
   schreiben,
-  unten,
   aufnahmeScope,
   aufnahmeHinweis,
+  werkzeuge,
+  werkzeug,
+  empfohlen,
+  onWerkzeug,
   medium,
   durchsichtig,
+  teile,
+  onTeil,
+  ergebnisOffen,
+  onErgebnis,
+  ergebnisKnopf,
+  ergebnis,
 }: {
   task: RoomTask;
-  mediumName: string;
   layout: PmLayout;
   tab: PmTab;
   onTab: (t: PmTab) => void;
   onEnde: () => void;
   /** Feld zum Schreiben (im Auftrag mit Speichern auf dem Schulserver) */
   schreiben: ReactNode;
-  /** unter dem Sprechen: Rückmeldung und Abgabe im Auftrag */
-  unten?: ReactNode;
   aufnahmeScope: string;
   aufnahmeHinweis: string;
-  /** Inhalt des linken Felds */
+  /** Werkzeuge, die es in diesem Raum (bzw. Auftrag) gibt */
+  werkzeuge: PmWerkzeug[];
+  werkzeug: Werkzeug;
+  /** Bearbeitungsmedium der Aufgabe */
+  empfohlen: Werkzeug;
+  onWerkzeug: (w: Werkzeug) => void;
+  /** Inhalt des linken Felds (unter der Werkzeugleiste) */
   medium: ReactNode;
   /** Raumansicht: Das Feld ist ein Fenster auf den Raum dahinter */
   durchsichtig: boolean;
+  /** Teile, die ins Ergebnis können, und ob sie gewählt sind */
+  teile: PmTeil[];
+  onTeil: (t: Teil, an: boolean) => void;
+  ergebnisOffen: boolean;
+  onErgebnis: (offen: boolean) => void;
+  /** „Ergebnis ansehen“ bzw. „… und abgeben“ */
+  ergebnisKnopf: string;
+  /** das Ergebnis als Ganzes (nur solange es offen ist) */
+  ergebnis: ReactNode;
 }) {
   const t = useRoomT();
   const tv = useRoomTv();
@@ -93,11 +136,21 @@ export function ProjektModus({
   const tx = (f: "title" | "body" | "hint") => taskIn(tl.room, task, f, tl.lang, tl.german);
   const b = pmBereiche(layout);
   const endeRef = useRef<HTMLButtonElement>(null);
+  const zurueckRef = useRef<HTMLButtonElement>(null);
+  const ansehenRef = useRef<HTMLButtonElement>(null);
+  const wzName = werkzeuge.find((w) => w.id === werkzeug)?.name ?? "";
 
   // Fokus in die Arbeitsansicht (Tastatur und Vorlesehilfe beginnen oben)
   useEffect(() => {
     endeRef.current?.focus({ preventScroll: true });
   }, [task.id]);
+  // Ergebnis auf: Fokus auf „Zurück zur Arbeit“; wieder zu: zurück auf „Ergebnis ansehen“
+  const warOffen = useRef(ergebnisOffen);
+  useEffect(() => {
+    if (ergebnisOffen) zurueckRef.current?.focus({ preventScroll: true });
+    else if (warOffen.current) ansehenRef.current?.focus({ preventScroll: true });
+    warOffen.current = ergebnisOffen;
+  }, [ergebnisOffen]);
 
   const opName = op ? op[txLang] : t("Aufgabe", "Task");
   const afb = op ? OPERATOREN[task.operator!].afb : null;
@@ -115,7 +168,7 @@ export function ProjektModus({
           </p>
           <p className="truncate text-[0.98rem] font-semibold leading-snug">
             <span lang={op ? txLang : undefined}>{opName}</span>
-            <span className="font-normal text-[#1C120C]/55"> · {mediumName}</span>
+            <span className="font-normal text-[#1C120C]/55"> · {ergebnisOffen ? t("Ergebnis", "Result") : wzName}</span>
           </p>
         </div>
         <GermanToggle />
@@ -132,7 +185,7 @@ export function ProjektModus({
         <div role="tablist" aria-label={t("Ansicht", "View")} className="absolute inset-x-0 top-14 z-[123] flex h-11 border-b border-[#1C120C]/12 bg-[#FBF8F3]">
           {(
             [
-              ["medium", mediumName],
+              ["medium", wzName],
               ["ergebnis", t("Aufgabe und Ergebnis", "Task and result")],
             ] as [PmTab, string][]
           ).map(([id, label]) => (
@@ -143,8 +196,33 @@ export function ProjektModus({
         </div>
       )}
 
-      {/* links: das Medium */}
-      <section aria-label={mediumName} className={`absolute z-[122] overflow-hidden ${durchsichtig ? "pointer-events-none" : "bg-[#F7F3EE]"}`} style={b.medium}>
+      {/* links: Werkzeugleiste und das gewählte Werkzeug */}
+      <div className={`absolute z-[122] ${layout === "tabs" && tab !== "medium" ? "hidden" : ""}`} style={{ ...b.medium, bottom: "auto", height: LEISTE }}>
+        <div role="toolbar" aria-label={t("Werkzeuge", "Tools")} className="flex h-full items-stretch overflow-x-auto border-b border-[#1C120C]/12 bg-[#FBF8F3] px-2 [scrollbar-width:none]">
+          {werkzeuge.map((w) => (
+            <button
+              key={w.id}
+              type="button"
+              aria-pressed={werkzeug === w.id}
+              onClick={() => onWerkzeug(w.id)}
+              title={w.id === empfohlen ? t("Für diese Aufgabe vorgesehen", "Intended for this task") : undefined}
+              className={`flex shrink-0 items-center gap-1.5 border-b-2 px-3 text-[0.82rem] font-semibold transition-colors phone:px-2.5 ${werkzeug === w.id ? "border-[#F26A21] text-[#1C120C]" : "border-transparent text-[#1C120C]/55 hover:text-[#1C120C]"}`}
+            >
+              <svg viewBox="0 0 24 24" className="h-4 w-4 shrink-0" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">
+                <path d={ICON[w.id]} />
+              </svg>
+              {w.name}
+              {w.id === empfohlen && (
+                <>
+                  <span aria-hidden="true" className="block h-1.5 w-1.5 shrink-0 bg-[#F26A21]" />
+                  <span className="sr-only">{t("(für diese Aufgabe vorgesehen)", "(intended for this task)")}</span>
+                </>
+              )}
+            </button>
+          ))}
+        </div>
+      </div>
+      <section aria-label={wzName} className={`absolute z-[122] overflow-hidden ${durchsichtig ? "pointer-events-none" : "bg-[#F7F3EE]"}`} style={b.feld}>
         {medium}
       </section>
 
@@ -185,8 +263,40 @@ export function ProjektModus({
           <Sprechen scope={aufnahmeScope} hinweis={aufnahmeHinweis} />
         </div>
 
-        {unten && <div className="shrink-0 border-t border-[#1C120C]/10 px-5 py-4 phone:px-4">{unten}</div>}
+        <fieldset className="shrink-0 border-t border-[#1C120C]/10 px-5 py-4 phone:px-4">
+          <legend className="sr-only">{t("Mein Ergebnis", "My result")}</legend>
+          <p aria-hidden="true" className={LABEL}>
+            {t("Mein Ergebnis", "My result")}
+          </p>
+          <p className="mt-1 text-[0.8rem] leading-snug text-[#1C120C]/60">{t("Hake an, was zu deinem Ergebnis gehört. Womit du arbeitest, kommt von selbst dazu.", "Tick what belongs to your result. Whatever you work with is added automatically.")}</p>
+          <ul className="mt-2.5 grid grid-cols-2 gap-x-3 gap-y-1.5">
+            {teile.map((x) => (
+              <li key={x.id}>
+                <label className="flex cursor-pointer items-center gap-2 text-[0.86rem]">
+                  <input type="checkbox" checked={x.an} onChange={(e) => onTeil(x.id, e.target.checked)} className="h-4 w-4 shrink-0 accent-[#F26A21]" />
+                  {x.name}
+                </label>
+              </li>
+            ))}
+          </ul>
+          <button ref={ansehenRef} type="button" onClick={() => onErgebnis(true)} className={`${KNOPF} mt-3.5 h-10 w-full bg-[#F26A21] text-[0.88rem] text-white hover:bg-[#C65220]`}>
+            {ergebnisKnopf}
+          </button>
+        </fieldset>
       </section>
+
+      {/* am Ende: das Ergebnis als Ganzes, über beiden Hälften */}
+      {ergebnisOffen && (
+        <section aria-label={t("Dein Ergebnis", "Your result")} className="absolute inset-x-0 bottom-0 z-[124] overflow-y-auto overscroll-contain bg-[#F7F3EE]" style={{ top: KOPF }}>
+          <div className="sticky top-0 z-[1] flex h-12 items-center justify-between gap-3 border-b border-[#1C120C]/12 bg-[#FBF8F3] px-4">
+            <p className={LABEL}>{t("Dein Ergebnis", "Your result")}</p>
+            <button ref={zurueckRef} type="button" onClick={() => onErgebnis(false)} className={`${KNOPF} h-9 border border-[#1C120C]/15 bg-white hover:border-[#1C120C]/35`}>
+              ← {t("Zurück zur Arbeit", "Back to work")}
+            </button>
+          </div>
+          <div className="px-4 py-6 phone:px-0 phone:py-0">{ergebnis}</div>
+        </section>
+      )}
     </>
   );
 }
@@ -237,6 +347,10 @@ export function FreiSchreiben({ speicher, lang }: { speicher: string; lang: stri
           setStand("");
           window.clearTimeout(timer.current);
           timer.current = window.setTimeout(() => sichern(v), 500);
+        }}
+        onBlur={() => {
+          window.clearTimeout(timer.current);
+          sichern(letzter.current);
         }}
         lang={lang}
         aria-label={t("Dein Ergebnis", "Your result")}
@@ -377,7 +491,8 @@ function Sprechen({ scope, hinweis }: { scope: string; hinweis: string }) {
   );
 }
 
-function AufnahmeZeile({ a, nr, onWeg }: { a: Aufnahme; nr: number; onWeg: () => void }) {
+/** Eine Aufnahme zum Anhören; mit `onWeg` auch zum Löschen */
+export function AufnahmeZeile({ a, nr, onWeg }: { a: Aufnahme; nr: number; onWeg?: () => void }) {
   const t = useRoomT();
   const tv = useRoomTv();
   const url = useMemo(() => URL.createObjectURL(a.blob), [a.blob]);
@@ -389,11 +504,13 @@ function AufnahmeZeile({ a, nr, onWeg }: { a: Aufnahme; nr: number; onWeg: () =>
         {mmss(a.dauer)}
       </span>
       <audio controls preload="metadata" src={url} className="h-9 min-w-0 flex-1" />
-      <button type="button" onClick={onWeg} aria-label={tv("Aufnahme {n} löschen", "Delete recording {n}", { n: nr })} title={t("Löschen", "Delete")} className="flex h-8 w-8 shrink-0 items-center justify-center text-[#1C120C]/45 hover:bg-[#1C120C]/6 hover:text-[#A3360F]">
-        <svg viewBox="0 0 20 20" className="h-4 w-4" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.6">
-          <path d="M4 6h12M8 9v6M12 9v6M5.5 6l1 10h7l1-10M8 6V3.5h4V6" />
-        </svg>
-      </button>
+      {onWeg && (
+        <button type="button" onClick={onWeg} aria-label={tv("Aufnahme {n} löschen", "Delete recording {n}", { n: nr })} title={t("Löschen", "Delete")} className="flex h-8 w-8 shrink-0 items-center justify-center text-[#1C120C]/45 hover:bg-[#1C120C]/6 hover:text-[#A3360F]">
+          <svg viewBox="0 0 20 20" className="h-4 w-4" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.6">
+            <path d="M4 6h12M8 9v6M12 9v6M5.5 6l1 10h7l1-10M8 6V3.5h4V6" />
+          </svg>
+        </button>
+      )}
     </li>
   );
 }

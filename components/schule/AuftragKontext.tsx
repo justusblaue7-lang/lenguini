@@ -50,9 +50,15 @@ export interface AuftragImRaum {
   boardOeffnen: (tid: string) => BoardDoc;
   boardSichern: (tid: string, doc: BoardDoc) => void;
   boardFertig: (tid: string, doc: BoardDoc) => void;
-  /** null = abgegeben */
-  abgeben: (tid: string) => Promise<Abgabefehler | null>;
+  /** null = abgegeben; `teile` aus dem Projektmodus, sonst wie die Aufgabe es vorsieht */
+  abgeben: (tid: string, teile?: AbgabeTeile) => Promise<Abgabefehler | null>;
   dateien: ShelfDoc[];
+}
+
+/** Was zur Abgabe dazugehört („Mein Ergebnis“ im Projektmodus) */
+export interface AbgabeTeile {
+  whiteboard: boolean;
+  modell: boolean;
 }
 
 const Ctx = createContext<AuftragImRaum | null>(null);
@@ -93,11 +99,11 @@ export function AuftragProvider({ code, auftrag: a, abgleich: ab, children }: { 
   useEffect(() => () => ab?.boardZu(), [ab]);
 
   const abgeben = useCallback(
-    async (tid: string): Promise<Abgabefehler | null> => {
+    async (tid: string, teile?: AbgabeTeile): Promise<Abgabefehler | null> => {
       if (!ab) return "fehler";
-      const mitModell = a.modell.an && a.aufgaben.find((t) => t.id === tid)?.bearbeitung === "modell";
+      const mitModell = a.modell.an && (teile ? teile.modell : a.aufgaben.find((t) => t.id === tid)?.bearbeitung === "modell");
       return ab.abgeben(tid, {
-        bild: async (board) => boardBild(JSON.parse(board) as BoardDoc),
+        bild: async (board) => (teile && !teile.whiteboard ? null : boardBild(JSON.parse(board) as BoardDoc)),
         modell: async () => (mitModell ? modellZusammenfassung(a.raum) : null),
       });
     },

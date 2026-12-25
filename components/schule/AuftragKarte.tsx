@@ -14,7 +14,7 @@ import { woerterIn, type Status } from "@/lib/schule/typen";
 import { TaskLang, GermanToggle } from "@/components/situation-rooms/task-lang-ui";
 import { useRoomT, useRoomTv } from "@/components/situation-rooms/room-t";
 import type { Abgabefehler } from "@/lib/schule/abgleich";
-import { useAuftrag } from "./AuftragKontext";
+import { useAuftrag, type AbgabeTeile } from "./AuftragKontext";
 import { Fassungen, useSpeicherText } from "./Fassungen";
 
 const CHIP = "rounded-[2px] px-3 py-1.5 text-[0.8rem] font-semibold transition-colors";
@@ -30,7 +30,7 @@ export function useStatusText() {
 }
 
 /** Abgeben einer Aufgabe mit Meldungen (Karte im Raum und Projektmodus) */
-export function useAbgabe(tid: string) {
+export function useAbgabe(tid: string, teile?: AbgabeTeile) {
   const t = useRoomT();
   const au = useAuftrag();
   const [busy, setBusy] = useState(false);
@@ -39,7 +39,7 @@ export function useAbgabe(tid: string) {
     if (!au) return;
     setBusy(true);
     setMeldung(null);
-    const f = await au.abgeben(tid);
+    const f = await au.abgeben(tid, teile);
     setBusy(false);
     setMeldung(f ?? "ok");
   };

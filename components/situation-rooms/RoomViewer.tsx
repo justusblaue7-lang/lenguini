@@ -35,8 +35,10 @@ import { ShelfPanel, type ShelfDoc } from "./ShelfPanel";
 import { taskIn } from "@/lib/situation-rooms/task-lang";
 import { projekteVon } from "@/lib/situation-rooms/operatoren";
 import { ProjektListe } from "./ProjektListe";
-import { FreiSchreiben, ProjektModus, pmBereiche, usePmLayout, type PmTab } from "./ProjektModus";
-import { mediumName, mediumVon } from "@/lib/situation-rooms/projekt";
+import { FreiSchreiben, ProjektModus, pmBereiche, usePmLayout, type PmTab, type PmTeil, type PmWerkzeug } from "./ProjektModus";
+import { ProjektErgebnis } from "./ProjektErgebnis";
+import { TEILE, WERKZEUGE, benutzt, gelesen, pmStandLaden, pmStandSichern, teilGewaehlt, type PmStand, type Teil, type Werkzeug } from "@/lib/situation-rooms/ergebnis";
+import { mediumVon } from "@/lib/situation-rooms/projekt";
 import { personPraefix } from "@/lib/situation-rooms/aufnahmen";
 import { AuftragAbgabe, AuftragSchreiben } from "@/components/schule/AuftragErgebnis";
 import { GermanToggle, TaskLang } from "./task-lang-ui";
@@ -189,6 +191,7 @@ export default function RoomViewer({
 
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const engineRef = useRef<Engine | null>(null);
+  const leaveInspect = useCallback(() => engineRef.current?.leaveInspect(), []);
   const markerRefs = useRef<Record<string, HTMLButtonElement | null>>({});
   const hoverRef = useRef<HTMLDivElement>(null);
   const playerRef = useRef<SVGGElement>(null);
@@ -218,7 +221,14 @@ export default function RoomViewer({
   const [arbeit, setArbeit] = useState<{ room: RoomId; id: string } | null>(startTask ? { room: roomId, id: startTask } : null);
   const [pmTab, setPmTab] = useState<PmTab>("medium");
   const pmLayout = usePmLayout();
-  const wbApi = useRef<{ fertig: () => void } | null>(null);
+  const wbApi = useRef<{ fertig: () => void; sichern: () => void } | null>(null);
+  // für die Engine (Whiteboard, Recall, Regal im Raum angeklickt): das Werkzeug wechseln
+  const pmWechsle = useRef<(w: Werkzeug) => void>(() => {});
+  // Projektmodus: gewähltes Werkzeug (null = das Bearbeitungsmedium der Aufgabe), offener Text, Ergebnis
+  const [pmWahl, setPmWahl] = useState<Werkzeug | null>(null);
+  const [pmLesen, setPmLesen] = useState<ShelfDoc | null>(null);
+  const [pmErgebnis, setPmErgebnis] = useState<{ board: BoardDoc | null } | null>(null);
+  const [pmStandHier, setPmStandHier] = useState<{ scope: string; s: PmStand } | null>(null);
   // Whiteboard der Aufgabe im Projektmodus (Auftrag: Stand beim Öffnen, wie beim großen Whiteboard)
   const [pmBoard, setPmBoard] = useState<BoardDoc | undefined>(() => (startTask && auftrag?.quelle(startTask)?.bearbeitung === "whiteboard" ? auftrag.boardOeffnen(startTask) : undefined));
   const [fokus, setFokus] = useState<{ task: string | null; n: number }>(flat && startTask ? { task: startTask, n: 1 } : { task: null, n: 0 });
@@ -279,10 +289,16 @@ export default function RoomViewer({
   const arbeitTask = arbeit?.room === roomId ? ((auftrag ? roomTasks : room.tasks).find((x) => x.id === arbeit.id) ?? null) : null;
   const pmMediumRoh = arbeitTask ? mediumVon(roomId, arbeitTask) : null;
   const pmMedium = pmMediumRoh === "modell" && !modelOn ? "raum" : pmMediumRoh === "whiteboard" && !boardOn ? "raum" : pmMediumRoh;
+  // Werkzeuge im Projektmodus: was es im Raum bzw. im Auftrag gibt (Regal im Auftrag nur mit Material)
+  const pmWerkzeuge = WERKZEUGE.filter((w) => (w === "modell" ? modelOn : w === "whiteboard" ? boardOn : w === "regal" ? !auftrag || auftrag.dateien.length > 0 : true));
+  const pmWz: Werkzeug | null = pmMedium ? (pmWahl && pmWerkzeuge.includes(pmWahl) ? pmWahl : pmMedium) : null;
   const pmAn = !!arbeitTask && !(berufShown || verlagShown || filmShown || bench || finder);
   // links der Raum selbst (Raumansicht, Stadtmodell, Modelle zum Öffnen) – sonst ruht er
-  const pmCanvas = pmAn && !failed && pmMedium !== "whiteboard" && !(pmMedium === "modell" && roomId === "frieden");
-  const pmStadtmodell = pmAn && pmMedium === "modell" && roomId === "zukunft";
+  const pmCanvas = pmAn && !failed && !pmErgebnis && (pmWz === "raum" || (pmWz === "modell" && roomId !== "frieden"));
+  const pmStadtmodell = pmAn && pmWz === "modell" && roomId === "zukunft";
+  // woraus sich das Ergebnis zusammensetzt (im Browser, je Person, Auftrag und Aufgabe)
+  const pmScope = arbeitTask ? `${auftrag ? `a-${auftrag.code}` : "frei"}:${roomId}:${arbeitTask.id}` : "";
+  const pmStand: PmStand = pmStandHier?.scope === pmScope ? pmStandHier.s : pmScope ? pmStandLaden(pmScope) : { teile: {}, texte: [] };
   const lookKey = JSON.stringify(look);
   const cityKey = JSON.stringify(city);
 
@@ -353,6 +369,9 @@ export default function RoomViewer({
               if (latest.current.pmAn) {
                 if (spot && ["whiteboard", "recall", "shelf", "verlag", "kompass"].includes(spot)) {
                   window.setTimeout(() => engineRef.current?.leaveInspect(), 0);
+                  // Whiteboard, Recall und Regal im Raum angeklickt: dieses Werkzeug nehmen
+                  const w = spot === "shelf" ? "regal" : spot;
+                  if (w === "whiteboard" || w === "recall" || w === "regal") pmWechsle.current(w);
                   return;
                 }
                 setInspecting(spot);
@@ -613,6 +632,9 @@ export default function RoomViewer({
     setHerkunft(null);
     setWord(null);
     setPmTab("medium");
+    setPmWahl(null);
+    setPmLesen(null);
+    setPmErgebnis(null);
     if (inspecting) leaveInspect();
     if (!ohneRaum) setMode("explore");
     const m = mediumVon(roomId, task);
@@ -625,6 +647,8 @@ export default function RoomViewer({
   const beende = () => {
     wbApi.current?.fertig();
     setArbeit(null);
+    setPmLesen(null);
+    setPmErgebnis(null);
     if (inspecting) leaveInspect();
     setMode("project");
     setGewaehlt(arbeitTask && !auftrag ? { room: roomId, id: arbeitTask.id } : null);
@@ -633,6 +657,37 @@ export default function RoomViewer({
   const pmBoardZu = (doc: BoardDoc) => {
     if (arbeitTask) auftrag?.boardFertig(arbeitTask.id, doc);
     boardPreview(doc).then((cv) => engineRef.current?.setBoardImage(cv));
+  };
+  const aendereStand = (f: (s: PmStand) => PmStand) => {
+    if (!pmScope) return;
+    const neu = f(pmStand);
+    if (neu === pmStand) return;
+    pmStandSichern(pmScope, neu);
+    setPmStandHier({ scope: pmScope, s: neu });
+  };
+  /** Projektmodus: anderes Werkzeug ins linke Feld – sein Teil kommt ins Ergebnis */
+  const wechsle = (w: Werkzeug) => {
+    if (!arbeitTask || !pmWerkzeuge.includes(w)) return;
+    setPmTab("medium");
+    setPmErgebnis(null);
+    if (w === pmWz) return;
+    if (pmWz === "whiteboard") wbApi.current?.fertig();
+    setPmLesen(null);
+    if (inspecting) leaveInspect();
+    if (mode === "design" && w !== "raum") setMode("explore");
+    if (w === "whiteboard") setPmBoard(auftrag ? auftrag.boardOeffnen(arbeitTask.id) : undefined);
+    if (w === "modell" && roomId === "zukunft") zeige("modell");
+    setPmWahl(w);
+    // das Regal zählt erst, wenn ein Text gelesen wird (gelesen())
+    if (w !== "regal") aendereStand((s) => benutzt(s, w));
+  };
+  useEffect(() => {
+    pmWechsle.current = wechsle;
+  });
+  const pmBoardJetzt = (): BoardDoc | null => {
+    if (!arbeitTask || !boardOn) return null;
+    wbApi.current?.sichern();
+    return auftrag ? auftrag.board(arbeitTask.id) : loadBoard(roomId);
   };
 
   // Gestaltung und Stadtmodell an die Engine geben
@@ -781,7 +836,6 @@ export default function RoomViewer({
     };
   }, []);
 
-  const leaveInspect = useCallback(() => engineRef.current?.leaveInspect(), []);
   // Recall: der Knopf öffnet das Panel (im Raum steht dafür kein eigener Gegenstand mehr)
   const openRecall = () => {
     const von = beiAufgabe();
@@ -956,7 +1010,8 @@ export default function RoomViewer({
       }
       // Projektmodus: Escape beendet ihn nicht (dafür gibt es den Knopf) – nur Auswahl und Gegenstand
       if (pmAn) {
-        if (selected) engineRef.current?.deselect();
+        if (pmErgebnis) setPmErgebnis(null);
+        else if (selected) engineRef.current?.deselect();
         else if (inspecting && !pmStadtmodell) leaveInspect();
         return;
       }
@@ -977,7 +1032,7 @@ export default function RoomViewer({
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [word, inspecting, selected, mode, ohneRaum, onClose, tutorOpen, recallOpen, shelfOpen, citySel, board, bench, finder, filmOpen, verlagShown, verlagBusy, parlShown, berufShown, pmAn, pmStadtmodell, leaveInspect]);
+  }, [word, inspecting, selected, mode, ohneRaum, onClose, tutorOpen, recallOpen, shelfOpen, citySel, board, bench, finder, filmOpen, verlagShown, verlagBusy, parlShown, berufShown, pmAn, pmStadtmodell, pmErgebnis, leaveInspect]);
 
 
   useEffect(() => {
@@ -999,6 +1054,9 @@ export default function RoomViewer({
   // Modell des Raums aus einer Aufgabe heraus öffnen
   const modelName = t(MODELL[roomId].de, MODELL[roomId].en);
   const modelText = t(MODELL[roomId].auf.de, MODELL[roomId].auf.en);
+  const werkzeugName = (w: Werkzeug) => (w === "raum" ? t("Raum", "Room") : w === "modell" ? modelName : w === "whiteboard" ? t("Whiteboard", "Whiteboard") : w === "recall" ? t("Recall", "Recall") : t("Bücherregal", "Bookshelf"));
+  const teilName = (x: Teil) => (x === "text" ? t("Text", "Text") : x === "sprechen" ? t("Aufnahmen", "Recordings") : werkzeugName(x));
+  const pmTeile = TEILE.filter((x) => x === "text" || x === "sprechen" || pmWerkzeuge.includes(x));
   const openModel = (taskId: string) => {
     // Stadtparlament und Werkbank legen sich über den Raum – man bleibt bei der Aufgabe stehen
     if (roomId === "frieden") return openParl();
@@ -1935,23 +1993,68 @@ export default function RoomViewer({
         />
       )}
       {/* Projektmodus: ohne Ablenkung an einer Aufgabe – links das Medium, rechts Aufgabe und Ergebnis */}
-      {pmAn && arbeitTask && pmMedium && (
+      {pmAn && arbeitTask && pmMedium && pmWz && (
         <ProjektModus
           task={arbeitTask}
-          mediumName={t(mediumName(roomId, pmMedium).de, mediumName(roomId, pmMedium).en)}
           layout={pmLayout}
           tab={pmTab}
           onTab={setPmTab}
           onEnde={beende}
           durchsichtig={pmCanvas}
           schreiben={auftrag ? <AuftragSchreiben tid={arbeitTask.id} /> : <FreiSchreiben key={`${roomId}:${arbeitTask.id}`} speicher={`sr-ergebnis:${roomId}:${arbeitTask.id}`} lang={lang} />}
-          unten={auftrag ? <AuftragAbgabe tid={arbeitTask.id} modell={pmMedium === "modell"} /> : undefined}
-          aufnahmeScope={`${personPraefix()}${auftrag ? `a-${auftrag.code}` : "frei"}:${roomId}:${arbeitTask.id}`}
+          aufnahmeScope={`${personPraefix()}${pmScope}`}
           aufnahmeHinweis={auftrag ? t("Aufnahmen bleiben auf diesem Gerät und gehen nicht an deine Lehrkraft.", "Recordings stay on this device and are not sent to your teacher.") : t("Aufnahmen bleiben auf diesem Gerät.", "Recordings stay on this device.")}
+          werkzeuge={pmWerkzeuge.map((w): PmWerkzeug => ({ id: w, name: werkzeugName(w) }))}
+          werkzeug={pmWz}
+          empfohlen={pmMedium}
+          onWerkzeug={wechsle}
+          teile={pmTeile.map((x): PmTeil => ({ id: x, name: teilName(x), an: teilGewaehlt(pmStand, x, pmMedium) }))}
+          onTeil={(x, an) => aendereStand((s) => ({ ...s, teile: { ...s.teile, [x]: an } }))}
+          ergebnisOffen={!!pmErgebnis}
+          onErgebnis={(offen) => setPmErgebnis(offen ? { board: pmBoardJetzt() } : null)}
+          ergebnisKnopf={auftrag && !auftrag.vorschau ? t("Ergebnis ansehen und abgeben", "View and submit your result") : t("Ergebnis ansehen", "View your result")}
+          ergebnis={
+            pmErgebnis && (
+              <ProjektErgebnis
+                roomId={roomId}
+                task={arbeitTask}
+                lang={lang}
+                teile={pmTeile.filter((x) => teilGewaehlt(pmStand, x, pmMedium))}
+                teilName={teilName}
+                text={auftrag ? auftrag.text(arbeitTask.id) : pmFreiText(roomId, arbeitTask.id)}
+                aufnahmeScope={`${personPraefix()}${pmScope}`}
+                board={pmErgebnis.board}
+                modellAn={modelOn}
+                texte={pmStand.texte}
+                hinweis={
+                  auftrag
+                    ? t("An deine Lehrkraft gehen beim Abgeben dein Text, das Whiteboard und der Stand im Modell, wenn sie angehakt sind. Aufnahmen, Recall und Notizen zu Texten bleiben auf diesem Gerät.", "When you submit, your teacher gets your text, the whiteboard and the state of the model, if ticked. Recordings, Recall and notes on texts stay on this device.")
+                    : t("Dein Ergebnis bleibt in diesem Browser.", "Your result stays in this browser.")
+                }
+                unten={auftrag ? <AuftragAbgabe tid={arbeitTask.id} teile={{ whiteboard: teilGewaehlt(pmStand, "whiteboard", pmMedium), modell: teilGewaehlt(pmStand, "modell", pmMedium) }} /> : undefined}
+              />
+            )
+          }
           medium={
-            pmMedium === "modell" && roomId === "frieden" ? (
+            pmWz === "recall" ? (
+              <RecallPanel key={`${roomId}-${lang}`} eingebettet roomId={roomId} lang={lang} onClose={() => {}} />
+            ) : pmWz === "regal" ? (
+              <>
+                <ShelfPanel
+                  eingebettet
+                  roomId={roomId}
+                  docs={auftrag?.dateien}
+                  onRead={(d) => {
+                    setPmLesen(d);
+                    aendereStand((s) => gelesen(s, d));
+                  }}
+                  onClose={() => {}}
+                />
+                {pmLesen && <PdfReader key={pmLesen.id} eingebettet doc={pmLesen} t={t} onClose={() => setPmLesen(null)} />}
+              </>
+            ) : pmWz === "modell" && roomId === "frieden" ? (
               <Stadtparlament eingebettet t={t} lang={lang} state={lengione} onState={changeLengione} onClose={() => {}} reduced={reduced} />
-            ) : pmMedium === "whiteboard" ? (
+            ) : pmWz === "whiteboard" ? (
               auftrag ? (
                 <Whiteboard
                   key={auftrag.boardKey(arbeitTask.id)}
@@ -2016,7 +2119,7 @@ export default function RoomViewer({
                       ))}
                     </div>
                   )}
-                  {pmMedium === "modell" && !pmStadtmodell && (
+                  {pmWz === "modell" && !pmStadtmodell && (
                     <button type="button" onClick={() => openModel(arbeitTask.id)} className={`${CHIP} bg-[#F26A21] text-white hover:bg-[#C65220]`}>
                       {modelText}
                     </button>
@@ -2052,6 +2155,15 @@ export default function RoomViewer({
     </TaskLang.Provider>,
     document.body,
   );
+}
+
+/** Projektmodus ohne Auftrag: der geschriebene Text (FreiSchreiben) */
+function pmFreiText(room: RoomId, id: string): string {
+  try {
+    return localStorage.getItem(`sr-ergebnis:${room}:${id}`) ?? "";
+  } catch {
+    return "";
+  }
 }
 
 /** Geh-Stick: Daumen ziehen geht, der andere Daumen sieht sich um. Ohne Text, fast durchsichtig. */

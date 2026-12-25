@@ -24,7 +24,7 @@ type State = { kind: "loading" } | { kind: "ok"; files: ShelfDoc[] } | { kind: "
 
 const title = (name: string) => name.replace(/\.pdf$/i, "").replace(/[_]+/g, " ");
 
-export function ShelfPanel({ roomId, docs, onRead, onClose }: { roomId: RoomId; /** Material eines Auftrags (Schulserver) statt des Lenguini-Regals */ docs?: ShelfDoc[]; onRead: (doc: ShelfDoc) => void; onClose: () => void }) {
+export function ShelfPanel({ roomId, docs, onRead, onClose, eingebettet = false }: { roomId: RoomId; /** Material eines Auftrags (Schulserver) statt des Lenguini-Regals */ docs?: ShelfDoc[]; onRead: (doc: ShelfDoc) => void; onClose: () => void; /** Projektmodus: füllt das linke Feld, ohne Schließen */ eingebettet?: boolean }) {
   const t = useRoomT();
   const [fetched, setState] = useState<State>({ kind: "loading" });
   const state: State = docs ? { kind: "ok", files: docs } : fetched;
@@ -67,7 +67,7 @@ export function ShelfPanel({ roomId, docs, onRead, onClose }: { roomId: RoomId; 
   };
 
   return (
-    <aside data-sr-hud data-sr-panel aria-label={t("Bücherregal", "Bookshelf")} className={`${PANEL} absolute bottom-4 right-4 top-[var(--sr-top-r,8.5rem)] flex w-[24rem] flex-col overflow-hidden phone:inset-x-2 phone:bottom-[5.25rem] phone:top-[4.75rem] phone:w-auto [@media(max-height:520px)]:!bottom-2 [@media(max-height:520px)]:!right-20 [@media(max-height:520px)]:!top-14`}>
+    <aside data-sr-hud={eingebettet ? undefined : true} data-sr-panel={eingebettet ? undefined : true} aria-label={t("Bücherregal", "Bookshelf")} className={eingebettet ? "absolute inset-y-0 left-1/2 flex w-full max-w-[40rem] -translate-x-1/2 flex-col overflow-hidden border-x border-[#1C120C]/10 bg-[#FFFBF6]" : `${PANEL} absolute bottom-4 right-4 top-[var(--sr-top-r,8.5rem)] flex w-[24rem] flex-col overflow-hidden phone:inset-x-2 phone:bottom-[5.25rem] phone:top-[4.75rem] phone:w-auto [@media(max-height:520px)]:!bottom-2 [@media(max-height:520px)]:!right-20 [@media(max-height:520px)]:!top-14`}>
       <div className="flex items-start justify-between gap-3 px-5 pt-4">
         <div>
           <p className="text-[0.7rem] font-semibold uppercase tracking-[0.2em] text-[#C65220]/80">{t("Bücherregal", "Bookshelf")}</p>
@@ -76,9 +76,11 @@ export function ShelfPanel({ roomId, docs, onRead, onClose }: { roomId: RoomId; 
             {room.letter} · {t(room.title.de, room.title.en)}
           </p>
         </div>
-        <button type="button" onClick={onClose} className="-mr-2 rounded-[2px] px-2 text-xl leading-none text-[#1C120C]/50 hover:text-[#1C120C]" aria-label={t("Schließen", "Close")}>
-          ×
-        </button>
+        {!eingebettet && (
+          <button type="button" onClick={onClose} className="-mr-2 rounded-[2px] px-2 text-xl leading-none text-[#1C120C]/50 hover:text-[#1C120C]" aria-label={t("Schließen", "Close")}>
+            ×
+          </button>
+        )}
       </div>
 
       <div className="mt-4 flex-1 overflow-y-auto px-5 pb-5">

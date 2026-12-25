@@ -8,7 +8,7 @@
 
 import { woerterIn } from "@/lib/schule/typen";
 import { useRoomT, useRoomTv } from "@/components/situation-rooms/room-t";
-import { useAuftrag } from "./AuftragKontext";
+import { useAuftrag, type AbgabeTeile } from "./AuftragKontext";
 import { useAbgabe, useStatusText } from "./AuftragKarte";
 import { Fassungen, useSpeicherText } from "./Fassungen";
 
@@ -62,11 +62,12 @@ export function AuftragSchreiben({ tid }: { tid: string }) {
   );
 }
 
-export function AuftragAbgabe({ tid, modell }: { tid: string; modell: boolean }) {
+/** `teile`: was laut „Mein Ergebnis“ mitgeht (Whiteboard-Bild, Zusammenfassung des Modells) */
+export function AuftragAbgabe({ tid, teile }: { tid: string; teile: AbgabeTeile }) {
   const t = useRoomT();
   const au = useAuftrag();
   const statusText = useStatusText();
-  const { busy, meldung, abgeben, fehlerText } = useAbgabe(tid);
+  const { busy, meldung, abgeben, fehlerText } = useAbgabe(tid, teile);
   if (!au) return null;
   const st = au.status[tid] ?? "open";
   const [label, cls] = statusText(st);
@@ -83,7 +84,7 @@ export function AuftragAbgabe({ tid, modell }: { tid: string; modell: boolean })
           </button>
         )}
       </div>
-      {modell && darf && <p className="mt-2 text-[0.78rem] leading-snug text-[#1C120C]/60">{t("Beim Abgeben bekommt deine Lehrkraft dazu eine kurze Zusammenfassung von dem, was du im Modell gemacht hast.", "When you submit, your teacher also gets a short summary of what you did in the model.")}</p>}
+      {teile.modell && au.a.modell.an && darf && <p className="mt-2 text-[0.78rem] leading-snug text-[#1C120C]/60">{t("Beim Abgeben bekommt deine Lehrkraft dazu eine kurze Zusammenfassung von dem, was du im Modell gemacht hast.", "When you submit, your teacher also gets a short summary of what you did in the model.")}</p>}
       {!au.a.offen && !fertig && <p className="mt-2 text-[0.8rem] text-[#8F3A1F]">{t("Deine Lehrkraft hat die Abgabe geschlossen.", "Your teacher has closed submissions.")}</p>}
       {au.vorschau && <p className="mt-2 text-[0.8rem] text-[#1C120C]/55">{t("Vorschau: Lernende geben hier ab.", "Preview: students submit here.")}</p>}
       {meldung && meldung !== "ok" && (

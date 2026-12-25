@@ -63,7 +63,7 @@ const TEXT_LAYER_CSS = `
 .sr-reader-note { field-sizing: content; }
 `;
 
-export function PdfReader({ doc, t, onClose }: { doc: ShelfDoc; t: (de: string, en: string) => string; onClose: () => void }) {
+export function PdfReader({ doc, t, onClose, eingebettet = false }: { doc: ShelfDoc; t: (de: string, en: string) => string; onClose: () => void; /** Projektmodus: im linken Feld statt über allem */ eingebettet?: boolean }) {
   const [pdf, setPdf] = useState<PDFDocumentProxy | null>(null);
   const [error, setError] = useState(false);
   const [tool, setTool] = useState<Tool>("mark");
@@ -207,7 +207,7 @@ export function PdfReader({ doc, t, onClose }: { doc: ShelfDoc; t: (de: string, 
   const counts = `${ann.highlights.length} ${t(ann.highlights.length === 1 ? "Markierung" : "Markierungen", ann.highlights.length === 1 ? "highlight" : "highlights")} · ${ann.notes.length} ${t(ann.notes.length === 1 ? "Notiz" : "Notizen", ann.notes.length === 1 ? "note" : "notes")}`;
 
   return (
-    <div role="dialog" aria-modal="true" aria-label={name} className="fixed inset-0 z-[130] flex flex-col bg-[#EFE8DE] text-[#1C120C]">
+    <div role={eingebettet ? "region" : "dialog"} aria-modal={eingebettet ? undefined : true} aria-label={name} className={`${eingebettet ? "absolute inset-0 z-[5]" : "fixed inset-0 z-[130]"} flex flex-col bg-[#EFE8DE] text-[#1C120C]`}>
       <style>{TEXT_LAYER_CSS}</style>
       {/* Kopfzeile */}
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#1C120C]/8 bg-[#FFFBF6]/95 px-3 py-2.5 sm:px-4">
@@ -245,7 +245,7 @@ export function PdfReader({ doc, t, onClose }: { doc: ShelfDoc; t: (de: string, 
           </div>
           <DownloadButton doc={doc} t={t} className="h-11 w-11 rounded-xl bg-white shadow-sm ring-1 ring-[#1C120C]/8" />
           <button type="button" onClick={onClose} className="h-11 rounded-xl bg-[#1C120C] px-4 text-[0.88rem] font-semibold text-white hover:bg-[#3a2a20]">
-            {t("Fertig", "Done")}
+            {eingebettet ? t("Zum Regal", "Back to the shelf") : t("Fertig", "Done")}
           </button>
         </div>
       </div>

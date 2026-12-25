@@ -169,7 +169,10 @@ export function Stadtparlament({ t, lang, state, onState, onClose, reduced, eing
   }, [eingebettet]);
 
   // Escape: erst Rückfrage oder Wahlergebnis schließen, dann die Auswahl, dann das Parlament
+  // Eingebettet (Projektmodus) nur, wenn hier etwas zu schließen ist und der Fokus nicht woanders liegt –
+  // sonst gehört Escape dem Projektmodus (etwa um das Ergebnis zu schließen)
   const escRef = useRef(() => {});
+  const nimmtEsc = useRef<() => boolean>(() => true);
   useLayoutEffect(() => {
     escRef.current = () => {
       if (ask) setAsk(null);
@@ -177,10 +180,15 @@ export function Stadtparlament({ t, lang, state, onState, onClose, reduced, eing
       else if (sel) setSel(null);
       else if (!eingebettet) onClose();
     };
+    nimmtEsc.current = () => {
+      if (!eingebettet) return true;
+      const fokus = document.activeElement;
+      return !!(ask || election || sel) && (!fokus || fokus === document.body || !!rootRef.current?.contains(fokus));
+    };
   });
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.key !== "Escape") return;
+      if (e.key !== "Escape" || !nimmtEsc.current()) return;
       e.preventDefault();
       e.stopPropagation();
       const el = e.target as HTMLElement | null;
@@ -323,20 +331,43 @@ export function Stadtparlament({ t, lang, state, onState, onClose, reduced, eing
       role={eingebettet ? "region" : "dialog"}
       aria-modal={eingebettet ? undefined : true}
       aria-label={t("Stadtparlament Lengione", "Lengione city council")}
-      className={`${eingebettet ? "absolute inset-0" : "fixed inset-0 z-[130]"} flex flex-col bg-[#F7F3EE] text-[#1C120C] outline-none transition-[opacity,transform] duration-300 ease-out ${shown ? "scale-100 opacity-100" : "scale-[0.985] opacity-0"}`}
+      className={`${eingebettet ? "absolute inset-0" : "fixed inset-0 z-[130]"} @container flex flex-col bg-[#F7F3EE] text-[#1C120C] outline-none transition-[opacity,transform] duration-300 ease-out ${shown ? "scale-100 opacity-100" : "scale-[0.985] opacity-0"}`}
     >
-      <header className="flex h-14 shrink-0 items-center gap-4 border-b border-[#1C120C]/12 bg-[#FBF8F3] px-4 stack:h-12 stack:gap-2 stack:px-3 flat:h-11 flat:gap-3 flat:px-3">
-        <div className="min-w-0 flex-1">
+      <header className="flex h-14 shrink-0 items-center gap-4 border-b border-[#1C120C]/12 bg-[#FBF8F3] px-4 stack:h-12 stack:gap-2 stack:px-3 flat:h-11 flat:gap-3 flat:px-3 @max-[46rem]:gap-2 @max-[46rem]:px-2">
+        <div className="min-w-0 flex-1 @max-[46rem]:hidden">
           <p className={`${LABEL} truncate`}>
             <span className="stack:hidden flat:hidden">{t("Rathaus von Lengione", "Lengione town hall")} · </span>
             {f.tv("{n}. Legislatur", "Term {n}", { n: state.term })}
           </p>
           <h2 className="truncate text-[1.02rem] font-bold leading-snug stack:text-[0.95rem] flat:text-[0.92rem]">{t("Stadtparlament", "City council")}</h2>
         </div>
-        <div className="w-[14rem] shrink-0 stack:w-[8.5rem] flat:w-[10rem]" title={t("Haushalt dieser Legislatur", "Budget for this term")}>
+        {/* die Bereiche des Parlaments: immer oben in der Kopfzeile */}
+        {!election && (
+          <div role="tablist" aria-label={t("Stadtparlament", "City council")} className="flex shrink-0 self-stretch [scrollbar-width:none] @max-[46rem]:min-w-0 @max-[46rem]:flex-1 @max-[46rem]:overflow-x-auto">
+            {tabs.map(([id, label]) => (
+              <button
+                key={id}
+                type="button"
+                role="tab"
+                aria-selected={tab === id}
+                onClick={() => {
+                  setTab(id);
+                  setAsk(null);
+                  if (id !== "agenda") setSel(null);
+                  toTop();
+                }}
+                className={`-mb-px whitespace-nowrap border-b-2 px-3 text-[0.84rem] font-semibold transition-colors stack:text-[0.78rem] flat:text-[0.78rem] @max-[46rem]:shrink-0 @max-[46rem]:px-2 @max-[46rem]:text-[0.78rem] ${tab === id ? "border-[#F26A21] text-[#1C120C]" : "border-transparent text-[#1C120C]/55 hover:text-[#1C120C]"}`}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+        )}
+        {election && <div className="flex-1 @min-[46rem]:hidden" />}
+        <div className="w-[14rem] shrink-0 flat:w-[10rem] @max-[64rem]:w-[9rem] @max-[46rem]:w-[3.75rem]" title={t("Haushalt dieser Legislatur", "Budget for this term")}>
           <div className="flex items-baseline justify-between gap-2 text-[0.74rem]">
-            <span className="font-semibold text-[#1C120C]/60 stack:hidden">{t("Haushalt frei", "Budget left")}</span>
-            <span className="font-bold tabular-nums stack:ml-auto">{f.eur(state.budget)}</span>
+            <span className="font-semibold text-[#1C120C]/60 stack:hidden @max-[64rem]:hidden">{t("Haushalt frei", "Budget left")}</span>
+            <span className="font-bold tabular-nums stack:ml-auto @max-[64rem]:ml-auto">{f.eur(state.budget)}</span>
           </div>
           <div className="mt-1 h-1.5 bg-[#1C120C]/10">
             <div className="h-full bg-[#1C120C] transition-[width] duration-500" style={{ width: `${(state.budget / TERM_BUDGET) * 100}%` }} />
@@ -421,25 +452,6 @@ export function Stadtparlament({ t, lang, state, onState, onClose, reduced, eing
             </div>
           ) : (
             <>
-              <div role="tablist" aria-label={t("Stadtparlament", "City council")} className="grid shrink-0 grid-cols-3 border-y border-[#1C120C]/12 px-4 stack:px-2">
-                {tabs.map(([id, label]) => (
-                  <button
-                    key={id}
-                    type="button"
-                    role="tab"
-                    aria-selected={tab === id}
-                    onClick={() => {
-                      setTab(id);
-                      setAsk(null);
-                      if (id !== "agenda") setSel(null);
-                      toTop();
-                    }}
-                    className={`-mb-px h-10 border-b-2 text-[0.84rem] font-semibold transition-colors stack:text-[0.78rem] flat:h-9 flat:text-[0.78rem] ${tab === id ? "border-[#F26A21] text-[#1C120C]" : "border-transparent text-[#1C120C]/55 hover:text-[#1C120C]"}`}
-                  >
-                    {label}
-                  </button>
-                ))}
-              </div>
               <div ref={bodyRef} className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
                 {tab === "agenda" && !sel && <Agenda f={f} state={state} intro={intro} onIntro={showIntro} onSelect={(id) => select(id, true)} labelOf={labelOf} openOwn={openOwn} />}
                 {tab === "agenda" && sel && mo && status && tally && (

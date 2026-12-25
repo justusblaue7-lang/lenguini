@@ -92,8 +92,8 @@ interface Props {
   onClose(doc: BoardDoc): void;
   /** im Projektmodus links neben dem Ergebnis: füllt sein Feld, ohne „Fertig“ und ohne eigene Aufgabenstellung */
   eingebettet?: boolean;
-  /** eingebettet: „fertig“ sichert und meldet den Stand (vor dem Verlassen des Projektmodus) */
-  apiRef?: MutableRefObject<{ fertig: () => void } | null>;
+  /** eingebettet: „fertig“ sichert und meldet den Stand (vor dem Verlassen des Projektmodus), „sichern“ speichert sofort */
+  apiRef?: MutableRefObject<{ fertig: () => void; sichern: () => void } | null>;
 }
 
 const MIN_K = 0.1;
@@ -577,11 +577,11 @@ export function Whiteboard({ roomId, boardId, letter, title, kicker, t, topic, a
   }, [onClose, key]);
   useEffect(() => {
     if (!apiRef) return;
-    apiRef.current = { fertig: close };
+    apiRef.current = { fertig: close, sichern: saveNow };
     return () => {
       apiRef.current = null;
     };
-  }, [apiRef, close]);
+  }, [apiRef, close, saveNow]);
 
   // ---------------------------------------------------------------------------
   // Zeiger
@@ -1361,19 +1361,19 @@ export function Whiteboard({ roomId, boardId, letter, title, kicker, t, topic, a
       {/* Kopfzeile */}
       <div className="pointer-events-none absolute inset-x-0 top-0 flex flex-wrap items-start justify-between gap-3 p-4 max-md:gap-2 max-md:p-2">
         <div className="pointer-events-auto flex min-w-0 items-center gap-3 rounded-2xl bg-white/95 py-2 pl-2 pr-4 max-md:gap-2 max-md:pr-2 ring-1 ring-[#1C120C]/8">
-          <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#F26A21] text-lg font-bold text-white">{letter}</span>
-          <div className="min-w-0">
+          {!eingebettet && <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#F26A21] text-lg font-bold text-white">{letter}</span>}
+          <div className={`min-w-0 ${eingebettet && !status ? "hidden" : ""}`}>
             <p className="text-[0.68rem] font-semibold uppercase tracking-[0.2em] text-[#C65220]/80">
-              <span className={status ? "max-md:hidden" : undefined}>{kicker ?? "Whiteboard"}</span>
+              <span className={status ? (eingebettet ? "hidden" : "max-md:hidden") : undefined}>{kicker ?? "Whiteboard"}</span>
               {status && (
                 <span role="status" className={`normal-case tracking-normal md:ml-2 ${status.problem ? "text-[#A3360F]" : "font-medium text-[#1C120C]/55"}`}>
                   {status.text}
                 </span>
               )}
             </p>
-            <p className="max-w-[16rem] truncate text-[0.98rem] font-semibold leading-tight max-md:max-w-[9rem]">{title}</p>
+            {!eingebettet && <p className="max-w-[16rem] truncate text-[0.98rem] font-semibold leading-tight max-md:max-w-[9rem]">{title}</p>}
           </div>
-          <div className="ml-2 flex items-center gap-0.5 border-l border-[#1C120C]/10 pl-2 max-md:ml-0 max-md:pl-1">
+          <div className={`flex items-center gap-0.5 ${eingebettet && !status ? "" : "ml-2 border-l border-[#1C120C]/10 pl-2 max-md:ml-0 max-md:pl-1"}`}>
             <IconButton label={`${t("Rückgängig", "Undo")} (${mod}+Z)`} onClick={undo} disabled={!hist.u}>
               <Icon d="M9 14 4 9l5-5M4 9h10.5a5.5 5.5 0 0 1 0 11H11" />
             </IconButton>
@@ -1546,7 +1546,7 @@ export function Whiteboard({ roomId, boardId, letter, title, kicker, t, topic, a
 
       {/* Leeres Board */}
       {empty && !draft && (
-        <div className="pointer-events-none absolute inset-0 grid place-items-center p-6 roomy:max-[1320px]:pr-[26rem] flat:pb-2 flat:pl-[7.75rem] flat:pr-[14rem] flat:pt-[4.75rem] stack:max-md:pl-[7.25rem] stack:max-md:pr-2 stack:max-md:pt-[11rem]">
+        <div className={`pointer-events-none absolute inset-0 grid place-items-center p-6 ${eingebettet ? "" : "roomy:max-[1320px]:pr-[26rem]"} flat:pb-2 flat:pl-[7.75rem] flat:pr-[14rem] flat:pt-[4.75rem] stack:max-md:pl-[7.25rem] stack:max-md:pr-2 stack:max-md:pt-[11rem]`}>
           <div className="pointer-events-auto w-full max-w-md rounded-[3px] bg-white/96 p-7 text-center ring-1 ring-[#1C120C]/8 flat:p-3.5 stack:max-md:p-4">
             <p className="text-[0.7rem] font-semibold uppercase tracking-[0.2em] text-[#C65220]/80 flat:hidden">{t("Dein Whiteboard", "Your whiteboard")}</p>
             <h2 className="mt-2 text-2xl font-semibold tracking-[-0.03em] flat:mt-0 flat:text-lg stack:max-md:text-lg stack:max-md:leading-tight">{t("Ideen sammeln, ordnen, verbinden", "Collect, organise and connect ideas")}</h2>

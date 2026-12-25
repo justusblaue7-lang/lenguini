@@ -42,7 +42,7 @@ const MARKS: RecallMark[] = ["schwer", "mittel", "leicht"];
 const ORDER: Record<RecallMark | "neu", number> = { schwer: 0, neu: 1, mittel: 2, leicht: 3 };
 
 
-export function RecallPanel({ roomId, lang, onClose }: { roomId: RoomId; lang: TargetLang; onClose: () => void }) {
+export function RecallPanel({ roomId, lang, onClose, eingebettet = false }: { roomId: RoomId; lang: TargetLang; onClose: () => void; /** Projektmodus: füllt das linke Feld, ohne Schließen */ eingebettet?: boolean }) {
   const t = useRoomT();
   const r = recallOf(useSituationState());
   const [open, setOpen] = useState<string | null>(null);
@@ -114,7 +114,7 @@ export function RecallPanel({ roomId, lang, onClose }: { roomId: RoomId; lang: T
   const current = queue?.length ? byId.get(queue[0]) : undefined;
 
   return (
-    <aside data-sr-hud data-sr-panel aria-label={t("Recall", "Recall")} className={`${PANEL} absolute bottom-4 right-4 top-[var(--sr-top-r,8.5rem)] flex w-[24rem] flex-col overflow-hidden phone:inset-x-2 phone:bottom-[5.25rem] phone:top-[4.75rem] phone:w-auto [@media(max-height:520px)]:!bottom-2 [@media(max-height:520px)]:!right-20 [@media(max-height:520px)]:!top-14`}>
+    <aside data-sr-hud={eingebettet ? undefined : true} data-sr-panel={eingebettet ? undefined : true} aria-label={t("Recall", "Recall")} className={eingebettet ? "absolute inset-y-0 left-1/2 flex w-full max-w-[40rem] -translate-x-1/2 flex-col overflow-hidden border-x border-[#1C120C]/10 bg-[#FFFBF6]" : `${PANEL} absolute bottom-4 right-4 top-[var(--sr-top-r,8.5rem)] flex w-[24rem] flex-col overflow-hidden phone:inset-x-2 phone:bottom-[5.25rem] phone:top-[4.75rem] phone:w-auto [@media(max-height:520px)]:!bottom-2 [@media(max-height:520px)]:!right-20 [@media(max-height:520px)]:!top-14`}>
       <div className="flex items-center gap-2 px-5 pt-4">
         <p className="flex-1 text-[0.7rem] font-semibold uppercase tracking-[0.2em] text-[#C65220]/80">Recall · {t(info.de, info.en)}</p>
         {!queue && (
@@ -125,9 +125,11 @@ export function RecallPanel({ roomId, lang, onClose }: { roomId: RoomId; lang: T
             PDF
           </button>
         )}
-        <button type="button" onClick={onClose} className="-mr-2 rounded-[2px] px-2 text-xl leading-none text-[#1C120C]/50 hover:text-[#1C120C]" aria-label={t("Schließen", "Close")}>
-          ×
-        </button>
+        {!eingebettet && (
+          <button type="button" onClick={onClose} className="-mr-2 rounded-[2px] px-2 text-xl leading-none text-[#1C120C]/50 hover:text-[#1C120C]" aria-label={t("Schließen", "Close")}>
+            ×
+          </button>
+        )}
       </div>
 
       {queue ? (

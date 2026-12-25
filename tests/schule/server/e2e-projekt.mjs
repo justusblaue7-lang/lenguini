@@ -1,8 +1,9 @@
 #!/usr/bin/env node
 /**
  * Ende-zu-Ende im Browser: der Projektmodus. „Aufgabe beginnen“ führt ohne Umweg in die
- * ablenkungsfreie Arbeit – links das Bearbeitungsmedium (Stadtparlament, Whiteboard), rechts Aufgabe,
- * Schreiben, Sprechen und Abgabe. Auf dem Handy wechselt man zwischen beiden Hälften.
+ * ablenkungsfreie Arbeit – links die Werkzeuge (vorgewählt das Bearbeitungsmedium: Stadtparlament,
+ * Whiteboard), rechts Aufgabe, Schreiben, Sprechen und „Mein Ergebnis“. Das Ergebnis zeigt am Ende
+ * alles zusammen, dort wird abgegeben. Auf dem Handy wechselt man zwischen beiden Hälften.
  */
 import assert from "node:assert/strict";
 import { BASIS, ablauf, auftragAnlegen, beitreten, bild, geraet, lehrkraftAnmelden, linkZu, notiz, pw, schritt, tippe, warteBis } from "./e2e-hilfe.mjs";
@@ -48,27 +49,55 @@ await ablauf("p", async () => {
   await tippe(parl.getByRole("tab", { name: "Constituencies" }));
   await parl.getByRole("tab", { name: "Constituencies", selected: true }).waitFor();
   await bild(p, "p2-stadtparlament");
-  await erg.getByText("When you submit, your teacher also gets a short summary of what you did in the model.").waitFor();
-  await tippe(erg.getByRole("button", { name: "Submit" }));
-  await erg.getByText("Submitted. Your teacher can now see your work.").waitFor();
+  schritt("Laptop: Stadtparlament links und bedienbar, Schreiben rechts");
+
+  // ── Werkzeuge frei wählen: Whiteboard und Recall zur selben Aufgabe ──────────────────────────
+  const werkzeuge = p.getByRole("toolbar", { name: "Tools" });
+  assert.deepEqual((await werkzeuge.getByRole("button").allInnerTexts()).map((x) => x.split("\n")[0].trim()), ["Room", "City council", "Whiteboard", "Recall"], "ohne Material kein Bücherregal");
+  await tippe(werkzeuge.getByRole("button", { name: /^Whiteboard/ }));
+  await p.getByRole("region", { name: /^Whiteboard – / }).waitFor();
+  await notiz(p, "42 · 37 · 21", 760, 720);
+  await p.keyboard.press("Escape");
+  await tippe(werkzeuge.getByRole("button", { name: /^Recall/ }));
+  await p.getByRole("region", { name: "Recall" }).waitFor();
+  await tippe(werkzeuge.getByRole("button", { name: /^City council/ }));
+  await parl.getByRole("tab", { name: "Agenda" }).waitFor();
+  const haken = (name) => erg.getByRole("checkbox", { name });
+  for (const n of ["Text", "Recordings", "Whiteboard", "City council", "Recall"]) assert.ok(await haken(n).isChecked(), `${n} ist im Ergebnis`);
+  await haken("Recall").uncheck();
+  await bild(p, "p3-mein-ergebnis");
+  schritt("Laptop: Whiteboard und Recall zur selben Aufgabe – was benutzt wurde, steht in „Mein Ergebnis“, abwählbar");
+
+  // ── Ergebnis als Ganzes, dort abgeben ─────────────────────────────────────────────────────────
+  await tippe(erg.getByRole("button", { name: "View and submit your result" }));
+  const blatt = p.getByRole("region", { name: "Your result" });
+  await blatt.getByText("The Leopard Party has 42 seats", { exact: false }).waitFor();
+  assert.deepEqual(await blatt.locator("h3").allInnerTexts(), ["TEXT", "RECORDINGS", "WHITEBOARD", "CITY COUNCIL"]);
+  await blatt.getByRole("img", { name: "Your whiteboard" }).waitFor();
+  await blatt.getByText("When you submit, your teacher also gets a short summary of what you did in the model.").waitFor();
+  await bild(p, "p4-ergebnis");
+  await tippe(blatt.getByRole("button", { name: "Submit" }));
+  await blatt.getByText("Submitted. Your teacher can now see your work.").waitFor();
   await warteBis(async () => (await ich(g))?.aufgaben?.aufgsitze?.status === "submitted", "abgegeben auf dem Server");
   const ab = (await ich(g)).aufgaben.aufgsitze.abgabe;
   assert.match(ab.text, /42 seats/);
-  // ohne Beschluss gibt es noch nichts zusammenzufassen; der Hinweis dazu steht trotzdem neben „Submit“
+  assert.equal(ab.bild, true, "Whiteboard war angehakt: das Bild geht mit");
+  // ohne Beschluss gibt es noch nichts zusammenzufassen
   assert.equal(ab.modell, null);
-  // Escape beendet den Projektmodus nicht
+  // Escape schließt das Ergebnis, beendet aber den Projektmodus nicht
   await p.keyboard.press("Escape");
+  await blatt.waitFor({ state: "detached" });
   await p.keyboard.press("Escape");
   assert.equal(await ende(p).count(), 1, "Escape lässt den Projektmodus offen");
   await tippe(ende(p));
   await ende(p).waitFor({ state: "detached" });
-  schritt("Laptop: Stadtparlament links und bedienbar, Schreiben rechts – abgegeben, ohne den Projektmodus zu verlassen");
+  schritt("Laptop: Das Ergebnis zeigt Text, Aufnahmen, Whiteboard und Stadtparlament zusammen – abgegeben samt Whiteboard-Bild");
 
   // ── Laptop: Whiteboard im Splitview, gespeichert beim Verlassen ───────────────────────────────
   await p.goBack();
   await p.getByRole("button", { name: "Aufgabe 2 beginnen" }).click();
   await ende(p).waitFor({ timeout: 90000 });
-  await p.getByRole("region", { name: /^Whiteboard/ }).waitFor();
+  await p.getByRole("region", { name: /^Whiteboard – / }).waitFor();
   assert.equal(await p.getByRole("button", { name: "Done" }).count(), 0, "eingebettet: kein „Fertig“");
   await notiz(p, "fair for everyone", 760, 720);
   await p.keyboard.press("Escape");
