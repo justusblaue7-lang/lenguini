@@ -29,6 +29,37 @@ export function useStatusText() {
   };
 }
 
+/** Abgeben einer Aufgabe mit Meldungen (Karte im Raum und Projektmodus) */
+export function useAbgabe(tid: string) {
+  const t = useRoomT();
+  const au = useAuftrag();
+  const [busy, setBusy] = useState(false);
+  const [meldung, setMeldung] = useState<Abgabefehler | "ok" | null>(null);
+  const abgeben = async () => {
+    if (!au) return;
+    setBusy(true);
+    setMeldung(null);
+    const f = await au.abgeben(tid);
+    setBusy(false);
+    setMeldung(f ?? "ok");
+  };
+
+  const fehlerText: Record<Abgabefehler, string> = {
+    leer: t("Schreib zuerst etwas oder arbeite am Whiteboard.", "Write something first or work on the whiteboard."),
+    geschlossen: t("Deine Lehrkraft hat die Abgabe geschlossen.", "Your teacher has closed submissions."),
+    bestanden: t("Diese Aufgabe ist schon bestanden.", "This task has already been passed."),
+    offline: t("Gerade offline – deine Arbeit ist gesichert. Gib ab, sobald du wieder online bist.", "Offline right now – your work is safe. Submit once you’re back online."),
+    konflikt: t("Entscheide oben zuerst, welche Fassung gelten soll.", "First decide above which version to keep."),
+    neuer: t("Du hast inzwischen auf einem anderen Gerät weitergearbeitet. Hier steht jetzt dein neuester Stand. Sieh ihn dir an und gib dann ab.", "You’ve since continued on another device. This is now your latest version. Check it, then submit."),
+    "zu groß": t("Das Whiteboard ist zu groß zum Speichern. Nimm bitte ein paar Bilder heraus.", "The whiteboard is too large to save. Please remove a few images."),
+    entfernt: t("Deine Lehrkraft hat diese Aufgabe entfernt. Änderungen werden nicht mehr gespeichert.", "Your teacher has removed this task. Changes are no longer saved."),
+    abgemeldet: t("Du bist auf diesem Gerät nicht mehr angemeldet. Geh zurück zur Übersicht.", "You’re no longer signed in on this device. Go back to the overview."),
+    fehler: t("Das hat nicht geklappt. Versuch es gleich noch einmal.", "That didn’t work. Please try again in a moment."),
+  };
+
+  return { busy, meldung, abgeben, fehlerText };
+}
+
 /** Im eigenen Feld nach oben rücken (scrollIntoView verschöbe auch den Raum dahinter) */
 function rolleZu(el: HTMLElement | null) {
   const feld = el?.closest<HTMLElement>("[data-rolle]");
@@ -41,6 +72,7 @@ export function AuftragKarte({
   expanded,
   focus,
   onShow,
+  onBeginnen,
   onBoard,
   onRegal,
   onModell,
@@ -53,6 +85,8 @@ export function AuftragKarte({
   /** aus der Liste gewählt: nach oben rücken – bei jeder Wahl eine neue Zahl, 0 = nicht gewählt */
   focus?: number;
   onShow?: () => void;
+  /** in den Projektmodus */
+  onBeginnen?: () => void;
   onBoard?: () => void;
   /** nur wenn die Lehrkraft Texte ins Bücherregal gestellt hat */
   onRegal?: () => void;
@@ -66,8 +100,7 @@ export function AuftragKarte({
   const au = useAuftrag();
   const statusText = useStatusText();
   const speicherText = useSpeicherText();
-  const [busy, setBusy] = useState(false);
-  const [meldung, setMeldung] = useState<Abgabefehler | "ok" | null>(null);
+  const { busy, meldung, abgeben, fehlerText } = useAbgabe(task.id);
   const karte = useRef<HTMLLIElement>(null);
   const frage = useRef<HTMLDivElement>(null);
   const gerollt = useRef(0);
@@ -99,27 +132,6 @@ export function AuftragKarte({
   const konflikt = au.konflikt(task.id);
   const speicher = speicherText(au.zustand(task.id), au.fehler(task.id));
   const art = q?.bearbeitung ?? "text";
-
-  const abgeben = async () => {
-    setBusy(true);
-    setMeldung(null);
-    const f = await au.abgeben(task.id);
-    setBusy(false);
-    setMeldung(f ?? "ok");
-  };
-
-  const fehlerText: Record<Abgabefehler, string> = {
-    leer: t("Schreib zuerst etwas oder arbeite am Whiteboard.", "Write something first or work on the whiteboard."),
-    geschlossen: t("Deine Lehrkraft hat die Abgabe geschlossen.", "Your teacher has closed submissions."),
-    bestanden: t("Diese Aufgabe ist schon bestanden.", "This task has already been passed."),
-    offline: t("Gerade offline – deine Arbeit ist gesichert. Gib ab, sobald du wieder online bist.", "Offline right now – your work is safe. Submit once you’re back online."),
-    konflikt: t("Entscheide oben zuerst, welche Fassung gelten soll.", "First decide above which version to keep."),
-    neuer: t("Du hast inzwischen auf einem anderen Gerät weitergearbeitet. Hier steht jetzt dein neuester Stand. Sieh ihn dir an und gib dann ab.", "You’ve since continued on another device. This is now your latest version. Check it, then submit."),
-    "zu groß": t("Das Whiteboard ist zu groß zum Speichern. Nimm bitte ein paar Bilder heraus.", "The whiteboard is too large to save. Please remove a few images."),
-    entfernt: t("Deine Lehrkraft hat diese Aufgabe entfernt. Änderungen werden nicht mehr gespeichert.", "Your teacher has removed this task. Changes are no longer saved."),
-    abgemeldet: t("Du bist auf diesem Gerät nicht mehr angemeldet. Geh zurück zur Übersicht.", "You’re no longer signed in on this device. Go back to the overview."),
-    fehler: t("Das hat nicht geklappt. Versuch es gleich noch einmal.", "That didn’t work. Please try again in a moment."),
-  };
 
   return (
     <li ref={karte} className={`list-none rounded-[2px] border p-4 ${fertig ? "border-[#1C120C]/10 bg-white/70" : "border-[#1C120C]/12 bg-white"}`}>
@@ -204,6 +216,11 @@ export function AuftragKarte({
       )}
 
       <div className="mt-3 flex flex-wrap gap-2">
+        {onBeginnen && !fertig && (
+          <button type="button" onClick={onBeginnen} className={`${CHIP} bg-[#F26A21] text-white hover:bg-[#C65220]`}>
+            {t("Aufgabe beginnen", "Start task")}
+          </button>
+        )}
         {onShow && (
           <button type="button" onClick={onShow} className={`${CHIP} bg-[#1C120C]/6 hover:bg-[#1C120C]/12`}>
             {expanded ? t("Im Raum zeigen", "Show in room") : t("Zur Aufgabe", "Go to the task")}

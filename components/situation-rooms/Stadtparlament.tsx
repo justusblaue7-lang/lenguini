@@ -143,7 +143,8 @@ function readIntro() {
   }
 }
 
-export function Stadtparlament({ t, lang, state, onState, onClose, reduced }: { t: T; lang: TargetLang; state: LengioneState; onState: (s: LengioneState) => void; onClose: () => void; reduced: boolean }) {
+/** `eingebettet`: im Projektmodus links neben dem Ergebnis – ohne Schließen, füllt sein Feld */
+export function Stadtparlament({ t, lang, state, onState, onClose, reduced, eingebettet = false }: { t: T; lang: TargetLang; state: LengioneState; onState: (s: LengioneState) => void; onClose: () => void; reduced: boolean; eingebettet?: boolean }) {
   const f = fmtOf(t, lang);
   const [shown, setShown] = useState(false);
   const [tab, setTab] = useState<Tab>("agenda");
@@ -162,10 +163,10 @@ export function Stadtparlament({ t, lang, state, onState, onClose, reduced }: { 
   const rootRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    rootRef.current?.focus({ preventScroll: true });
+    if (!eingebettet) rootRef.current?.focus({ preventScroll: true });
     const id = requestAnimationFrame(() => setShown(true));
     return () => cancelAnimationFrame(id);
-  }, []);
+  }, [eingebettet]);
 
   // Escape: erst Rückfrage oder Wahlergebnis schließen, dann die Auswahl, dann das Parlament
   const escRef = useRef(() => {});
@@ -174,7 +175,7 @@ export function Stadtparlament({ t, lang, state, onState, onClose, reduced }: { 
       if (ask) setAsk(null);
       else if (election) setElection(null);
       else if (sel) setSel(null);
-      else onClose();
+      else if (!eingebettet) onClose();
     };
   });
   useEffect(() => {
@@ -319,10 +320,10 @@ export function Stadtparlament({ t, lang, state, onState, onClose, reduced }: { 
     <div
       ref={rootRef}
       tabIndex={-1}
-      role="dialog"
-      aria-modal="true"
+      role={eingebettet ? "region" : "dialog"}
+      aria-modal={eingebettet ? undefined : true}
       aria-label={t("Stadtparlament Lengione", "Lengione city council")}
-      className={`fixed inset-0 z-[130] flex flex-col bg-[#F7F3EE] text-[#1C120C] outline-none transition-[opacity,transform] duration-300 ease-out ${shown ? "scale-100 opacity-100" : "scale-[0.985] opacity-0"}`}
+      className={`${eingebettet ? "absolute inset-0" : "fixed inset-0 z-[130]"} flex flex-col bg-[#F7F3EE] text-[#1C120C] outline-none transition-[opacity,transform] duration-300 ease-out ${shown ? "scale-100 opacity-100" : "scale-[0.985] opacity-0"}`}
     >
       <header className="flex h-14 shrink-0 items-center gap-4 border-b border-[#1C120C]/12 bg-[#FBF8F3] px-4 stack:h-12 stack:gap-2 stack:px-3 flat:h-11 flat:gap-3 flat:px-3">
         <div className="min-w-0 flex-1">
@@ -341,12 +342,14 @@ export function Stadtparlament({ t, lang, state, onState, onClose, reduced }: { 
             <div className="h-full bg-[#1C120C] transition-[width] duration-500" style={{ width: `${(state.budget / TERM_BUDGET) * 100}%` }} />
           </div>
         </div>
-        <button type="button" onClick={onClose} className={`${BTN} shrink-0 stack:w-9 stack:px-0`} aria-label={t("Stadtparlament schließen", "Close the city council")}>
-          <span className="stack:hidden">{t("Schließen", "Close")}</span>
-          <span aria-hidden="true" className="text-[1.1rem] leading-none">
-            ×
-          </span>
-        </button>
+        {!eingebettet && (
+          <button type="button" onClick={onClose} className={`${BTN} shrink-0 stack:w-9 stack:px-0`} aria-label={t("Stadtparlament schließen", "Close the city council")}>
+            <span className="stack:hidden">{t("Schließen", "Close")}</span>
+            <span aria-hidden="true" className="text-[1.1rem] leading-none">
+              ×
+            </span>
+          </button>
+        )}
       </header>
 
       <div className="flex min-h-0 flex-1 stack:flex-col">
@@ -410,7 +413,7 @@ export function Stadtparlament({ t, lang, state, onState, onClose, reduced }: { 
         </div>
 
         {/* Parlament */}
-        <aside className="flex w-[26rem] shrink-0 flex-col overflow-hidden border-l border-[#1C120C]/12 bg-[#FBF8F3] xl:w-[28rem] stack:min-h-0 stack:w-full stack:flex-1 stack:border-l-0 stack:border-t flat:w-[min(24rem,46vw)]">
+        <aside className={`flex ${eingebettet ? "w-[22rem] xl:w-[24rem]" : "w-[26rem] xl:w-[28rem]"} shrink-0 flex-col overflow-hidden border-l border-[#1C120C]/12 bg-[#FBF8F3] stack:min-h-0 stack:w-full stack:flex-1 stack:border-l-0 stack:border-t flat:w-[min(24rem,46vw)]`}>
           <Chamber f={f} seats={seats} votes={chamberVotes} reduced={reduced} />
           {election ? (
             <div ref={bodyRef} className="min-h-0 flex-1 overflow-y-auto border-t border-[#1C120C]/12">

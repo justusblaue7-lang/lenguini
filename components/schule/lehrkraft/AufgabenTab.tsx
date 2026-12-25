@@ -1,16 +1,21 @@
 "use client";
 
 /**
- * Aufgaben des Auftrags: je Aufgabe ein Gegenstand im Raum, Titel, Arbeitsauftrag, Tipp, Art der
- * Bearbeitung (Text, Whiteboard, Modell), Richtwert für die Länge und – für die Zielsprache –
- * eine deutsche Hilfe, die Lernende mit „Auf Deutsch“ einblenden.
+ * Aufgaben des Auftrags: je Aufgabe Operator, Bearbeitungsmedium (Raumansicht, Whiteboard, Modell),
+ * Gegenstand im Raum, Arbeitsauftrag, freiwillig Titel und Tipp, Richtwert für die Länge und – für
+ * die Zielsprache – eine deutsche Hilfe, die Lernende mit „Auf Deutsch“ einblenden. Aufgaben lassen
+ * sich selbst schreiben oder aus Lenguinis Aufgabenpool übernehmen. Lernende starten jede Aufgabe
+ * im Projektmodus: links das Medium, rechts schreiben und sprechen sie.
  */
 
 import { useState } from "react";
-import { MODELL, beispielAufgaben, nummernKurz, objekteVon } from "@/lib/schule/raum";
+import { MODELL, ausDemPool, nummernKurz, objekteVon } from "@/lib/schule/raum";
 import { GRENZEN, istVollstaendig, type AuftragAufgabe, type Bearbeitung } from "@/lib/schule/typen";
 import { neueIdBrowser } from "@/lib/schule/id";
-import { roomById } from "@/lib/situation-rooms/rooms";
+import { roomById, type RoomTask } from "@/lib/situation-rooms/rooms";
+import { AFB_NAME, OPERATOREN, OPERATOR_IDS, istOperator, nachOperator, projekteVon } from "@/lib/situation-rooms/operatoren";
+import { mediumName, mediumVon } from "@/lib/situation-rooms/projekt";
+import { taskIn } from "@/lib/situation-rooms/task-lang";
 import { EINGABE, Feld, GEFAHR, KARTE, LEISE, TEXTFELD, ZWEIT } from "../ui";
 import type { Aendere, Eingabe } from "./useAuftragBearbeiten";
 
@@ -34,14 +39,14 @@ export function AufgabenTab({ e, aendere }: { e: Eingabe; aendere: Aendere }) {
       const frei = objekte.find((o) => !x.aufgaben.some((t) => t.objekt === o.id)) ?? objekte[0];
       return { ...x, aufgaben: [...x.aufgaben, { id: neueIdBrowser(), objekt: frei.id, titel: "", auftrag: "", tipp: "", bearbeitung: "text", woerter: 0, hilfe: null }] };
     });
-  const beispiele = () => aendere((x) => ({ ...x, aufgaben: [...x.aufgaben, ...beispielAufgaben(x.raum, x.sprache, neueIdBrowser)].slice(0, GRENZEN.aufgaben) }));
+  const [pool, setPool] = useState(false);
 
   return (
     <div className="grid gap-8 lg:grid-cols-[1fr_18rem]">
       <div>
         {e.aufgaben.length === 0 && (
           <div className={`${KARTE} p-5 text-[0.95rem] leading-6 text-[#1C120C]/70`}>
-            Noch keine Aufgaben. Hängen Sie Aufgaben an die Gegenstände im Raum – Lernende finden sie dort unter derselben Nummer wie hier.
+            Noch keine Aufgaben. Schreiben Sie eigene Aufgaben oder übernehmen Sie welche aus Lenguinis Aufgabenpool. Lernende beginnen jede Aufgabe im Projektmodus: links das Medium, rechts schreiben und sprechen sie.
           </div>
         )}
         <ol className="space-y-4">
@@ -63,11 +68,12 @@ export function AufgabenTab({ e, aendere }: { e: Eingabe; aendere: Aendere }) {
           <button type="button" onClick={neu} disabled={voll} className={ZWEIT}>
             + Aufgabe
           </button>
-          <button type="button" onClick={beispiele} disabled={voll} className={ZWEIT}>
-            Lenguinis Beispielaufgaben einfügen
+          <button type="button" onClick={() => setPool(!pool)} aria-expanded={pool} className={ZWEIT}>
+            {pool ? "Aufgabenpool schließen" : "Aus Lenguinis Aufgabenpool wählen"}
           </button>
           {voll && <span className="self-center text-[0.82rem] text-[#1C120C]/55">Höchstens {GRENZEN.aufgaben} Aufgaben je Auftrag.</span>}
         </div>
+        {pool && <PoolWahl e={e} aendere={aendere} voll={voll} />}
       </div>
 
       <aside className="space-y-3 text-[0.88rem] leading-6 text-[#1C120C]/70">
@@ -94,6 +100,7 @@ export function AufgabenTab({ e, aendere }: { e: Eingabe; aendere: Aendere }) {
           })}
         </ol>
         <p className="text-[0.8rem]">Die Nummer zeigt, welche Aufgabe dort hängt – so steht sie auch im Raum. Mehrere Aufgaben am selben Gegenstand sind möglich. Gegenstände ohne Aufgabe bleiben zum Entdecken (Wörter, Texte).</p>
+        <p className="text-[0.8rem]">„Aufgabe beginnen“ führt Lernende in den Projektmodus: links das Bearbeitungsmedium (Raumansicht, Whiteboard oder {MODELL[e.raum].de}), rechts halten sie ihr Ergebnis schriftlich fest und sprechen es ein. Sprachaufnahmen bleiben auf dem Gerät.</p>
       </aside>
     </div>
   );
@@ -122,7 +129,7 @@ function AufgabeKarte({
   const [hilfeAuf, setHilfeAuf] = useState(!!t.hilfe);
   const id = (k: string) => `a${i}-${k}`;
   const arten: [Bearbeitung, string, boolean][] = [
-    ["text", "Text", true],
+    ["text", "Raumansicht", true],
     ["whiteboard", "Whiteboard", e.whiteboard.an],
     ["modell", MODELL[e.raum].de, e.modell.an],
   ];
@@ -157,9 +164,23 @@ function AufgabeKarte({
         </div>
       </div>
       {weg && <p className="mt-1 text-[0.8rem] text-[#7A2E0E]">Abgaben zu dieser Aufgabe werden danach nicht mehr angezeigt.</p>}
-      {!istVollstaendig(t) && <p className="mt-1 text-[0.82rem] text-[#7A2E0E]">Noch unvollständig: Lernende sehen die Aufgabe, sobald Titel und Arbeitsauftrag ausgefüllt sind.</p>}
+      {!istVollstaendig(t) && <p className="mt-1 text-[0.82rem] text-[#7A2E0E]">Noch unvollständig: Lernende sehen die Aufgabe, sobald der Arbeitsauftrag ausgefüllt ist.</p>}
 
       <div className="mt-3 grid gap-4 sm:grid-cols-2">
+        <Feld id={id("operator")} label="Operator">
+          <select id={id("operator")} value={t.operator ?? ""} onChange={(ev) => setze((x) => ({ ...x, operator: istOperator(ev.target.value) ? ev.target.value : undefined }))} className={EINGABE}>
+            <option value="">– ohne –</option>
+            {([1, 2, 3] as const).map((afb) => (
+              <optgroup key={afb} label={AFB_NAME[afb].de}>
+                {OPERATOR_IDS.filter((o) => OPERATOREN[o].afb === afb).map((o) => (
+                  <option key={o} value={o}>
+                    {OPERATOREN[o].de}
+                  </option>
+                ))}
+              </optgroup>
+            ))}
+          </select>
+        </Feld>
         <Feld id={id("objekt")} label="Gegenstand im Raum">
           <select id={id("objekt")} value={t.objekt} onChange={(ev) => setze((x) => ({ ...x, objekt: ev.target.value }))} className={EINGABE}>
             {objekte.map((o) => (
@@ -170,7 +191,7 @@ function AufgabeKarte({
           </select>
         </Feld>
         <fieldset>
-          <legend className="text-[0.84rem] font-semibold text-[#1C120C]/75">Bearbeitung</legend>
+          <legend className="text-[0.84rem] font-semibold text-[#1C120C]/75">Bearbeitungsmedium</legend>
           <div className="mt-1.5 flex flex-wrap gap-1.5">
             {arten.map(([k, l, an]) => (
               <label key={k} className={`rounded-[2px] border px-3 py-2.5 text-[0.88rem] font-semibold transition-colors ${!an ? "cursor-not-allowed opacity-40" : "cursor-pointer"} ${t.bearbeitung === k ? "border-[#F26A21] bg-[#FFF4EA]" : "border-[#1C120C]/15 bg-white hover:border-[#1C120C]/35"}`} title={!an ? "Im Reiter „Whiteboard & Modell“ einschalten" : undefined}>
@@ -183,7 +204,7 @@ function AufgabeKarte({
       </div>
 
       <div className="mt-4 space-y-4">
-        <Feld id={id("titel")} label={`Titel (${e.sprache === "de" ? "Deutsch" : "in der Zielsprache"})`}>
+        <Feld id={id("titel")} label={`Titel (freiwillig, ${e.sprache === "de" ? "Deutsch" : "in der Zielsprache"})`}>
           <input id={id("titel")} lang={e.sprache} value={t.titel} onChange={(ev) => setze((x) => ({ ...x, titel: ev.target.value }))} maxLength={GRENZEN.aufgabeTitel} className={EINGABE} />
         </Feld>
         <Feld id={id("auftrag")} label="Arbeitsauftrag">
@@ -220,5 +241,63 @@ function AufgabeKarte({
         )}
       </div>
     </li>
+  );
+}
+
+/** Lenguinis Aufgabenpool des Raums nach Anforderungsbereich und Operator – übernommen wird in der Zielsprache mit deutscher Hilfe */
+function PoolWahl({ e, aendere, voll }: { e: Eingabe; aendere: Aendere; voll: boolean }) {
+  const pool = projekteVon(roomById(e.raum).tasks);
+  const uebernehmen = (task: RoomTask) =>
+    aendere((x) => {
+      if (x.aufgaben.length >= GRENZEN.aufgaben) return x;
+      const neu = ausDemPool(x.raum, task, x.sprache, neueIdBrowser());
+      return {
+        ...x,
+        aufgaben: [...x.aufgaben, neu],
+        // das Medium der Aufgabe gleich einschalten
+        modell: neu.bearbeitung === "modell" && !x.modell.an ? { ...x.modell, an: true } : x.modell,
+        whiteboard: neu.bearbeitung === "whiteboard" && !x.whiteboard.an ? { ...x.whiteboard, an: true } : x.whiteboard,
+      };
+    });
+  const drin = (task: RoomTask) => {
+    const text = taskIn(e.raum, task, "body", e.sprache);
+    return e.aufgaben.some((a) => a.auftrag.trim() === text.trim());
+  };
+  return (
+    <section aria-label="Lenguinis Aufgabenpool" className={`${KARTE} mt-4 p-4 sm:p-5`}>
+      <p className="font-semibold text-[#1C120C]">Lenguinis Aufgabenpool · {roomById(e.raum).title.de}</p>
+      <p className="mt-1 text-[0.84rem] leading-5 text-[#1C120C]/65">
+        Übernommen wird {e.sprache === "de" ? "auf Deutsch" : "in der Zielsprache, mit deutscher Hilfe"}, mit Operator und Bearbeitungsmedium. Danach können Sie die Aufgabe frei anpassen. Wird das Medium dafür gebraucht, schaltet es sich ein.
+      </p>
+      {nachOperator(pool).map((g) => (
+        <div key={g.afb ?? "ohne"} className="mt-4">
+          <p className="text-[0.72rem] font-semibold uppercase tracking-[0.16em] text-[#1C120C]/50">{g.afb ? AFB_NAME[g.afb].de : "Weitere Aufgaben"}</p>
+          {g.operatoren.map((o) => (
+            <div key={o.id ?? "ohne"} className="mt-2 border-t border-[#1C120C]/10 pt-2">
+              {o.id && <p className="text-[0.84rem] font-semibold text-[#C65220]">{OPERATOREN[o.id].de}</p>}
+              <ul>
+                {o.aufgaben.map((task) => {
+                  const schon = drin(task);
+                  const m = mediumName(e.raum, mediumVon(e.raum, task));
+                  const titel = taskIn(e.raum, task, "title", "de");
+                  return (
+                    <li key={task.id} className="flex items-start gap-3 py-2">
+                      <span className="min-w-0 flex-1 text-[0.9rem] leading-6 text-[#1C120C]/85">
+                        {titel && <span className="block font-semibold">{titel}</span>}
+                        {taskIn(e.raum, task, "body", "de")}
+                        <span className="mt-0.5 block text-[0.78rem] text-[#1C120C]/50">Bearbeitungsmedium: {m.de}</span>
+                      </span>
+                      <button type="button" onClick={() => uebernehmen(task)} disabled={voll || schon} className={`${ZWEIT} shrink-0`}>
+                        {schon ? "Übernommen" : "Übernehmen"}
+                      </button>
+                    </li>
+                  );
+                })}
+              </ul>
+            </div>
+          ))}
+        </div>
+      ))}
+    </section>
   );
 }

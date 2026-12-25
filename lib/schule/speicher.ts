@@ -6,6 +6,7 @@
  */
 
 import { platzSchaffen } from "./abgleich";
+import { aufnahmenLoeschenMit } from "../situation-rooms/aufnahmen";
 import { GETEILT_RUHE, GETEILT_TAGE, TAG } from "./typen";
 
 const BETROFFEN = (k: string) => (k.startsWith("lenguini-situation-rooms") || k.startsWith("lenguini-sr-") || k.startsWith("sr-")) && !k.startsWith("sr-speed-");
@@ -81,10 +82,11 @@ export function speicherSperren() {
   if (z) z.gesperrt = true;
 }
 
-/** alle Einträge mit diesem Anfang löschen (sie beginnen mit „schule:“ – removeItem reicht sie unverändert durch) */
+/** alle Einträge mit diesem Anfang löschen (sie beginnen mit „schule:“ – removeItem reicht sie unverändert durch), auch die Sprachaufnahmen */
 function loescheAlle(praefix: string) {
   const keys = Array.from({ length: localStorage.length }, (_, i) => localStorage.key(i) ?? "");
   for (const key of keys) if (key.startsWith(praefix)) localStorage.removeItem(key);
+  void aufnahmenLoeschenMit(praefix);
 }
 
 /** Alles löschen, was diese Person in diesem Auftrag auf dem Gerät gespeichert hat */

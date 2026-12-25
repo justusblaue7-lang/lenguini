@@ -65,7 +65,7 @@ export function WhiteboardTask() {
   const task = tl.tasks.find((x) => x.id === tl.only);
   if (!task) return null;
   const txLang = tl.german ? "de" : tl.lang;
-  const operator = tl.pool ? operatorVon(tl.room, task.id) : null;
+  const operator = tl.pool ? operatorVon(task) : null;
   // Nummer der Aufgabe im Auftrag; im Aufgabenpool steht stattdessen der Operator
   const nr = tl.pool ? null : tl.tasks.indexOf(task) + 1;
   const tx = (f: "title" | "body" | "hint") => taskIn(tl.room, task, f, tl.lang, tl.german);
@@ -80,7 +80,7 @@ export function WhiteboardTask() {
       >
         {nr && <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-[#F26A21] text-[0.8rem] font-bold text-white">{nr}</span>}
         <span lang={txLang} className="min-w-0 truncate text-[0.88rem] font-semibold">
-          {tx("title")}
+          {tx("title") || (operator ? operator[txLang] : tx("body"))}
         </span>
         <span aria-hidden="true" className="text-[#1C120C]/40">
           ▾
@@ -102,9 +102,11 @@ export function WhiteboardTask() {
           </svg>
         </button>
       </div>
-      <h3 lang={txLang} className="mt-3 text-[1.02rem] font-semibold leading-snug">
-        {tx("title")}
-      </h3>
+      {tx("title") && (
+        <h3 lang={txLang} className="mt-3 text-[1.02rem] font-semibold leading-snug">
+          {tx("title")}
+        </h3>
+      )}
       <p lang={txLang} className="mt-1 whitespace-pre-line text-[0.88rem] leading-[1.45] text-[#4A2A18]">
         {tx("body")}
       </p>

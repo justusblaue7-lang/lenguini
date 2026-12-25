@@ -85,9 +85,15 @@ try {
   await lk.waitForURL(/\/lehrkraft\/auftrag\/[A-Za-z0-9_-]+$/);
   const auftragId = new URL(lk.url()).pathname.split("/").pop();
   await lk.getByRole("tab", { name: "Aufgaben (4)" }).waitFor();
-  await lk.getByLabel("Titel (in der Zielsprache)").first().fill("Plan your green city");
+  await lk.getByLabel("Titel (freiwillig, in der Zielsprache)").first().fill("Plan your green city");
   await lk.getByText("Speichert …").waitFor();
   await lk.getByText("Alle Änderungen gespeichert").waitFor();
+  // Lenguinis Aufgabenpool: die vier Beispielaufgaben sind schon übernommen
+  await lk.getByRole("button", { name: "Aus Lenguinis Aufgabenpool wählen" }).click();
+  const pool = lk.getByRole("region", { name: "Lenguinis Aufgabenpool" });
+  await pool.getByText("AFB 1 · Reproduktion").waitFor();
+  assert.equal(await pool.getByRole("button", { name: "Übernommen" }).count(), 4, "Beispielaufgaben stehen im Pool als übernommen");
+  await lk.getByRole("button", { name: "Aufgabenpool schließen" }).click();
   await bild(lk, "02-aufgaben");
   schritt("Auftrag mit Lenguinis Beispielaufgaben angelegt und geändert");
 
@@ -223,14 +229,16 @@ try {
   await zeile.getByText("Überarbeiten", { exact: true }).waitFor();
   await zeile.scrollIntoViewIfNeeded();
   await bild(h, "13-handy-uebersicht");
-  await zeile.getByRole("button", { name: /^Zur Aufgabe \d$/ }).click();
-  const antwort = h.getByRole("dialog").getByLabel("Your answer");
+  await zeile.getByRole("button", { name: /^Aufgabe \d beginnen$/ }).click();
+  // gleich im Projektmodus: auf dem Handy erst das Medium, Aufgabe und Ergebnis im zweiten Reiter
+  await h.getByRole("tab", { name: "Task and result" }).click({ timeout: 90000 });
+  const antwort = h.getByRole("dialog").getByLabel("Your result");
   await antwort.waitFor({ timeout: 90000 });
   assert.equal(await antwort.inputValue(), "In my city there are green roofs and solar panels on every school.", "Antwort vom Laptop am Handy");
   await bild(h, "14-handy-zur-aufgabe");
   await h.goBack();
   await h.getByRole("dialog").waitFor({ state: "detached" });
-  schritt("Handy: Die Übersicht zeigt die Rückmeldung und öffnet den Raum gleich bei der Aufgabe");
+  schritt("Handy: Die Übersicht zeigt die Rückmeldung und „Aufgabe beginnen“ führt gleich in den Projektmodus");
 
   // ── Abmelden löscht die Daten auf dem Gerät ──────────────────────────────────────────────
   const vorher = await h.evaluate(() => Object.keys(localStorage).filter((k) => k.startsWith("schule:")).length);

@@ -71,6 +71,7 @@ E-Mail-Adressen, Nachnamen, Klassenlisten, Geburtsdaten, Standort, Merkmale des 
 - **Speicher im Browser:** Die Arbeit liegt zusätzlich im Browser (localStorage), getrennt je Person und Auftrag. So geht bei einem Funkloch nichts verloren. „Abmelden“ löscht diese Daten sofort vom Gerät; ohne Abmelden gelten die Fristen in Abschnitt 5.
 - **Geteilte Geräte:** Beim Beitreten wählen Lernende zwischen **Mein eigenes Gerät** und **Schulgerät oder geteilt**. Eine Vorauswahl gibt es nicht.
 - **Sprachausgabe:** Sie nutzt nur Stimmen auf dem Gerät. Es werden keine Texte an Sprachdienste geschickt.
+- **Sprachaufnahmen („Sprechen“ im Projektmodus):** Lernende können ihr Ergebnis einsprechen und sich anhören. Das Mikrofon startet erst nach einem Klick auf „Aufnehmen“ und nach der Freigabe im Browser. Die Aufnahmen bleiben im Browser (IndexedDB), getrennt je Person, Auftrag und Aufgabe, höchstens zehn je Aufgabe zu je höchstens fünf Minuten. Sie gehen weder an den Schulserver noch an die Lehrkraft, an Lenguini oder an Dritte. Lernende löschen sie einzeln selbst; „Abmelden“ und die Fristen in Abschnitt 5 löschen sie mit den übrigen Daten im Browser. Die Seite darf das Mikrofon nur für sich selbst nutzen (Permissions-Policy `microphone=(self)`), die Kamera gar nicht.
 
 ## 4. Empfänger und Datenfluss
 
@@ -226,6 +227,7 @@ Von den Kriterien der Leitlinien WP 248 ist in der Regel nur eines erfüllt: Min
 > - Ihr Kind braucht kein Konto und keine E-Mail-Adresse. Es gibt nur einen Vornamen oder ein Kürzel ein.
 > - Gespeichert werden die Arbeitsergebnisse, damit die Lehrkraft sie ansehen und eine Rückmeldung geben kann. Sie werden automatisch [Frist] Tage nach der letzten Aktivität gelöscht; Ihr Kind kann sie jederzeit selbst löschen.
 > - Zu Hause speichert der Browser die Arbeit zusätzlich auf dem Gerät, das Ihr Kind benutzt. „Abmelden“ löscht sie dort.
+> - Ihr Kind kann sein Ergebnis einsprechen und sich anhören. Diese Aufnahmen bleiben auf dem Gerät und werden nicht an die Schule oder an andere übertragen.
 > - Benötigt wird ein Gerät mit aktuellem Browser (Laptop, Tablet oder Smartphone).
 >
 > Die vollständigen Datenschutzhinweise finden Sie unter [Adresse]/datenschutz. Bei Fragen wenden Sie sich an [Lehrkraft] oder an unsere/n Datenschutzbeauftragte/n [Kontakt].

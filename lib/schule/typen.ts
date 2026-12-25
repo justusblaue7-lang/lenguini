@@ -9,13 +9,18 @@
  * Schule; Lenguini und Dritte erhalten nichts.
  */
 import type { RoomId } from "../situation-rooms/rooms";
+import type { OperatorId } from "../situation-rooms/operatoren";
 import type { TargetLang } from "../situation-rooms/vocab";
 import type { Verlauf } from "./verlauf";
 
 /** Schulserver-Build? Auf lenguini.com (öffentliche Seite) gibt es keine Schulfunktionen. */
 export const SCHULE = process.env.NEXT_PUBLIC_LENGUINI_SCHULE === "1";
 
-/** Wie die Aufgabe bearbeitet wird: Text im Aufgabenfeld, am Whiteboard oder mit dem Modell des Raums */
+/**
+ * Bearbeitungsmedium im Projektmodus (links im Splitview; rechts schreiben und sprechen Lernende
+ * immer): „text“ = die Raumansicht, „whiteboard“ = das Whiteboard der Aufgabe, „modell“ = das
+ * Modell des Raums (z. B. das Stadtparlament)
+ */
 export type Bearbeitung = "text" | "whiteboard" | "modell";
 /** wie im Raum: offen → abgegeben → (überarbeiten →) bestanden; „bestanden“ setzt nur die Lehrkraft */
 export type Status = "open" | "submitted" | "revise" | "approved";
@@ -31,6 +36,9 @@ export interface AuftragAufgabe {
   id: string;
   /** Gegenstand im Raum (Spot-ID aus rooms.ts) */
   objekt: string;
+  /** KMK-Operator (fehlt bei älteren Aufträgen) */
+  operator?: OperatorId;
+  /** freiwillig – ohne Titel steht die Aufgabe unter ihrem Operator */
   titel: string;
   auftrag: string;
   /** Tipp von Lenguini ('' = keiner) */
@@ -42,8 +50,8 @@ export interface AuftragAufgabe {
   hilfe: Hilfe | null;
 }
 
-/** Lernende sehen eine Aufgabe erst mit Titel und Arbeitsauftrag – vorher ist sie ein Entwurf der Lehrkraft */
-export const istVollstaendig = (t: Pick<AuftragAufgabe, "titel" | "auftrag">) => !!t.titel.trim() && !!t.auftrag.trim();
+/** Lernende sehen eine Aufgabe erst mit Arbeitsauftrag – vorher ist sie ein Entwurf der Lehrkraft (der Titel ist freiwillig) */
+export const istVollstaendig = (t: Pick<AuftragAufgabe, "auftrag">) => !!t.auftrag.trim();
 
 export interface WhiteboardEinstellung {
   an: boolean;

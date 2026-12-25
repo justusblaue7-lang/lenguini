@@ -1,7 +1,7 @@
 "use client";
 
 import { fillRoom } from "@/lib/situation-rooms/room-i18n";
-import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type MutableRefObject, type ReactNode } from "react";
 import { flushSync } from "react-dom";
 import {
   FILLS,
@@ -90,6 +90,10 @@ interface Props {
   /** Anzeige zum Speichern in der Kopfzeile; `problem` steht zusätzlich als Hinweis unten */
   status?: { text: string; problem?: string | null } | null;
   onClose(doc: BoardDoc): void;
+  /** im Projektmodus links neben dem Ergebnis: füllt sein Feld, ohne „Fertig“ und ohne eigene Aufgabenstellung */
+  eingebettet?: boolean;
+  /** eingebettet: „fertig“ sichert und meldet den Stand (vor dem Verlassen des Projektmodus) */
+  apiRef?: MutableRefObject<{ fertig: () => void } | null>;
 }
 
 const MIN_K = 0.1;
@@ -116,7 +120,7 @@ function withText(list: BoardItem[], id: string, raw: string): BoardItem[] {
   return list.map((i) => (i === cur ? { ...cur, text } : i));
 }
 
-export function Whiteboard({ roomId, boardId, letter, title, kicker, t, topic, autoFeynman = false, brief, start, onSave, status, onClose }: Props) {
+export function Whiteboard({ roomId, boardId, letter, title, kicker, t, topic, autoFeynman = false, brief, start, onSave, status, onClose, eingebettet = false, apiRef }: Props) {
   const key = boardId ?? roomId;
   // beim Öffnen laden (das Board wird je Schlüssel neu eingehängt); leer + Vorlage → Feynman
   const [initial] = useState<BoardDoc>(() => {
@@ -571,6 +575,13 @@ export function Whiteboard({ roomId, boardId, letter, title, kicker, t, topic, a
     if (!onSaveRef.current) saveBoard(key, doc);
     onClose(doc);
   }, [onClose, key]);
+  useEffect(() => {
+    if (!apiRef) return;
+    apiRef.current = { fertig: close };
+    return () => {
+      apiRef.current = null;
+    };
+  }, [apiRef, close]);
 
   // ---------------------------------------------------------------------------
   // Zeiger
@@ -952,7 +963,10 @@ export function Whiteboard({ roomId, boardId, letter, title, kicker, t, topic, a
   // Einfügen (Bilder, Text, kopierte Elemente)
   useEffect(() => {
     const onPaste = (e: ClipboardEvent) => {
-      if ((document.activeElement as HTMLElement | null)?.isContentEditable) return;
+      const aktiv = document.activeElement as HTMLElement | null;
+      if (aktiv?.isContentEditable) return;
+      // Einfügen in ein Eingabefeld daneben (Projektmodus: das Ergebnis) gehört nicht aufs Board
+      if ((aktiv?.tagName === "TEXTAREA" || aktiv?.tagName === "INPUT") && aktiv !== pasteRef.current) return;
       const viaMenu = e.target === pasteRef.current;
       const at = viaMenu ? (pasteAt.current ?? undefined) : undefined;
       if (viaMenu) pasteRef.current?.blur();
@@ -1050,7 +1064,7 @@ export function Whiteboard({ roomId, boardId, letter, title, kicker, t, topic, a
         else if (confirmClear) setConfirmClear(false);
         else if (tool !== "select") setTool("select");
         else if (selRef.current.length) setSel([]);
-        else close();
+        else if (!eingebettet) close();
         return;
       }
       if (e.key === "Delete" || e.key === "Backspace") {
@@ -1096,7 +1110,7 @@ export function Whiteboard({ roomId, boardId, letter, title, kicker, t, topic, a
       window.removeEventListener("keydown", onKey);
       window.removeEventListener("keyup", onUp);
     };
-  }, [addChild, close, confirmClear, deleteSel, duplicate, fit, help, patchSel, redo, selectedItems, startEdit, tool, undo, zoomAt]);
+  }, [addChild, close, confirmClear, eingebettet, deleteSel, duplicate, fit, help, patchSel, redo, selectedItems, startEdit, tool, undo, zoomAt]);
 
   // ---------------------------------------------------------------------------
   // Darstellung
@@ -1119,10 +1133,10 @@ export function Whiteboard({ roomId, boardId, letter, title, kicker, t, topic, a
 
   return (
     <div
-      role="dialog"
-      aria-modal="true"
+      role={eingebettet ? "region" : "dialog"}
+      aria-modal={eingebettet ? undefined : true}
       aria-label={fillRoom(t("Whiteboard – Raum {letter}", "Whiteboard – room {letter}"), { letter })}
-      className={`fixed inset-0 z-[130] select-none bg-[#F7F3EE] text-[#1C120C] transition-[opacity,transform] duration-300 ease-out ${shown ? "scale-100 opacity-100" : "scale-[0.985] opacity-0"}`}
+      className={`${eingebettet ? "absolute inset-0" : "fixed inset-0 z-[130]"} select-none bg-[#F7F3EE] text-[#1C120C] transition-[opacity,transform] duration-300 ease-out ${shown ? "scale-100 opacity-100" : "scale-[0.985] opacity-0"}`}
       onDragOver={(e) => {
         if ([...e.dataTransfer.items].some((i) => i.kind === "file")) e.preventDefault();
       }}
@@ -1382,15 +1396,17 @@ export function Whiteboard({ roomId, boardId, letter, title, kicker, t, topic, a
               <Icon d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3" />
             </IconButton>
           </div>
-          <button type="button" onClick={close} className="rounded-2xl bg-[#1C120C] px-5 py-3 text-[0.92rem] font-semibold text-white transition hover:bg-[#3a2a20] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#F26A21]">
-            {t("Fertig", "Done")}
-          </button>
+          {!eingebettet && (
+            <button type="button" onClick={close} className="rounded-2xl bg-[#1C120C] px-5 py-3 text-[0.92rem] font-semibold text-white transition hover:bg-[#3a2a20] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#F26A21]">
+              {t("Fertig", "Done")}
+            </button>
+          )}
         </div>
       </div>
 
       {/* Aufgabenstellung */}
       <div className="pointer-events-none absolute right-4 top-[5.25rem] z-[3] flex justify-end flat:right-2 flat:top-[4.75rem] stack:max-md:left-2 stack:max-md:right-2 stack:max-md:top-[7.75rem]">
-        {brief ? brief(items) : <WhiteboardTask />}
+        {brief ? brief(items) : eingebettet ? null : <WhiteboardTask />}
       </div>
 
       {/* Werkzeuge – auf dem Handy unter der Kopfzeile, bei wenig Höhe zweispaltig */}

@@ -8,6 +8,7 @@
  * platziert die Spots über dieselben IDs.
  */
 import type { VocabKey } from "./vocab";
+import type { OperatorId } from "./operatoren";
 
 export type RoomId = "job" | "frieden" | "zukunft" | "bestseller" | "studio" | "business";
 export type L = { de: string; en: string };
@@ -20,14 +21,64 @@ export interface RoomSpot {
   vocab: VocabKey;
 }
 
+/**
+ * Womit eine Aufgabe im Projektmodus bearbeitet wird (links im Splitview, rechts stehen immer
+ * Schreiben und Sprechen): der begehbare Raum, das Modell des Raums (im Politik-Bankett das
+ * Stadtparlament) oder das Whiteboard.
+ */
+export type Medium = "raum" | "modell" | "whiteboard";
+
 export interface RoomTask {
   id: string;
+  /** leer = ohne Titel (die Aufgaben im Pool stehen unter ihrem Operator) */
   title: L;
   body: L;
-  spot: string;
-  /** Tipp von Lenguini */
+  /** Gegenstand mit Material dazu (fehlt bei Aufgaben, die den Raum als Ganzes nutzen) */
+  spot?: string;
+  /** Tipp von Lenguini (leer = keiner) */
   hint: L;
+  /** KMK-Operator (operatoren.ts) */
+  operator?: OperatorId;
+  /** Bearbeitungsmedium im Projektmodus (ohne Angabe: das Modell, wenn die Aufgabe an ihm hängt, sonst der Raum) */
+  medium?: Medium;
 }
+
+const LEER: L = { de: "", en: "" };
+
+/** Aufgabe aus dem Pool: ohne Titel und Tipp, ID aus Operator und Nummer (wie in der Textetabelle) */
+const pool = (operator: OperatorId, n: number, medium: Medium, de: string, en: string): RoomTask => ({ id: `${operator}-${n}`, operator, medium, title: LEER, body: { de, en }, hint: LEER });
+
+/**
+ * Politik-Bankett: Aufgabenpool aus der Textetabelle („B Pool“). Bearbeitet wird mit dem
+ * Stadtparlament, „gestalten“ in der Raumansicht. ES/FR in task-lang.ts.
+ */
+const FRIEDEN_POOL: RoomTask[] = [
+  pool("nennen", 1, "modell", "Nenne drei Begriffe, die du dem Themenfeld „Politik“ zuordnest.", "Name three terms that you associate with the topic of “politics”."),
+  pool("nennen", 2, "modell", "Nenne die Politikmaßnahmen, die die Lenguini-Partei umsetzen möchte.", "Name the policy measures the Lenguini Party wants to carry out."),
+  pool("wiedergeben", 1, "modell", "Öffne das Stadtparlament und gib wieder, wie die Sitzverteilung in Lengiones Stadtparlament zu Anfang der Legislaturperiode aussieht.", "Open the city council and restate how the seats in Lengione’s city council are distributed at the start of the term."),
+  pool("zusammenfassen", 1, "modell", "Fasse zusammen, wie eine Politikmaßnahme durchgesetzt werden kann.", "Summarise how a policy measure can be pushed through."),
+  pool("beschreiben", 1, "modell", "Beschreibe, wie die Einwohner in der Altstadt und im Talfeld momentan wählen würden.", "Describe how the residents of the Old Town and Valley Fields would vote at the moment."),
+  pool("darstellen", 1, "modell", "Stelle dar, wofür die Leopard-Partei und die Löwen-Partei stehen.", "Present what the Leopard Party and the Lion Party stand for."),
+  pool("analysieren", 1, "modell", "Analysiere unter Berücksichtigung der Anträge der Lenguini-Partei, in welchen Stadtteilen die Wahrscheinlichkeit für ein gesteigertes Wahlergebnis hoch ist.", "Taking the Lenguini Party’s motions into account, analyse in which districts it is likely to improve its election result."),
+  pool("erklaeren", 1, "modell", "Erkläre einem Kleinkind das Konzept einer absoluten Mehrheit am Beispiel des Stadtparlaments Lengione.", "Explain the idea of an absolute majority to a small child, using Lengione’s city council as an example."),
+  pool("vergleichen", 1, "modell", "Vergleiche Lenguinis Politikvorschläge mit den Parteiprogrammen der Löwen- und der Leopard-Partei.", "Compare Lenguini’s policy proposals with the manifestos of the Lion Party and the Leopard Party."),
+  pool("untersuchen", 1, "modell", "Untersuche die Anträge der Lenguini-Partei auf gemeinsame Themenblöcke und fasse diese begründend zusammen.", "Examine the Lenguini Party’s motions for shared themes and summarise them, giving reasons."),
+  pool("einordnen", 1, "modell", "Ordne die Anträge der Lenguini-Partei Themenblöcken zu und begründe deine Einordnung.", "Sort the Lenguini Party’s motions into themes and justify how you sorted them."),
+  pool("begruenden", 1, "modell", "Was würdest du an der Einrichtung des Rathauses von Lengione verändern? Mache zwei Vorschläge und begründe sie.", "What would you change about the furnishings of Lengione town hall? Make two suggestions and justify them."),
+  pool("beurteilen", 1, "modell", "Beurteile, wie sich die Lenguini-Partei von der Löwen-Partei abgrenzen kann.", "Assess how the Lenguini Party can set itself apart from the Lion Party."),
+  pool("bewerten", 1, "modell", "Kreiere einen eigenen Politikvorschlag für Lenguinis Partei und bewerte im Vorhinein die Chancen auf Erfolg.", "Come up with your own policy proposal for Lenguini’s party and evaluate its chances of success in advance."),
+  pool("stellungNehmen", 1, "modell", "Nimm kritisch Stellung zu den Anträgen der Lenguini-Partei. Welche Anträge können mit dem Haushaltsbudget von 2 Mio. Euro kaum umgesetzt werden?", "Take a critical stance on the Lenguini Party’s motions. Which motions can hardly be carried out with the budget of 2 million euros?"),
+  pool("eroertern", 1, "modell", "Die Lenguini-Partei ist zu Anfang unterlegen. Wäge in einer Mindmap die Pro- und Contra-Argumente des Wahlprogramms der Partei ab.", "At the start, the Lenguini Party is the underdog. In a mind map, weigh up the arguments for and against the party’s manifesto."),
+  pool("diskutieren", 1, "modell", "Diskutiere deine gewählten Anträge für die Lenguini-Partei. Erläutere, was du mit dem Haushaltsbudget von 2 Mio. Euro in Lengione erreichen möchtest.", "Discuss the motions you have chosen for the Lenguini Party. Explain what you want to achieve in Lengione with the budget of 2 million euros."),
+  pool("entwerfen", 1, "modell", "Entwirf einen eigenen Antrag für die Lenguini-Partei. Begründe deine Konzeption und lege deine Strategie dar.", "Draft your own motion for the Lenguini Party. Justify your design and set out your strategy."),
+  pool("entwickeln", 1, "modell", "Entwickle eine Strategie, wie du die Wählerstimmen für die Lenguini-Partei im Wahlkreis Talfeld steigern kannst. Formuliere deine entwickelte Strategie aus.", "Develop a strategy for winning more votes for the Lenguini Party in the Valley Fields constituency. Write out the strategy you have developed."),
+  pool("gestalten", 1, "raum", "Verlasse das Stadtparlament und widme dich dem Rathaus von Lengione. Wie könnte man den Saal gestalten, sodass alle Interessengruppen angesprochen werden? Nimm Designveränderungen vor und begründe diese.", "Leave the city council and turn to Lengione town hall. How could the hall be designed so that it appeals to all interest groups? Make design changes and justify them."),
+  pool("interpretieren", 1, "modell", "Interpretiere das Wahlergebnis nach der 1. Legislaturperiode. Was hat zum Erfolg oder Misserfolg der Lenguini-Partei beigetragen? Was könnte man in der 2. Legislaturperiode ändern?", "Interpret the election result after the first term. What contributed to the Lenguini Party’s success or failure? What could be changed in the second term?"),
+  pool("deuten", 1, "modell", "Deute das Wahlergebnis hinsichtlich der Stimmenverteilung in einem Wahlkreis deiner Wahl. Überlege dir einen Antrag, der in diesem Wahlkreis für Wählerzuwachs gesorgt hätte.", "Make sense of the election result in terms of the share of votes in a constituency of your choice. Think of a motion that would have won more voters in this constituency."),
+  pool("verallgemeinern", 1, "modell", "Durchlaufe die zweite und dritte Legislaturperiode. Was hat in allen drei Phasen zum Erfolg beigetragen?", "Play through the second and third terms. What contributed to success in all three phases?"),
+  pool("reflektieren", 1, "modell", "Durchlaufe drei Wahlperioden. Reflektiere danach, wie sich deine Strategie von der ersten bis zur dritten Phase entwickelt hat.", "Play through three terms. Then reflect on how your strategy developed from the first to the third phase."),
+  pool("problemloesen", 1, "modell", "Die Panther-Partei wurde neu gegründet und hat es in Lengiones Stadtparlament geschafft. Sie fährt einen ganz anderen Kurs als die Lenguini-Partei. Was ändert sich nun für die Umsetzung von Politikmaßnahmen?", "The Panther Party has just been founded and has made it into Lengione’s city council. It is taking a completely different course from the Lenguini Party. What changes now for getting policy measures through?"),
+];
 
 export interface RoomInfo {
   id: RoomId;
@@ -102,6 +153,7 @@ export const ROOMS: RoomInfo[] = [
     tasks: [
       {
         id: "kompass",
+        operator: "beschreiben",
         spot: "werte",
         title: { de: "Werte und Stärken", en: "Values and strengths" },
         body: {
@@ -115,6 +167,7 @@ export const ROOMS: RoomInfo[] = [
       },
       {
         id: "anzeigen",
+        operator: "vergleichen",
         spot: "stellen",
         title: { de: "Die Stellenwand", en: "The job wall" },
         body: {
@@ -128,6 +181,7 @@ export const ROOMS: RoomInfo[] = [
       },
       {
         id: "geschichte",
+        operator: "gestalten",
         spot: "lebenslauf",
         title: { de: "Lebenslauf und Anschreiben", en: "CV and cover letter" },
         body: {
@@ -141,6 +195,7 @@ export const ROOMS: RoomInfo[] = [
       },
       {
         id: "interview",
+        operator: "problemloesen",
         spot: "gespraech",
         title: { de: "Das Gespräch", en: "The interview" },
         body: {
@@ -210,58 +265,7 @@ export const ROOMS: RoomInfo[] = [
       },
     ],
     tasks: [
-      {
-        id: "interessen",
-        spot: "karte",
-        title: { de: "Interessen statt Positionen", en: "Interests, not positions" },
-        body: {
-          de: "Skizziere eine Interessenskarte: Wer ist beteiligt, was fordert jede Seite – und welches Interesse steckt hinter der Forderung?",
-          en: "Sketch a map of interests: who is involved, what does each side demand – and which interest lies behind the demand?",
-        },
-        hint: {
-          de: "Versuche, dich in die Lage der drei Parteien hineinzuversetzen, indem du die Vorteile und Chancen jedes Projekts notierst.",
-          en: "Try to put yourself in the shoes of all three parties by noting the advantages and opportunities of each project.",
-        },
-      },
-      {
-        id: "perspektive",
-        spot: "portraets",
-        title: { de: "Perspektivwechsel", en: "Switching perspectives" },
-        body: {
-          de: "Wähle die Position aus, die du am überzeugendsten findest. Schreibe eine kurze Rede, um die zwei anderen Parteien von deinem Projekt zu überzeugen.",
-          en: "Choose the position you find most convincing. Write a short speech to win the other two parties over to your project.",
-        },
-        hint: {
-          de: "Nutze zum Beginn deiner Rede sowie zum Abschluss die stärksten Argumente, die du hast.",
-          en: "Open and close your speech with the strongest arguments you have.",
-        },
-      },
-      {
-        id: "klausel",
-        spot: "vertrag",
-        title: { de: "Artikel 3", en: "Article 3" },
-        body: {
-          de: "Entwirf einen Vertragsentwurf, der die Wünsche jeder Partei berücksichtigt.",
-          en: "Draft a treaty that takes every party’s wishes into account.",
-        },
-        hint: {
-          de: "Überlege, wie die einzelnen Interessenvertreter kooperieren können, um gemeinsam von der Ideenvielfalt der Projekte zu profitieren.",
-          en: "Think about how the different stakeholders can cooperate so that together they benefit from the variety of ideas in the projects.",
-        },
-      },
-      {
-        id: "runde",
-        spot: "runde",
-        title: { de: "Die Verhandlungsrunde", en: "The negotiation round" },
-        body: {
-          de: "Eine 10-minütige Verhandlung. Dein Tutor übernimmt die Positionen der Gegenseite. Du versuchst, deine Interessen durchzusetzen.",
-          en: "A 10-minute negotiation. Your tutor takes on the positions of the other side. You try to push your interests through.",
-        },
-        hint: {
-          de: "Protokolliere den Fortschritt, der aus dem Gespräch entstanden ist. Wie stehen die Parteien zueinander verglichen mit dem Verhandlungsstart?",
-          en: "Keep minutes of the progress the talks have made. How do the parties stand towards each other compared with the start of the negotiation?",
-        },
-      },
+      ...FRIEDEN_POOL,
     ],
   },
   {
@@ -322,6 +326,7 @@ export const ROOMS: RoomInfo[] = [
     tasks: [
       {
         id: "muster",
+        operator: "nennen",
         spot: "probleme",
         title: { de: "Ideen der Bevölkerung", en: "Ideas from the people" },
         body: {
@@ -335,6 +340,7 @@ export const ROOMS: RoomInfo[] = [
       },
       {
         id: "stadt",
+        operator: "problemloesen",
         spot: "modell",
         title: { de: "Die Stadt, die funktioniert", en: "The city that works" },
         body: {
@@ -348,6 +354,7 @@ export const ROOMS: RoomInfo[] = [
       },
       {
         id: "erfindung",
+        operator: "entwickeln",
         spot: "labor",
         title: { de: "Die Erfindung", en: "The invention" },
         body: {
@@ -361,6 +368,7 @@ export const ROOMS: RoomInfo[] = [
       },
       {
         id: "tag2050",
+        operator: "beschreiben",
         spot: "fernrohr",
         title: { de: "Ein Tag im Jahr 2050", en: "A day in 2050" },
         body: {
@@ -432,6 +440,7 @@ export const ROOMS: RoomInfo[] = [
     tasks: [
       {
         id: "ersterSatz",
+        operator: "darstellen",
         spot: "brief",
         title: { de: "Die Welt deiner Geschichte", en: "The world of your story" },
         body: {
@@ -445,6 +454,7 @@ export const ROOMS: RoomInfo[] = [
       },
       {
         id: "spuren",
+        operator: "entwickeln",
         spot: "truhe",
         title: { de: "Geheimnisse", en: "Secrets" },
         body: {
@@ -458,6 +468,7 @@ export const ROOMS: RoomInfo[] = [
       },
       {
         id: "sinne",
+        operator: "gestalten",
         spot: "fenster",
         title: { de: "Mit allen Sinnen", en: "With all your senses" },
         body: {
@@ -471,6 +482,7 @@ export const ROOMS: RoomInfo[] = [
       },
       {
         id: "wendung",
+        operator: "problemloesen",
         spot: "karten",
         title: { de: "Die Wendung", en: "The twist" },
         body: {
@@ -542,6 +554,7 @@ export const ROOMS: RoomInfo[] = [
     tasks: [
       {
         id: "logline",
+        operator: "nennen",
         spot: "drehbuch",
         title: { de: "Das Konzept", en: "The concept" },
         body: {
@@ -555,6 +568,7 @@ export const ROOMS: RoomInfo[] = [
       },
       {
         id: "figur",
+        operator: "beschreiben",
         spot: "kostuem",
         title: { de: "Die Hauptfigur", en: "The protagonist" },
         body: {
@@ -568,6 +582,7 @@ export const ROOMS: RoomInfo[] = [
       },
       {
         id: "drehplan",
+        operator: "entwerfen",
         spot: "storyboard",
         title: { de: "Drehbuch und Drehorte", en: "Script and locations" },
         body: {
@@ -581,6 +596,7 @@ export const ROOMS: RoomInfo[] = [
       },
       {
         id: "klappe",
+        operator: "gestalten",
         spot: "kamera",
         title: { de: "Szene 1, Take 1", en: "Scene 1, take 1" },
         body: {
@@ -652,6 +668,7 @@ export const ROOMS: RoomInfo[] = [
     tasks: [
       {
         id: "befragen",
+        operator: "entwickeln",
         spot: "interviews",
         title: { de: "Was fehlt uns im Alltag?", en: "What’s missing in everyday life?" },
         body: {
@@ -665,6 +682,7 @@ export const ROOMS: RoomInfo[] = [
       },
       {
         id: "ideen",
+        operator: "analysieren",
         spot: "zerlegt",
         title: { de: "Zerlegen und neu denken", en: "Take apart, think anew" },
         body: {
@@ -678,6 +696,7 @@ export const ROOMS: RoomInfo[] = [
       },
       {
         id: "iterieren",
+        operator: "entwerfen",
         spot: "prototypen",
         title: { de: "Prototyp und Preis", en: "Prototype and price" },
         body: {
@@ -691,6 +710,7 @@ export const ROOMS: RoomInfo[] = [
       },
       {
         id: "pitchen",
+        operator: "problemloesen",
         spot: "pitch",
         title: { de: "Der erste Verkauf", en: "The first sale" },
         body: {

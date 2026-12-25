@@ -15,7 +15,9 @@ import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { roomById } from "@/lib/situation-rooms/rooms";
 import { setScenario, setTargetLang, situationNeuLaden } from "@/lib/situation-rooms/store";
-import { MODELL, SPRACHE_NAME } from "@/lib/schule/raum";
+import { MEDIUM_VON, MODELL, SPRACHE_NAME } from "@/lib/schule/raum";
+import { OPERATOREN } from "@/lib/situation-rooms/operatoren";
+import { mediumName } from "@/lib/situation-rooms/projekt";
 import { codeAnzeige, type AuftragOeffentlich, type IchStand, type ModellStand, type Status } from "@/lib/schule/typen";
 import { abgleichFuer, type Abgleich, type AbgleichStand } from "@/lib/schule/abgleich";
 import { modellZusammenfassung } from "@/lib/schule/modell-stand";
@@ -635,27 +637,29 @@ function Uebersicht({ a, ich, stand, oeffnet, onBetreten, onSichern }: { a: Auft
         <ol className="mt-3 space-y-2">
           {a.aufgaben.map((x, i) => {
             const s = st(x.id);
-            const spot = room.spots.find((p) => p.id === x.objekt);
+            const op = x.operator ? OPERATOREN[x.operator] : null;
+            const medium = mediumName(a.raum, MEDIUM_VON[x.bearbeitung] ?? "raum");
             const rm = ich?.aufgaben[x.id]?.rueckmeldung;
             return (
               <li key={x.id} className={`${KARTE} flex items-start gap-3 p-4`}>
                 <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-[2px] bg-[#F26A21]/12 text-[0.85rem] font-bold text-[#C65220]">{i + 1}</span>
                 <div className="min-w-0 flex-1">
                   <div className="flex items-start justify-between gap-3">
-                    <p lang={a.sprache} className="min-w-0 font-semibold leading-snug break-words">
-                      {x.titel}
+                    <p lang={a.sprache} className="min-w-0 leading-snug break-words">
+                      {x.titel ? <span className="block font-semibold">{x.titel}</span> : op && <span className="block font-semibold text-[#C65220]">{op[a.sprache]}</span>}
+                      <span className="mt-0.5 line-clamp-3 block text-[0.92rem] text-[#1C120C]/80">{x.auftrag}</span>
                     </p>
                     <span className={`shrink-0 rounded-[2px] px-2 py-0.5 text-[0.72rem] font-semibold ${STATUS[s][1]}`}>{STATUS[s][0]}</span>
                   </div>
-                  <p className="mt-0.5 text-[0.8rem] text-[#1C120C]/55">{spot ? `Am Gegenstand: ${spot.title.de}` : ""}</p>
+                  <p className="mt-1 text-[0.8rem] text-[#1C120C]/55">Bearbeitung: {medium.de}</p>
                   {rm && (
                     <div className="mt-2 border-l-2 border-[#F26A21] pl-3">
                       <p className="text-[0.8rem] font-semibold text-[#C65220]">Rückmeldung deiner Lehrkraft</p>
                       <p className="text-[0.92rem] leading-6 break-words whitespace-pre-wrap">{rm.text}</p>
                     </div>
                   )}
-                  <button type="button" onClick={() => onBetreten(null, x.id)} disabled={oeffnet || !!stand?.raum.frage} aria-label={`Zur Aufgabe ${i + 1}`} className={`${LEISE} mt-1.5 -ml-1`}>
-                    Zur Aufgabe →
+                  <button type="button" onClick={() => onBetreten(null, x.id)} disabled={oeffnet || !!stand?.raum.frage} aria-label={`Aufgabe ${i + 1} beginnen`} className={`${LEISE} mt-1.5 -ml-1`}>
+                    Aufgabe beginnen →
                   </button>
                 </div>
               </li>

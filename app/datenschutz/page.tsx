@@ -99,6 +99,16 @@ function LenguiniDatenschutz() {
         .
       </P>
 
+      <P>
+        In den Situation Rooms bleibt, was Sie dort erarbeiten (Ergebnisse,
+        Whiteboards, Gestaltung des Raums), lokal in Ihrem Browser. Im
+        Projektmodus können Sie Ihr Ergebnis einsprechen: Das Mikrofon
+        startet erst nach einem Klick auf „Aufnehmen“ und nach Ihrer
+        Freigabe im Browser. Die Aufnahmen werden ausschließlich in Ihrem
+        Browser gespeichert (IndexedDB), nicht an uns oder Dritte
+        übertragen, und lassen sich dort jederzeit löschen.
+      </P>
+
       <H2>6. Ihre Rechte</H2>
       <P>
         Sie haben jederzeit das Recht auf Auskunft über die zu Ihrer Person

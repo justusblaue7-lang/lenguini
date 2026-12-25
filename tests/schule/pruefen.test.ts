@@ -1,7 +1,11 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { auftragEingabe, dateiOrdnung, login, modellStand, passwort, sauber, schuelerName, Ungueltig } from "../../lib/schule/pruefen";
-import { MODELL, RAUM_IDS, SPRACHEN, alsRaumAufgabe, beispielAufgaben, objekteVon } from "../../lib/schule/raum";
+import { MEDIUM_VON, MODELL, RAUM_IDS, SPRACHEN, alsRaumAufgabe, ausDemPool, beispielAufgaben, objekteVon } from "../../lib/schule/raum";
+import { roomById } from "../../lib/situation-rooms/rooms";
+import { OPERATOREN } from "../../lib/situation-rooms/operatoren";
+import { mediumVon } from "../../lib/situation-rooms/projekt";
+import { taskIn } from "../../lib/situation-rooms/task-lang";
 import { CODE_ZEICHEN, GRENZEN, TAG, codeAnzeige, codeNormal, istVollstaendig, loeschtAm, woerterIn } from "../../lib/schule/typen";
 
 let n = 0;
@@ -51,9 +55,13 @@ test("auftragEingabe: lehnt Ungültiges ab", () => {
   wirft(() => auftragEingabe(basis({ aufgaben: [aufgabe({ objekt: "gibtsnicht" })] })), "Aufgabe 1");
   wirft(() => auftragEingabe(basis({ aufgaben: [aufgabe({ id: "../../etc" })] })), "Aufgabe 1: ID");
   wirft(() => auftragEingabe(basis({ aufgaben: [aufgabe({ woerter: 99999 })] })), "Aufgabe 1: Wörter");
-  // unvollständige Aufgaben gehen durch (nichts geht beim Schreiben verloren), gelten aber nicht als fertig
+  // unvollständige Aufgaben gehen durch (nichts geht beim Schreiben verloren), gelten aber nicht als fertig – der Titel ist freiwillig
   const halb = auftragEingabe(basis({ aufgaben: [aufgabe({ auftrag: "" }), aufgabe({ titel: "  " }), aufgabe()] })).aufgaben;
-  assert.deepEqual(halb.map(istVollstaendig), [false, false, true]);
+  assert.deepEqual(halb.map(istVollstaendig), [false, true, true]);
+  // Operator: bekannte bleiben, unbekannte fallen weg
+  const ops = auftragEingabe(basis({ aufgaben: [aufgabe({ operator: "analysieren" }), aufgabe({ operator: "zaubern" })] })).aufgaben;
+  assert.equal(ops[0].operator, "analysieren");
+  assert.equal("operator" in ops[1], false);
   wirft(() => auftragEingabe(basis({ bis: "2026-02-30" })), "bis");
   wirft(() => auftragEingabe(basis({ bis: "morgen" })), "bis");
   wirft(() => auftragEingabe(basis({ aufbewahrung: 99999 })), "Aufbewahrung");
@@ -74,10 +82,13 @@ test("Lenguinis Beispielaufgaben bestehen die Prüfung – in jedem Raum und jed
       for (const t of e.aufgaben) {
         assert.ok(objekteVon(raum).some((o) => o.id === t.objekt));
         if (sprache === "de") assert.equal(t.hilfe, null);
-        else assert.ok(t.hilfe?.titel, `${raum}/${sprache}: deutsche Hilfe fehlt`);
+        else assert.ok(t.hilfe?.auftrag, `${raum}/${sprache}: deutsche Hilfe fehlt`);
+        assert.ok(t.operator, `${raum}/${sprache}: Operator fehlt`);
         const rt = alsRaumAufgabe(t, sprache);
         assert.equal(rt.id, t.id);
         assert.equal(rt.spot, t.objekt);
+        assert.equal(rt.operator, t.operator);
+        assert.equal(rt.medium, MEDIUM_VON[t.bearbeitung]);
       }
       // das Modell steht an einem Gegenstand des Raums
       assert.ok(objekteVon(raum).some((o) => o.id === MODELL[raum].spot) || raum === "job" || raum === "bestseller", `${raum}: Modell-Gegenstand`);
@@ -113,4 +124,31 @@ test("Codes, Wörter, Löschfrist", () => {
   assert.equal(woerterIn("It's a well-known café, isn’t it?"), 6);
   assert.equal(woerterIn("   "), 0);
   assert.equal(loeschtAm({ aktiv: 1000, aufbewahrung: 30 }), 1000 + 30 * TAG);
+});
+
+test("Aufgabenpool: jede Aufgabe mit Operator, Medium und Text in allen Sprachen – und als Auftragsaufgabe gültig", () => {
+  for (const raum of RAUM_IDS) {
+    const room = roomById(raum);
+    const ids = new Set<string>();
+    for (const task of room.tasks) {
+      assert.ok(!ids.has(task.id), `${raum}: doppelte ID ${task.id}`);
+      ids.add(task.id);
+      assert.ok(task.operator && OPERATOREN[task.operator], `${raum}/${task.id}: Operator`);
+      for (const sprache of SPRACHEN) assert.ok(taskIn(raum, task, "body", sprache).trim(), `${raum}/${task.id}/${sprache}: Aufgabe fehlt`);
+      if (task.spot) assert.ok(objekteVon(raum).some((o) => o.id === task.spot), `${raum}/${task.id}: Gegenstand`);
+    }
+    const aufgaben = room.tasks.slice(0, 8).map((task) => ausDemPool(raum, task, "fr", neueId()));
+    const e = auftragEingabe(basis({ raum, sprache: "fr", aufgaben }));
+    assert.equal(e.aufgaben.length, aufgaben.length);
+    room.tasks.slice(0, 8).forEach((task, i) => assert.equal(MEDIUM_VON[e.aufgaben[i].bearbeitung], mediumVon(raum, task), `${raum}/${task.id}: Medium`));
+  }
+  // Politik-Bankett: der Pool aus der Textetabelle – mit dem Stadtparlament, „gestalten“ in der Raumansicht
+  const b = roomById("frieden").tasks;
+  assert.ok(b.length >= 20);
+  for (const task of b) {
+    assert.equal(task.title.de, "");
+    assert.equal(mediumVon("frieden", task), task.operator === "gestalten" ? "raum" : "modell", task.id);
+    assert.ok(taskIn("frieden", task, "body", "es") !== task.body.en, `${task.id}: Spanisch fehlt`);
+    assert.ok(taskIn("frieden", task, "body", "fr") !== task.body.en, `${task.id}: Französisch fehlt`);
+  }
 });

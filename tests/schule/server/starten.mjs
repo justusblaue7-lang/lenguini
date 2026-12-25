@@ -8,6 +8,7 @@
  *   leser      Bücherregal mit Scans, gedrehten, langen und geschützten PDFs
  *   werkzeuge  alle Räume mit allen Werkzeugen, auf Laptop und Handy, mit und ohne 3D
  *   geraete    Gerätewechsel, zwei Fenster, Funkloch, geteilte Geräte
+ *   projekt    Projektmodus: Stadtparlament und Whiteboard neben dem Ergebnis, Abgabe, Handy
  * Die Browser-Tests brauchen Playwright.
  *
  *   npm run build:schule && npm run test:schule:server
@@ -100,6 +101,7 @@ const LAEUFE = [
   ["leser", "Bücherregal", ["tests/schule/server/e2e-leser.mjs"]],
   ["werkzeuge", "Räume und Werkzeuge", ["tests/schule/server/e2e-werkzeuge.mjs"]],
   ["geraete", "Geräte", ["tests/schule/server/e2e-geraete.mjs"]],
+  ["projekt", "Projektmodus", ["tests/schule/server/e2e-projekt.mjs"]],
 ];
 const unbekannt = nur.filter((n) => !LAEUFE.some(([name]) => name === n));
 if (unbekannt.length) {

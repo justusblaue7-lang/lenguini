@@ -5,6 +5,7 @@
 import type { RoomId } from "../situation-rooms/rooms";
 import type { TargetLang } from "../situation-rooms/vocab";
 import { istObjekt, RAUM_IDS, SPRACHEN } from "./raum";
+import { istOperator } from "../situation-rooms/operatoren";
 import { AUFBEWAHRUNG, GRENZEN, type AuftragAufgabe, type AuftragEingabe, type Bearbeitung, type DateiOrdnung, type Hilfe, type ModellStand, type Status } from "./typen";
 import { textNormal } from "./verlauf";
 
@@ -85,7 +86,7 @@ function hilfe(v: unknown, feld: string): Hilfe | null {
 
 const BEARBEITUNG: Bearbeitung[] = ["text", "whiteboard", "modell"];
 
-/** Titel und Arbeitsauftrag dürfen fehlen: So geht beim Schreiben nichts verloren (siehe istVollstaendig) */
+/** Titel und Arbeitsauftrag dürfen fehlen: So geht beim Schreiben nichts verloren (siehe istVollstaendig). Unbekannte Operatoren fallen weg. */
 export function aufgabe(v: unknown, raum: RoomId, i: number, ids: Set<string>): AuftragAufgabe {
   if (!v || typeof v !== "object") throw new Ungueltig(`aufgabe${i}`, `Aufgabe ${i + 1} fehlt`);
   const a = v as Record<string, unknown>;
@@ -99,6 +100,7 @@ export function aufgabe(v: unknown, raum: RoomId, i: number, ids: Set<string>): 
   return {
     id: aid,
     objekt,
+    ...(istOperator(a.operator) ? { operator: a.operator } : {}),
     titel: sauber(a.titel, GRENZEN.aufgabeTitel, `${feld}: Titel`, { leer: true }),
     auftrag: sauber(a.auftrag, GRENZEN.aufgabeAuftrag, `${feld}: Arbeitsauftrag`, { zeilen: true, leer: true }),
     tipp: sauber(a.tipp, GRENZEN.aufgabeTipp, `${feld}: Tipp`, { zeilen: true, leer: true }),

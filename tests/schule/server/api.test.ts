@@ -265,14 +265,14 @@ test("Material ordnen und umbenennen – unabhängig vom Speichern des Inhalts",
   assert.equal((await holeAuftrag()).dateien.length, 1);
 });
 
-test("Unfertige Aufgaben werden gespeichert, Lernende sehen sie erst mit Titel und Arbeitsauftrag", { skip: !BASIS }, async () => {
+test("Unfertige Aufgaben werden gespeichert, Lernende sehen sie erst mit Arbeitsauftrag (der Titel ist freiwillig)", { skip: !BASIS }, async () => {
   const x = await holeAuftrag();
-  const halb = { id: "aufgabeA4", objekt: "modell", titel: "", auftrag: "Noch ohne Titel", tipp: "", bearbeitung: "text", woerter: 0, hilfe: null };
+  const halb = { id: "aufgabeA4", objekt: "modell", titel: "Noch ohne Auftrag", auftrag: "", tipp: "", bearbeitung: "text", woerter: 0, hilfe: null };
   const sieht = async () => (await mia.get<{ auftrag: Auftrag }>(`/api/schule/a/${a.code}`)).daten.auftrag.aufgaben.map((t) => t.id);
   assert.equal((await admin.put(`/api/schule/auftraege/${a.id}`, { ...inhaltVon(x), aufgaben: [...x.aufgaben, halb] })).status, 200);
   assert.equal((await holeAuftrag()).aufgaben.length, 4);
   assert.deepEqual(await sieht(), ["aufgabeA1", "aufgabeA2", "aufgabeA3"]);
-  assert.equal((await admin.put(`/api/schule/auftraege/${a.id}`, { ...inhaltVon(x), aufgaben: [...x.aufgaben, { ...halb, titel: "Fertig" }] })).status, 200);
+  assert.equal((await admin.put(`/api/schule/auftraege/${a.id}`, { ...inhaltVon(x), aufgaben: [...x.aufgaben, { ...halb, titel: "", auftrag: "Fertig, auch ohne Titel" }] })).status, 200);
   assert.deepEqual(await sieht(), ["aufgabeA1", "aufgabeA2", "aufgabeA3", "aufgabeA4"]);
   assert.equal((await admin.put(`/api/schule/auftraege/${a.id}`, inhaltVon(x))).status, 200);
 });

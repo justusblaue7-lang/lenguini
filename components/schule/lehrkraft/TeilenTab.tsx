@@ -104,7 +104,7 @@ export function TeilenTab({ a, e, aendere, onAuftrag }: { a: Auftrag; e: Eingabe
         {e.aufgaben.length === unfertig && <Meldung>Dieser Auftrag hat noch keine {unfertig ? "vollständigen " : ""}Aufgaben. Lernende sehen dann nur den Raum.</Meldung>}
         {unfertig > 0 && unfertig < e.aufgaben.length && (
           <Meldung>
-            {unfertig === 1 ? "Eine Aufgabe ist noch unvollständig. Lernende sehen sie" : `${unfertig} Aufgaben sind noch unvollständig. Lernende sehen sie`} erst mit Titel und Arbeitsauftrag.
+            {unfertig === 1 ? "Eine Aufgabe ist noch unvollständig. Lernende sehen sie" : `${unfertig} Aufgaben sind noch unvollständig. Lernende sehen sie`} erst mit Arbeitsauftrag.
           </Meldung>
         )}
 

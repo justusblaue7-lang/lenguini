@@ -2,9 +2,9 @@
 /**
  * Ende-zu-Ende im Browser: alle sechs Räume mit allen Werkzeugen, auf Laptop und Handy. Wer aus einer
  * Aufgabe heraus ans Whiteboard, ans Bücherregal, ans Modell, zu Lenguini oder zu Recall geht, steht
- * danach wieder bei genau dieser Aufgabe. „Zur Aufgabe“ in der Übersicht öffnet den Raum gleich bei
- * ihr. Dazu derselbe Auftrag ohne 3D-Raum: gewollt (Link in der Übersicht) und weil der Browser kein
- * WebGL hat.
+ * danach wieder bei genau dieser Aufgabe. „Aufgabe beginnen“ in der Übersicht führt gleich in den
+ * Projektmodus dieser Aufgabe (Medium links, Ergebnis rechts). Dazu derselbe Auftrag ohne 3D-Raum:
+ * gewollt (Link in der Übersicht) und weil der Browser kein WebGL hat.
  *
  *   LENGUINI_E2E_RAEUME=job,studio   nur diese Räume
  */
@@ -55,10 +55,25 @@ const beiAufgabe2 = (p, raum) =>
     const oben = document.elementFromPoint(t.left + 6, t.top + t.height / 2);
     return t.top >= r.top && t.top < r.top + 120 && !!oben && karte.contains(oben) && document.querySelector("[role=dialog]").scrollTop === 0;
   }, `aufg${raum}2`);
-/** „Zur Aufgabe“ in der Übersicht öffnet den Raum (oder die Liste ohne 3D) gleich bei Aufgabe 2 */
-const ausDerUebersicht = async (p, raum) => {
-  await p.getByRole("button", { name: "Zur Aufgabe 2" }).click();
-  await warteBis(() => beiAufgabe2(p, raum), `aus der Übersicht zu Aufgabe 2 (${raum})`, 90000);
+/**
+ * „Aufgabe beginnen“ in der Übersicht führt gleich in den Projektmodus von Aufgabe 2 – mit der Antwort,
+ * die schon auf dem Server liegt. „Projektmodus beenden“ führt zur Liste der Aufgaben.
+ */
+const ausDerUebersicht = async (p, raum, antwort) => {
+  await p.getByRole("button", { name: "Aufgabe 2 beginnen" }).click();
+  const ende = p.getByRole("button", { name: /^Leave( project mode)?$/ });
+  await ende.waitFor({ timeout: 90000 });
+  // Handy: erst das Medium, Aufgabe und Ergebnis im zweiten Reiter
+  const reiter = p.getByRole("tab", { name: "Task and result" });
+  if (await reiter.isVisible()) await tippe(reiter);
+  const erg = p.getByRole("region", { name: "Task and result" });
+  await erg.getByText("Use everything: write three sentences").waitFor({ state: "attached" });
+  await warteBis(async () => (await erg.getByRole("textbox", { name: "Your result" }).inputValue()) === antwort, `Projektmodus von Aufgabe 2 mit der Antwort (${raum})`);
+  // ablenkungsfrei: über dem Raum liegt der Projektmodus – oben links steht nicht mehr das Raum-Menü, sondern seine Kopfzeile
+  assert.ok(await p.evaluate(() => !!document.elementFromPoint(20, 20)?.closest("header")), "Kopfzeile des Projektmodus oben");
+  await bild(p, `w-${raum}-projektmodus-${p.viewportSize()?.width ?? 0}`);
+  await tippe(ende);
+  await ende.waitFor({ state: "detached" });
 };
 const zurueck = (p, raum, wovon) => warteBis(() => beiAufgabe2(p, raum), `nach „${wovon}“ zurück bei Aufgabe 2 (${raum})`);
 const karte = (p, raum) => p.locator("li", { has: p.locator(`#antwort-aufg${raum}2`) });
@@ -142,11 +157,11 @@ await ablauf("w", async () => {
     await regal(p).waitFor();
     await tippe(p.getByRole("tab", { name: "Explore" }));
     await p.goBack();
-    await ausDerUebersicht(p, raum);
+    await ausDerUebersicht(p, raum, "I read the text, I used the whiteboard and I tried the model. It was fun.");
     await p.waitForTimeout(1500);
     await bild(p, b("6-aus-der-uebersicht"));
     await g.ctx.close();
-    schritt(`${raum}: Text, Whiteboard, „${modell}“, Recall und Lenguini führen zurück zur Aufgabe`);
+    schritt(`${raum}: Text, Whiteboard, „${modell}“, Recall und Lenguini führen zurück zur Aufgabe; „Aufgabe beginnen“ in den Projektmodus`);
   }
 
   // ── Handy, hoch und quer ───────────────────────────────────────────────────────────────────
@@ -272,7 +287,7 @@ await ablauf("w", async () => {
     await p.keyboard.press("Escape");
     await p.getByText("Deine Aufgaben").waitFor();
     if (art === "flach") assert.equal(await p.getByRole("dialog").count(), 0, "der Raum ist zu");
-    await ausDerUebersicht(p, raum);
+    await ausDerUebersicht(p, raum, "This works without a 3D room, too.");
     if (art === "flach") await p.getByText("You’re working without the 3D room.").waitFor({ state: "attached" });
     await bild(p, b("8-aus-der-uebersicht"));
     await g.ctx.close();
