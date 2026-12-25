@@ -4,9 +4,9 @@ import { model } from "../models";
 import { piece, potted, prop } from "./common";
 import { shell, trims, gridWindow, door, mount, curtain, panelFrame, pilaster, coffers, rosette, onWall, type Opening, type Side } from "../architecture";
 import { clothTable, coffeeTable, table } from "../furniture";
-import { fireplace, picture, globe, globeTexture, doveStatue, tableFlag, sheet, pen, hourglass } from "../props";
+import { fireplace, picture, globe, globeTexture, tableFlag, sheet, pen, hourglass } from "../props";
 import { documentTex, marble, ornamentCarpet } from "../textures";
-import { parties, partyFlagTex, partyPosterTex } from "../props-politics";
+import { parties, partyFlagTex } from "../props-politics";
 import { lakeTerrace, OUTSIDE_DEF } from "./outside";
 import type { RoomBuilder, RoomCtx } from "../ctx";
 import { mobileWhiteboard, boardView, BOARD_ASPECT } from "../props-board";
@@ -38,7 +38,8 @@ export const buildFrieden: RoomBuilder = (ctx) => {
   const marbleM = mat("#ffffff", { map: marble(3) });
 
   ctx.root.add(trims(shellSpec, { base: cream, baseH: 0.22, crown: cream, crownH: 0.3 }));
-  boiserie(ctx, W, D, H, openings, gold, cream);
+  // Feld für das große Raumbild an der Nordwand: dort keine Felder und Pilaster
+  boiserie(ctx, W, D, H, openings, gold, cream, { side: "n", at: 0, w: 6.0 });
 
   // Fenster mit Samtvorhängen
   for (const z of winZ) {
@@ -136,28 +137,19 @@ export const buildFrieden: RoomBuilder = (ctx) => {
   ctx.place(item(tray, { vocab: "teaSet", block: false, noBlob: true }), -5.0, 0, 0.5, { y: 0.45 });
   ctx.spot("runde", sand, { eye: [-3.55, 1.38, 0.95], look: [-5.0, 0.58, 0.05] });
 
-  // Nordwand: die drei Wahlplakate (Tiger, Leopard, Löwe), darunter Sofa und Konsole;
-  // das große Bild hängt gegenüber an der Südwand
-  const big = picture(1.9, 1.35, { frame: gold, art: ctx.artSlot(1.9 / 1.35, 7), ornate: true });
-  mount(ctx.root, item(big, { vocab: "painting", block: false, noBlob: true }), { w: W, d: D }, "s", 2.8, 2.7, 0.0);
-  const posters = group();
-  const frameDark = mat("#2a211c");
-  P.forEach((pa, i) => {
-    const pic = picture(1.2, 1.68, { frame: frameDark, art: mat("#ffffff", { map: partyPosterTex(pa, t) }) });
-    pic.position.set((i - 1) * 2.8, 0, 0);
-    posters.add(pic);
-  });
-  mount(ctx.root, item(posters, { vocab: "poster", block: false, noBlob: true }), { w: W, d: D }, "n", 0, 2.6, 0.0);
-  ctx.spot("portraets", posters, { eye: [0, 1.75, -0.2], look: [0, 2.45, -D / 2] });
+  // Nordwand: ein breites Foto über dem Sofa (im Gestalten austauschbar)
+  // die beiden Gemälde in den Feldern neben dem Kamin
+  prop(ctx, "fancy_picture_frame_01", "painting", [-W / 2 + 0.05, 2.02, -2.0], Math.PI / 2, { scale: 2.05 });
+  prop(ctx, "fancy_picture_frame_02", "painting", [-W / 2 + 0.1, 1.82, 2.0], Math.PI / 2, { scale: 1.75 });
+  const big = picture(5.0, 2.62, { frame: gold, art: ctx.artSlot(5.0 / 2.62, 7, "saeulen"), depth: 0.05 });
+  mount(ctx.root, item(big, { vocab: "painting", block: false, noBlob: true }), { w: W, d: D }, "n", 0, 2.85, 0.0);
   piece(ctx, "Sofa_01", { vocab: "sofa", movable: true, id: "sofa" }, 0, -D / 2 + 0.62, 0, { tint: mat("#ece2cd"), scale: 1.28 });
   piece(ctx, "ClassicConsole_01", { vocab: "sideTable" }, -2.75, -D / 2 + 0.36, 0, { scale: [0.95, 0.95, 0.95], ssr: true });
   prop(ctx, "antique_ceramic_vase_01", "vase", [-2.75, 0.9, -D / 2 + 0.36], 0.4, { scale: 1.15 });
   prop(ctx, "brass_candleholders", "candlestick", [-3.2, 0.9, -D / 2 + 0.36], 0, { part: 0, swap: { flame } });
   prop(ctx, "brass_candleholders", "candlestick", [-2.3, 0.9, -D / 2 + 0.36], 0, { part: 0, swap: { flame } });
   piece(ctx, "vintage_grandfather_clock_01", { vocab: "grandfatherClock" }, 5.15, -D / 2 + 0.28, 0, { scale: 1.12 });
-  // Gemälde in den Feldern neben dem Kamin, der Löwe auf dem Sockel
-  prop(ctx, "fancy_picture_frame_01", "painting", [-W / 2 + 0.05, 2.02, -2.0], Math.PI / 2, { scale: 2.05 });
-  prop(ctx, "fancy_picture_frame_02", "painting", [-W / 2 + 0.1, 1.82, 2.0], Math.PI / 2, { scale: 1.75 });
+  // der Löwe und die Büste auf Sockeln
   for (const [n, x, z, r, k] of [["lion_head", -6.25, 4.35, 2.2, 1.35], ["marble_bust_01", 6.3, 1.5, -Math.PI / 2 - 0.4, 1.25]] as [string, number, number, number, number][]) {
     const col = group();
     RB(col, 0.46, 0.1, 0.46, 0.01, marbleM, 0, 0, 0);
@@ -180,7 +172,6 @@ export const buildFrieden: RoomBuilder = (ctx) => {
   ctx.place(item(mapG, { vocab: "map", block: false, noBlob: true }), mx, mz, 0, { y: 0.8 });
   ctx.spot("karte", mapG, { eye: [mx, 2.85, mz + 2.25], look: [mx, 0.8, mz + 0.18] });
   ctx.place(item(globe({ wood: mat("#7a4b2e"), metal: gold, tex: globeTexture() }), { vocab: "globe", movable: true, id: "globus" }), 6.2, -4.2, 0.3);
-  ctx.place(item(doveStatue({ stone: mat("#f4f0ea") }), { vocab: "statue", movable: true, id: "taube" }), 6.2, 4.3, -0.6);
   ctx.place(item(potted("pachira_aquatica_01", 1, { pot: marbleM, w: 0.56, h: 0.52, scale: 1.12 }), { vocab: "plant", movable: true, id: "feige" }), -6.2, -4.25, 0);
   const sign = group();
   B(sign, 1.2, 0.36, 0.02, mat("#1C120C"), 0, 0, 0.01);
@@ -215,7 +206,7 @@ export const buildFrieden: RoomBuilder = (ctx) => {
 };
 
 /** Boiserie: Pilaster und goldgerahmte Felder auf allen Wänden (Lücken an Fenstern und Türen). */
-function boiserie(ctx: RoomCtx, W: number, D: number, H: number, openings: Opening[], gold: THREE.Material, cream: THREE.Material) {
+function boiserie(ctx: RoomCtx, W: number, D: number, H: number, openings: Opening[], gold: THREE.Material, cream: THREE.Material, bild?: { side: Side; at: number; w: number }) {
   const g = group();
   const sides: Side[] = ["n", "s", "e", "w"];
   for (const side of sides) {
@@ -227,12 +218,15 @@ function boiserie(ctx: RoomCtx, W: number, D: number, H: number, openings: Openi
       const u = -L / 2 + step * (i + 0.5);
       const blocked = openings.some((o) => o.side === side && Math.abs(o.at - u) < o.w / 2 + 0.55);
       const fireplaceZone = side === "w" && Math.abs(u) < 1.4;
+      const bildZone = !!bild && bild.side === side && Math.abs(u - bild.at) < bild.w / 2;
       if (!blocked && !fireplaceZone) {
-        const up = panelFrame(step - 0.5, 2.2, gold, 0.045);
-        const p = onWall({ w: W, d: D }, side, u, 1.45);
-        up.position.set(p.pos[0], p.pos[1], p.pos[2]);
-        up.rotation.y = p.ry;
-        g.add(up);
+        if (!bildZone) {
+          const up = panelFrame(step - 0.5, 2.2, gold, 0.045);
+          const p = onWall({ w: W, d: D }, side, u, 1.45);
+          up.position.set(p.pos[0], p.pos[1], p.pos[2]);
+          up.rotation.y = p.ry;
+          g.add(up);
+        }
         const low = panelFrame(step - 0.5, 0.62, gold, 0.045);
         const p2 = onWall({ w: W, d: D }, side, u, 0.36);
         low.position.set(p2.pos[0], p2.pos[1], p2.pos[2]);
@@ -242,7 +236,8 @@ function boiserie(ctx: RoomCtx, W: number, D: number, H: number, openings: Openi
       if (i > 0) {
         const ub = -L / 2 + step * i;
         const nearOpening = openings.some((o) => o.side === side && Math.abs(o.at - ub) < o.w / 2 + 0.3);
-        if (!nearOpening && !(side === "w" && Math.abs(ub) < 1.2)) {
+        const inBild = !!bild && bild.side === side && Math.abs(ub - bild.at) < bild.w / 2;
+        if (!nearOpening && !inBild && !(side === "w" && Math.abs(ub) < 1.2)) {
           const pl = pilaster(H - 0.3, 0.34, cream, gold);
           const p = onWall({ w: W, d: D }, side, ub, 0);
           pl.position.set(p.pos[0], 0, p.pos[2]);

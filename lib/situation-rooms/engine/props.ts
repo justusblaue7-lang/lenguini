@@ -762,6 +762,16 @@ export function picture(w: number, h: number, o: { frame: Mat; art: Mat; ornate?
   return g;
 }
 
+/** Rahmenloser Leinwanddruck: das Foto läuft über die Vorderkante, schmale dunkle Seiten. */
+export function canvasPrint(w: number, h: number, o: { art: Mat; edge: Mat; depth?: number }) {
+  const g = group();
+  const d = o.depth ?? 0.032;
+  M(G.box(w, h, d), o.edge, [0, 0, d / 2], undefined, g);
+  const art = M(G.plane(w, h), o.art, [0, 0, d + 0.0015], undefined, g, { noShadow: true });
+  art.userData.art = true;
+  return g;
+}
+
 export function globe(o: { wood: Mat; metal: Mat; tex: THREE.Texture }) {
   const g = group();
   M(

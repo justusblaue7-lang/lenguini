@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { auftragEingabe, dateiOrdnung, login, modellStand, passwort, sauber, schuelerName, Ungueltig } from "../../lib/schule/pruefen";
 import { MEDIUM_VON, MODELL, RAUM_IDS, SPRACHEN, alsRaumAufgabe, ausDemPool, beispielAufgaben, objekteVon } from "../../lib/schule/raum";
 import { roomById } from "../../lib/situation-rooms/rooms";
+import { POOLS } from "../../lib/situation-rooms/pools";
 import { OPERATOREN } from "../../lib/situation-rooms/operatoren";
 import { mediumVon } from "../../lib/situation-rooms/projekt";
 import { taskIn } from "../../lib/situation-rooms/task-lang";
@@ -142,9 +143,21 @@ test("Aufgabenpool: jede Aufgabe mit Operator, Medium und Text in allen Sprachen
     assert.equal(e.aufgaben.length, aufgaben.length);
     room.tasks.slice(0, 8).forEach((task, i) => assert.equal(MEDIUM_VON[e.aufgaben[i].bearbeitung], mediumVon(raum, task), `${raum}/${task.id}: Medium`));
   }
+  // Der volle Pool (nur Server, pools.ts): eindeutige IDs, Operator, Text in allen Sprachen;
+  // die Beispielprojekte im Raum sind eine Auswahl daraus
+  for (const [raum, liste] of Object.entries(POOLS) as [keyof typeof POOLS, NonNullable<(typeof POOLS)[keyof typeof POOLS]>][]) {
+    const ids = new Set(liste.map((x) => x.id));
+    assert.equal(ids.size, liste.length, `${raum}: doppelte IDs im Pool`);
+    for (const task of liste) {
+      assert.ok(task.operator && OPERATOREN[task.operator], `${raum}/${task.id}: Operator`);
+      for (const sprache of SPRACHEN) assert.ok(taskIn(raum, task, "body", sprache).trim(), `${raum}/${task.id}/${sprache}: Aufgabe fehlt`);
+    }
+    for (const task of roomById(raum).tasks) if (task.operator) assert.ok(liste.some((x) => x.id === task.id && x.body.de === task.body.de), `${raum}/${task.id}: Beispiel nicht im Pool`);
+  }
   // Politik-Bankett: der Pool aus der Textetabelle – mit dem Stadtparlament, „gestalten“ in der Raumansicht
-  const b = roomById("frieden").tasks;
+  const b = POOLS.frieden ?? [];
   assert.ok(b.length >= 20);
+  assert.ok(roomById("frieden").tasks.length <= 6, "Politik-Bankett: öffentlich nur Beispielprojekte");
   for (const task of b) {
     assert.equal(task.title.de, "");
     assert.equal(mediumVon("frieden", task), task.operator === "gestalten" ? "raum" : "modell", task.id);

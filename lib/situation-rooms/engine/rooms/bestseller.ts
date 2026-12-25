@@ -4,7 +4,7 @@ import { mount, curtain, panelFrame, door, onWall } from "../architecture";
 import { shelving, books } from "../furniture";
 import { model } from "../models";
 import { piece, prop } from "./common";
-import { picture, bookOpen, globe, globeTexture } from "../props";
+import { canvasPrint, bookOpen, globe, globeTexture } from "../props";
 import { antiqueDesk, shadeLamp, quillAndInk, sealedLetter, letterTexture, stove, cardBox, cardBackTexture, typewriter, raven, roundWindow } from "../props-attic";
 import { canvasTex, photoTexture, rng, HAND, INK } from "../textures";
 import type { RoomBuilder } from "../ctx";
@@ -178,8 +178,10 @@ export const buildBestseller: RoomBuilder = (ctx) => {
   mount(ctx.root, item(novels.group, { vocab: "bestsellerList", block: false, noBlob: true }), S, "s", 0.42, 1.0, 0.0);
   ctx.lampLight([0.42 - novels.light[0], 1.0 + novels.light[1], D / 2 - novels.light[2]]);
   // Hauptbild am Nordgiebel (im Süden steht jetzt die Buchhandlung)
-  const art = picture(1.0, 1.25, { frame: brass, art: ctx.artSlot(1.0 / 1.25, 9), ornate: true });
-  mount(ctx.root, item(art, { vocab: "painting", block: false, noBlob: true }), S, "n", 3.0, 1.45, 0.0);
+  // rahmenloser Leinwanddruck mittig zwischen Rundfenster (Kante 1,22) und Ständer (2,75 − 0,085);
+  // Unterkante auf einer Linie mit der Unterkante des Fensters
+  const art = canvasPrint(0.8, 1.0, { art: ctx.artSlot(0.8 / 1.0, 9, "bibliothek"), edge: woodDark });
+  mount(ctx.root, item(art, { vocab: "painting", block: false, noBlob: true }), S, "n", 1.94, WIN_Y - WIN_R + 0.5, 0.0);
 
   // gewebter Kelim, etwas verblasst
   const rug = group();

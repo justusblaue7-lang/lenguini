@@ -7,7 +7,6 @@ import {
   GLASSES,
   HATS,
   LENSES,
-  MAX_ACTORS,
   NECKS,
   PAN_MAX,
   PATTERNS,
@@ -20,10 +19,8 @@ import {
   TILT_MIN,
   camPose,
   clampStage,
-  freeMark,
   lensFov,
   onStage,
-  outfitFor,
   viewfinderFrame,
   type FilmCam,
   type FilmInfo,
@@ -228,24 +225,6 @@ function CastTab(p: PanelProps) {
   const actors = film.actors;
   const i = Math.max(0, Math.min(sel, actors.length - 1));
   const a = actors[i];
-  const add = () => {
-    const n = actors.length;
-    change((f) => {
-      if (f.actors.length >= MAX_ACTORS) return;
-      const c = CAST.find((x) => !f.actors.some((y) => y.cast === x.id)) ?? CAST[0];
-      const [x, z] = freeMark(f.actors);
-      f.actors.push({ cast: c.id, x, z, ry: 0, outfit: outfitFor(c.id) });
-    });
-    onSel(n);
-  };
-  const remove = (k: number) => {
-    change((f) => {
-      f.actors.splice(k, 1);
-      if (f.target === k) f.target = -1;
-      else if (f.target > k) f.target -= 1;
-    });
-    onSel(Math.max(0, Math.min(i, actors.length - 2)));
-  };
   const edit = (fn: (x: FilmState["actors"][number]) => void) =>
     change((f) => {
       const x = f.actors[i];
@@ -255,8 +234,7 @@ function CastTab(p: PanelProps) {
 
   return (
     <div>
-      <Field label={t("Rollen", "Roles")} aside={`${actors.length} / ${MAX_ACTORS}`}>
-        {actors.length === 0 && <p className="text-[0.86rem] text-[#1C120C]/60">{t("Noch niemand am Set.", "Nobody on set yet.")}</p>}
+      <Field label={t("Rollen", "Roles")} aside={`${actors.length}`}>
         <ol className="grid gap-1.5">
           {actors.map((x, k) => {
             const c = castOf(x.cast);
@@ -271,16 +249,11 @@ function CastTab(p: PanelProps) {
                     {c.name} <span className="font-normal text-[#1C120C]/55">· {t(c.what.de, c.what.en)}</span>
                   </span>
                 </button>
-                <button type="button" onClick={() => remove(k)} aria-label={`${c.name}: ${t("aus dem Set nehmen", "take off the set")}`} className="h-10 w-10 shrink-0 text-xl leading-none text-[#1C120C]/45 hover:text-[#C65220]">
-                  ×
-                </button>
               </li>
             );
           })}
         </ol>
-        <button type="button" onClick={add} disabled={actors.length >= MAX_ACTORS} className={`${BTN} mt-2 w-full`}>
-          + {actors.length >= MAX_ACTORS ? t("Höchstens drei Rollen", "Three roles at most") : t("Rolle hinzufügen", "Add a role")}
-        </button>
+        <p className="mt-1.5 text-[0.76rem] leading-snug text-[#1C120C]/55">{t("Drei Rollen stehen immer am Set. Unter „Figur“ tauschst du, wer sie spielt.", "Three roles are always on set. Under “Character” you swap who plays them.")}</p>
       </Field>
 
       <Field label={t("Lageplan", "Floor plan")}>

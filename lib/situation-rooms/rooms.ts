@@ -11,7 +11,8 @@ import type { VocabKey } from "./vocab";
 import type { OperatorId } from "./operatoren";
 
 export type RoomId = "job" | "frieden" | "zukunft" | "bestseller" | "studio" | "business";
-export type L = { de: string; en: string };
+/** Text auf Deutsch und Englisch; Aufgaben aus dem Pool bringen Spanisch und Französisch gleich mit */
+export type L = { de: string; en: string; es?: string; fr?: string };
 
 export interface RoomSpot {
   id: string;
@@ -49,34 +50,13 @@ const LEER: L = { de: "", en: "" };
 const pool = (operator: OperatorId, n: number, medium: Medium, de: string, en: string): RoomTask => ({ id: `${operator}-${n}`, operator, medium, title: LEER, body: { de, en }, hint: LEER });
 
 /**
- * Politik-Bankett: Aufgabenpool aus der Textetabelle („B Pool“). Bearbeitet wird mit dem
- * Stadtparlament, „gestalten“ in der Raumansicht. ES/FR in task-lang.ts.
+ * Politik-Bankett: Beispielprojekte – vier Aufgaben aus dem Pool („B Pool“), je eine aus AFB 1 und 2,
+ * zwei aus AFB 3. Der ganze Pool steht in pools.ts (nur Server). ES/FR in task-lang.ts.
  */
-const FRIEDEN_POOL: RoomTask[] = [
-  pool("nennen", 1, "modell", "Nenne drei Begriffe, die du dem Themenfeld „Politik“ zuordnest.", "Name three terms that you associate with the topic of “politics”."),
-  pool("nennen", 2, "modell", "Nenne die Politikmaßnahmen, die die Lenguini-Partei umsetzen möchte.", "Name the policy measures the Lenguini Party wants to carry out."),
-  pool("wiedergeben", 1, "modell", "Öffne das Stadtparlament und gib wieder, wie die Sitzverteilung in Lengiones Stadtparlament zu Anfang der Legislaturperiode aussieht.", "Open the city council and restate how the seats in Lengione’s city council are distributed at the start of the term."),
-  pool("zusammenfassen", 1, "modell", "Fasse zusammen, wie eine Politikmaßnahme durchgesetzt werden kann.", "Summarise how a policy measure can be pushed through."),
+const FRIEDEN_BEISPIELE: RoomTask[] = [
   pool("beschreiben", 1, "modell", "Beschreibe, wie die Einwohner in der Altstadt und im Talfeld momentan wählen würden.", "Describe how the residents of the Old Town and Valley Fields would vote at the moment."),
-  pool("darstellen", 1, "modell", "Stelle dar, wofür die Leopard-Partei und die Löwen-Partei stehen.", "Present what the Leopard Party and the Lion Party stand for."),
-  pool("analysieren", 1, "modell", "Analysiere unter Berücksichtigung der Anträge der Lenguini-Partei, in welchen Stadtteilen die Wahrscheinlichkeit für ein gesteigertes Wahlergebnis hoch ist.", "Taking the Lenguini Party’s motions into account, analyse in which districts it is likely to improve its election result."),
   pool("erklaeren", 1, "modell", "Erkläre einem Kleinkind das Konzept einer absoluten Mehrheit am Beispiel des Stadtparlaments Lengione.", "Explain the idea of an absolute majority to a small child, using Lengione’s city council as an example."),
-  pool("vergleichen", 1, "modell", "Vergleiche Lenguinis Politikvorschläge mit den Parteiprogrammen der Löwen- und der Leopard-Partei.", "Compare Lenguini’s policy proposals with the manifestos of the Lion Party and the Leopard Party."),
-  pool("untersuchen", 1, "modell", "Untersuche die Anträge der Lenguini-Partei auf gemeinsame Themenblöcke und fasse diese begründend zusammen.", "Examine the Lenguini Party’s motions for shared themes and summarise them, giving reasons."),
-  pool("einordnen", 1, "modell", "Ordne die Anträge der Lenguini-Partei Themenblöcken zu und begründe deine Einordnung.", "Sort the Lenguini Party’s motions into themes and justify how you sorted them."),
-  pool("begruenden", 1, "modell", "Was würdest du an der Einrichtung des Rathauses von Lengione verändern? Mache zwei Vorschläge und begründe sie.", "What would you change about the furnishings of Lengione town hall? Make two suggestions and justify them."),
-  pool("beurteilen", 1, "modell", "Beurteile, wie sich die Lenguini-Partei von der Löwen-Partei abgrenzen kann.", "Assess how the Lenguini Party can set itself apart from the Lion Party."),
-  pool("bewerten", 1, "modell", "Kreiere einen eigenen Politikvorschlag für Lenguinis Partei und bewerte im Vorhinein die Chancen auf Erfolg.", "Come up with your own policy proposal for Lenguini’s party and evaluate its chances of success in advance."),
-  pool("stellungNehmen", 1, "modell", "Nimm kritisch Stellung zu den Anträgen der Lenguini-Partei. Welche Anträge können mit dem Haushaltsbudget von 2 Mio. Euro kaum umgesetzt werden?", "Take a critical stance on the Lenguini Party’s motions. Which motions can hardly be carried out with the budget of 2 million euros?"),
-  pool("eroertern", 1, "modell", "Die Lenguini-Partei ist zu Anfang unterlegen. Wäge in einer Mindmap die Pro- und Contra-Argumente des Wahlprogramms der Partei ab.", "At the start, the Lenguini Party is the underdog. In a mind map, weigh up the arguments for and against the party’s manifesto."),
-  pool("diskutieren", 1, "modell", "Diskutiere deine gewählten Anträge für die Lenguini-Partei. Erläutere, was du mit dem Haushaltsbudget von 2 Mio. Euro in Lengione erreichen möchtest.", "Discuss the motions you have chosen for the Lenguini Party. Explain what you want to achieve in Lengione with the budget of 2 million euros."),
   pool("entwerfen", 1, "modell", "Entwirf einen eigenen Antrag für die Lenguini-Partei. Begründe deine Konzeption und lege deine Strategie dar.", "Draft your own motion for the Lenguini Party. Justify your design and set out your strategy."),
-  pool("entwickeln", 1, "modell", "Entwickle eine Strategie, wie du die Wählerstimmen für die Lenguini-Partei im Wahlkreis Talfeld steigern kannst. Formuliere deine entwickelte Strategie aus.", "Develop a strategy for winning more votes for the Lenguini Party in the Valley Fields constituency. Write out the strategy you have developed."),
-  pool("gestalten", 1, "raum", "Verlasse das Stadtparlament und widme dich dem Rathaus von Lengione. Wie könnte man den Saal gestalten, sodass alle Interessengruppen angesprochen werden? Nimm Designveränderungen vor und begründe diese.", "Leave the city council and turn to Lengione town hall. How could the hall be designed so that it appeals to all interest groups? Make design changes and justify them."),
-  pool("interpretieren", 1, "modell", "Interpretiere das Wahlergebnis nach der 1. Legislaturperiode. Was hat zum Erfolg oder Misserfolg der Lenguini-Partei beigetragen? Was könnte man in der 2. Legislaturperiode ändern?", "Interpret the election result after the first term. What contributed to the Lenguini Party’s success or failure? What could be changed in the second term?"),
-  pool("deuten", 1, "modell", "Deute das Wahlergebnis hinsichtlich der Stimmenverteilung in einem Wahlkreis deiner Wahl. Überlege dir einen Antrag, der in diesem Wahlkreis für Wählerzuwachs gesorgt hätte.", "Make sense of the election result in terms of the share of votes in a constituency of your choice. Think of a motion that would have won more voters in this constituency."),
-  pool("verallgemeinern", 1, "modell", "Durchlaufe die zweite und dritte Legislaturperiode. Was hat in allen drei Phasen zum Erfolg beigetragen?", "Play through the second and third terms. What contributed to success in all three phases?"),
-  pool("reflektieren", 1, "modell", "Durchlaufe drei Wahlperioden. Reflektiere danach, wie sich deine Strategie von der ersten bis zur dritten Phase entwickelt hat.", "Play through three terms. Then reflect on how your strategy developed from the first to the third phase."),
   pool("problemloesen", 1, "modell", "Die Panther-Partei wurde neu gegründet und hat es in Lengiones Stadtparlament geschafft. Sie fährt einen ganz anderen Kurs als die Lenguini-Partei. Was ändert sich nun für die Umsetzung von Politikmaßnahmen?", "The Panther Party has just been founded and has made it into Lengione’s city council. It is taking a completely different course from the Lenguini Party. What changes now for getting policy measures through?"),
 ];
 
@@ -237,15 +217,6 @@ export const ROOMS: RoomInfo[] = [
         },
       },
       {
-        id: "portraets",
-        vocab: "poster",
-        title: { de: "Die Wahlplakate von Lenguini-, Leopard- und Löwen-Partei", en: "The election posters of the Lenguini, Leopard and Lion parties" },
-        text: {
-          de: "Plakate, die die Projektvorhaben der drei Parteien veranschaulichen.",
-          en: "Posters that illustrate the three parties’ planned projects.",
-        },
-      },
-      {
         id: "vertrag",
         vocab: "treaty",
         title: { de: "Der Vertragsentwurf", en: "The draft treaty" },
@@ -265,7 +236,7 @@ export const ROOMS: RoomInfo[] = [
       },
     ],
     tasks: [
-      ...FRIEDEN_POOL,
+      ...FRIEDEN_BEISPIELE,
     ],
   },
   {
@@ -506,8 +477,8 @@ export const ROOMS: RoomInfo[] = [
       en: "From the first sentence to the first clap on set.",
     },
     brief: {
-      de: "In Halle 1 der Lenguini Film Studios drehst du deine Serie. Auf dem Podest richtest du dein eigenes Set ein: Florenz, Venedig, die Fifth Avenue in New York, die Rocky Mountains oder den Dschungel. Du besetzt bis zu drei Rollen, suchst ihre Kostüme aus und stellst sie auf ihre Plätze. Durch den Sucher der Kamera wählst du Objektiv und Einstellung und hältst deine Szene fest. Du entwickelst die Serie in der Zielsprache und schreibst das Skript für die erste Folge.",
-      en: "You shoot your series in Stage 1 of the Lenguini Film Studios. On the stage you set up your own set: Florence, Venice, Fifth Avenue in New York, the Rocky Mountains or the jungle. You cast up to three roles, pick their costumes and put them on their marks. Through the camera’s viewfinder you choose the lens and the shot and capture your scene. You develop the series in your target language and write the script for the first episode.",
+      de: "In Halle 1 der Lenguini Film Studios drehst du deine Serie. Auf dem Podest richtest du dein eigenes Set ein: Shakespeares Bühne, einen verwunschenen Wald, Florenz, die Fifth Avenue in New York oder die Rocky Mountains. Drei Rollen stehen immer am Set: Du entscheidest, wer sie spielt, suchst ihre Kostüme aus und stellst sie auf ihre Plätze. Durch den Sucher der Kamera wählst du Objektiv und Einstellung und hältst deine Szene fest. Du entwickelst die Serie in der Zielsprache und schreibst das Skript für die erste Folge.",
+      en: "You shoot your series in Stage 1 of the Lenguini Film Studios. On the stage you set up your own set: Shakespeare’s stage, an enchanted forest, Florence, Fifth Avenue in New York or the Rocky Mountains. Three roles are always on set: you decide who plays them, pick their costumes and put them on their marks. Through the camera’s viewfinder you choose the lens and the shot and capture your scene. You develop the series in your target language and write the script for the first episode.",
     },
     greeting: {
       de: "Willkommen am Set, Regisseur! Kamera, Licht und Requisiten sind bereit. Fehlt nur noch deine Geschichte. Ich sitze im Regiestuhl, falls du einen Tipp brauchst.",

@@ -89,6 +89,9 @@ export default function ImpressumPage() {
         Kopenhagen – News Oresund, Medellín – Jorge Láscar, Seoul – Sharon Hahn
         Darlin, jeweils{" "}
         <LegalLink href="https://creativecommons.org/licenses/by/2.0/">CC BY 2.0</LegalLink>;
+        Galerien von Shakespeare’s Globe, London (Prospekt des Filmsets
+        „Shakespeares Bühne“) – McKay Savage,{" "}
+        <LegalLink href="https://creativecommons.org/licenses/by/2.0/">CC BY 2.0</LegalLink>;
         Freiburg – Arnold Plesse, Amsterdam – Gabriele Giuseppini, jeweils{" "}
         <LegalLink href="https://creativecommons.org/licenses/by/3.0/">CC BY 3.0</LegalLink>;
         Dom und Campanile von Florenz, gesehen von der Loggia dei Lanzi (Prospekt

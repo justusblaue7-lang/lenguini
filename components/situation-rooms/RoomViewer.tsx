@@ -76,7 +76,7 @@ const Berufskompass = dynamic(() => import("./Berufskompass").then((m) => m.Beru
 const KEINE: RoomTask[] = [];
 
 type Mode = "explore" | "project" | "design";
-type PhoneTool = Mode | "board" | "shelf" | "recall" | "tutor" | "film" | "verlag" | "parlament" | "kompass";
+type PhoneTool = Mode | "board" | "shelf" | "recall" | "tutor" | "film" | "verlag" | "parlament" | "kompass" | "werkbank" | "stadtmodell";
 
 const INK = "#1C120C";
 const PANEL = "rounded-[2px] border border-[#1C120C]/14 bg-[#FFFBF6]";
@@ -98,6 +98,8 @@ const LIGHTS: { id: LightId; de: string; en: string }[] = [
   { id: "abend", de: "Abend", en: "Evening" },
   { id: "nacht", de: "Nacht", en: "Night" },
 ];
+/** Foto, das im Raum als Hauptbild hängt (public/situation-rooms/fotos), solange im Gestalten nichts anderes gewählt ist */
+const RAUM_FOTO: Partial<Record<RoomId, string>> = { job: "atrium", frieden: "saeulen", zukunft: "jewel", bestseller: "bibliothek" };
 const ROOM_LIGHT: Record<RoomId, LightId> = { job: "mittag", frieden: "mittag", zukunft: "mittag", bestseller: "nacht", studio: "abend", business: "mittag" };
 const CATALOG: { kind: CatalogKind; de: string; en: string }[] = [
   { kind: "pflanze", de: "Pflanze", en: "Plant" },
@@ -125,6 +127,8 @@ const BOOK_PATH = "M12 6.6C10.2 5.2 7.4 4.5 4 4.5v13c3.4 0 6.2.7 8 2.1 1.8-1.4 4
 const PARLIAMENT_PATH = "M3.5 20h17M4.5 17.5h15M6 17.5v-7M10 17.5v-7M14 17.5v-7M18 17.5v-7M3.5 10.5h17L12 4.5z";
 /** Achteck mit Nadel – Berufskompass (wie COMPASS_PATH im Panel) */
 const COMPASS_PATH = "M8.3 3.5h7.4l4.8 4.8v7.4l-4.8 4.8H8.3l-4.8-4.8V8.3zM15.6 8.4l-2.2 5-5 2.2 2.2-5z";
+const BENCH_PATH = "M3 9.5h18v3H3zM5 12.5v7M19 12.5v7M5 16h14M8 9.5V6.5h3v3M14.5 9.5l2-4 2 1-1.5 3";
+const CITY_PATH = "M3.5 20h17M5 20V10.5l4-2.5V20M9 20V5.5h6V20M15 20v-8h4.5v8M11 8.5h2M11 11.5h2M11 14.5h2";
 
 /** Karte mit Pfeil im Kreis – Active Recall */
 function RecallIcon() {
@@ -179,7 +183,26 @@ export default function RoomViewer({
   const roomTasks = auftrag ? auftrag.aufgaben : KEINE;
   const tasks: Record<string, TaskStatus> = auftrag ? auftrag.status : {};
   const unlocked = !auftrag || (roomTasks.length > 0 && roomTasks.every((x) => tasks[x.id] === "approved"));
-  const projekte = useMemo(() => projekteVon(room.tasks), [room]);
+  // Beispielprojekte (öffentlich) – oder der ganze Pool, wenn er aufgeschlossen ist (/api/pool)
+  const [poolVoll, setPoolVoll] = useState<{ room: RoomId; tasks: RoomTask[] } | null>(null);
+  const poolOffen = !auftrag && poolVoll?.room === roomId && poolVoll.tasks.length > 0;
+  const projekte = useMemo(() => projekteVon(poolOffen && poolVoll ? poolVoll.tasks : room.tasks), [room, poolOffen, poolVoll]);
+  const ladePool = useCallback(
+    () =>
+      fetch(`/api/pool?raum=${roomId}`, { cache: "no-store" })
+        .then((r) => (r.ok ? (r.json() as Promise<{ tasks?: RoomTask[] }>) : null))
+        .then((j) => {
+          if (j?.tasks) setPoolVoll({ room: roomId, tasks: j.tasks });
+          return !!j;
+        })
+        .catch(() => false),
+    [roomId],
+  );
+  // schon aufgeschlossen (Cookie)? Dann gleich den ganzen Pool zeigen
+  useEffect(() => {
+    if (!auftrag) void ladePool();
+  }, [auftrag, ladePool]);
+  const projekteName = poolOffen ? t("Aufgabenpool", "Task pool") : t("Beispielprojekte", "Example projects");
   // das aufgeklappte (= gewählte) Projekt; IDs sind nur je Raum eindeutig
   const [gewaehlt, setGewaehlt] = useState<{ room: RoomId; id: string } | null>(null);
   const projekt = gewaehlt?.room === roomId ? gewaehlt.id : null;
@@ -277,6 +300,9 @@ export default function RoomViewer({
   const [berufOpen, setBerufOpen] = useState(false);
   const berufHere = roomId === "job" && modelOn;
   const berufShown = berufOpen && berufHere;
+  // Werkbank (Ideenwerkstatt) und Stadtmodell (Zukunftsstadt): wie die übrigen Modelle als Reiter oben
+  const benchHere = roomId === "business" && modelOn;
+  const stadtHere = roomId === "zukunft" && modelOn;
   // Touch-Geräte bekommen Hinweise fürs Wischen und Tippen (der Raum öffnet sich nur im Browser)
   const [touch] = useState(() => typeof window !== "undefined" && window.matchMedia("(pointer: coarse)").matches);
 
@@ -286,7 +312,7 @@ export default function RoomViewer({
 
   // Projektmodus: Aufgabe und Medium. Modell bzw. Whiteboard aus (Auftrag) → Raumansicht. Modelle,
   // die nicht ins linke Feld passen, legen sich darüber – solange ist der Projektmodus verdeckt.
-  const arbeitTask = arbeit?.room === roomId ? ((auftrag ? roomTasks : room.tasks).find((x) => x.id === arbeit.id) ?? null) : null;
+  const arbeitTask = arbeit?.room === roomId ? ((auftrag ? roomTasks : projekte).find((x) => x.id === arbeit.id) ?? null) : null;
   const pmMediumRoh = arbeitTask ? mediumVon(roomId, arbeitTask) : null;
   const pmMedium = pmMediumRoh === "modell" && !modelOn ? "raum" : pmMediumRoh === "whiteboard" && !boardOn ? "raum" : pmMediumRoh;
   // Werkzeuge im Projektmodus: was es im Raum bzw. im Auftrag gibt (Regal im Auftrag nur mit Material)
@@ -1123,6 +1149,8 @@ export default function RoomViewer({
     if (id === "verlag") return verlagShown ? closeVerlag() : openVerlag();
     if (id === "kompass") return berufShown ? closeBeruf() : openBeruf();
     if (id === "parlament") return openParl();
+    if (id === "werkbank") return bench ? closeBench() : setBench(true);
+    if (id === "stadtmodell") return inspecting === "modell" ? leaveInspect() : zeige("modell");
     if (id === "tutor") {
       if (tutorOpen) return closeTutor();
       setRecallOpen(false);
@@ -1397,7 +1425,7 @@ export default function RoomViewer({
             {(
               [
                 ["explore", t("Erkunden", "Explore")],
-                ["project", auftrag ? t("Projekt", "Project") : t("Projekte", "Projects")],
+                ["project", auftrag ? t("Projekt", "Project") : projekteName],
                 ["design", t("Gestalten", "Design")],
               ] as [Mode, string][]
             ).map(([m, label]) => (
@@ -1483,6 +1511,35 @@ export default function RoomViewer({
                 <path d={PARLIAMENT_PATH} />
               </svg>
               <span className="hidden lg:inline">{t("Stadtparlament", "City council")}</span>
+            </button>
+          )}
+          {stadtHere && (
+            <button
+              type="button"
+              onClick={() => (inspecting === "modell" ? leaveInspect() : zeige("modell"))}
+              disabled={!ready}
+              aria-pressed={inspecting === "modell"}
+              title={t("Stadtmodell: Stadt aus Bausteinen bauen, sechs Anzeigen", "City model: build a city from blocks, six gauges")}
+              className={`${PANEL} relative flex h-12 items-center gap-2 px-3.5 text-sm font-semibold hover:bg-white disabled:opacity-50 ${inspecting === "modell" ? "ring-2 ring-[#F26A21]" : ""}`}
+            >
+              <svg viewBox="0 0 24 24" className="h-5 w-5 text-[#F26A21]" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+                <path d={CITY_PATH} />
+              </svg>
+              <span className="hidden lg:inline">{t("Stadtmodell", "City model")}</span>
+            </button>
+          )}
+          {benchHere && (
+            <button
+              type="button"
+              onClick={() => (bench ? closeBench() : setBench(true))}
+              aria-pressed={bench}
+              title={t("Werkbank: ein Produkt aus Alltagsdingen bauen und testen", "Workbench: build and test a product from everyday things")}
+              className={`${PANEL} relative flex h-12 items-center gap-2 px-3.5 text-sm font-semibold hover:bg-white ${bench ? "ring-2 ring-[#F26A21]" : ""}`}
+            >
+              <svg viewBox="0 0 24 24" className="h-5 w-5 text-[#F26A21]" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+                <path d={BENCH_PATH} />
+              </svg>
+              <span className="hidden lg:inline">{t("Werkbank", "Workbench")}</span>
             </button>
           )}
           {boardOn && (
@@ -1582,11 +1639,13 @@ export default function RoomViewer({
       <nav data-sr-hud aria-label={t("Werkzeuge", "Tools")} className={`${PANEL} absolute bottom-20 right-4 z-[6] grid w-[17rem] [@media(max-height:520px)]:!bottom-4 [@media(max-height:520px)]:!right-20 grid-cols-3 gap-1 p-2 roomy:hidden`}>
         {(
           [
-            ...(ohneRaum ? [] : ([["project", auftrag ? t("Projekt", "Project") : t("Projekte", "Projects"), false, "M8 5.5h11M8 12h11M8 18.5h11M4.5 5.5h.01M4.5 12h.01M4.5 18.5h.01"]] as const)),
+            ...(ohneRaum ? [] : ([["project", auftrag ? t("Projekt", "Project") : projekteName, false, "M8 5.5h11M8 12h11M8 18.5h11M4.5 5.5h.01M4.5 12h.01M4.5 18.5h.01"]] as const)),
             ...(filmHere ? ([["film", t("Filmset", "Film set"), filmShown, CLAPPER_PATH]] as const) : []),
             ...(verlagHere ? ([["verlag", t("Verlag", "Publisher"), verlagShown, BOOK_PATH]] as const) : []),
             ...(berufHere ? ([["kompass", t("Kompass", "Compass"), berufShown, COMPASS_PATH]] as const) : []),
             ...(parlHere ? ([["parlament", t("Parlament", "Council"), parlShown, PARLIAMENT_PATH]] as const) : []),
+            ...(stadtHere ? ([["stadtmodell", t("Stadtmodell", "City model"), inspecting === "modell", CITY_PATH]] as const) : []),
+            ...(benchHere ? ([["werkbank", t("Werkbank", "Workbench"), bench, BENCH_PATH]] as const) : []),
             ...(unlocked && !ohneRaum ? ([["design", t("Gestalten", "Design"), false, "M4.5 19.5l1-4L16 5l3 3L8.5 18.5zM14 7l3 3"]] as const) : []),
             ...(boardOn ? ([["board", t("Whiteboard", "Whiteboard"), false, "M3.5 4.5h17v11h-17zM8 19.5l4-4 4 4M7 9.5l3 2 3-3 4 2.5"]] as const) : []),
             ["shelf", t("Regal", "Shelf"), shelfOpen, SHELF_PATH],
@@ -1601,7 +1660,7 @@ export default function RoomViewer({
               setMenu(false);
               phoneTool(id);
             }}
-            disabled={(id === "verlag" || id === "kompass" || (id === "board" && !failed)) && !ready}
+            disabled={(id === "verlag" || id === "kompass" || id === "stadtmodell" || (id === "board" && !failed)) && !ready}
             aria-pressed={on}
             className={`relative flex flex-col items-center gap-0.5 rounded-xl py-1.5 text-[0.66rem] font-semibold transition-colors disabled:opacity-40 ${on ? "bg-[#1C120C] text-white" : "text-[#1C120C]/70"}`}
           >
@@ -1703,10 +1762,16 @@ export default function RoomViewer({
             ) : (
               <>
                 <div className="flex min-h-8 items-center justify-between gap-3">
-                  <h2 className="text-[1.35rem] font-semibold tracking-[-0.03em]">{t("Projekte", "Projects")}</h2>
+                  <h2 className="text-[1.35rem] font-semibold tracking-[-0.03em]">{projekteName}</h2>
                   <GermanToggle />
                 </div>
+                {!poolOffen && (
+                  <p className="mt-1 text-[0.86rem] leading-snug text-[#1C120C]/65">
+                    {t("So sehen Aufgaben bei Lenguini aus: eine Auswahl über alle drei Anforderungsbereiche, jeweils mit Werkzeug zum Bearbeiten.", "This is what tasks look like at Lenguini: a selection across all three levels, each with a tool to work on it.")}
+                  </p>
+                )}
                 <ProjektListe list={projekte} offen={projekt} onOffen={(id) => setGewaehlt(id ? { room: roomId, id } : null)} onBeginnen={beginne} />
+                {!poolOffen && <PoolZugang onOffen={ladePool} />}
               </>
             )}
           </div>
@@ -1905,7 +1970,7 @@ export default function RoomViewer({
           </div>
           <div className="mt-auto flex items-center justify-between gap-2 border-t border-[#1C120C]/8 bg-[#FFF8F0]/80 p-4 phone:hidden">
             <button type="button" onClick={() => setMode("project")} className={`${CHIP} bg-[#1C120C]/6 hover:bg-[#1C120C]/12`}>
-              {auftrag ? t("Alle Aufgaben", "All tasks") : t("Projekte", "Projects")}
+              {auftrag ? t("Alle Aufgaben", "All tasks") : projekteName}
             </button>
             <button type="button" onClick={nextSpot} className={`${CHIP} bg-[#F26A21] text-white hover:bg-[#C65220]`}>
               {t("Nächstes Objekt", "Next object")} →
@@ -2254,7 +2319,7 @@ function TutorPanel({
         {!assignment && (
           <div className="mt-4 flex flex-wrap gap-2">
             <button type="button" onClick={onProjekte} className={`${CHIP} bg-[#F26A21] text-white hover:bg-[#C65220]`}>
-              {t("Projekte ansehen", "View projects")}
+              {t("Beispielprojekte ansehen", "View example projects")}
             </button>
             {heat !== null && (
               <button type="button" onClick={() => onHeat(!heat)} className={`${CHIP} bg-[#1C120C]/6 hover:bg-[#1C120C]/12`}>
@@ -2534,6 +2599,12 @@ function DesignPanel({ roomId, look, selected, onRotate, onRemove, onAdd, imFeld
         </Section>
         <Section title={t("Hauptbild", "Main picture")}>
           <div className="grid grid-cols-4 gap-2">
+            {RAUM_FOTO[roomId] && (
+              <button type="button" onClick={() => updateLook(roomId, { art: null, artData: null })} aria-pressed={look.art == null && !look.artData} title={t("Foto des Raums", "Photo of the room")} className={`overflow-hidden rounded-md ring-2 ring-offset-2 ring-offset-[#FFFBF6] ${look.art == null && !look.artData ? "ring-[#F26A21]" : "ring-transparent hover:ring-[#1C120C]/15"}`}>
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src={`/situation-rooms/fotos/${RAUM_FOTO[roomId]}-s.webp`} alt="" className="block aspect-[4/5] w-full object-cover" />
+              </button>
+            )}
             {arts.map((src, i) => (
               <button key={i} type="button" onClick={() => updateLook(roomId, { art: i, artData: null })} aria-pressed={look.art === i && !look.artData} className={`overflow-hidden rounded-md ring-2 ring-offset-2 ring-offset-[#FFFBF6] ${look.art === i && !look.artData ? "ring-[#F26A21]" : "ring-transparent hover:ring-[#1C120C]/15"}`}>
                 {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -2732,5 +2803,48 @@ function SpeakerIcon() {
       <path d="M3 8h3l4-3.5v11L6 12H3z" fill="currentColor" />
       <path d="M13 7.2a4 4 0 0 1 0 5.6M15.2 5a7 7 0 0 1 0 10" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
     </svg>
+  );
+}
+
+/**
+ * Zugang zum vollständigen Aufgabenpool (Website): Kennwort wie beim Bücherregal, das Cookie setzt
+ * /api/pool. Danach lädt der Raum den Pool (`onOffen`).
+ */
+function PoolZugang({ onOffen }: { onOffen: () => Promise<boolean> }) {
+  const t = useRoomT();
+  const [auf, setAuf] = useState(false);
+  const [pw, setPw] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [wrong, setWrong] = useState(false);
+  const senden = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setBusy(true);
+    const ok = await fetch("/api/pool", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ password: pw }) })
+      .then((r) => r.ok)
+      .catch(() => false);
+    if (ok) await onOffen();
+    setBusy(false);
+    setWrong(!ok);
+  };
+  return (
+    <div className="mt-5 border-t border-[#1C120C]/12 pt-4">
+      <p className="text-[0.86rem] leading-snug text-[#1C120C]/70">
+        {t("Den vollständigen Aufgabenpool mit allen Operatoren gibt es für Lehrkräfte und Bildungseinrichtungen mit Kennwort.", "The full task pool with every operator is available to teachers and schools with a password.")}
+      </p>
+      {!auf ? (
+        <button type="button" onClick={() => setAuf(true)} className="mt-2 text-[0.86rem] font-semibold text-[#C65220] underline-offset-2 hover:underline">
+          {t("Kennwort eingeben", "Enter password")}
+        </button>
+      ) : (
+        <form onSubmit={senden} className="mt-3">
+          <label htmlFor="sr-pool-pw" className="block text-[0.86rem] font-semibold">{t("Kennwort", "Password")}</label>
+          <div className="mt-1.5 flex gap-2">
+            <input id="sr-pool-pw" type="password" autoComplete="current-password" autoCapitalize="none" required value={pw} onChange={(e) => { setPw(e.target.value); setWrong(false); }} aria-invalid={wrong} className="h-10 min-w-0 flex-1 rounded-[2px] bg-white px-3 text-base outline-none ring-1 ring-[#1C120C]/15 focus:ring-2 focus:ring-[#F26A21]" />
+            <button type="submit" disabled={busy} className="h-10 shrink-0 rounded-[2px] bg-[#F26A21] px-4 text-sm font-semibold text-white hover:bg-[#C65220] disabled:opacity-60">{t("Öffnen", "Open")}</button>
+          </div>
+          {wrong && <p role="alert" className="mt-2 text-[0.84rem] text-[#A3360F]">{t("Das Kennwort stimmt nicht.", "That password isn’t right.")}</p>}
+        </form>
+      )}
+    </div>
   );
 }

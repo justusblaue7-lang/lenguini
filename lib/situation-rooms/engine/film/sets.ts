@@ -2,10 +2,10 @@ import type * as THREE from "three";
 import type { ItemMeta } from "../kit";
 import type { SetId } from "../../film";
 import { buildFlorenz } from "./set-florenz";
-import { buildVenedig } from "./set-venedig";
+import { buildShakespeare } from "./set-shakespeare";
 import { buildFifth } from "./set-fifth";
 import { buildRockies } from "./set-rockies";
-import { buildDschungel } from "./set-dschungel";
+import { buildZauberwald } from "./set-zauberwald";
 
 /** Was ein Set-Bauplan von der Bühne bekommt */
 export interface SetKit {
@@ -37,9 +37,9 @@ export interface SetBuild {
 export type SetBuilder = (k: SetKit) => SetBuild;
 
 export const SET_BUILDERS: Record<SetId, SetBuilder> = {
+  shakespeare: buildShakespeare,
+  zauberwald: buildZauberwald,
   florenz: buildFlorenz,
-  venedig: buildVenedig,
   fifth: buildFifth,
   rockies: buildRockies,
-  dschungel: buildDschungel,
 };

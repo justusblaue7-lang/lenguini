@@ -68,32 +68,11 @@ const T: Record<RoomId, { brief: ES_FR; tasks: Record<string, TaskES_FR> }> = {
       es: "El partido A quiere construir un centro de tenis cubierto, el partido B un nuevo campo de césped artificial y el partido C quiere crear instalaciones deportivas públicas en un parque.",
       fr: "Le parti A veut construire une halle de tennis, le parti B un nouveau terrain synthétique, et le parti C veut créer des équipements sportifs publics dans un parc.",
     },
-    // Aufgabenpool (rooms.ts, FRIEDEN_POOL): nur die Aufgabe, ohne Titel und Tipp
+    // Beispielprojekte aus dem Pool (rooms.ts, FRIEDEN_BEISPIELE): nur die Aufgabe; der Rest steht in pools.ts
     tasks: {
-      "nennen-1": { body: { es: "Nombra tres conceptos que asocies con el tema «política».", fr: "Nomme trois notions que tu associes au thème « politique »." } },
-      "nennen-2": { body: { es: "Nombra las medidas políticas que el Partido Lenguini quiere llevar a cabo.", fr: "Nomme les mesures politiques que le Parti Lenguini veut mettre en œuvre." } },
-      "wiedergeben-1": { body: { es: "Abre el pleno municipal y explica con tus palabras cómo se reparten los escaños del pleno municipal de Lengione al comienzo de la legislatura.", fr: "Ouvre le conseil municipal et restitue la répartition des sièges au conseil municipal de Lengione au début de la mandature." } },
-      "zusammenfassen-1": { body: { es: "Resume cómo se puede sacar adelante una medida política.", fr: "Résume comment une mesure politique peut être adoptée." } },
       "beschreiben-1": { body: { es: "Describe cómo votarían en este momento los habitantes del Casco Viejo y de Campos del Valle.", fr: "Décris comment voteraient en ce moment les habitants de la Vieille Ville et des Champs du Val." } },
-      "darstellen-1": { body: { es: "Presenta qué defienden el Partido Leopardo y el Partido León.", fr: "Présente ce que défendent le Parti du Léopard et le Parti du Lion." } },
-      "analysieren-1": { body: { es: "Teniendo en cuenta las mociones del Partido Lenguini, analiza en qué barrios es probable que mejore su resultado electoral.", fr: "En tenant compte des motions du Parti Lenguini, analyse dans quels quartiers il a de bonnes chances d’améliorer son résultat électoral." } },
       "erklaeren-1": { body: { es: "Explícale a un niño pequeño qué es una mayoría absoluta, con el ejemplo del pleno municipal de Lengione.", fr: "Explique à un petit enfant ce qu’est une majorité absolue, en prenant l’exemple du conseil municipal de Lengione." } },
-      "vergleichen-1": { body: { es: "Compara las propuestas políticas de Lenguini con los programas del Partido León y del Partido Leopardo.", fr: "Compare les propositions politiques de Lenguini avec les programmes du Parti du Lion et du Parti du Léopard." } },
-      "untersuchen-1": { body: { es: "Examina las mociones del Partido Lenguini en busca de bloques temáticos comunes y resúmelos de forma razonada.", fr: "Examine les motions du Parti Lenguini pour y repérer des thèmes communs et résume-les en justifiant." } },
-      "einordnen-1": { body: { es: "Clasifica las mociones del Partido Lenguini en bloques temáticos y justifica tu clasificación.", fr: "Classe les motions du Parti Lenguini par thèmes et justifie ton classement." } },
-      "begruenden-1": { body: { es: "¿Qué cambiarías del mobiliario del ayuntamiento de Lengione? Haz dos propuestas y justifícalas.", fr: "Que changerais-tu à l’aménagement de la mairie de Lengione ? Fais deux propositions et justifie-les." } },
-      "beurteilen-1": { body: { es: "Valora cómo puede diferenciarse el Partido Lenguini del Partido León.", fr: "Juge comment le Parti Lenguini peut se démarquer du Parti du Lion." } },
-      "bewerten-1": { body: { es: "Crea una propuesta política propia para el partido de Lenguini y evalúa de antemano sus posibilidades de éxito.", fr: "Imagine ta propre proposition politique pour le parti de Lenguini et évalue à l’avance ses chances de succès." } },
-      "stellungNehmen-1": { body: { es: "Posiciónate de forma crítica sobre las mociones del Partido Lenguini. ¿Qué mociones difícilmente pueden llevarse a cabo con el presupuesto de 2 millones de euros?", fr: "Prends position de façon critique sur les motions du Parti Lenguini. Quelles motions peuvent difficilement être réalisées avec le budget de 2 millions d’euros ?" } },
-      "eroertern-1": { body: { es: "Al principio, el Partido Lenguini está en desventaja. En un mapa mental, sopesa los argumentos a favor y en contra de su programa electoral.", fr: "Au début, le Parti Lenguini est en position de faiblesse. Dans une carte mentale, pèse le pour et le contre de son programme électoral." } },
-      "diskutieren-1": { body: { es: "Debate las mociones que has elegido para el Partido Lenguini. Explica qué quieres conseguir en Lengione con el presupuesto de 2 millones de euros.", fr: "Débats des motions que tu as choisies pour le Parti Lenguini. Explique ce que tu veux accomplir à Lengione avec le budget de 2 millions d’euros." } },
       "entwerfen-1": { body: { es: "Esboza una moción propia para el Partido Lenguini. Justifica tu planteamiento y expón tu estrategia.", fr: "Conçois ta propre motion pour le Parti Lenguini. Justifie ta conception et expose ta stratégie." } },
-      "entwickeln-1": { body: { es: "Desarrolla una estrategia para conseguir más votos para el Partido Lenguini en el distrito electoral de Campos del Valle. Redacta la estrategia que has desarrollado.", fr: "Développe une stratégie pour gagner plus de voix pour le Parti Lenguini dans la circonscription des Champs du Val. Rédige la stratégie que tu as développée." } },
-      "gestalten-1": { body: { es: "Deja el pleno municipal y dedícate al ayuntamiento de Lengione. ¿Cómo se podría diseñar la sala para que se sientan interpelados todos los grupos de interés? Haz cambios de diseño y justifícalos.", fr: "Quitte le conseil municipal et occupe-toi de la mairie de Lengione. Comment pourrait-on aménager la salle pour qu’elle parle à tous les groupes d’intérêt ? Fais des modifications et justifie-les." } },
-      "interpretieren-1": { body: { es: "Interpreta el resultado electoral tras la primera legislatura. ¿Qué contribuyó al éxito o al fracaso del Partido Lenguini? ¿Qué se podría cambiar en la segunda legislatura?", fr: "Interprète le résultat de l’élection après la première mandature. Qu’est-ce qui a contribué au succès ou à l’échec du Parti Lenguini ? Que pourrait-on changer pendant la deuxième mandature ?" } },
-      "deuten-1": { body: { es: "Descifra el resultado electoral a partir del reparto de votos en un distrito electoral que elijas. Piensa en una moción que habría atraído más votantes en ese distrito.", fr: "Décrypte le résultat de l’élection à partir de la répartition des voix dans une circonscription de ton choix. Imagine une motion qui aurait attiré plus d’électeurs dans cette circonscription." } },
-      "verallgemeinern-1": { body: { es: "Juega la segunda y la tercera legislatura. ¿Qué contribuyó al éxito en las tres fases?", fr: "Joue la deuxième et la troisième mandature. Qu’est-ce qui a contribué au succès dans les trois phases ?" } },
-      "reflektieren-1": { body: { es: "Juega tres legislaturas. Después reflexiona sobre cómo ha evolucionado tu estrategia de la primera a la tercera fase.", fr: "Joue trois mandatures. Réfléchis ensuite à la façon dont ta stratégie a évolué de la première à la troisième phase." } },
       "problemloesen-1": { body: { es: "Se acaba de fundar el Partido Pantera y ha entrado en el pleno municipal de Lengione. Sigue un rumbo totalmente distinto al del Partido Lenguini. ¿Qué cambia ahora para sacar adelante medidas políticas?", fr: "Le Parti de la Panthère vient d’être fondé et a fait son entrée au conseil municipal de Lengione. Il suit une ligne totalement différente de celle du Parti Lenguini. Qu’est-ce qui change désormais pour faire adopter des mesures politiques ?" } },
     },
   },
@@ -203,8 +182,8 @@ const T: Record<RoomId, { brief: ES_FR; tasks: Record<string, TaskES_FR> }> = {
   },
   studio: {
     brief: {
-      es: "Ruedas tu serie en el plató 1 de Lenguini Film Studios. Sobre el escenario montas tu propio decorado: Florencia, Venecia, la Quinta Avenida de Nueva York, las Montañas Rocosas o la selva. Repartes hasta tres papeles, eliges su vestuario y colocas a cada personaje en su sitio. A través del visor de la cámara eliges el objetivo y el plano y capturas tu escena. Desarrollas la serie en español y escribes el guion del primer episodio.",
-      fr: "Tu tournes ta série sur le plateau 1 des Lenguini Film Studios. Sur la scène, tu installes ton propre décor : Florence, Venise, la Cinquième Avenue à New York, les Montagnes Rocheuses ou la jungle. Tu distribues jusqu’à trois rôles, choisis leurs costumes et places chacun à sa marque. Dans le viseur de la caméra, tu choisis l’objectif et la valeur de plan, et tu enregistres ta scène. Tu développes la série en français et tu écris le scénario du premier épisode.",
+      es: "Ruedas tu serie en el plató 1 de Lenguini Film Studios. Sobre el escenario montas tu propio decorado: el escenario de Shakespeare, un bosque encantado, Florencia, la Quinta Avenida de Nueva York o las Montañas Rocosas. Siempre hay tres papeles en el plató: decides quién los interpreta, eliges su vestuario y colocas a cada personaje en su sitio. A través del visor de la cámara eliges el objetivo y el plano y capturas tu escena. Desarrollas la serie en español y escribes el guion del primer episodio.",
+      fr: "Tu tournes ta série sur le plateau 1 des Lenguini Film Studios. Sur la scène, tu installes ton propre décor : la scène de Shakespeare, une forêt enchantée, Florence, la Cinquième Avenue à New York ou les Montagnes Rocheuses. Trois rôles sont toujours sur le plateau : tu décides qui les joue, choisis leurs costumes et places chacun à sa marque. Dans le viseur de la caméra, tu choisis l’objectif et la valeur de plan, et tu enregistres ta scène. Tu développes la série en français et tu écris le scénario du premier épisode.",
     },
     tasks: {
       logline: {
@@ -312,7 +291,7 @@ function pick(l: L, extra: ES_FR | undefined, lang: TargetLang, german: boolean)
   if (!l.de && !l.en) return "";
   if (german || lang === "de") return l.de;
   if (lang === "en") return l.en;
-  return extra?.[lang] ?? l.en;
+  return extra?.[lang] ?? l[lang] ?? l.en;
 }
 
 export function briefIn(room: RoomInfo, lang: TargetLang, german = false): string {

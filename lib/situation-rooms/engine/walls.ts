@@ -43,6 +43,12 @@ function imageMat(map: THREE.Texture, ei = 0, dim = 1) {
   return m;
 }
 
+/** Foto aus public/situation-rooms/fotos (vom Lenguini-Team ausgewählt) als Bildfläche für `picture` */
+export function fotoArt(ctx: RoomCtx, n: string, o: { tone?: string; ei?: number; dim?: number } = {}) {
+  const u = `/situation-rooms/fotos/${n}${quality().tier === "phone" ? "-s" : ""}.webp`;
+  return imageMat(photoTexture(u, o.tone ?? "#8a8f94", ctx.invalidate), o.ei, o.dim);
+}
+
 /** Fotoabzug: Mitte bei (x, y), liegt auf der Fläche z */
 function photo(ctx: RoomCtx, p: THREE.Object3D, n: string, w: number, h: number, x: number, y: number, o: PrintOpts = {}) {
   const g = group(p, [x, y, o.z ?? 0]);

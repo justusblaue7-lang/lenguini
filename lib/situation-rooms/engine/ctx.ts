@@ -119,8 +119,11 @@ export interface RoomCtx {
   block(x0: number, z0: number, x1: number, z1: number, level?: number): void;
   /** Lampenposition für die Nachtstimmung (höchstens vier je Raum) */
   lampLight(pos: V3): void;
-  /** austauschbares Bild (Gestalten → Kunst); Slot 0 ist das Hauptbild */
-  artSlot(aspect: number, style: number): THREE.Material;
+  /**
+   * austauschbares Bild (Gestalten → Kunst); Slot 0 ist das Hauptbild. `foto`: Name eines Fotos in
+   * public/situation-rooms/fotos – es hängt dort, solange im Gestalten nichts anderes gewählt ist.
+   */
+  artSlot(aspect: number, style: number, foto?: string): THREE.Material;
   /** Schild mit dem Raumnamen */
   signSlot(aspect: number): THREE.Material;
   /**

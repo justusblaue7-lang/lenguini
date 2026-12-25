@@ -4,7 +4,7 @@ import { shell, door, mount, type Opening } from "../architecture";
 import { barStool } from "../furniture";
 import { model } from "../models";
 import { potted, prop } from "./common";
-import { picture } from "../props";
+import { canvasPrint } from "../props";
 import { curvedSofa, glassTable, terrarium, floatingPlanter, ideaPedestal, telescope, livingWall, modelTable } from "../props-future";
 import { skyDome } from "./outside";
 import { backdrop, type BackdropSpec } from "../backdrop";
@@ -14,7 +14,7 @@ import { quality } from "../quality";
 import type { RoomBuilder } from "../ctx";
 import { mobileWhiteboard, boardView, BOARD_ASPECT, besideBoard } from "../props-board";
 import { roomShelf, shelfView } from "../props-shelf";
-import { CITY_BOARD, cityBoard } from "../walls";
+import { CITY_BOARD, cityBoard, fotoArt } from "../walls";
 
 /**
  * D – Stadt der Zukunft: Labor-Pavillon hoch über der Stadt nach den Vorlagen – gläsernes Gewölbe
@@ -232,8 +232,11 @@ export const buildZukunft: RoomBuilder = (ctx) => {
     [-7.0, -0.2, 2.6, 14],
   ] as [number, number, number, number][])
     ctx.place(item(potted("pachira_aquatica_01", seed % 2 ? 1 : 0, { pot: white, w: 0.62, h: 0.56, scale: ((h - 0.5) / 1.9) * (seed % 2 ? 1 : 1.35) }), { vocab: "plant", movable: true, id: `baum-${seed}` }), x, z, seed);
-  const art = picture(1.6, 1.1, { frame: steel, art: ctx.artSlot(1.6 / 1.1, 8) });
-  mount(ctx.root, item(art, { vocab: "painting", block: false, noBlob: true }), S, "s", -2.0, 1.55, 0.0);
+  // Südwand über der Lounge: zwei rahmenlose Drucke als Paar, beide 1,6 m hoch, 0,36 m Fuge
+  const art = canvasPrint(2.33, 1.6, { art: ctx.artSlot(2.33 / 1.6, 8, "jewel"), edge: steel });
+  mount(ctx.root, item(art, { vocab: "painting", block: false, noBlob: true }), S, "s", -4.485, 2.0, 0.0);
+  const art2 = canvasPrint(2.84, 1.6, { art: fotoArt(ctx, "modellstadt"), edge: steel });
+  mount(ctx.root, item(art2, { vocab: "painting", block: false, noBlob: true }), S, "s", -1.54, 2.0, 0.0);
   const sign = group();
   B(sign, 1.5, 0.42, 0.02, dark, 0, 0, 0.01);
   M(G.plane(1.46, 0.38), ctx.signSlot(1.46 / 0.38), [0, 0.21, 0.021], undefined, sign);

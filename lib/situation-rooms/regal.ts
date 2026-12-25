@@ -17,7 +17,7 @@ const SALT = "4777066cdcad083c1b5cf65dc1b71748";
 const CHECK = "bfb653b6376dc6d0b61ef971d6607fb164b1c0ce9f44160f2733e381c8e3721d";
 export const COOKIE = "lenguini-regal";
 
-const fits = (key: string) => timingSafeEqual(createHash("sha256").update(key).digest(), Buffer.from(CHECK, "hex"));
+export const fits = (key: string) => timingSafeEqual(createHash("sha256").update(key).digest(), Buffer.from(CHECK, "hex"));
 
 /** Schlüssel zum Kennwort (Groß-/Kleinschreibung egal) oder null */
 export async function unlock(password: string): Promise<string | null> {

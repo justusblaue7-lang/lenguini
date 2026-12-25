@@ -208,12 +208,13 @@ export const buildJob: RoomBuilder = (ctx) => {
     jobs.add(jobWall(ctx, shown, black));
     ctx.invalidate();
   });
-  const art = picture(1.5, 1.9, { frame: oak, art: ctx.artSlot(1.5 / 1.9, 6) });
-  mount(ctx.root, item(art, { vocab: "painting", block: false, noBlob: true }), { w: W, d: D }, "s", -2.2, 1.85, 0.0);
+  // Raumfoto mittig über dem Sofa (x 0,4), Unterkante gut 0,4 m über der Lehne
+  const art = picture(1.6, 2.03, { frame: oak, art: ctx.artSlot(1.6 / 2.03, 6, "atrium") });
+  mount(ctx.root, item(art, { vocab: "painting", block: false, noBlob: true }), { w: W, d: D }, "s", 0.4, 2.35, 0.0);
   const sign = group();
   B(sign, 1.4, 0.44, 0.02, black, 0, 0, 0.01);
   M(G.plane(1.36, 0.4), ctx.signSlot(1.36 / 0.4), [0, 0.22, 0.021], undefined, sign);
-  mount(ctx.root, item(sign, { vocab: "sign", block: false, noBlob: true }), { w: W, d: D }, "s", 2.4, 1.7, 0.0);
+  mount(ctx.root, item(sign, { vocab: "sign", block: false, noBlob: true }), { w: W, d: D }, "s", 3.4, 1.6, 0.0);
 
   // Galerie: offenes Büro
   const lv = { level: 1 };

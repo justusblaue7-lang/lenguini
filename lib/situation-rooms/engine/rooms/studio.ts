@@ -29,7 +29,8 @@ import {
   studioWallTexture,
 } from "../props-studio";
 import type { RoomBuilder } from "../ctx";
-import { STORY_WALL, storyWall } from "../walls";
+import { STORY_WALL, fotoArt, storyWall } from "../walls";
+import { picture } from "../props";
 import { mobileWhiteboard, boardView, BOARD_ASPECT, besideBoard } from "../props-board";
 import { roomShelf, shelfView } from "../props-shelf";
 import { SETS, SHIRT_COLORS, STAGE, type SetId } from "../../film";
@@ -39,8 +40,8 @@ import type { StageSpec } from "../film/stage";
 /**
  * E – Szenenraum: Halle 1 der Lenguini Film Studios. Im Norden steht das Filmset auf einem Podest
  * vor einem 17 m breiten, gebogenen Prospekt (Translight), der von hinten durch eine Wand aus
- * Flächenleuchten durchleuchtet wird. Welches Set dort steht – Florenz, Venedig, Fifth Avenue, Rocky
- * Mountains oder Dschungel –, wer darin spielt und wie die Kamera es zeigt, bestimmt der Lerner
+ * Flächenleuchten durchleuchtet wird. Welches Set dort steht – Shakespeares Bühne, der verwunschene Wald,
+ * Florenz, Fifth Avenue oder die Rocky Mountains –, wer darin spielt und wie die Kamera es zeigt, bestimmt der Lerner
  * (film/stage.ts). Die Kamera fährt auf einer Schiene, ihr Bild läuft live auf den Monitoren der
  * Video Village.
  * Darum herum nur, was ein Drehtag braucht: Lichtgitter und Galerien, Scheinwerfer, Fahnen und
@@ -880,6 +881,15 @@ export const buildStudio: RoomBuilder = (ctx) => {
   const story = storyWall(ctx, t);
   mount(ctx.root, item(story, { vocab: "storyboard", block: false, noBlob: true }), S, "w", 7.2, 0.9, 0.0);
   ctx.spot("storyboard", story, { eye: [-10.1, 1.68, 7.2], look: [-13, 1.76, 7.2], fit: { ...STORY_WALL, max: 4.6 } });
+  // Motivfotos aus der Drehortsuche (Ostwand): Kino bei Nacht, Ausfallstraße im Abendlicht, Hotelzimmer
+  // als große Plakate (3,6 × 2,4 m) unter der Galerie: Leuchtkästen wie im Kino, schwarze Rahmen
+  const scout = group();
+  ["kino", "strasse", "hotel"].forEach((n, i) => {
+    const p = picture(3.6, 2.4, { frame: mat("#1f1b19"), art: fotoArt(ctx, n, { ei: n === "hotel" ? 0.85 : 0.6 }), depth: 0.1 });
+    p.position.set((i - 1) * 4.0, 0, 0);
+    scout.add(p);
+  });
+  mount(ctx.root, item(scout, { vocab: "locationPhoto", block: false, noBlob: true }), S, "e", 3.4, 3.0, 0.0);
   const wbX = -8.7;
   const wbZ = 6.4;
   const wbRy = 1.05;

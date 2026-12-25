@@ -15,13 +15,13 @@ export const ROOM_MODELS: Record<RoomId, string[]> = {
     "book_encyclopedia_set_01", "round_wooden_table_02", "Lantern_01", "round_spectacles", "alarm_clock_01", "magnifying_glass_01", "GreenChair_01", "CashRegister_01", "potted_plant_04",
   ],
   zukunft: ["pachira_aquatica_01", "fern_02", "calathea_orbifolia_01", "potted_plant_04", "binder_notebook"],
-  // Filmstudio: nur was die fünf Sets brauchen (Florenz, Venedig, Rocky Mountains, Dschungel)
-  studio: ["lion_head", "marble_bust_01", "round_wooden_table_02", "dining_chair_02", "wine_barrel_01", "Lantern_01", "wooden_crate_01", "fern_02", "calathea_orbifolia_01"],
+  // Filmstudio: nur was die Sets brauchen (Shakespeare, Zauberwald, Florenz, Rocky Mountains)
+  studio: ["lion_head", "marble_bust_01", "round_wooden_table_02", "dining_chair_02", "Lantern_01", "fern_02", "treasure_chest", "brass_candleholders"],
   business: [
     "vintage_electric_kettle", "circuit_board", "retro_multimeter", "screwdrivers_02", "pliers", "lightbulb_01", "measuring_tape_01", "adjustable_wrench", "round_spectacles",
     "metal_stool_01", "metal_stool_03", "cross_pein_hammer", "handsaw_wood", "wall_clock", "wooden_table_02", "drill_press_01", "bench_vice_01", "Drill_01", "steel_frame_shelves_01",
     "cardboard_box_01", "plastic_crate_01", "plastic_crate_03", "metal_toolbox", "spray_paint_bottles", "wooden_crate_01", "wooden_crate_02", "classic_laptop", "wicker_basket_01", "boombox",
-    "tool_cart", "metal_tool_chest", "CashRegister_01", "food_apple_01", "standing_chalkboard_01", "throw_pillows_01", "pachira_aquatica_01", "planter_pot_clay", "wine_barrel_01", "industrial_pipe_lamp", "hand_truck", "hanging_industrial_lamp",
+    "standing_chalkboard_01", "throw_pillows_01", "pachira_aquatica_01", "planter_pot_clay", "wine_barrel_01", "industrial_pipe_lamp", "hand_truck", "hanging_industrial_lamp", "desk_lamp_arm_01", "magnifying_glass_01",
   ],
 };
 

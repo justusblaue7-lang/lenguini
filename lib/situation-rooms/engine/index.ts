@@ -10,7 +10,7 @@ import { loadGi, ProbeGrid } from "./gi";
 import { patchLightChunks, WIN, WindowLight } from "./window-light";
 import { loadModels, model, releaseModels } from "./models";
 import { CATALOG_MODELS, ROOM_MODELS } from "./rooms/models";
-import { setTextureScale, blobTexture, artwork, imageTexture, canvasTex, setMaxAnisotropy, rng, SANS, SERIF, ART_STYLES, loadHands, texSize } from "./textures";
+import { setTextureScale, blobTexture, artwork, imageTexture, photoTexture, canvasTex, setMaxAnisotropy, rng, SANS, SERIF, ART_STYLES, loadHands, texSize } from "./textures";
 import { arcLamp, loungeChair, plantFig, shelving, coffeeTable } from "./furniture";
 import { studioFloorTexture } from "./props-studio";
 import type { CitySpec, FigureSpec, Mood, PlanRect, RoomCtx, RoomDef, SpotView, PlaceOpts, TutorSpec } from "./ctx";
@@ -124,7 +124,7 @@ interface Loaded {
   spots: Map<string, Spot>;
   movables: Map<string, { obj: THREE.Object3D; home: Placement; level: number }>;
   added: Map<string, { obj: THREE.Object3D; item: AddedItem }>;
-  arts: { m: THREE.MeshLambertMaterial; aspect: number; style: number }[];
+  arts: { m: THREE.MeshLambertMaterial; aspect: number; style: number; foto: THREE.Texture | null }[];
   signs: { m: THREE.MeshLambertMaterial; aspect: number }[];
   /** Whiteboard-Flächen (Vorschau des eigenen Boards) */
   boards: { m: THREE.MeshLambertMaterial; aspect: number; blank: THREE.Texture; img: THREE.Texture | null }[];
@@ -430,9 +430,10 @@ export class RoomViewer {
       lampLight: (p) => {
         if (lampPositions.length < 4) lampPositions.push(p);
       },
-      artSlot: (aspect, style) => {
-        const m = this.bank.lambert("#ffffff", { unique: true, map: this.art(style, aspect) });
-        arts.push({ m, aspect, style });
+      artSlot: (aspect, style, foto) => {
+        const ft = foto ? photoTexture(`/situation-rooms/fotos/${foto}${quality().tier === "phone" ? "-s" : ""}.webp`, "#8a8f94", () => (this.dirty = true)) : null;
+        const m = this.bank.lambert("#ffffff", { unique: true, map: ft ?? this.art(style, aspect) });
+        arts.push({ m, aspect, style, foto: ft });
         return m;
       },
       signSlot: (aspect) => {
@@ -1636,7 +1637,7 @@ export class RoomViewer {
         };
         img.src = look.artData;
       } else {
-        slot.m.map = this.art(look.art ?? slot.style, slot.aspect);
+        slot.m.map = look.art == null && slot.foto ? slot.foto : this.art(look.art ?? slot.style, slot.aspect);
         slot.m.needsUpdate = true;
       }
     }

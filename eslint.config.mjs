@@ -17,6 +17,13 @@ const eslintConfig = defineConfig([
     // und seine Zusatzdateien (ebenso kopiert)
     "public/pdfjs/**",
   ]),
+  // Die vollständigen Aufgabenpools sind nur über /api/pool zu haben – nie ins Browser-Bundle
+  {
+    files: ["components/**", "app/**/page.tsx", "app/**/layout.tsx", "lib/**/*.tsx"],
+    rules: {
+      "no-restricted-imports": ["error", { patterns: [{ group: ["**/situation-rooms/pools", "./pools", "../pools"], message: "pools.ts gehört auf den Server – Pool über /api/pool laden." }] }],
+    },
+  },
 ]);
 
 export default eslintConfig;

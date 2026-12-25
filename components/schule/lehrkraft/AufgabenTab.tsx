@@ -14,6 +14,7 @@ import { GRENZEN, istVollstaendig, type AuftragAufgabe, type Bearbeitung } from 
 import { neueIdBrowser } from "@/lib/schule/id";
 import { roomById, type RoomTask } from "@/lib/situation-rooms/rooms";
 import { AFB_NAME, OPERATOREN, OPERATOR_IDS, istOperator, nachOperator, projekteVon } from "@/lib/situation-rooms/operatoren";
+import { usePool } from "@/lib/situation-rooms/pool-laden";
 import { mediumName, mediumVon } from "@/lib/situation-rooms/projekt";
 import { taskIn } from "@/lib/situation-rooms/task-lang";
 import { EINGABE, Feld, GEFAHR, KARTE, LEISE, TEXTFELD, ZWEIT } from "../ui";
@@ -246,7 +247,9 @@ function AufgabeKarte({
 
 /** Lenguinis Aufgabenpool des Raums nach Anforderungsbereich und Operator – übernommen wird in der Zielsprache mit deutscher Hilfe */
 function PoolWahl({ e, aendere, voll }: { e: Eingabe; aendere: Aendere; voll: boolean }) {
-  const pool = projekteVon(roomById(e.raum).tasks);
+  // der ganze Pool kommt vom Server (nur für angemeldete Lehrkräfte), bis dahin die Beispielprojekte
+  const ganz = usePool(e.raum);
+  const pool = projekteVon(ganz ?? roomById(e.raum).tasks);
   const uebernehmen = (task: RoomTask) =>
     aendere((x) => {
       if (x.aufgaben.length >= GRENZEN.aufgaben) return x;

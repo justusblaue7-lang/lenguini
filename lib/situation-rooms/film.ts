@@ -6,7 +6,7 @@
  * läuft von der Podestkante nach Süden (+z).
  */
 
-export type SetId = "florenz" | "venedig" | "fifth" | "rockies" | "dschungel";
+export type SetId = "shakespeare" | "zauberwald" | "florenz" | "fifth" | "rockies";
 export type CastId = "luna" | "leo" | "kira" | "nox" | "sumi";
 export type HatId = "none" | "fedora" | "boater" | "cowboy" | "pith" | "beret" | "beanie";
 export type GlassesId = "none" | "sun" | "round";
@@ -164,16 +164,22 @@ type T2 = { de: string; en: string };
 
 export const SETS: { id: SetId; name: T2; line: T2; thumb: string }[] = [
   {
+    id: "shakespeare",
+    name: { de: "Shakespeares Bühne", en: "Shakespeare’s stage" },
+    line: { de: "Elisabethanische Bühne mit Balkon, Säulen, Thron, Truhe und Fackeln", en: "Elizabethan stage with balcony, pillars, throne, chest and torches" },
+    thumb: "/situation-rooms/film/shakespeare-thumb.webp",
+  },
+  {
+    id: "zauberwald",
+    name: { de: "Verwunschener Wald", en: "Enchanted forest" },
+    line: { de: "Knorrige Eichen, Pilzring, Moosbrücke über dem Bach, Laternen und ein Steinkreis", en: "Gnarled oaks, a fairy ring, a mossy bridge over the stream, lanterns and a stone circle" },
+    thumb: "/situation-rooms/film/zauberwald-thumb.webp",
+  },
+  {
     id: "florenz",
     name: { de: "Florenz", en: "Florence" },
     line: { de: "Terrasse über den Dächern, Dom und Campanile", en: "A terrace above the rooftops, cathedral dome and bell tower" },
     thumb: "/situation-rooms/film/florenz-thumb.webp",
-  },
-  {
-    id: "venedig",
-    name: { de: "Venedig", en: "Venice" },
-    line: { de: "Kanal mit Gondel, Anlegepfählen und Brunnen", en: "A canal with a gondola, mooring poles and a wellhead" },
-    thumb: "/situation-rooms/film/venedig-thumb.webp",
   },
   {
     id: "fifth",
@@ -186,12 +192,6 @@ export const SETS: { id: SetId; name: T2; line: T2; thumb: string }[] = [
     name: { de: "Rocky Mountains", en: "Rocky Mountains" },
     line: { de: "Bergsee, Zelt, Lagerfeuer und Kanu", en: "Mountain lake, tent, campfire and canoe" },
     thumb: "/situation-rooms/film/rockies-thumb.webp",
-  },
-  {
-    id: "dschungel",
-    name: { de: "Dschungel", en: "Jungle" },
-    line: { de: "Brettwurzeln, Lianen, Farne, Hängematte und ein Bach", en: "Buttress roots, lianas, ferns, a hammock and a stream" },
-    thumb: "/situation-rooms/film/dschungel-thumb.webp",
   },
 ];
 
@@ -295,11 +295,32 @@ export function freeMark(actors: Actor[]): [number, number] {
 
 export const MAX_ACTORS = 3;
 
+/** Drei Rollen stehen immer am Set (Luna, Leo, Kira auf ihren Marken); getauscht wird nur, wer sie spielt */
+function startCast(): Actor[] {
+  const out: Actor[] = [];
+  for (const c of CAST.slice(0, MAX_ACTORS)) {
+    const [x, z] = freeMark(out);
+    out.push({ cast: c.id, x, z, ry: 0, outfit: outfitFor(c.id) });
+  }
+  return out;
+}
+
+/** Fehlende Rollen auffüllen (ältere Stände hatten ein leeres Set) */
+export function fullCast(actors: Actor[]): Actor[] {
+  const out = actors.slice(0, MAX_ACTORS);
+  for (const c of CAST) {
+    if (out.length >= MAX_ACTORS) break;
+    if (out.some((a) => a.cast === c.id)) continue;
+    const [x, z] = freeMark(out);
+    out.push({ cast: c.id, x, z, ry: 0, outfit: outfitFor(c.id) });
+  }
+  return out;
+}
+
 export const DEFAULT_FILM: FilmState = {
   v: 1,
-  set: "florenz",
-  // das Set beginnt leer; wer mitspielt, wählen die Lernenden unter „Besetzung“
-  actors: [],
+  set: "shakespeare",
+  actors: startCast(),
   cam: { lens: 35, dolly: 0.55, crane: 0.35, pan: 0, tilt: -0.03 },
   target: -1,
 };
@@ -312,7 +333,7 @@ const KEY = "sr-filmset-1";
 
 function valid(s: unknown): s is FilmState {
   const f = s as FilmState;
-  return !!f && f.v === 1 && SETS.some((x) => x.id === f.set) && Array.isArray(f.actors) && !!f.cam && [24, 35, 50, 85].includes(f.cam.lens);
+  return !!f && f.v === 1 && typeof f.set === "string" && Array.isArray(f.actors) && !!f.cam && [24, 35, 50, 85].includes(f.cam.lens);
 }
 
 /** Stand aus dem Browser oder ein übergebener (Vergleich zweier Fassungen) */
@@ -321,14 +342,18 @@ export function loadFilm(raw?: string): FilmState {
   try {
     const s = JSON.parse(raw ?? localStorage.getItem(KEY) ?? "null") as unknown;
     if (valid(s)) {
-      const actors = s.actors
-        .filter((a) => CAST.some((c) => c.id === a.cast))
-        .slice(0, MAX_ACTORS)
-        .map((a) => {
-          const [x, z] = clampStage(a.x, a.z);
-          return { ...a, x, z, outfit: { ...outfitFor(a.cast), ...a.outfit } };
-        });
-      return { ...s, actors, target: Math.min(s.target ?? -1, actors.length - 1) };
+      const actors = fullCast(
+        s.actors
+          .filter((a) => CAST.some((c) => c.id === a.cast))
+          .slice(0, MAX_ACTORS)
+          .map((a) => {
+            const [x, z] = clampStage(a.x, a.z);
+            return { ...a, x, z, outfit: { ...outfitFor(a.cast), ...a.outfit } };
+          }),
+      );
+      // abgebaute Sets (Venedig, Dschungel): zurück aufs erste Set
+      const set = SETS.some((x) => x.id === s.set) ? s.set : DEFAULT_FILM.set;
+      return { ...s, set, actors, target: Math.min(s.target ?? -1, actors.length - 1) };
     }
   } catch {
     // ohne Speicher: Grundeinstellung

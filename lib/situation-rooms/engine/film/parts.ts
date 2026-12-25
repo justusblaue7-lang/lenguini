@@ -493,39 +493,6 @@ export function intonacoTex(base: string, seed: number, damp = "#7a5f42") {
   });
 }
 
-/** Natursteinpflaster in Reihen (Masegni in Venedig): große Trachytplatten, helle Fugen. Kachel 4 m. */
-export function paversTex(seed: number, o: { base: [number, number, number]; vary: number; joint: string; rowH: number; minL: number; maxL: number }) {
-  return canvasTex(1024, 1024, (g, w, h) => {
-    const r = rng(seed);
-    g.fillStyle = o.joint;
-    g.fillRect(0, 0, w, h);
-    const px = w / 4;
-    const rh = o.rowH * px;
-    for (let y = 0; y < h - 1; y += rh) {
-      let x = -r() * o.maxL * px;
-      while (x < w) {
-        const L = (o.minL + r() * (o.maxL - o.minL)) * px;
-        const v = (r() - 0.5) * o.vary;
-        const c = o.base.map((q) => Math.round(q + v + (r() - 0.5) * 6));
-        g.fillStyle = `rgb(${c.join(",")})`;
-        const draw = (xx: number) => {
-          g.beginPath();
-          g.roundRect(xx + 2, y + 2, L - 4, rh - 4, 5);
-          g.fill();
-        };
-        draw(x);
-        if (x + L > w) draw(x - w);
-        // Abnutzung: hellere Mitte, dunklere Kanten
-        g.globalAlpha = 0.08;
-        g.fillStyle = "#ffffff";
-        g.fillRect(x + L * 0.2, y + rh * 0.25, L * 0.6, rh * 0.5);
-        g.globalAlpha = 1;
-        x += L;
-      }
-    }
-    noise(g, w, h, r, 2600, ["#000000", "#ffffff"], 0.02, 0.07, 1, 5);
-  });
-}
 
 /** Waldboden (Rocky Mountains): Erde, Nadeln, Gras, Steinchen, Zapfen. Kachel 3 m. */
 export function forestTex(seed: number) {
@@ -576,41 +543,6 @@ export function forestTex(seed: number) {
   });
 }
 
-/** Regenwaldboden: dunkle Erde, Falllaub, Zweige. Kachel 3 m. */
-export function jungleTex(seed: number) {
-  return canvasTex(1024, 1024, (g, w, h) => {
-    const r = rng(seed);
-    g.fillStyle = "#3a2c1f";
-    g.fillRect(0, 0, w, h);
-    noise(g, w, h, r, 700, ["#2a1f15", "#4a3826", "#33281b"], 0.4, 0.8, 6, 36);
-    for (let i = 0; i < 1500; i++) {
-      const x = r() * w;
-      const y = r() * h;
-      const s = 7 + r() * 16;
-      g.globalAlpha = 0.65 + r() * 0.35;
-      g.fillStyle = ["#6b4a26", "#8a5a2a", "#4f3a1e", "#5d5a2a", "#7a3f1e", "#3f4a22"][Math.floor(r() * 6)];
-      g.beginPath();
-      g.ellipse(x, y, s, s * 0.42, r() * 3.14, 0, Math.PI * 2);
-      g.fill();
-      g.strokeStyle = "rgba(30,20,10,0.4)";
-      g.lineWidth = 0.8;
-      g.stroke();
-    }
-    g.globalAlpha = 0.8;
-    g.strokeStyle = "#2a1c10";
-    for (let i = 0; i < 60; i++) {
-      const x = r() * w;
-      const y = r() * h;
-      const a = r() * 3.14;
-      g.lineWidth = 1.5 + r() * 2;
-      g.beginPath();
-      g.moveTo(x, y);
-      g.lineTo(x + Math.cos(a) * 60, y + Math.sin(a) * 60);
-      g.stroke();
-    }
-    g.globalAlpha = 1;
-  });
-}
 
 /** Gehweg in New York: Betonplatten (5 Fuß), geschnittene Fugen, Kaugummiflecken. Kachel 1,524 m × 2. */
 export function sidewalkTex(seed: number) {
@@ -665,51 +597,6 @@ export function asphaltTex(seed: number) {
   });
 }
 
-/** Backstein mit abgeplatztem Putz darüber (Venedig): Putz oben, Ziegel unten und in Flecken */
-export function venetianWallTex(base: string, seed: number) {
-  return canvasTex(1024, 1024, (g, w, h) => {
-    const r = rng(seed);
-    // Ziegel
-    g.fillStyle = "#8a5a44";
-    g.fillRect(0, 0, w, h);
-    const bw = 64;
-    const bh = 18;
-    for (let y = 0; y < h; y += bh)
-      for (let x = (y / bh) % 2 ? -bw / 2 : 0; x < w; x += bw) {
-        const v = (r() - 0.5) * 40;
-        g.fillStyle = `rgb(${150 + v},${86 + v * 0.7},${62 + v * 0.5})`;
-        g.fillRect(x + 1.5, y + 1.5, bw - 3, bh - 3);
-      }
-    // Putz mit Fehlstellen
-    g.save();
-    g.beginPath();
-    g.rect(0, 0, w, h);
-    for (let i = 0; i < 9; i++) {
-      const cx = r() * w;
-      const cy = h * 0.35 + r() * h * 0.65;
-      const rx = 30 + r() * 120;
-      const ry = 20 + r() * 70;
-      g.moveTo(cx + rx, cy);
-      for (let k = 1; k <= 16; k++) {
-        const a = (k / 16) * Math.PI * 2;
-        const q = 0.75 + r() * 0.5;
-        g.lineTo(cx + Math.cos(a) * rx * q, cy + Math.sin(a) * ry * q);
-      }
-    }
-    g.clip("evenodd");
-    g.fillStyle = base;
-    g.fillRect(0, 0, w, h);
-    noise(g, w, h, r, 1200, ["#ffffff", "#5a3a2a", base], 0.03, 0.08, 4, 50);
-    g.restore();
-    // Salzrand und Algen unten
-    const grd = g.createLinearGradient(0, h * 0.78, 0, h);
-    grd.addColorStop(0, "rgba(240,236,226,0)");
-    grd.addColorStop(0.6, "rgba(230,226,214,0.35)");
-    grd.addColorStop(1, "rgba(80,90,60,0.55)");
-    g.fillStyle = grd;
-    g.fillRect(0, h * 0.78, w, h * 0.22);
-  });
-}
 
 /** Kalkstein-Quader (Fifth Avenue): Fugenbild, Kachel 3 m */
 export function ashlarTex(seed: number, rustic = false) {
