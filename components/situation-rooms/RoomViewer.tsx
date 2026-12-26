@@ -215,6 +215,12 @@ export default function RoomViewer({
   const boardOn = !auftrag || auftrag.a.whiteboard.an;
   const modelOn = !auftrag || auftrag.a.modell.an;
   const city = cityOf(state);
+  // Hitzewelle gibt es nur noch im Auftrag (von der Lehrkraft gesetzt) – eine früher bei Lenguini
+  // ausgerufene bleibt sonst im Browser hängen, ohne Knopf zum Beenden
+  const hitzeAlt = !auftrag && city.scenario === "hitze";
+  useEffect(() => {
+    if (hitzeAlt) setScenario("normal");
+  }, [hitzeAlt]);
   const cityEval = useMemo(() => evaluate(city.pieces, city.scenario), [city.pieces, city.scenario]);
 
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -1942,16 +1948,6 @@ export default function RoomViewer({
             setFokus((f) => ({ task, n: f.n + 1 }));
           }}
           onClose={closeTutor}
-          heat={roomId === "zukunft" ? city.scenario === "hitze" : null}
-          onHeat={(on) => {
-            setScenario(on ? "hitze" : "normal");
-            engineRef.current?.tutorGesture("nod");
-            say(
-              on
-                ? t("Achtung, Hitzewelle! Jetzt braucht jede Wohnung Grün direkt nebenan – und Kühlen kostet Strom.", "Heatwave alert! Every home now needs green right next door – and cooling costs power.")
-                : t("Die Hitzewelle ist vorbei.", "The heatwave is over."),
-            );
-          }}
         />
       )}
 
@@ -2382,8 +2378,6 @@ function TutorPanel({
   onProjekte,
   onShow,
   onClose,
-  heat,
-  onHeat,
 }: {
   room: ReturnType<typeof roomById>;
   /** Aufgaben (im Auftrag die der Lehrkraft) */
@@ -2395,8 +2389,6 @@ function TutorPanel({
   onProjekte: () => void;
   onShow: (spot: string, task: string) => void;
   onClose: () => void;
-  heat: boolean | null;
-  onHeat: (on: boolean) => void;
 }) {
   const t = useRoomT();
   const tl = useContext(TaskLang);
@@ -2422,11 +2414,6 @@ function TutorPanel({
             <button type="button" onClick={onProjekte} className={`${CHIP} bg-[#F26A21] text-white hover:bg-[#C65220]`}>
               {t("Beispielprojekte ansehen", "View example projects")}
             </button>
-            {heat !== null && (
-              <button type="button" onClick={() => onHeat(!heat)} className={`${CHIP} bg-[#1C120C]/6 hover:bg-[#1C120C]/12`}>
-                {heat ? t("Hitzewelle beenden", "End the heatwave") : t("Hitzewelle ausrufen", "Declare a heatwave")}
-              </button>
-            )}
           </div>
         )}
         {assignment && (

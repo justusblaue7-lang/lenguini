@@ -10,7 +10,7 @@
  *  Klima       Kohle und Parkhäuser kosten Klima
  *
  * Die Stadt funktioniert, wenn mindestens acht Wohnungen da sind und jede Kennzahl ≥ 80 % liegt.
- * „Hitzewelle“ (die Wendung, die der Tutor auslösen kann): Grün muss 100 % erreichen, Kühlen
+ * „Hitzewelle“ (nur im Auftrag, von der Lehrkraft gesetzt): Grün muss 100 % erreichen, Kühlen
  * kostet ein Viertel mehr Energie. Reine Daten und Rechnung, ohne three.js.
  */
 import type { VocabKey } from "./vocab";
