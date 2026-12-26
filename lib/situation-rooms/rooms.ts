@@ -267,6 +267,15 @@ export const ROOMS: RoomInfo[] = [
         },
       },
       {
+        id: "miniaturen",
+        vocab: "scaleModel",
+        title: { de: "Die Ideen im Modell", en: "The ideas as models" },
+        text: {
+          de: "Die sieben Ideen vom Board, im Maßstab nachgebaut: Superbäume, ein Park auf alten Gleisen, eine Fahrradbrücke, eine Seilbahn, ein Bach statt Autobahn, Solardächer und schwimmende Häuser. Welche würdest du nach Lengione holen?",
+          en: "The seven ideas from the board, built to scale: supertrees, a park on old railway tracks, a bicycle bridge, a cable car, a stream instead of a motorway, solar roofs and floating homes. Which would you bring to Lengione?",
+        },
+      },
+      {
         id: "modell",
         vocab: "cityModel",
         title: { de: "Das Stadtmodell", en: "The city model" },
@@ -591,8 +600,8 @@ export const ROOMS: RoomInfo[] = [
       en: "Invent a new product – from the idea to the sale.",
     },
     brief: {
-      de: "Erfinde zusammen mit deinem Tutor ein neues Produkt und gründe damit dein erstes kleines Business. Die Werkstatt im Hinterhof dient als Inspiration: eine Wand voller Ideen, ein zerlegtes Alltagsgerät, Materialproben, Prototypen aus Karton – und ein Marktstand am Tor, an dem du zum ersten Mal verkaufst.",
-      en: "Invent a new product together with your tutor and found your first small business with it. The backyard workshop is there to inspire you: a wall full of ideas, a household appliance taken apart, material samples, cardboard prototypes – and a market stall by the gate where you make your first sale.",
+      de: "Erfinde zusammen mit deinem Tutor ein neues Produkt und gründe damit dein erstes kleines Business. Die Werkstatt im Hinterhof dient als Inspiration: eine Wand voller Ideen, ein zerlegtes Alltagsgerät, Materialproben, Prototypen aus Karton – und eine kleine Pitchbühne, auf der du deine Idee zum ersten Mal vorstellst.",
+      en: "Invent a new product together with your tutor and found your first small business with it. The backyard workshop is there to inspire you: a wall full of ideas, a household appliance taken apart, material samples, cardboard prototypes – and a small pitch stage where you present your idea for the first time.",
     },
     greeting: {
       de: "Willkommen in der Ideenwerkstatt! Jedes Produkt hier hat mit einer coolen Idee angefangen. Schau dich um – und klick mich an, wenn du einen Tipp brauchst.",
@@ -604,8 +613,8 @@ export const ROOMS: RoomInfo[] = [
         vocab: "idea",
         title: { de: "Der Ideen-Generator", en: "The idea generator" },
         text: {
-          de: "In vier Schritten von der Idee bis zum ersten Verkauf: Aus einem alten Wasserkocher wird eine Lampe.",
-          en: "Four steps from the idea to the first sale: an old kettle becomes a lamp.",
+          de: "Vom ersten Prototyp bis zum Flug auf dem Mars: So ist der Hubschrauber Ingenuity entstanden. Jedes Produkt geht durch solche Schritte.",
+          en: "From the first prototype to flying on Mars: this is how the Ingenuity helicopter came about. Every product goes through steps like these.",
         },
       },
       {
@@ -628,11 +637,11 @@ export const ROOMS: RoomInfo[] = [
       },
       {
         id: "pitch",
-        vocab: "marketStall",
-        title: { de: "Der Marktstand am Tor", en: "The market stall by the gate" },
+        vocab: "lectern",
+        title: { de: "Die Pitchbühne", en: "The pitch stage" },
         text: {
-          de: "Der Marktstand ist ein lebhafter Ort, an dem Verkäufer den Einwohnern von Lengione ihre Produkte vorstellen.",
-          en: "The market stall is a lively place where sellers present their products to the people of Lengione.",
+          de: "Rednerpult, Beamer, Leinwand: Hier stellst du deine Idee in wenigen Minuten vor. Auf der Leinwand steht der Mars-Hubschrauber Ingenuity – leicht, stabil und raffiniert gebaut.",
+          en: "Lectern, projector, screen: this is where you present your idea in a few minutes. On the screen: the Ingenuity Mars helicopter – light, sturdy and cleverly built.",
         },
       },
     ],
@@ -685,8 +694,8 @@ export const ROOMS: RoomInfo[] = [
         spot: "pitch",
         title: { de: "Der erste Verkauf", en: "The first sale" },
         body: {
-          de: "Überlege dir eine Strategie, wie du dein Produkt an Leute am Marktstand draußen verkaufst. Dein Tutor fungiert als skeptischer Kunde. Überzeuge ihn von deiner Vision.",
-          en: "Work out a strategy for selling your product to people at the market stall outside. Your tutor plays a sceptical customer. Win them over to your vision.",
+          de: "Überlege dir eine Strategie, wie du dein Produkt auf der Pitchbühne vorstellst und verkaufst. Dein Tutor fungiert als skeptischer Kunde. Überzeuge ihn von deiner Vision.",
+          en: "Work out a strategy for presenting and selling your product on the pitch stage. Your tutor plays a sceptical customer. Win them over to your vision.",
         },
         hint: {
           de: "Überlege, was Menschen bewegt und wie du eine Geschichte erzählen könntest, in die du dein Produkt verpackst.",

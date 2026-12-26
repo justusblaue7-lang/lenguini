@@ -141,7 +141,7 @@ export const buildFrieden: RoomBuilder = (ctx) => {
   // die beiden Gemälde in den Feldern neben dem Kamin
   prop(ctx, "fancy_picture_frame_01", "painting", [-W / 2 + 0.05, 2.02, -2.0], Math.PI / 2, { scale: 2.05 });
   prop(ctx, "fancy_picture_frame_02", "painting", [-W / 2 + 0.1, 1.82, 2.0], Math.PI / 2, { scale: 1.75 });
-  const big = picture(5.0, 2.62, { frame: gold, art: ctx.artSlot(5.0 / 2.62, 7, "saeulen"), depth: 0.05 });
+  const big = picture(5.0, 2.62, { frame: gold, art: ctx.artSlot(5.0 / 2.62, 7, "parlament"), depth: 0.05 });
   mount(ctx.root, item(big, { vocab: "painting", block: false, noBlob: true }), { w: W, d: D }, "n", 0, 2.85, 0.0);
   piece(ctx, "Sofa_01", { vocab: "sofa", movable: true, id: "sofa" }, 0, -D / 2 + 0.62, 0, { tint: mat("#ece2cd"), scale: 1.28 });
   piece(ctx, "ClassicConsole_01", { vocab: "sideTable" }, -2.75, -D / 2 + 0.36, 0, { scale: [0.95, 0.95, 0.95], ssr: true });

@@ -15,6 +15,7 @@ import type { RoomBuilder } from "../ctx";
 import { mobileWhiteboard, boardView, BOARD_ASPECT, besideBoard } from "../props-board";
 import { roomShelf, shelfView } from "../props-shelf";
 import { CITY_BOARD, cityBoard, fotoArt } from "../walls";
+import { MINI_ARC, miniatureArc } from "../props-miniatures";
 
 /**
  * D – Stadt der Zukunft: Labor-Pavillon hoch über der Stadt nach den Vorlagen – gläsernes Gewölbe
@@ -211,6 +212,19 @@ export const buildZukunft: RoomBuilder = (ctx) => {
   const board = item(cityBoard(ctx, t, { frame: chrome, glass: glassTint }), { vocab: "glassBoard" });
   ctx.place(board, -4.7, -3.3, 0.95);
   ctx.spot("probleme", board, { eye: [-2.72, 1.5, -1.88], look: [-4.7, 1.24, -3.3], fit: { ...CITY_BOARD, max: 3.1 } });
+
+  // Die Ideen vom Board als Miniaturmodelle auf einem schwebenden Bogen vor der Glasfront
+  const MX = -1.45;
+  const MZ = -2.45;
+  const minis = item(miniatureArc(t, { white, chrome }), { vocab: "scaleModel", block: false });
+  ctx.place(minis, MX, MZ, 0);
+  ctx.spot("miniaturen", minis, { eye: [MX, 1.62, MZ + 0.55], look: [MX, 0.95, MZ - MINI_ARC.r] });
+  for (let i = 0; i <= 8; i++) {
+    const th = -MINI_ARC.a + (i / 8) * 2 * MINI_ARC.a;
+    const x = MX + MINI_ARC.r * Math.sin(th);
+    const z = MZ - MINI_ARC.r * Math.cos(th);
+    ctx.block(x - 0.24, z - 0.24, x + 0.24, z + 0.24);
+  }
 
   // Ideenlabor
   const lab = item(ideaPedestal({ body: white, glow: glow("#ffe4c2", { hdr: 0.9 }), ring: chrome, beam: glassTint }), { vocab: "invention" });

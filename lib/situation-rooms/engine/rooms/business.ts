@@ -4,7 +4,7 @@ import { model, type ModelOpts } from "../models";
 import type { VocabKey } from "../../vocab";
 import { shell, gridWindow, door, mount, type Opening } from "../architecture";
 import { arcLamp } from "../furniture";
-import { workbench, pegboard, canvasPrint, printer3d, protoBottle, laptop, sheet, cup, nameTent } from "../props";
+import { workbench, pegboard, canvasPrint, printer3d, protoBottle, laptop, sheet, cup, nameTent, projector, stage } from "../props";
 import {
   cuttingMatTex,
   materialLibrary,
@@ -33,7 +33,7 @@ import { roomShelf, shelfView } from "../props-shelf";
  * ein großes Schiebetor steht offen zum Hof. Alles hier soll auf Produktideen bringen:
  * der Ideen-Generator unter der Neonschrift „step-by-step“, die Geschichte des Druckers, ein zerlegter Wasserkocher, das
  * Kreativ-Whiteboard, die Materialbibliothek, die Prototypen-Werkbank mit Lasercutter und
- * 3D-Drucker, der Marktstand aus Obstkisten am Tor. Lenguini sitzt auf dem Paletten-Sofa.
+ * 3D-Drucker, die Pitchbühne mit Rednerpult und Leinwand. Lenguini sitzt auf dem Paletten-Sofa.
  */
 export const buildBusiness: RoomBuilder = (ctx) => {
   const { t } = ctx;
@@ -323,24 +323,27 @@ export const buildBusiness: RoomBuilder = (ctx) => {
     ctx.place(item(lp, { vocab: "prototype", block: false, noBlob: true }), W / 2 - 1.2, z, 0, { y: H - 0.2 });
   }
 
-  // ---- Markt der Möglichkeiten (Nordwand West) --------------------------------------------
-  // Ein kleines Handelszentrum für Erfindungen: drei Messekojen unter einer gemeinsamen Blende,
-  // je eine Erfindung auf dem Sockel, dahinter ihre Tafel mit Problem, Lösung und Preis.
-  const market = item(
-    marketOfPossibilities(
-      t("Markt der Möglichkeiten", "Market of possibilities"),
-      t("Erfindungen aus Lengione – anschauen, ausprobieren, kaufen", "Inventions from Lengione – look, try, buy"),
-      [
-        { name: t("Lampe aus Wasserkocher", "Kettle lamp"), problem: t("Der alte Wasserkocher ist zu schade für den Müll.", "The old kettle is too good for the bin."), price: "24 €", kind: "lampe" },
-        { name: t("Flasche V3", "Bottle V3"), problem: t("Trinkflaschen sind schwer und laufen aus.", "Water bottles are heavy and leak."), price: "12 €", kind: "flasche" },
-        { name: t("Ladekabel-Ordner", "Cable organiser"), problem: t("Drei Ladekabel in der Tasche – und keins passt.", "Three chargers in the bag – and none fits."), price: "9 €", kind: "kabel" },
-      ],
-      { white: mat("#ddd7cc"), alu: steelLight, dark, card, bulb: ctx.bulb },
-    ),
-    { vocab: "marketStall", movable: false },
-  );
-  ctx.place(market, -4.85, -D / 2 + 0.08, 0);
-  ctx.spot("pitch", market, { eye: [-4.85, 1.62, -1.75], look: [-4.85, 1.35, -D / 2] });
+  // ---- Pitchbühne (Nordwand West) -----------------------------------------------------------
+  // Schlicht: ein Podest, ein Rednerpult, eine Rollleinwand an der Wand und ein Beamer an der Pfette.
+  // Auf der Leinwand der Mars-Hubschrauber Ingenuity (NASA/JPL-Caltech, gemeinfrei)
+  const PX = -4.85;
+  const STAGE = { w: 3.2, d: 1.6, h: 0.24 };
+  const stageZ = -D / 2 + STAGE.d / 2;
+  ctx.place(item(stage(STAGE.w, STAGE.d, STAGE.h, { body: mat("#262626", { surf: "matte" }), top: mat("#5a4030", { surf: "wood" }) }), { vocab: "stage", movable: false }), PX, stageZ, 0);
+  mount(ctx.root, item(projectionScreen(2.8, ctx, { case: mat("#e9e7e2"), black: mat("#151515", { surf: "matte" }), white: mat("#f3f2ee", { surf: "matte" }) }), { vocab: "projectionScreen", block: false, noBlob: true }), S, "n", PX, 1.12, 0.0);
+  const pult = item(lectern({ front: oak, side: dark, top: mat("#3a3330"), mic: steel, paper: mat("#f6f3ec", { surf: "paper" }) }), { vocab: "lectern", movable: false });
+  ctx.place(pult, PX + 1.08, stageZ + 0.28, 0.38, { y: STAGE.h });
+  ctx.spot("pitch", pult, { eye: [PX, 1.62, -1.55], look: [PX, 1.75, -D / 2] });
+  // Beamer kopfüber an einer Stange von der unteren Pfette des ersten Sheds, Linse zur Leinwand
+  const beam = group();
+  const purlinY = H + HG * 0.08 - 0.12;
+  rod(beam, [0, purlinY, 0], [0, 3.42, 0], 0.018, steel, 8);
+  B(beam, 0.2, 0.012, 0.16, steel, 0, 3.4, 0);
+  const pj = projector({ body: mat("#dcdad5"), glass: mat("#1d2226", { surf: "glass" }) });
+  pj.rotation.set(Math.PI, 0, 0);
+  pj.position.set(0, 3.38, 0);
+  beam.add(pj);
+  ctx.place(item(beam, { vocab: "projector", block: false, noBlob: true }), PX - 0.08, -D / 2 + TD * 0.92, 0, { y: 0 });
   const c1 = model("wooden_crate_02", { scale: 0.62, ry: Math.PI / 2 });
   c1.add(model("plastic_crate_01", { y: 0.29, ry: 0.3 }));
   ctx.place(item(c1, { vocab: "crate", movable: true, id: "kisten-1" }), -6.2, -2.95, 0.2);
@@ -411,7 +414,7 @@ export const buildBusiness: RoomBuilder = (ctx) => {
   // ---- Licht ----------------------------------------------------------------------------------
   for (const [x, z] of [
     [bx - 0.5, -1.9],
-    [-4.5, -4.0],
+    [-4.6, -3.0],
     [-5.0, 3.1],
     [4.3, -4.2],
     [2.6, 2.6],
@@ -419,7 +422,7 @@ export const buildBusiness: RoomBuilder = (ctx) => {
     ctx.place(item(model("hanging_industrial_lamp", { hang: true, scale: 1.02, swap: { glass: ctx.bulb } }), { vocab: "pendantLamp", block: false, noBlob: true }), x, z, x, { y: H - 0.18 });
   ctx.lampLight([tdX, 2.6, tdZ]);
   ctx.lampLight([bx - 0.6, 2.5, -1.8]);
-  ctx.lampLight([-4.6, 2.5, -3.6]);
+  ctx.lampLight([-4.6, 2.5, -2.8]);
   ctx.lampLight([-5.0, 2.5, 3.1]);
 
   ctx.zone({ x0: -W / 2 + 0.3, z0: -D / 2 + 0.35, x1: W / 2 - 0.35, z1: D / 2 - 0.35, level: 0, y: 0 });
@@ -575,117 +578,45 @@ function drawDraft(title: string) {
   };
 }
 
-type MarketItem = { name: string; problem: string; price: string; kind: "lampe" | "flasche" | "kabel" };
-
 /**
- * Markt der Möglichkeiten: drei Messekojen (je 1,2 m) aus Aluprofilen mit weißen Rückwänden unter
- * einer dunklen Blende mit dem Namen. Vor jeder Koje ein Sockel mit der Erfindung und einem
- * Preisschild, an der Rückwand die Tafel. Ursprung: Mitte der Rückwand am Boden, Kojen nach +z.
+ * Rednerpult: Sockel, dunkler Korpus mit Eichenfront, schräge Pultfläche (vorn zum Publikum höher) mit
+ * Ablageleiste, Schwanenhalsmikrofon und ein paar Blättern. Ursprung: Mitte unten, Publikum bei +z.
  */
-function marketOfPossibilities(title: string, sub: string, items: MarketItem[], o: { white: THREE.Material; alu: THREE.Material; dark: THREE.Material; card: THREE.Material; bulb: THREE.Material }) {
+function lectern(o: { front: THREE.Material; side: THREE.Material; top: THREE.Material; mic: THREE.Material; paper: THREE.Material }) {
   const g = group();
-  const BAY = 1.2;
-  const W = BAY * items.length;
-  const HW = 2.3;
-  // Profile und Rückwände
-  for (let i = 0; i <= items.length; i++) B(g, 0.04, HW + 0.34, 0.04, o.alu, -W / 2 + i * BAY, 0, 0.03);
-  for (const s of [-1, 1]) B(g, 0.04, HW + 0.34, 0.04, o.alu, s * (W / 2), 0, 0.62);
-  for (const s of [-1, 1]) {
-    B(g, 0.03, HW, 0.56, o.white, s * (W / 2), 0, 0.33);
-    B(g, 0.04, 0.04, 0.6, o.alu, s * (W / 2), HW + 0.3, 0.33);
-  }
-  // Blende mit dem Namen
-  const fascia = canvasTex(2048, 192, (c, w, h) => {
-    c.fillStyle = "#2f3432";
-    c.fillRect(0, 0, w, h);
-    c.fillStyle = "#f6f3ee";
-    c.font = `600 84px ${SANS}`;
-    c.textBaseline = "middle";
-    c.fillText(title, 56, h * 0.42);
-    c.fillStyle = "#F26A21";
-    c.fillRect(56, h * 0.8, 120, 6);
-    c.fillStyle = "rgba(246,243,238,0.7)";
-    c.font = `400 34px ${SANS}`;
-    c.textAlign = "right";
-    c.fillText(sub, w - 56, h * 0.5);
-  });
-  B(g, W + 0.04, 0.34, 0.05, o.dark, 0, HW, 0.06);
-  M(G.plane(W, 0.32), mat("#ffffff", { map: fascia }), [0, HW + 0.17, 0.0855], undefined, g, { noShadow: true });
-  items.forEach((it, i) => {
-    const x = -W / 2 + BAY * (i + 0.5);
-    B(g, BAY - 0.04, HW, 0.02, o.white, x, 0, 0.0);
-    // Tafel an der Rückwand
-    const board = canvasTex(700, 900, (c, w, h) => {
-      c.fillStyle = "#2f3432";
-      c.fillRect(0, 0, w, h);
-      c.fillStyle = "#F26A21";
-      c.font = `600 40px ${SANS}`;
-      c.fillText(`0${i + 1}`, 48, 86);
-      c.fillStyle = "#f6f3ee";
-      c.font = `600 60px ${SANS}`;
-      wrap(c, it.name, 48, 178, w - 96, 68);
-      c.fillStyle = "rgba(246,243,238,0.3)";
-      c.fillRect(48, 340, w - 96, 2);
-      c.fillStyle = "rgba(246,243,238,0.85)";
-      c.font = `400 40px ${SANS}`;
-      wrap(c, it.problem, 48, 420, w - 96, 54);
-      c.fillStyle = "rgba(246,243,238,0.3)";
-      c.fillRect(48, h - 170, w - 96, 2);
-      c.fillStyle = "#F26A21";
-      c.font = `600 72px ${SANS}`;
-      c.fillText(it.price, 48, h - 76);
-    });
-    M(G.plane(0.82, 1.05), mat("#ffffff", { map: board }), [x, 1.62, 0.0115], undefined, g, { noShadow: true });
-    // Strahler unter der Blende
-    const sx = x;
-    C(g, 0.035, 0.035, 0.1, o.dark, sx, HW - 0.12, 0.2, 16);
-    M(G.plane(0.05, 0.05), o.bulb, [sx, HW - 0.121, 0.2], [Math.PI / 2, 0, 0], g, { noShadow: true });
-    // Sockel mit der Erfindung
-    const pz = 0.58;
-    B(g, 0.46, 0.94, 0.46, o.white, x, 0, pz);
-    const top = 0.94;
-    if (it.kind === "lampe") {
-      C(g, 0.075, 0.085, 0.025, o.dark, x, top, pz, 24);
-      rod(g, [x, top + 0.02, pz], [x, top + 0.3, pz], 0.006, o.alu, 8);
-      const kettle = mat("#b8bbba", { surf: "metal" });
-      C(g, 0.065, 0.1, 0.16, kettle, x, top + 0.22, pz, 28);
-      M(G.torus(0.055, 0.008, 8, 24, Math.PI), o.dark, [x, top + 0.38, pz], undefined, g);
-      rod(g, [x + 0.085, top + 0.27, pz], [x + 0.15, top + 0.33, pz], 0.012, kettle, 10);
-      M(G.sph(0.034, 12, 8), o.bulb, [x, top + 0.215, pz], undefined, g);
-    } else if (it.kind === "flasche") {
-      const b = protoBottle(3);
-      b.position.set(x, top, pz);
-      g.add(b);
-    } else {
-      B(g, 0.3, 0.07, 0.16, o.card, x, top, pz);
-      for (const k of [-1, 0, 1]) B(g, 0.006, 0.07, 0.16, o.dark, x + k * 0.075, top, pz);
-      ["#2f3432", "#F26A21", "#d8d4cc"].forEach((col, k) => C(g, 0.028, 0.028, 0.03, mat(col), x - 0.1125 + k * 0.075, top + 0.035, pz, 18));
-    }
-    // Preisschild am Sockel
-    const tag = canvasTex(256, 128, (c, w, h) => {
-      c.fillStyle = "#fbf9f5";
-      c.fillRect(0, 0, w, h);
-      c.fillStyle = "#1C120C";
-      c.font = `600 56px ${SANS}`;
-      c.textAlign = "center";
-      c.textBaseline = "middle";
-      c.fillText(it.price, w / 2, h / 2);
-    });
-    M(G.plane(0.2, 0.1), mat("#ffffff", { map: tag }), [x, 0.78, pz + 0.2315], undefined, g, { noShadow: true });
-  });
+  B(g, 0.62, 0.04, 0.5, o.side, 0, 0, 0);
+  B(g, 0.5, 1.0, 0.38, o.side, 0, 0.04, -0.02);
+  B(g, 0.52, 0.94, 0.02, o.front, 0, 0.07, 0.18);
+  const top = group(g, [0, 1.08, 0]);
+  top.rotation.x = -0.26;
+  B(top, 0.6, 0.03, 0.48, o.top, 0, 0, 0);
+  B(top, 0.6, 0.025, 0.015, o.top, 0, 0.03, -0.235);
+  B(top, 0.21, 0.004, 0.297, o.paper, -0.06, 0.03, -0.02);
+  B(top, 0.21, 0.004, 0.297, o.paper, -0.045, 0.034, -0.01);
+  // Mikrofon: Fuß hinten rechts, Schwanenhals zum Redner
+  const base: V3 = [0.2, 1.14, 0.12];
+  C(g, 0.025, 0.03, 0.03, o.side, base[0], base[1] - 0.02, base[2], 16);
+  rod(g, base, [0.2, 1.3, 0.06], 0.005, o.mic, 6);
+  rod(g, [0.2, 1.3, 0.06], [0.16, 1.38, -0.06], 0.005, o.mic, 6);
+  M(G.cyl(0.011, 0.009, 0.06, 12), o.side, [0.15, 1.39, -0.09], [Math.PI / 2 - 0.35, 0, 0], g);
   return g;
 }
 
-/** Text in Zeilen umbrechen (Canvas) */
-function wrap(c: CanvasRenderingContext2D, text: string, x: number, y: number, max: number, lh: number) {
-  let line = "";
-  for (const word of text.split(" ")) {
-    const next = line ? `${line} ${word}` : word;
-    if (c.measureText(next).width > max && line) {
-      c.fillText(line, x, y);
-      line = word;
-      y += lh;
-    } else line = next;
-  }
-  if (line) c.fillText(line, x, y);
+/**
+ * Rollleinwand an der Wand: helles Gehäuse oben, schwarzer Vorlauf, Bildfläche 16:9 mit schwarzem
+ * Rand, Fallstab unten. Das Bild leuchtet nur leicht (Beamer, kein Bildschirm). Ursprung: Mitte unten.
+ */
+function projectionScreen(w: number, ctx: Parameters<RoomBuilder>[0], o: { case: THREE.Material; black: THREE.Material; white: THREE.Material }) {
+  const g = group();
+  const h = (w * 9) / 16;
+  const rim = 0.05;
+  B(g, w + rim * 2, 0.025, 0.03, o.black, 0, 0, 0.02);
+  B(g, w + rim * 2, h + rim * 2, 0.004, o.black, 0, 0.02, 0.012);
+  M(G.plane(w, h), fotoArt(ctx, "ingenuity", { ei: 0.32, dim: 0.86, tone: "#dfe6ea" }), [0, 0.02 + rim + h / 2, 0.0145], undefined, g, { noShadow: true });
+  B(g, w + rim * 2, 0.3, 0.003, o.black, 0, 0.02 + h + rim * 2, 0.012);
+  const top = 0.02 + h + rim * 2 + 0.3;
+  RB(g, w + 0.24, 0.11, 0.11, 0.02, o.case, 0, top, 0.055);
+  for (const s of [-1, 1]) B(g, 0.03, 0.14, 0.06, o.black, s * (w / 2 + 0.16), top - 0.01, 0.03);
+  return g;
 }
+

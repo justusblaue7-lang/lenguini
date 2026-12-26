@@ -99,7 +99,7 @@ const LIGHTS: { id: LightId; de: string; en: string }[] = [
   { id: "nacht", de: "Nacht", en: "Night" },
 ];
 /** Foto, das im Raum als Hauptbild hängt (public/situation-rooms/fotos), solange im Gestalten nichts anderes gewählt ist */
-const RAUM_FOTO: Partial<Record<RoomId, string>> = { job: "atrium", frieden: "saeulen", zukunft: "jewel", bestseller: "bibliothek" };
+const RAUM_FOTO: Partial<Record<RoomId, string>> = { job: "atrium", frieden: "parlament", zukunft: "jewel", bestseller: "bibliothek" };
 const ROOM_LIGHT: Record<RoomId, LightId> = { job: "mittag", frieden: "mittag", zukunft: "mittag", bestseller: "nacht", studio: "abend", business: "mittag" };
 const CATALOG: { kind: CatalogKind; de: string; en: string }[] = [
   { kind: "pflanze", de: "Pflanze", en: "Plant" },

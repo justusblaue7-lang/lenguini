@@ -94,10 +94,16 @@ export default function ImpressumPage() {
         <LegalLink href="https://creativecommons.org/licenses/by/2.0/">CC BY 2.0</LegalLink>;
         Freiburg – Arnold Plesse, Amsterdam – Gabriele Giuseppini, jeweils{" "}
         <LegalLink href="https://creativecommons.org/licenses/by/3.0/">CC BY 3.0</LegalLink>;
+        Plenarsaal der Assemblée nationale, Paris (Politik-Bankett) – PanierAvide,{" "}
+        <LegalLink href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</LegalLink>;
         Dom und Campanile von Florenz, gesehen von der Loggia dei Lanzi (Prospekt
         des Filmsets „Florenz“, Himmel freigestellt) – Etienne (Li),{" "}
         <LegalLink href="https://creativecommons.org/licenses/by-sa/3.0/">CC BY-SA 3.0</LegalLink>.
         Bearbeitete Fassungen der CC-BY-SA-Fotos stehen unter derselben Lizenz.
+      </P>
+      <P>
+        Fotos des Mars-Hubschraubers Ingenuity (Ideenwerkstatt: Ideen-Generator
+        und Leinwand der Pitchbühne) – NASA/JPL-Caltech, gemeinfrei.
       </P>
       <P>
         Handschriften auf Karten und Notizen: Caveat, Kalam und Nanum Pen Script

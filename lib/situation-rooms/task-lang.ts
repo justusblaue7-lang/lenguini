@@ -234,8 +234,8 @@ const T: Record<RoomId, { brief: ES_FR; tasks: Record<string, TaskES_FR> }> = {
   },
   business: {
     brief: {
-      es: "Inventa junto con tu tutor un producto nuevo y funda con él tu primer pequeño negocio. El taller del patio trasero te sirve de inspiración: una pared llena de ideas, un aparato cotidiano desmontado, muestras de materiales, prototipos de cartón y un puesto de mercado junto a la puerta, donde vendes por primera vez.",
-      fr: "Invente avec ton tuteur un nouveau produit et crée grâce à lui ta première petite entreprise. L’atelier de l’arrière-cour t’inspire : un mur plein d’idées, un appareil du quotidien démonté, des échantillons de matériaux, des prototypes en carton – et un étal près du portail, où tu fais ta première vente.",
+      es: "Inventa junto con tu tutor un producto nuevo y funda con él tu primer pequeño negocio. El taller del patio trasero te sirve de inspiración: una pared llena de ideas, un aparato cotidiano desmontado, muestras de materiales, prototipos de cartón y un pequeño escenario de pitch donde presentas tu idea por primera vez.",
+      fr: "Invente avec ton tuteur un nouveau produit et crée grâce à lui ta première petite entreprise. L’atelier de l’arrière-cour t’inspire : un mur plein d’idées, un appareil du quotidien démonté, des échantillons de matériaux, des prototypes en carton – et une petite scène de pitch où tu présentes ton idée pour la première fois.",
     },
     tasks: {
       befragen: {
@@ -274,8 +274,8 @@ const T: Record<RoomId, { brief: ES_FR; tasks: Record<string, TaskES_FR> }> = {
       pitchen: {
         title: { es: "La primera venta", fr: "La première vente" },
         body: {
-          es: "Piensa en una estrategia para vender tu producto a la gente en el puesto del mercado. Tu tutor hace de cliente escéptico. Convéncelo de tu visión.",
-          fr: "Imagine une stratégie pour vendre ton produit aux gens devant l’étal du marché. Ton tuteur joue un client sceptique. Convaincs-le de ta vision.",
+          es: "Piensa en una estrategia para presentar y vender tu producto en el escenario de pitch. Tu tutor hace de cliente escéptico. Convéncelo de tu visión.",
+          fr: "Imagine une stratégie pour présenter et vendre ton produit sur la scène de pitch. Ton tuteur joue un client sceptique. Convaincs-le de ta vision.",
         },
         hint: {
           es: "Piensa en lo que mueve a las personas y en cómo podrías contar una historia que envuelva tu producto.",

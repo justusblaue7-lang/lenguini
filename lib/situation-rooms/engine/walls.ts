@@ -1,6 +1,6 @@
 import * as THREE from "three";
 import { B, G, M, bake, group, mat, glow, rod, type V3 } from "./kit";
-import { canvasTex, photoTexture, rng, textBlock, wrapLines, HAND, HANDS, INK, SANS, SERIF } from "./textures";
+import { canvasTex, photoTexture, textBlock, wrapLines, HAND, HANDS, INK, SANS, SERIF } from "./textures";
 import { quality } from "./quality";
 import type { RoomCtx } from "./ctx";
 import type { TargetLang } from "../vocab";
@@ -10,8 +10,9 @@ import type { TargetLang } from "../vocab";
  * Ideen-Generator, Druckergeschichte und Architekturskizzen (F). Jedes Bild ist ein eigener Abzug
  * mit Papierdicke – gestochen scharf und mit echtem Schatten; Schrift zeichnet der Canvas.
  *
- * Bilder in public/situation-rooms/walls (…-s.webp fürs Handy). Storyboard und Ideen-Generator sind
- * eigene Renderings (ohne Figur); Fotos von Wikimedia Commons, Nachweise im Impressum.
+ * Bilder in public/situation-rooms/walls (…-s.webp fürs Handy). Das Storyboard ist ein eigenes Rendering
+ * (ohne Figur); der Ideen-Generator zeigt gemeinfreie Fotos von NASA/JPL-Caltech; die übrigen Fotos stammen
+ * von Wikimedia Commons, Nachweise im Impressum.
  */
 type T = (de: string, en: string) => string;
 type G2 = CanvasRenderingContext2D;
@@ -590,124 +591,49 @@ export function storyWall(ctx: RoomCtx, t: T) {
 export const IDEA_WALL = { w: 4.5, h: 2.2 };
 
 export function ideaGenerator(ctx: RoomCtx, t: T, frame: THREE.Material) {
-  // Packpapier auf einer Holzleiste, darauf Fotoabzüge mit Kreppband, Schrift mit Filzstift
+  // Ruhig wie in einer Ausstellung: vier rahmenlose Abzüge auf Trägerplatten in einer Reihe, darunter je
+  // ein Schildchen mit Nummer und einem Wort, oben ein Titelschild. Echte Fotos (NASA/JPL-Caltech,
+  // gemeinfrei): wie der Mars-Hubschrauber Ingenuity entstanden ist – derselbe, der auf der Leinwand der
+  // Pitchbühne steht
   const { w: W, h: H } = IDEA_WALL;
   const g = group();
   void frame;
-  const steps: { title: string; qs: string[] }[] = [
-    { title: t("Was fehlt uns im Alltag?", "What’s missing in everyday life?"), qs: [t("Was wünschst du dir jeden Tag?", "What do you wish for every day?"), t("Wem geht es auch so?", "Who else feels the same?")] },
-    { title: t("Zerlegen und neu denken", "Take apart, think anew"), qs: [t("Aus welchen Teilen besteht das Ding?", "Which parts is the thing made of?"), t("Was lässt sich neu kombinieren?", "What can be combined in a new way?")] },
-    { title: t("Prototyp und Preis", "Prototype and price"), qs: [t("Wie sieht die erste Version aus?", "What does the first version look like?"), t("Für wen ist sie gedacht?", "Who is it for?"), t("Was darf sie kosten?", "What may it cost?")] },
-    { title: t("Der erste Verkauf", "The first sale"), qs: [t("Welche Geschichte erzählst du?", "Which story do you tell?"), t("Warum gerade dein Produkt?", "Why your product?"), t("Was sagst du, wenn jemand zweifelt?", "What do you say to a doubter?")] },
-  ];
-  const PX = 700;
-  const cw = 0.92;
-  const gap = (W - 0.3 - cw * 4) / 3;
-  const top = H - 0.42;
-  const xs = steps.map((_, i) => -W / 2 + 0.15 + cw / 2 + i * (cw + gap));
-  const paper = canvasTex(Math.round(W * PX), Math.round(H * PX), (c, w, h) => {
-    const r = rng(9);
-    c.fillStyle = "#b8956a";
+  const steps = [t("Erster Prototyp", "First prototype"), t("Bauen", "Building"), t("Testen", "Testing"), t("Fliegen", "Flying")];
+  const S = 0.95;
+  const gap = (W - S * steps.length) / (steps.length - 1);
+  const cy = 1.25;
+  const edge = mat("#2a2b2c", { surf: "matte" });
+  const ink = "#1d1b1a";
+  steps.forEach((label, i) => {
+    const x = -W / 2 + S / 2 + i * (S + gap);
+    // Trägerplatte mit dunkler Kante, darauf das Foto
+    B(g, S, S, 0.012, edge, x, cy - S / 2, 0.006);
+    M(G.plane(S, S), imageMat(photoTexture(url(`werden-${i + 1}`), "#6f6a64", ctx.invalidate), 0, 0.95), [x, cy, 0.0122], undefined, g, { noShadow: true });
+    card(g, S, 0.09, 900, (c, w, h) => {
+      c.fillStyle = "#fbfaf7";
+      c.fillRect(0, 0, w, h);
+      c.fillStyle = "#F26A21";
+      c.font = `600 ${h * 0.5}px ${SANS}`;
+      c.textBaseline = "middle";
+      c.fillText(String(i + 1), h * 0.32, h * 0.54);
+      c.fillStyle = ink;
+      c.font = `500 ${h * 0.5}px ${SANS}`;
+      c.fillText(label, h * 0.32 + c.measureText("0").width + h * 0.42, h * 0.54);
+    }, x, cy - S / 2 - 0.1, { z: 0.001, side: "#e9e5de" });
+  });
+  // Titelschild über dem ersten Bild
+  const tw = 1.55;
+  card(g, tw, 0.15, 900, (c, w, h) => {
+    c.fillStyle = "#fbfaf7";
     c.fillRect(0, 0, w, h);
-    // Fasern und Knitterfalten
-    for (let i = 0; i < 2600; i++) {
-      c.strokeStyle = r() < 0.5 ? "rgba(90,62,30,0.10)" : "rgba(235,210,170,0.10)";
-      c.lineWidth = 0.6 + r() * 1.4;
-      const x = r() * w;
-      const y = r() * h;
-      c.beginPath();
-      c.moveTo(x, y);
-      c.lineTo(x + (r() - 0.5) * 30, y + (r() - 0.5) * 8);
-      c.stroke();
-    }
-    for (let i = 0; i < 14; i++) {
-      const y = r() * h;
-      const grd = c.createLinearGradient(0, y - 30, 0, y + 30);
-      grd.addColorStop(0, "rgba(0,0,0,0)");
-      grd.addColorStop(0.5, r() < 0.5 ? "rgba(70,45,20,0.10)" : "rgba(255,240,210,0.10)");
-      grd.addColorStop(1, "rgba(0,0,0,0)");
-      c.fillStyle = grd;
-      c.fillRect(0, y - 30, w, 60);
-    }
-    const ink = "#1d1b1a";
-    const mx = (x: number) => (x + W / 2) * PX;
-    const my = (y: number) => (H - y) * PX;
     c.fillStyle = ink;
     c.textBaseline = "alphabetic";
-    c.font = `400 118px ${HANDS.marker}`;
-    const title = t("Ideen-Generator", "Idea generator");
-    c.fillText(title, 0.15 * PX, 0.27 * PX);
-    const tw = c.measureText(title).width;
-    c.font = `400 58px ${HANDS.fine}`;
-    c.fillText(t("So wird aus einem alten Wasserkocher eine Lampe. Und was machst du?", "How an old kettle becomes a lamp. What will you make?"), 0.15 * PX + tw + 50, 0.25 * PX, w - tw - 0.4 * PX);
-    // Unterstrich mit leichtem Schwung
-    c.strokeStyle = ink;
-    c.lineWidth = 7;
-    c.lineCap = "round";
-    c.beginPath();
-    c.moveTo(0.15 * PX, 0.31 * PX);
-    c.quadraticCurveTo(0.15 * PX + tw / 2, 0.325 * PX, 0.15 * PX + tw, 0.305 * PX);
-    c.stroke();
-    steps.forEach((s, i) => {
-      const x0 = mx(xs[i] - cw / 2);
-      let y = my(top - cw - 0.03) + 70;
-      // Nummer im Kreis, von Hand
-      c.lineWidth = 5;
-      c.beginPath();
-      c.ellipse(x0 + 34, y - 24, 30, 28, 0.1, 0, Math.PI * 2);
-      c.stroke();
-      c.font = `400 50px ${HANDS.marker}`;
-      c.fillText(String(i + 1), x0 + 22, y - 6);
-      c.font = `400 52px ${HANDS.marker}`;
-      for (const l of wrapLines(c, s.title, cw * PX - 90)) {
-        c.fillText(l, x0 + 80, y);
-        y += 60;
-      }
-      y += 16;
-      c.font = `400 50px ${HANDS.fine}`;
-      for (const q of s.qs) {
-        const ls = wrapLines(c, q, cw * PX - 70);
-        c.fillText("–", x0 + 8, y);
-        for (const l of ls) {
-          c.fillText(l, x0 + 44, y);
-          y += 50;
-        }
-        y += 10;
-      }
-      // Pfeil zum nächsten Schritt, mit Filzstift
-      if (i < 3) {
-        const ax = mx(xs[i] + cw / 2) + 14;
-        const bx = mx(xs[i + 1] - cw / 2) - 14;
-        const ay = my(top - cw * 0.5);
-        c.lineWidth = 6;
-        c.beginPath();
-        c.moveTo(ax, ay + 6);
-        c.quadraticCurveTo((ax + bx) / 2, ay - 22, bx, ay);
-        c.stroke();
-        c.beginPath();
-        c.moveTo(bx - 26, ay - 18);
-        c.lineTo(bx, ay);
-        c.lineTo(bx - 24, ay + 20);
-        c.stroke();
-      }
-    });
-  }, { wrap: false });
-  // Holzleiste oben, Papier hängt daran
-  B(g, W + 0.16, 0.06, 0.03, mat("#8a6a46", { surf: "wood" }), 0, H - 0.02, 0.015);
-  M(G.plane(W, H), imageMat(paper, 0, 0.92), [0, H / 2, 0.022], undefined, g, { noShadow: true });
-  const tape = mat("#e8dcc0", { surf: "paper" });
-  steps.forEach((_, i) => {
-    const r = ((i * 37) % 7) * 0.004 - 0.012;
-    const ph = photo(ctx, g, `idea-${i + 1}`, cw, cw, xs[i], top - cw / 2, { z: 0.024, tone: "#8a7a6a", border: 0.018, rot: r, dim: 0.95 });
-    // Kreppband an zwei Ecken
-    for (const [sx, sy, a] of [
-      [-1, 1, 0.6],
-      [1, 1, -0.6],
-    ] as [number, number, number][]) {
-      const tp = M(G.box(0.12, 0.035, 0.0008), tape, [sx * (cw / 2 + 0.01), sy * (cw / 2 + 0.01), 0.006], [0, 0, a], ph);
-      tp.castShadow = false;
-    }
-  });
+    fit(c, t("Von der Idee zum Produkt", "From idea to product"), 600, Math.round(h * 0.42), SANS, w - h * 0.5);
+    c.fillText(t("Von der Idee zum Produkt", "From idea to product"), h * 0.25, h * 0.52);
+    c.fillStyle = "rgba(29,27,26,0.6)";
+    fit(c, t("Mars-Hubschrauber Ingenuity · Fotos: NASA/JPL-Caltech", "Ingenuity Mars helicopter · Photos: NASA/JPL-Caltech"), 400, Math.round(h * 0.22), SANS, w - h * 0.5);
+    c.fillText(t("Mars-Hubschrauber Ingenuity · Fotos: NASA/JPL-Caltech", "Ingenuity Mars helicopter · Photos: NASA/JPL-Caltech"), h * 0.25, h * 0.84);
+  }, -W / 2 + tw / 2, H - 0.12, { z: 0.001, side: "#e9e5de" });
   return bake(g);
 }
 
