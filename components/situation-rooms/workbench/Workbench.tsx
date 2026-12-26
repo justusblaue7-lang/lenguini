@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { fillRoom } from "@/lib/situation-rooms/room-i18n";
 import type { TargetLang } from "@/lib/situation-rooms/vocab";
 import { CATS, PAINTS, PATTERNS, PARTS, PART, SCALE, baseSize, type Cat, type PartDef, type Pattern, type V3 } from "@/lib/situation-rooms/craft/parts";
@@ -18,6 +18,8 @@ interface Props {
   t: (de: string, en: string) => string;
   lang: TargetLang;
   onClose: () => void;
+  /** aus dem Projektmodus: die Aufgabe als Leiste über der Werkbank (sie führt auch zurück) */
+  kopf?: ReactNode;
 }
 
 const BTN = "inline-flex h-9 items-center justify-center gap-1.5 rounded-[2px] border border-[#1C120C]/14 bg-white px-3 text-[0.82rem] font-semibold text-[#1C120C] transition-colors hover:border-[#1C120C]/30 hover:bg-[#FBF7F1] disabled:opacity-35";
@@ -67,7 +69,7 @@ function saveBlob(blob: Blob, name: string) {
 }
 const canvasBlob = (c: HTMLCanvasElement) => new Promise<Blob>((res) => c.toBlob((b) => res(b ?? new Blob()), "image/png"));
 
-export function Workbench({ t, lang, onClose }: Props) {
+export function Workbench({ t, lang, onClose, kopf }: Props) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const viewRef = useRef<BenchView | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
@@ -461,6 +463,7 @@ export function Workbench({ t, lang, onClose }: Props) {
       aria-label={t("Werkbank", "Workbench")}
       className={`fixed inset-0 z-[130] flex select-none flex-col bg-[#F7F3EE] text-[#1C120C] transition-[opacity,transform] duration-300 ease-out ${shown ? "scale-100 opacity-100" : "scale-[0.985] opacity-0"}`}
     >
+      {kopf}
       {/* Kopf: das Produkt, an dem gebaut wird */}
       <header className="flex h-14 shrink-0 items-center gap-4 border-b border-[#1C120C]/12 bg-[#FBF8F3] px-4">
         <div className="min-w-0 flex-1">
@@ -480,10 +483,12 @@ export function Workbench({ t, lang, onClose }: Props) {
             {stats.count > 0 && ` · ${stats.size.join(" × ")} cm`}
           </p>
         )}
-        <button type="button" onClick={onClose} className={`${BTN} shrink-0`} aria-label={t("Werkbank schließen", "Close the workbench")}>
-          {t("Schließen", "Close")}
-          <span aria-hidden="true" className="text-[1.05rem] leading-none">×</span>
-        </button>
+        {!kopf && (
+          <button type="button" onClick={onClose} className={`${BTN} shrink-0`} aria-label={t("Werkbank schließen", "Close the workbench")}>
+            {t("Schließen", "Close")}
+            <span aria-hidden="true" className="text-[1.05rem] leading-none">×</span>
+          </button>
+        )}
       </header>
 
       <div className="flex min-h-0 flex-1 max-md:flex-col">

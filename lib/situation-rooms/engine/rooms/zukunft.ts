@@ -155,7 +155,8 @@ export const buildZukunft: RoomBuilder = (ctx) => {
   table.add(river);
   ctx.place(table, 0, 0.3, 0);
   ctx.city({ x: 0, z: 0.3, y: tableH + 0.002, ry: 0 });
-  ctx.spot("modell", table, { eye: [0.0, 2.35, 2.6], look: [0, tableH, 0.2] });
+  // stage: Ausschnitt um den Blickpunkt (m), der im Projektmodus genau ins freie Feld passt
+  ctx.spot("modell", table, { eye: [0.0, 2.35, 2.6], look: [0, tableH, 0.2], stage: { h: 1.9, w: 3.75 } });
   // Arbeitsleuchte über dem Modell (hängt vom Gewölbe)
   linear(0, 2.75, 0.3, 2.6, 2.2);
   ctx.lampLight([0, 2.4, 0.3]);

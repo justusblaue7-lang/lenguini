@@ -35,7 +35,7 @@ import { ShelfPanel, type ShelfDoc } from "./ShelfPanel";
 import { taskIn } from "@/lib/situation-rooms/task-lang";
 import { projekteVon } from "@/lib/situation-rooms/operatoren";
 import { ProjektListe } from "./ProjektListe";
-import { FreiSchreiben, ProjektModus, pmBereiche, usePmLayout, type PmTab, type PmTeil, type PmWerkzeug } from "./ProjektModus";
+import { FreiSchreiben, PmModellLeiste, ProjektModus, pmBereiche, usePmLayout, type PmTab, type PmTeil, type PmWerkzeug } from "./ProjektModus";
 import { ProjektErgebnis } from "./ProjektErgebnis";
 import { TEILE, WERKZEUGE, benutzt, gelesen, pmStandLaden, pmStandSichern, teilGewaehlt, type PmStand, type Teil, type Werkzeug } from "@/lib/situation-rooms/ergebnis";
 import { mediumVon } from "@/lib/situation-rooms/projekt";
@@ -252,6 +252,8 @@ export default function RoomViewer({
   const wbApi = useRef<{ fertig: () => void; sichern: () => void } | null>(null);
   // für die Engine (Whiteboard, Recall, Regal im Raum angeklickt): das Werkzeug wechseln
   const pmWechsle = useRef<(w: Werkzeug) => void>(() => {});
+  // Projektmodus: dieses Modell (Kompass, Verlag) wurde bewusst aus der Aufgabe heraus geöffnet
+  const pmOeffnet = useRef<string | null>(null);
   // Projektmodus: gewähltes Werkzeug (null = das Bearbeitungsmedium der Aufgabe), offener Text, Ergebnis
   const [pmWahl, setPmWahl] = useState<Werkzeug | null>(null);
   const [pmLesen, setPmLesen] = useState<ShelfDoc | null>(null);
@@ -324,6 +326,8 @@ export default function RoomViewer({
   const pmWerkzeuge = WERKZEUGE.filter((w) => (w === "modell" ? modelOn : w === "whiteboard" ? boardOn : w === "regal" ? !auftrag || auftrag.dateien.length > 0 : true));
   const pmWz: Werkzeug | null = pmMedium ? (pmWahl && pmWerkzeuge.includes(pmWahl) ? pmWahl : pmMedium) : null;
   const pmAn = !!arbeitTask && !(berufShown || verlagShown || filmShown || bench || finder);
+  // ein Modell liegt über dem Projektmodus (aus der Aufgabe heraus geöffnet)
+  const pmModellOffen = !!arbeitTask && !pmAn && !finder;
   // links der Raum selbst (Raumansicht, Stadtmodell, Modelle zum Öffnen) – sonst ruht er
   const pmCanvas = pmAn && !failed && !pmErgebnis && (pmWz === "raum" || (pmWz === "modell" && roomId !== "frieden"));
   const pmStadtmodell = pmAn && pmWz === "modell" && roomId === "zukunft";
@@ -397,7 +401,9 @@ export default function RoomViewer({
             },
             onInspect: (spot) => {
               // Projektmodus: Gegenstände nur ansehen (Text im linken Feld) – Werkzeuge öffnen sich nicht
-              if (latest.current.pmAn) {
+              const gewollt = !!spot && spot === pmOeffnet.current;
+              pmOeffnet.current = null;
+              if (latest.current.pmAn && !gewollt) {
                 if (spot && ["whiteboard", "recall", "shelf", "verlag", "kompass"].includes(spot)) {
                   window.setTimeout(() => engineRef.current?.leaveInspect(), 0);
                   // Whiteboard, Recall und Regal im Raum angeklickt: dieses Werkzeug nehmen
@@ -815,6 +821,34 @@ export default function RoomViewer({
     };
   }, [ready, shifted]);
 
+  // Projektmodus, Stadtmodell: das Bild rückt in den freien Teil links neben (bzw. über) den Baukasten
+  // und zoomt so weit heraus, dass die ganze Stadt sichtbar bleibt – Modell und Bedienfeld überlappen nicht
+  const pmStadtRef = useRef<HTMLElement | null>(null);
+  useEffect(() => {
+    const eng = engineRef.current;
+    const el = pmStadtRef.current;
+    const canvas = canvasRef.current;
+    if (!eng || !ready || !pmStadtmodell || !el || !canvas) return;
+    const update = () => {
+      const c = canvas.getBoundingClientRect();
+      const b = el.getBoundingClientRect();
+      if (!c.width || !c.height) return;
+      // freie Fläche im Feld (relativ zur Bühne): über dem Baukasten bzw. links davon
+      const unten = b.top > c.top + c.height * 0.3;
+      const w = unten ? c.width - 24 : b.left - c.left - 24;
+      const h = unten ? b.top - c.top - 24 : c.height - 24;
+      eng.setStage({ x: 12, y: 12, w: Math.max(40, w), h: Math.max(40, h) });
+    };
+    update();
+    const ro = new ResizeObserver(update);
+    ro.observe(el);
+    ro.observe(canvas);
+    return () => {
+      ro.disconnect();
+      eng.setViewShift(0, 0);
+    };
+  }, [ready, pmStadtmodell, inspecting]);
+
   // Die Kopfzeile bricht je nach Sprache und Breite in zwei oder drei Reihen um. Gemessen wird, was
   // über den Panels liegt: --sr-top für die Panels links (eine Reihe: 6rem), --sr-top-r für die
   // rechts (8.5rem), --sr-top-c für Hinweise in der Mitte
@@ -975,7 +1009,10 @@ export default function RoomViewer({
     setRecallOpen(false);
     setShelfOpen(false);
     setFilmOpen(false);
-    if (engineRef.current && inspecting !== "verlag") engineRef.current.inspect("verlag");
+    if (engineRef.current && inspecting !== "verlag") {
+      pmOeffnet.current = "verlag";
+      engineRef.current.inspect("verlag");
+    }
     else setVerlagOpen(true);
     setHerkunft(von);
   };
@@ -991,7 +1028,10 @@ export default function RoomViewer({
     setTutorOpen(false);
     setRecallOpen(false);
     setShelfOpen(false);
-    if (engineRef.current && inspecting !== "kompass") engineRef.current.inspect("kompass");
+    if (engineRef.current && inspecting !== "kompass") {
+      pmOeffnet.current = "kompass";
+      engineRef.current.inspect("kompass");
+    }
     else setBerufOpen(true);
     setHerkunft(von);
   };
@@ -1432,7 +1472,7 @@ export default function RoomViewer({
       {/* Desktop und Tablet: Titel, Modus und Werkzeuge, Sprache und Schließen (bricht bei Bedarf
           um, der Schließen-Knopf bleibt sichtbar). Handy: nur Titel, Sprache und Schließen – Modus
           und Werkzeuge stehen dort in der Leiste unten (PhoneBar). */}
-      <div ref={headRef} data-sr-hud className={`pointer-events-none absolute inset-x-0 top-0 flex flex-wrap items-start justify-between gap-x-4 gap-y-2 p-4 phone:flex-nowrap phone:gap-2 phone:p-2 ${finder || berufShown ? "invisible" : ""}`}>
+      <div ref={headRef} data-sr-hud className={`pointer-events-none absolute inset-x-0 top-0 flex flex-wrap items-start justify-between gap-x-4 gap-y-2 p-4 phone:flex-nowrap phone:gap-2 phone:p-2 ${finder || berufShown || (pmModellOffen && (verlagShown || filmShown)) ? "invisible" : ""}`}>
         <div className={`${PANEL} pointer-events-auto flex min-w-0 items-center gap-3 py-2 pl-2 pr-4 phone:h-11 phone:gap-2 phone:bg-[#FFFBF6]/80 phone:px-3.5 phone:py-0`}>
           <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#F26A21] text-lg font-bold text-white phone:hidden">{room.letter}</span>
           <div className="min-w-0">
@@ -1879,8 +1919,11 @@ export default function RoomViewer({
         />
       )}
 
+      {/* aus dem Projektmodus geöffnet: die Aufgabe bleibt oben stehen (statt der Kopfzeile des Raums) */}
+      {pmModellOffen && arbeitTask && (verlagShown || filmShown) && ready && <PmModellLeiste task={arbeitTask} modell={modelName} onZurueck={verlagShown ? closeVerlag : closeFilm} className="z-[9]" />}
+
       {/* Berufskompass: Interessen, Treffer, Berufsprofil mit allen Wegen, Vergleich */}
-      {berufShown && ready && <Berufskompass lang={lang} api={kompassApi} onClose={closeBeruf} />}
+      {berufShown && ready && <Berufskompass lang={lang} api={kompassApi} onClose={closeBeruf} kopf={pmModellOffen && arbeitTask ? <PmModellLeiste task={arbeitTask} modell={modelName} onZurueck={closeBeruf} /> : undefined} />}
 
       {/* Lenguini, der Tutor */}
       {tutorOpen && !inspectSpot && (
@@ -2108,6 +2151,7 @@ export default function RoomViewer({
           t={t}
           lang={lang}
           onClose={closeBench}
+          kopf={pmModellOffen && arbeitTask ? <PmModellLeiste task={arbeitTask} modell={modelName} onZurueck={closeBench} fest /> : undefined}
         />
       )}
       {/* Projektmodus: ohne Ablenkung an einer Aufgabe – links das Medium, rechts Aufgabe und Ergebnis */}
@@ -2249,7 +2293,14 @@ export default function RoomViewer({
                     </button>
                   </div>
                 )}
-                {pmStadtmodell && cityPanel && <aside className={`${PANEL} pointer-events-auto absolute bottom-3 right-3 top-3 w-[min(22rem,calc(100%-1.5rem))] overflow-y-auto p-4 phone:top-auto phone:h-[52%]`}>{cityPanel}</aside>}
+                {pmStadtmodell && cityPanel && (
+                  // schmales Feld: der Baukasten liegt unten, die Stadt darüber (sonst rechts daneben)
+                  <div className="@container pointer-events-none absolute inset-0">
+                    <aside ref={pmStadtRef} className="pointer-events-auto absolute right-3 top-3 max-h-[calc(100%-1.5rem)] w-[min(21rem,calc(100%-1.5rem))] overflow-y-auto [&>div]:mt-0 @max-[46rem]:left-3 @max-[46rem]:top-auto @max-[46rem]:bottom-3 @max-[46rem]:max-h-[46%] @max-[46rem]:w-auto">
+                      {cityPanel}
+                    </aside>
+                  </div>
+                )}
                 {mode === "design" && !pmStadtmodell && (
                   <DesignPanel
                     imFeld

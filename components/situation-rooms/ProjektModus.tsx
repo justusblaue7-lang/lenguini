@@ -49,10 +49,12 @@ export function usePmLayout(): PmLayout {
 /** Felder des Splitviews (absolute Lage im Raum-Dialog): links Werkzeugleiste und Feld, rechts das Ergebnis */
 export function pmBereiche(layout: PmLayout): { medium: CSSProperties; feld: CSSProperties; ergebnis: CSSProperties } {
   const unter = (top: string) => `calc(${top} + ${LEISTE})`;
-  if (layout === "seite") return { medium: { left: 0, top: KOPF, bottom: 0, right: RECHTS }, feld: { left: 0, top: unter(KOPF), bottom: 0, right: RECHTS }, ergebnis: { right: 0, top: KOPF, bottom: 0, width: RECHTS } };
-  if (layout === "oben") return { medium: { left: 0, right: 0, top: KOPF, bottom: "45%" }, feld: { left: 0, right: 0, top: unter(KOPF), bottom: "45%" }, ergebnis: { left: 0, right: 0, top: "55%", bottom: 0 } };
+  // medium mit ausdrücklicher Breite und Höhe: es ist auch die Bühne des Raums (<canvas>), und ein
+  // Canvas dehnt sich nicht über left/right/top/bottom – es bliebe sonst so groß wie das Fenster
+  if (layout === "seite") return { medium: { left: 0, top: KOPF, bottom: 0, right: RECHTS, width: `calc(100% - ${RECHTS})`, height: `calc(100% - ${KOPF})` }, feld: { left: 0, top: unter(KOPF), bottom: 0, right: RECHTS }, ergebnis: { right: 0, top: KOPF, bottom: 0, width: RECHTS } };
+  if (layout === "oben") return { medium: { left: 0, right: 0, top: KOPF, bottom: "45%", width: "100%", height: `calc(55% - ${KOPF})` }, feld: { left: 0, right: 0, top: unter(KOPF), bottom: "45%" }, ergebnis: { left: 0, right: 0, top: "55%", bottom: 0 } };
   const top = `calc(${KOPF} + ${REITER})`;
-  return { medium: { left: 0, right: 0, top, bottom: 0 }, feld: { left: 0, right: 0, top: unter(top), bottom: 0 }, ergebnis: { left: 0, right: 0, top, bottom: 0 } };
+  return { medium: { left: 0, right: 0, top, bottom: 0, width: "100%", height: `calc(100% - ${top})` }, feld: { left: 0, right: 0, top: unter(top), bottom: 0 }, ergebnis: { left: 0, right: 0, top, bottom: 0 } };
 }
 
 const ICON: Record<Werkzeug, string> = {
@@ -362,3 +364,42 @@ export function FreiSchreiben({ speicher, lang }: { speicher: string; lang: stri
 }
 
 
+
+/**
+ * Modell aus der Aufgabe heraus geöffnet (Berufskompass, Verlag, Filmset, Werkbank): oben bleibt die
+ * Aufgabe stehen – wie die Kopfzeile des Projektmodus –, ein Klick führt zurück an die Arbeit.
+ */
+export function PmModellLeiste({ task, modell, onZurueck, fest = false, className = "" }: { task: RoomTask; modell: string; onZurueck: () => void; fest?: boolean; className?: string }) {
+  const t = useRoomT();
+  const tv = useRoomTv();
+  const tl = useContext(TaskLang);
+  const txLang = tl.german ? "de" : tl.lang;
+  const op = operatorVon(task);
+  const afb = op ? OPERATOREN[task.operator!].afb : null;
+  const body = taskIn(tl.room, task, "body", tl.lang, tl.german);
+  return (
+    <header className={`pointer-events-auto flex h-14 items-center gap-3 border-b border-[#1C120C]/12 bg-[#FBF8F3] px-4 text-[#1C120C] phone:h-12 phone:gap-2 phone:px-3 ${fest ? "relative shrink-0" : "absolute inset-x-0 top-0"} ${className}`}>
+      <div className="min-w-0 flex-1">
+        <p className={`${LABEL} truncate`}>
+          {t("Projektmodus", "Project mode")}
+          {afb && <span className="text-[#1C120C]/45"> · {tv("AFB {n}", "Level {n}", { n: afb })}</span>}
+          <span className="text-[#1C120C]/45"> · {modell}</span>
+        </p>
+        <p className="truncate text-[0.92rem] leading-snug phone:text-[0.84rem]" title={body}>
+          {op && (
+            <span lang={txLang} className="font-semibold">
+              {op[txLang]}:{" "}
+            </span>
+          )}
+          <span lang={txLang}>{body}</span>
+        </p>
+      </div>
+      <GermanToggle />
+      <button type="button" onClick={onZurueck} className={`${KNOPF} flex h-9 shrink-0 items-center gap-2 border border-[#1C120C]/15 bg-white px-3 hover:border-[#1C120C]/35`}>
+        <span aria-hidden="true">←</span>
+        <span className="phone:hidden">{t("Zurück zur Aufgabe", "Back to the task")}</span>
+        <span className="hidden phone:inline">{t("Aufgabe", "Task")}</span>
+      </button>
+    </header>
+  );
+}

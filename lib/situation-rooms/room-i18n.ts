@@ -1311,6 +1311,7 @@ const D: Record<string, [es: string, fr: string]> = {
   "AFB {n}": ["Nivel {n}", "Niveau {n}"],
   "Projektmodus beenden": ["Salir del modo proyecto", "Quitter le mode projet"],
   "Beenden": ["Salir", "Quitter"],
+  "Zurück zur Aufgabe": ["Volver a la tarea", "Retour à la tâche"],
   "Ansicht": ["Vista", "Vue"],
   "Aufgabe und Ergebnis": ["Tarea y resultado", "Tâche et résultat"],
   "Dein Ergebnis": ["Tu resultado", "Ton résultat"],

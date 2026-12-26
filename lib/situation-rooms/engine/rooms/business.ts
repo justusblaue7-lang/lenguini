@@ -371,7 +371,7 @@ export const buildBusiness: RoomBuilder = (ctx) => {
   cup(ct, 0.1, 0.37, 0.05, cream);
   cup(ct, 0.36, 0.37, -0.08, cream);
   ctx.place(item(ct, { vocab: "coffeeTable", movable: true, id: "kistentisch" }), -5.05, 3.0, Math.PI / 2);
-  ctx.place(item(laptop(null, { body: mat("#c9c4bc") }), { vocab: "laptop", block: false, noBlob: true }), -5.03, 3.45, Math.PI / 2 + 0.3, { y: 0.37 });
+  ctx.place(item(laptop(null, { body: mat("#c9c4bc") }), { vocab: "laptop", block: false, noBlob: true }), -5.05, 2.45, -Math.PI / 2 + 0.3, { y: 0.37 });
   prop(ctx, "throw_pillows_01", "cushion", [-6.62, 0.47, 3.75], 1.35, { part: 0, tint: ctx.accent, rot: [-0.25, 0, 0] });
   ctx.place(item(arcLamp({ body: steel, bulb: ctx.bulb, cord: steel, base: mat("#f2ede4") }, 1.5, 2.1), { vocab: "floorLamp", movable: true, id: "bogenlampe" }), -6.6, 4.75, Math.PI);
   ctx.place(item(potted("pachira_aquatica_01", 1, { clay: true, w: 0.52, h: 0.44, scale: 1.02 }), { vocab: "plant", movable: true, id: "feige" }), -4.15, 4.7, 0);

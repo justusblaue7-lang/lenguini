@@ -501,7 +501,7 @@ function BerufSpalte({ sel, s, lang, L, T, TV, narrow, back }: { sel: Beruf | nu
 // Der Berufskompass
 // ---------------------------------------------------------------------------
 
-export function Berufskompass({ lang, api, onClose }: { lang: TargetLang; api: KompassApi; onClose(): void }) {
+export function Berufskompass({ lang, api, onClose, kopf }: { lang: TargetLang; api: KompassApi; onClose(): void; /** aus dem Projektmodus: Aufgabe statt eigener Kopfzeile */ kopf?: ReactNode }) {
   const { german } = useContext(TaskLang);
   const L: TargetLang = german ? "de" : lang;
   const T: T = (de, en) => trRoom(L, de, en);
@@ -556,7 +556,8 @@ export function Berufskompass({ lang, api, onClose }: { lang: TargetLang; api: K
 
   return (
     <div data-sr-hud lang={L} className="pointer-events-none absolute inset-0 z-[6] text-[#1C120C]">
-      {/* eigene Kopfzeile */}
+      {/* eigene Kopfzeile (aus dem Projektmodus: die Aufgabe) */}
+      {kopf ?? (
       <header className={`pointer-events-auto absolute inset-x-0 top-0 flex h-14 items-center gap-3 border-b ${LINE} ${PAPER} px-4 phone:h-12 phone:gap-2 phone:px-3`}>
         <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[2px] bg-[#F26A21] text-white phone:h-8 phone:w-8">
           <svg viewBox="0 0 24 24" className="h-5 w-5" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
@@ -577,6 +578,7 @@ export function Berufskompass({ lang, api, onClose }: { lang: TargetLang; api: K
           </button>
         </div>
       </header>
+      )}
 
       {roomy ? (
         <>
