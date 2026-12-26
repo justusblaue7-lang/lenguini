@@ -39,7 +39,7 @@ import { FreiSchreiben, ProjektModus, pmBereiche, usePmLayout, type PmTab, type 
 import { ProjektErgebnis } from "./ProjektErgebnis";
 import { TEILE, WERKZEUGE, benutzt, gelesen, pmStandLaden, pmStandSichern, teilGewaehlt, type PmStand, type Teil, type Werkzeug } from "@/lib/situation-rooms/ergebnis";
 import { mediumVon } from "@/lib/situation-rooms/projekt";
-import { personPraefix } from "@/lib/situation-rooms/aufnahmen";
+import { alteAufnahmenLoeschen } from "@/lib/situation-rooms/aufnahmen";
 import { AuftragAbgabe, AuftragSchreiben } from "@/components/schule/AuftragErgebnis";
 import { GermanToggle, TaskLang } from "./task-lang-ui";
 import { useRoomT, useRoomTv } from "./room-t";
@@ -201,6 +201,8 @@ export default function RoomViewer({
         .catch(() => false),
     [roomId],
   );
+  // Sprachaufnahmen gibt es nicht mehr: alte Aufnahmen früherer Versionen aus dem Browser löschen
+  useEffect(() => alteAufnahmenLoeschen(), []);
   // schon aufgeschlossen (Cookie)? Dann gleich den ganzen Pool zeigen
   useEffect(() => {
     if (!auftrag && POOL_ZUGANG) void ladePool();
@@ -1116,8 +1118,8 @@ export default function RoomViewer({
   const modelName = t(MODELL[roomId].de, MODELL[roomId].en);
   const modelText = t(MODELL[roomId].auf.de, MODELL[roomId].auf.en);
   const werkzeugName = (w: Werkzeug) => (w === "raum" ? t("Raum", "Room") : w === "modell" ? modelName : w === "whiteboard" ? t("Whiteboard", "Whiteboard") : w === "recall" ? t("Recall", "Recall") : t("Bücherregal", "Bookshelf"));
-  const teilName = (x: Teil) => (x === "text" ? t("Text", "Text") : x === "sprechen" ? t("Aufnahmen", "Recordings") : werkzeugName(x));
-  const pmTeile = TEILE.filter((x) => x === "text" || x === "sprechen" || pmWerkzeuge.includes(x));
+  const teilName = (x: Teil) => (x === "text" ? t("Text", "Text") : werkzeugName(x));
+  const pmTeile = TEILE.filter((x) => x === "text" || pmWerkzeuge.includes(x));
   const openModel = (taskId: string) => {
     // Stadtparlament und Werkbank legen sich über den Raum – man bleibt bei der Aufgabe stehen
     if (roomId === "frieden") return openParl();
@@ -2118,8 +2120,6 @@ export default function RoomViewer({
           onEnde={beende}
           durchsichtig={pmCanvas}
           schreiben={auftrag ? <AuftragSchreiben tid={arbeitTask.id} /> : <FreiSchreiben key={`${roomId}:${arbeitTask.id}`} speicher={`sr-ergebnis:${roomId}:${arbeitTask.id}`} lang={lang} />}
-          aufnahmeScope={`${personPraefix()}${pmScope}`}
-          aufnahmeHinweis={auftrag ? t("Aufnahmen bleiben auf diesem Gerät und gehen nicht an deine Lehrkraft.", "Recordings stay on this device and are not sent to your teacher.") : t("Aufnahmen bleiben auf diesem Gerät.", "Recordings stay on this device.")}
           werkzeuge={pmWerkzeuge.map((w): PmWerkzeug => ({ id: w, name: werkzeugName(w) }))}
           werkzeug={pmWz}
           empfohlen={pmMedium}
@@ -2138,13 +2138,12 @@ export default function RoomViewer({
                 teile={pmTeile.filter((x) => teilGewaehlt(pmStand, x, pmMedium))}
                 teilName={teilName}
                 text={auftrag ? auftrag.text(arbeitTask.id) : pmFreiText(roomId, arbeitTask.id)}
-                aufnahmeScope={`${personPraefix()}${pmScope}`}
                 board={pmErgebnis.board}
                 modellAn={modelOn}
                 texte={pmStand.texte}
                 hinweis={
                   auftrag
-                    ? t("An deine Lehrkraft gehen beim Abgeben dein Text, das Whiteboard und der Stand im Modell, wenn sie angehakt sind. Aufnahmen, Recall und Notizen zu Texten bleiben auf diesem Gerät.", "When you submit, your teacher gets your text, the whiteboard and the state of the model, if ticked. Recordings, Recall and notes on texts stay on this device.")
+                    ? t("An deine Lehrkraft gehen beim Abgeben dein Text, das Whiteboard und der Stand im Modell, wenn sie angehakt sind. Recall und Notizen zu Texten bleiben auf diesem Gerät.", "When you submit, your teacher gets your text, the whiteboard and the state of the model, if ticked. Recall and notes on texts stay on this device.")
                     : t("Dein Ergebnis bleibt in diesem Browser.", "Your result stays in this browser.")
                 }
                 unten={auftrag ? <AuftragAbgabe tid={arbeitTask.id} teile={{ whiteboard: teilGewaehlt(pmStand, "whiteboard", pmMedium), modell: teilGewaehlt(pmStand, "modell", pmMedium) }} /> : undefined}

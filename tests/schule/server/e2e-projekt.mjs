@@ -2,7 +2,7 @@
 /**
  * Ende-zu-Ende im Browser: der Projektmodus. „Aufgabe beginnen“ führt ohne Umweg in die
  * ablenkungsfreie Arbeit – links die Werkzeuge (vorgewählt das Bearbeitungsmedium: Stadtparlament,
- * Whiteboard), rechts Aufgabe, Schreiben, Sprechen und „Mein Ergebnis“. Das Ergebnis zeigt am Ende
+ * Whiteboard), rechts Aufgabe, Schreiben und „Mein Ergebnis“. Das Ergebnis zeigt am Ende
  * alles zusammen, dort wird abgegeben. Auf dem Handy wechselt man zwischen beiden Hälften.
  */
 import assert from "node:assert/strict";
@@ -42,7 +42,7 @@ await ablauf("p", async () => {
   assert.equal(await p.getByRole("button", { name: "Close the city council" }).count(), 0, "eingebettet: kein Schließen");
   const erg = p.getByRole("region", { name: "Task and result" });
   await erg.getByText("Restate how the seats in the city council are distributed.").waitFor();
-  await erg.getByText("Recordings stay on this device and are not sent to your teacher.").waitFor();
+  assert.equal(await erg.getByRole("button", { name: /Record/ }).count(), 0, "keine Aufnahmefunktion");
   await erg.getByRole("textbox", { name: "Your result" }).fill("The Leopard Party has 42 seats, the Lion Party 37 and the Lenguini Party 21.");
   await erg.getByText("Saved", { exact: true }).waitFor();
   // das Stadtparlament lässt sich gleichzeitig bedienen
@@ -63,7 +63,7 @@ await ablauf("p", async () => {
   await tippe(werkzeuge.getByRole("button", { name: /^City council/ }));
   await parl.getByRole("tab", { name: "Agenda" }).waitFor();
   const haken = (name) => erg.getByRole("checkbox", { name });
-  for (const n of ["Text", "Recordings", "Whiteboard", "City council", "Recall"]) assert.ok(await haken(n).isChecked(), `${n} ist im Ergebnis`);
+  for (const n of ["Text", "Whiteboard", "City council", "Recall"]) assert.ok(await haken(n).isChecked(), `${n} ist im Ergebnis`);
   await haken("Recall").uncheck();
   await bild(p, "p3-mein-ergebnis");
   schritt("Laptop: Whiteboard und Recall zur selben Aufgabe – was benutzt wurde, steht in „Mein Ergebnis“, abwählbar");
@@ -72,7 +72,7 @@ await ablauf("p", async () => {
   await tippe(erg.getByRole("button", { name: "View and submit your result" }));
   const blatt = p.getByRole("region", { name: "Your result" });
   await blatt.getByText("The Leopard Party has 42 seats", { exact: false }).waitFor();
-  assert.deepEqual(await blatt.locator("h3").allInnerTexts(), ["TEXT", "RECORDINGS", "WHITEBOARD", "CITY COUNCIL"]);
+  assert.deepEqual(await blatt.locator("h3").allInnerTexts(), ["TEXT", "WHITEBOARD", "CITY COUNCIL"]);
   await blatt.getByRole("img", { name: "Your whiteboard" }).waitFor();
   await blatt.getByText("When you submit, your teacher also gets a short summary of what you did in the model.").waitFor();
   await bild(p, "p4-ergebnis");
@@ -91,7 +91,7 @@ await ablauf("p", async () => {
   assert.equal(await ende(p).count(), 1, "Escape lässt den Projektmodus offen");
   await tippe(ende(p));
   await ende(p).waitFor({ state: "detached" });
-  schritt("Laptop: Das Ergebnis zeigt Text, Aufnahmen, Whiteboard und Stadtparlament zusammen – abgegeben samt Whiteboard-Bild");
+  schritt("Laptop: Das Ergebnis zeigt Text, Whiteboard und Stadtparlament zusammen – abgegeben samt Whiteboard-Bild");
 
   // ── Laptop: Whiteboard im Splitview, gespeichert beim Verlassen ───────────────────────────────
   await p.goBack();

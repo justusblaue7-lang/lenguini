@@ -82,7 +82,7 @@ export function SchulDatenschutz() {
         <L>Der Raum speichert die Arbeit der Lernenden auch im Browser (localStorage), getrennt je Person und Auftrag. „Abmelden“ löscht sie sofort vom Gerät.</L>
         <L>Wer sich nicht abmeldet: Der Browser löscht abgelaufene Daten, sobald auf dem Gerät wieder ein Auftrag geöffnet wird – auf geteilten Geräten nach dem Ende der Anmeldung, auf eigenen nach der Löschfrist des Auftrags. Was noch nicht auf dem Schulserver liegt, bleibt auf geteilten Geräten bis zu acht Tage, damit die Person es mit ihrem Weiterarbeiten-Code retten kann.</L>
         <L>Die Sprachausgabe nutzt nur Stimmen, die auf dem Gerät selbst laufen; es wird kein Text an Dritte geschickt.</L>
-        <L>Sprachaufnahmen im Projektmodus („Sprechen“): Das Mikrofon startet erst nach einem Klick auf „Aufnehmen“ und nach der Freigabe im Browser. Die Aufnahmen bleiben im Browser des Geräts (IndexedDB), getrennt je Person und Aufgabe, und gehen weder an den Schulserver noch an die Lehrkraft oder an Dritte. Man kann sie einzeln löschen; „Abmelden“ löscht sie mit den übrigen Daten vom Gerät.</L>
+        <L>Mikrofon und Kamera werden nicht genutzt; es gibt keine Sprach- oder Videoaufnahmen.</L>
       </ul>
 
       <H2>7. Speicherdauer und Löschung</H2>

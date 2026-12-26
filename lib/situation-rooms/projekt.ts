@@ -1,7 +1,7 @@
 /**
  * Projektmodus: Womit eine Aufgabe bearbeitet wird. Links im Splitview steht das Medium – der
  * begehbare Raum, das Modell des Raums oder das Whiteboard –, rechts halten Lernende ihr Ergebnis
- * schriftlich und mündlich fest. Läuft im Browser und auf dem Schulserver (reine Daten).
+ * schriftlich fest. Läuft im Browser und auf dem Schulserver (reine Daten).
  */
 import type { L, Medium, RoomId, RoomTask } from "./rooms";
 

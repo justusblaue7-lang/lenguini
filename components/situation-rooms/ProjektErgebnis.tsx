@@ -2,7 +2,7 @@
 
 /**
  * Projektmodus, am Ende: das Ergebnis als Ganzes. Es zeigt, was die lernende Person ins Ergebnis
- * gewählt hat – Text, Aufnahmen, Whiteboard, den Stand im Modell, Karten aus Recall und Notizen zu
+ * gewählt hat – Text, Whiteboard, den Stand im Modell, Karten aus Recall und Notizen zu
  * den gelesenen Texten – in dieser Reihenfolge, wie ein Blatt. Darunter (im Auftrag) die Abgabe.
  */
 
@@ -12,14 +12,12 @@ import { taskIn } from "@/lib/situation-rooms/task-lang";
 import { operatorVon } from "@/lib/situation-rooms/operatoren";
 import { VOCAB, type TargetLang } from "@/lib/situation-rooms/vocab";
 import { recallOf, useSituationState } from "@/lib/situation-rooms/store";
-import { aufnahmenVon, type Aufnahme } from "@/lib/situation-rooms/aufnahmen";
 import { loadAnn } from "@/lib/situation-rooms/pdf-annotate";
 import { modellZusammenfassung } from "@/lib/schule/modell-stand";
 import type { ModellStand } from "@/lib/schule/typen";
 import type { GelesenerText, Teil } from "@/lib/situation-rooms/ergebnis";
 import { contentBox, renderBoard, type BoardDoc } from "./whiteboard/model";
 import { useRoomT, useRoomTv } from "./room-t";
-import { AufnahmeZeile } from "./ProjektModus";
 import { TaskLang } from "./task-lang-ui";
 
 /** Whiteboard als Bild, so groß wie gezeichnet (höchstens 1600 px breit) */
@@ -40,7 +38,6 @@ export function ProjektErgebnis({
   teile,
   teilName,
   text,
-  aufnahmeScope,
   board,
   modellAn,
   texte,
@@ -54,7 +51,6 @@ export function ProjektErgebnis({
   teile: Teil[];
   teilName: (t: Teil) => string;
   text: string;
-  aufnahmeScope: string;
   /** Whiteboard der Aufgabe beim Öffnen des Ergebnisses */
   board: BoardDoc | null;
   modellAn: boolean;
@@ -70,16 +66,13 @@ export function ProjektErgebnis({
   const op = operatorVon(task);
   const r = recallOf(useSituationState());
 
-  const [aufnahmen, setAufnahmen] = useState<Aufnahme[] | null>(null);
   const [bild, setBild] = useState<string | null | undefined>(undefined);
   const [modell, setModell] = useState<ModellStand | null | undefined>(undefined);
 
-  const mitSprechen = teile.includes("sprechen");
   const mitBoard = teile.includes("whiteboard");
   const mitModell = teile.includes("modell") && modellAn;
   useEffect(() => {
     let alive = true;
-    if (mitSprechen) aufnahmenVon(aufnahmeScope).then((l) => alive && setAufnahmen(l));
     if (mitBoard)
       (board ? boardBild(board) : Promise.resolve(null))
         .then((cv) => alive && setBild(cv ? cv.toDataURL("image/png") : null))
@@ -88,7 +81,7 @@ export function ProjektErgebnis({
     return () => {
       alive = false;
     };
-  }, [mitSprechen, mitBoard, mitModell, aufnahmeScope, board, roomId]);
+  }, [mitBoard, mitModell, board, roomId]);
 
   const from: TargetLang = lang === "de" ? "en" : "de";
   const karten = [
@@ -111,16 +104,6 @@ export function ProjektErgebnis({
           </>
         ) : (
           <p className={LEER}>{t("Noch nichts geschrieben.", "Nothing written yet.")}</p>
-        );
-      case "sprechen":
-        return aufnahmen === null ? null : aufnahmen.length ? (
-          <ol className="mt-2 space-y-2">
-            {aufnahmen.map((a, i) => (
-              <AufnahmeZeile key={a.id} a={a} nr={aufnahmen.length - i} />
-            ))}
-          </ol>
-        ) : (
-          <p className={LEER}>{t("Noch keine Aufnahme.", "No recording yet.")}</p>
         );
       case "whiteboard":
         return bild === undefined ? null : bild ? (

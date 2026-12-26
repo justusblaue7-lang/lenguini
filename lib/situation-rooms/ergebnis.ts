@@ -9,10 +9,10 @@
 import type { Medium } from "./rooms";
 
 export type Werkzeug = "raum" | "modell" | "whiteboard" | "recall" | "regal";
-export type Teil = "text" | "sprechen" | "whiteboard" | "modell" | "recall" | "regal";
+export type Teil = "text" | "whiteboard" | "modell" | "recall" | "regal";
 
 export const WERKZEUGE: Werkzeug[] = ["raum", "modell", "whiteboard", "recall", "regal"];
-export const TEILE: Teil[] = ["text", "sprechen", "whiteboard", "modell", "recall", "regal"];
+export const TEILE: Teil[] = ["text", "whiteboard", "modell", "recall", "regal"];
 
 /** Werkzeug, mit dem eine Aufgabe beginnt: ihr Bearbeitungsmedium */
 export const werkzeugVon = (m: Medium): Werkzeug => m;
@@ -64,7 +64,7 @@ export function pmStandSichern(scope: string, s: PmStand) {
 export function teilGewaehlt(s: PmStand, t: Teil, medium: Medium): boolean {
   const v = s.teile[t];
   if (v !== undefined) return v;
-  return t === "text" || t === "sprechen" || teilVon(medium) === t;
+  return t === "text" || teilVon(medium) === t;
 }
 
 /** Mit einem Werkzeug gearbeitet: sein Teil kommt ins Ergebnis – außer, er wurde schon abgewählt */

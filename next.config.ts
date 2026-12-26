@@ -33,7 +33,7 @@ const SCHUL_HEADER = [
   { key: "X-Frame-Options", value: "SAMEORIGIN" },
   { key: "Cross-Origin-Opener-Policy", value: "same-origin" },
   // Mikrofon nur für die eigene Seite: Sprachaufnahmen im Projektmodus bleiben im Browser
-  { key: "Permissions-Policy", value: "camera=(), microphone=(self), geolocation=(), payment=(), usb=(), browsing-topics=()" },
+  { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=(), payment=(), usb=(), browsing-topics=()" },
   { key: "X-Robots-Tag", value: "noindex, nofollow" },
 ];
 

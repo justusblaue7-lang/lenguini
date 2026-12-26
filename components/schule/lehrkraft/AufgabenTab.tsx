@@ -5,7 +5,7 @@
  * Gegenstand im Raum, Arbeitsauftrag, freiwillig Titel und Tipp, Richtwert für die Länge und – für
  * die Zielsprache – eine deutsche Hilfe, die Lernende mit „Auf Deutsch“ einblenden. Aufgaben lassen
  * sich selbst schreiben oder aus Lenguinis Aufgabenpool übernehmen. Lernende starten jede Aufgabe
- * im Projektmodus: links das Medium, rechts schreiben und sprechen sie.
+ * im Projektmodus: links das Medium, rechts schreiben sie.
  */
 
 import { useState } from "react";
@@ -47,7 +47,7 @@ export function AufgabenTab({ e, aendere }: { e: Eingabe; aendere: Aendere }) {
       <div>
         {e.aufgaben.length === 0 && (
           <div className={`${KARTE} p-5 text-[0.95rem] leading-6 text-[#1C120C]/70`}>
-            Noch keine Aufgaben. Schreiben Sie eigene Aufgaben oder übernehmen Sie welche aus Lenguinis Aufgabenpool. Lernende beginnen jede Aufgabe im Projektmodus: links das Medium, rechts schreiben und sprechen sie.
+            Noch keine Aufgaben. Schreiben Sie eigene Aufgaben oder übernehmen Sie welche aus Lenguinis Aufgabenpool. Lernende beginnen jede Aufgabe im Projektmodus: links das Medium, rechts schreiben sie.
           </div>
         )}
         <ol className="space-y-4">
@@ -101,7 +101,7 @@ export function AufgabenTab({ e, aendere }: { e: Eingabe; aendere: Aendere }) {
           })}
         </ol>
         <p className="text-[0.8rem]">Die Nummer zeigt, welche Aufgabe dort hängt – so steht sie auch im Raum. Mehrere Aufgaben am selben Gegenstand sind möglich. Gegenstände ohne Aufgabe bleiben zum Entdecken (Wörter, Texte).</p>
-        <p className="text-[0.8rem]">„Aufgabe beginnen“ führt Lernende in den Projektmodus: links das Bearbeitungsmedium (Raumansicht, Whiteboard oder {MODELL[e.raum].de}), rechts halten sie ihr Ergebnis schriftlich fest und sprechen es ein. Sprachaufnahmen bleiben auf dem Gerät.</p>
+        <p className="text-[0.8rem]">„Aufgabe beginnen“ führt Lernende in den Projektmodus: links das Bearbeitungsmedium (Raumansicht, Whiteboard oder {MODELL[e.raum].de}), rechts halten sie ihr Ergebnis schriftlich fest.</p>
       </aside>
     </div>
   );

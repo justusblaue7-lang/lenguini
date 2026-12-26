@@ -4,7 +4,7 @@
  * Projektmodus: Nach „Aufgabe beginnen“ arbeitet man ohne Ablenkung an genau einer Aufgabe.
  * Splitview: links die Werkzeuge – die lernende Person wählt, womit sie arbeitet (Raum, Modell,
  * Whiteboard, Recall, Bücherregal); vorgewählt ist das Bearbeitungsmedium der Aufgabe. Rechts die
- * Aufgabe, Schreiben und Sprechen (gehören zu jeder Aufgabe) und „Mein Ergebnis“: Was dazugehört,
+ * Aufgabe, Schreiben (gehört zu jeder Aufgabe) und „Mein Ergebnis“: Was dazugehört,
  * hakt sie an. „Ergebnis ansehen“ zeigt alles zusammen (ProjektErgebnis), im Auftrag mit der Abgabe.
  * Auf schmalen Bildschirmen stehen beide Hälften untereinander, auf dem Handy wechselt man.
  *
@@ -13,12 +13,11 @@
  */
 
 import Image from "next/image";
-import { useCallback, useContext, useEffect, useMemo, useRef, useState, useSyncExternalStore, type CSSProperties, type ReactNode } from "react";
+import { useCallback, useContext, useEffect, useRef, useState, useSyncExternalStore, type CSSProperties, type ReactNode } from "react";
 import { operatorVon, OPERATOREN } from "@/lib/situation-rooms/operatoren";
 import type { RoomTask } from "@/lib/situation-rooms/rooms";
 import type { Teil, Werkzeug } from "@/lib/situation-rooms/ergebnis";
 import { taskIn } from "@/lib/situation-rooms/task-lang";
-import { AUFNAHME_LAENGE, aufnahmeFormat, aufnahmeLoeschen, aufnahmenVon, aufnahmeSpeichern, kannAufnehmen, type Aufnahme } from "@/lib/situation-rooms/aufnahmen";
 import { useRoomT, useRoomTv } from "./room-t";
 import { GermanToggle, TaskLang } from "./task-lang-ui";
 
@@ -84,8 +83,6 @@ export function ProjektModus({
   onTab,
   onEnde,
   schreiben,
-  aufnahmeScope,
-  aufnahmeHinweis,
   werkzeuge,
   werkzeug,
   empfohlen,
@@ -106,8 +103,6 @@ export function ProjektModus({
   onEnde: () => void;
   /** Feld zum Schreiben (im Auftrag mit Speichern auf dem Schulserver) */
   schreiben: ReactNode;
-  aufnahmeScope: string;
-  aufnahmeHinweis: string;
   /** Werkzeuge, die es in diesem Raum (bzw. Auftrag) gibt */
   werkzeuge: PmWerkzeug[];
   werkzeug: Werkzeug;
@@ -259,10 +254,6 @@ export function ProjektModus({
           {schreiben}
         </div>
 
-        <div className="shrink-0 border-t border-[#1C120C]/10 px-5 py-4 phone:px-4">
-          <Sprechen scope={aufnahmeScope} hinweis={aufnahmeHinweis} />
-        </div>
-
         <fieldset className="shrink-0 border-t border-[#1C120C]/10 px-5 py-4 phone:px-4">
           <legend className="sr-only">{t("Mein Ergebnis", "My result")}</legend>
           <p aria-hidden="true" className={LABEL}>
@@ -370,147 +361,4 @@ export function FreiSchreiben({ speicher, lang }: { speicher: string; lang: stri
   );
 }
 
-const mmss = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}`;
 
-/** Sprechen: sich selbst aufnehmen und anhören – die Aufnahmen bleiben auf dem Gerät */
-function Sprechen({ scope, hinweis }: { scope: string; hinweis: string }) {
-  const t = useRoomT();
-  const tv = useRoomTv();
-  const [liste, setListe] = useState<Aufnahme[]>([]);
-  const [laeuft, setLaeuft] = useState(false);
-  const [sek, setSek] = useState(0);
-  const [fehler, setFehler] = useState<"" | "erlaubnis" | "geraet" | "speichern">("");
-  const [kann] = useState(kannAufnehmen);
-  const rec = useRef<{ mr: MediaRecorder; stream: MediaStream; start: number; tick: number } | null>(null);
-
-  const laden = useCallback(async () => setListe(await aufnahmenVon(scope)), [scope]);
-  useEffect(() => {
-    let alive = true;
-    aufnahmenVon(scope).then((l) => {
-      if (alive) setListe(l);
-    });
-    return () => {
-      alive = false;
-    };
-  }, [scope]);
-
-  const stopp = useCallback(() => {
-    const r = rec.current;
-    if (!r) return;
-    window.clearInterval(r.tick);
-    if (r.mr.state !== "inactive") r.mr.stop();
-  }, []);
-  // Aufgabe verlassen: Aufnahme beenden (sie wird noch gesichert) und das Mikrofon freigeben
-  useEffect(() => stopp, [stopp]);
-
-  const start = async () => {
-    setFehler("");
-    let stream: MediaStream;
-    try {
-      stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } });
-    } catch (e) {
-      setFehler(e instanceof DOMException && (e.name === "NotAllowedError" || e.name === "SecurityError") ? "erlaubnis" : "geraet");
-      return;
-    }
-    const fmt = aufnahmeFormat();
-    let mr: MediaRecorder;
-    try {
-      mr = new MediaRecorder(stream, fmt ? { mimeType: fmt } : undefined);
-    } catch {
-      stream.getTracks().forEach((x) => x.stop());
-      setFehler("geraet");
-      return;
-    }
-    const teile: Blob[] = [];
-    const startAt = Date.now();
-    mr.ondataavailable = (e) => {
-      if (e.data.size) teile.push(e.data);
-    };
-    mr.onstop = async () => {
-      stream.getTracks().forEach((x) => x.stop());
-      rec.current = null;
-      setLaeuft(false);
-      const dauer = Math.max(1, Math.round((Date.now() - startAt) / 1000));
-      if (!teile.length) return;
-      const blob = new Blob(teile, { type: mr.mimeType || fmt || "audio/webm" });
-      const ok = await aufnahmeSpeichern({ id: `${startAt}-${Math.random().toString(36).slice(2, 8)}`, scope, at: startAt, dauer, blob });
-      if (!ok) setFehler("speichern");
-      void laden();
-    };
-    const tick = window.setInterval(() => {
-      const s = (Date.now() - startAt) / 1000;
-      setSek(s);
-      if (s >= AUFNAHME_LAENGE) stopp();
-    }, 250);
-    rec.current = { mr, stream, start: startAt, tick };
-    setSek(0);
-    setLaeuft(true);
-    mr.start(1000);
-  };
-
-  const fehlerText = {
-    erlaubnis: t("Das Mikrofon ist nicht freigegeben. Erlaube es in den Einstellungen des Browsers und versuch es noch einmal.", "The microphone isn’t allowed. Allow it in your browser settings and try again."),
-    geraet: t("Kein Mikrofon gefunden oder es wird gerade von einer anderen App benutzt.", "No microphone found, or another app is using it."),
-    speichern: t("Die Aufnahme ließ sich auf diesem Gerät nicht speichern.", "The recording couldn’t be saved on this device."),
-  };
-
-  return (
-    <div>
-      <div className="flex items-center justify-between gap-3">
-        <p className={LABEL}>{t("Sprechen", "Speaking")}</p>
-        {kann && (
-          <button
-            type="button"
-            onClick={() => (laeuft ? stopp() : void start())}
-            aria-pressed={laeuft}
-            className={`${KNOPF} flex h-9 items-center gap-2 ${laeuft ? "bg-[#1C120C] text-white hover:bg-[#3A2216]" : "bg-[#F26A21] text-white hover:bg-[#C65220]"}`}
-          >
-            {laeuft && <span aria-hidden="true" className="block h-2.5 w-2.5 bg-[#F26A21] motion-safe:animate-pulse" />}
-            {laeuft ? tv("Stopp · {zeit}", "Stop · {zeit}", { zeit: mmss(sek) }) : t("Aufnehmen", "Record")}
-          </button>
-        )}
-      </div>
-      <p className="mt-1 text-[0.8rem] leading-snug text-[#1C120C]/60">{kann ? t("Sprich dein Ergebnis laut aus und hör es dir an.", "Say your result out loud and listen back.") : t("Dieser Browser kann hier nicht aufnehmen. Sprich dein Ergebnis trotzdem laut aus.", "This browser can’t record here. Say your result out loud anyway.")}</p>
-      {fehler && (
-        <p role="alert" className="mt-2 text-[0.8rem] leading-snug text-[#A3360F]">
-          {fehlerText[fehler]}
-        </p>
-      )}
-      {liste.length > 0 && (
-        <ol className="mt-3 space-y-2">
-          {liste.map((a, i) => (
-            <AufnahmeZeile key={a.id} a={a} nr={liste.length - i} onWeg={async () => {
-              await aufnahmeLoeschen(a.id);
-              void laden();
-            }} />
-          ))}
-        </ol>
-      )}
-      {kann && <p className="mt-2 text-[0.72rem] leading-snug text-[#1C120C]/45">{hinweis}</p>}
-    </div>
-  );
-}
-
-/** Eine Aufnahme zum Anhören; mit `onWeg` auch zum Löschen */
-export function AufnahmeZeile({ a, nr, onWeg }: { a: Aufnahme; nr: number; onWeg?: () => void }) {
-  const t = useRoomT();
-  const tv = useRoomTv();
-  const url = useMemo(() => URL.createObjectURL(a.blob), [a.blob]);
-  useEffect(() => () => URL.revokeObjectURL(url), [url]);
-  return (
-    <li className="flex items-center gap-2 border border-[#1C120C]/10 bg-white px-2.5 py-2">
-      <span className="w-[4.75rem] shrink-0 text-[0.74rem] leading-tight text-[#1C120C]/60">
-        <span className="block font-semibold text-[#1C120C]">{tv("Aufnahme {n}", "Recording {n}", { n: nr })}</span>
-        {mmss(a.dauer)}
-      </span>
-      <audio controls preload="metadata" src={url} className="h-9 min-w-0 flex-1" />
-      {onWeg && (
-        <button type="button" onClick={onWeg} aria-label={tv("Aufnahme {n} löschen", "Delete recording {n}", { n: nr })} title={t("Löschen", "Delete")} className="flex h-8 w-8 shrink-0 items-center justify-center text-[#1C120C]/45 hover:bg-[#1C120C]/6 hover:text-[#A3360F]">
-          <svg viewBox="0 0 20 20" className="h-4 w-4" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.6">
-            <path d="M4 6h12M8 9v6M12 9v6M5.5 6l1 10h7l1-10M8 6V3.5h4V6" />
-          </svg>
-        </button>
-      )}
-    </li>
-  );
-}

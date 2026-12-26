@@ -1305,7 +1305,7 @@ const D: Record<string, [es: string, fr: string]> = {
   "schwer": ["difícil", "difficile"],
   "mittel": ["regular", "moyen"],
   "leicht": ["fácil", "facile"],
-  "An deine Lehrkraft gehen beim Abgeben dein Text, das Whiteboard und der Stand im Modell, wenn sie angehakt sind. Aufnahmen, Recall und Notizen zu Texten bleiben auf diesem Gerät.": ["Al entregar, tu docente recibe tu texto, la pizarra y el estado del modelo, si están marcados. Las grabaciones, Recall y las notas sobre textos se quedan en este dispositivo.", "En rendant ton travail, ton enseignant reçoit ton texte, le tableau blanc et l’état du modèle, s’ils sont cochés. Les enregistrements, Recall et les notes sur les textes restent sur cet appareil."],
+  "An deine Lehrkraft gehen beim Abgeben dein Text, das Whiteboard und der Stand im Modell, wenn sie angehakt sind. Recall und Notizen zu Texten bleiben auf diesem Gerät.": ["Al entregar, tu docente recibe tu texto, la pizarra y el estado del modelo, si están marcados. Recall y las notas sobre textos se quedan en este dispositivo.", "En rendant ton travail, ton enseignant reçoit ton texte, le tableau blanc et l’état du modèle, s’ils sont cochés. Recall et les notes sur les textes restent sur cet appareil."],
   "Dein Ergebnis bleibt in diesem Browser.": ["Tu resultado se queda en este navegador.", "Ton résultat reste dans ce navigateur."],
   "Projektmodus": ["Modo proyecto", "Mode projet"],
   "AFB {n}": ["Nivel {n}", "Niveau {n}"],

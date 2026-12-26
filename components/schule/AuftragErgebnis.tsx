@@ -2,8 +2,7 @@
 
 /**
  * Projektmodus im Auftrag einer Lehrkraft: Schreiben mit Speichern auf dem Schulserver (Wortzähler,
- * Stand, zwei Fassungen, Rückmeldung) und darunter die Abgabe. Die Sprachaufnahmen bleiben auf dem
- * Gerät (ProjektModus).
+ * Stand, zwei Fassungen, Rückmeldung) und darunter die Abgabe.
  */
 
 import { woerterIn } from "@/lib/schule/typen";
