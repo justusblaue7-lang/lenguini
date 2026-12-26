@@ -164,7 +164,7 @@ export function ProjektModus({
         <div className="min-w-0 flex-1">
           <p className={`${LABEL} truncate`}>
             {t("Projektmodus", "Project mode")}
-            {afb && <span className="text-[#1C120C]/45 phone:hidden"> · {tv("AFB {n}", "Level {n}", { n: afb })}</span>}
+            {afb && <span className="text-[#1C120C]/45"> · {tv("AFB {n}", "Level {n}", { n: afb })}</span>}
           </p>
           <p className="truncate text-[0.98rem] font-semibold leading-snug">
             <span lang={op ? txLang : undefined}>{opName}</span>

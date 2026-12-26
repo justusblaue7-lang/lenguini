@@ -277,6 +277,7 @@ function PoolWahl({ e, aendere, voll }: { e: Eingabe; aendere: Aendere; voll: bo
           <p className="text-[0.72rem] font-semibold uppercase tracking-[0.16em] text-[#1C120C]/50">{g.afb ? AFB_NAME[g.afb].de : "Weitere Aufgaben"}</p>
           {g.operatoren.map((o) => (
             <div key={o.id ?? "ohne"} className="mt-2 border-t border-[#1C120C]/10 pt-2">
+              {o.id && <p className="text-[0.68rem] font-semibold uppercase tracking-[0.14em] text-[#1C120C]/50">AFB {OPERATOREN[o.id].afb}</p>}
               {o.id && <p className="text-[0.84rem] font-semibold text-[#C65220]">{OPERATOREN[o.id].de}</p>}
               <ul>
                 {o.aufgaben.map((task) => {

@@ -194,6 +194,7 @@ export function ProjektErgebnis({
 
   return (
     <article className="mx-auto w-full max-w-[46rem] border border-[#1C120C]/12 bg-white px-8 py-7 phone:border-x-0 phone:px-4 phone:py-5">
+      {op && <p className="text-[0.66rem] font-semibold uppercase tracking-[0.16em] text-[#1C120C]/50">{tv("AFB {n}", "Level {n}", { n: op.afb })}</p>}
       <p className={LABEL}>{op ? op[txLang] : t("Aufgabe", "Task")}</p>
       <p lang={txLang} className="mt-1.5 whitespace-pre-line text-[1.02rem] font-semibold leading-snug">
         {taskIn(tl.room, task, "body", tl.lang, tl.german)}

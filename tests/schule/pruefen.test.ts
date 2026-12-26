@@ -154,14 +154,16 @@ test("Aufgabenpool: jede Aufgabe mit Operator, Medium und Text in allen Sprachen
     }
     for (const task of roomById(raum).tasks) if (task.operator) assert.ok(liste.some((x) => x.id === task.id && x.body.de === task.body.de), `${raum}/${task.id}: Beispiel nicht im Pool`);
   }
-  // Politik-Bankett: der Pool aus der Textetabelle – mit dem Stadtparlament, „gestalten“ in der Raumansicht
-  const b = POOLS.frieden ?? [];
-  assert.ok(b.length >= 20);
-  assert.ok(roomById("frieden").tasks.length <= 6, "Politik-Bankett: öffentlich nur Beispielprojekte");
-  for (const task of b) {
-    assert.equal(task.title.de, "");
-    assert.equal(mediumVon("frieden", task), task.operator === "gestalten" ? "raum" : "modell", task.id);
-    assert.ok(taskIn("frieden", task, "body", "es") !== task.body.en, `${task.id}: Spanisch fehlt`);
-    assert.ok(taskIn("frieden", task, "body", "fr") !== task.body.en, `${task.id}: Französisch fehlt`);
+  // Beispielprojekte (öffentlich): je Raum vier, mindestens zwei mit dem Werkzeug des Raums, keine
+  // Aufgabe an einem Gegenstand, ES und FR übersetzt
+  for (const raum of RAUM_IDS) {
+    const liste = roomById(raum).tasks;
+    assert.equal(liste.length, 4, `${raum}: vier Beispielprojekte`);
+    assert.ok(liste.filter((x) => mediumVon(raum, x) === "modell").length >= 2, `${raum}: mindestens zwei mit dem Werkzeug`);
+    for (const task of liste) {
+      assert.equal(task.spot, undefined, `${raum}/${task.id}: hängt an einem Gegenstand`);
+      assert.ok(taskIn(raum, task, "body", "es") !== task.body.en, `${raum}/${task.id}: Spanisch fehlt`);
+      assert.ok(taskIn(raum, task, "body", "fr") !== task.body.en, `${raum}/${task.id}: Französisch fehlt`);
+    }
   }
 });

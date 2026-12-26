@@ -14,7 +14,7 @@ import { quality } from "../quality";
 import type { RoomBuilder } from "../ctx";
 import { mobileWhiteboard, boardView, BOARD_ASPECT, besideBoard } from "../props-board";
 import { roomShelf, shelfView } from "../props-shelf";
-import { CITY_BOARD, cityBoard, fotoArt } from "../walls";
+import { fotoArt } from "../walls";
 import { MINI_ARC, miniatureArc } from "../props-miniatures";
 
 /**
@@ -208,21 +208,24 @@ export const buildZukunft: RoomBuilder = (ctx) => {
   ctx.place(scope, 4.6, -4.75, 0.35);
   ctx.spot("fernrohr", scope, { eye: [3.75, 1.62, -2.75], look: [4.9, 1.25, -5.6] });
 
-  // Glastafel mit den Ideen der Bevölkerung: Collage innovativer Städte
-  const board = item(cityBoard(ctx, t, { frame: chrome, glass: glassTint }), { vocab: "glassBoard" });
-  ctx.place(board, -4.7, -3.3, 0.95);
-  ctx.spot("probleme", board, { eye: [-2.72, 1.5, -1.88], look: [-4.7, 1.24, -3.3], fit: { ...CITY_BOARD, max: 3.1 } });
-
-  // Die Ideen vom Board als Miniaturmodelle auf einem schwebenden Bogen vor der Glasfront
-  const MX = -1.45;
-  const MZ = -2.45;
+  // Sieben Städte, die etwas Neues gewagt haben, als Miniaturmodelle auf einem schwebenden Bogen
+  // (dort, wo früher die Glastafel stand). Ursprung = Standpunkt der Betrachter, Bogen nach Nordwest.
+  const MX = -3.03;
+  const MZ = -2.16;
+  const MRY = 0.95;
   const minis = item(miniatureArc(t, { white, chrome }), { vocab: "scaleModel", block: false });
-  ctx.place(minis, MX, MZ, 0);
-  ctx.spot("miniaturen", minis, { eye: [MX, 1.62, MZ + 0.55], look: [MX, 0.95, MZ - MINI_ARC.r] });
+  ctx.place(minis, MX, MZ, MRY);
+  /** Punkt auf dem Bogen (Abstand r vom Standpunkt, Winkel th) in Raumkoordinaten */
+  const amBogen = (r: number, th: number): [number, number] => {
+    const ax = r * Math.sin(th);
+    const az = -r * Math.cos(th);
+    return [MX + ax * Math.cos(MRY) + az * Math.sin(MRY), MZ - ax * Math.sin(MRY) + az * Math.cos(MRY)];
+  };
+  const [mex, mez] = amBogen(-0.6, 0);
+  const [mlx, mlz] = amBogen(MINI_ARC.r, 0);
+  ctx.spot("miniaturen", minis, { eye: [mex, 1.62, mez], look: [mlx, 0.95, mlz] });
   for (let i = 0; i <= 8; i++) {
-    const th = -MINI_ARC.a + (i / 8) * 2 * MINI_ARC.a;
-    const x = MX + MINI_ARC.r * Math.sin(th);
-    const z = MZ - MINI_ARC.r * Math.cos(th);
+    const [x, z] = amBogen(MINI_ARC.r, -MINI_ARC.a + (i / 8) * 2 * MINI_ARC.a);
     ctx.block(x - 0.24, z - 0.24, x + 0.24, z + 0.24);
   }
 
@@ -240,7 +243,7 @@ export const buildZukunft: RoomBuilder = (ctx) => {
   B(trough, 6.9, 0.02, 0.36, soil, 0, 0.4, 0);
   mount(ctx.root, item(trough, { vocab: "plant" }), S, "e", 1.6, 0, 0.24);
   for (const [x, z, h, seed] of [
-    [-7.1, -5.0, 3.4, 11],
+    [-2.0, -5.15, 3.4, 11],
     [7.1, -5.1, 3.2, 12],
     [7.0, 5.0, 2.8, 13],
     [-7.0, -0.2, 2.6, 14],

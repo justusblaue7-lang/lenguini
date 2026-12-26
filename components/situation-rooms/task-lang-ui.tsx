@@ -2,7 +2,7 @@
 
 import Image from "next/image";
 import { createContext, useContext, useState } from "react";
-import { useRoomT } from "./room-t";
+import { useRoomT, useRoomTv } from "./room-t";
 import { operatorVon } from "@/lib/situation-rooms/operatoren";
 import type { RoomId, RoomTask } from "@/lib/situation-rooms/rooms";
 import { taskIn } from "@/lib/situation-rooms/task-lang";
@@ -59,6 +59,7 @@ export function GermanToggle({ className = "" }: { className?: string }) {
  */
 export function WhiteboardTask() {
   const t = useRoomT();
+  const tv = useRoomTv();
   const tl = useContext(TaskLang);
   // auf dem Handy zunächst als kleiner Reiter, damit die Fläche frei bleibt
   const [open, setOpen] = useState(() => typeof window === "undefined" || (window.innerWidth >= 768 && window.innerHeight > 520));
@@ -91,8 +92,11 @@ export function WhiteboardTask() {
   return (
     <section aria-label={t("Aufgabenstellung", "Task")} className="pointer-events-auto max-h-[min(26rem,calc(100dvh-9rem))] w-[23rem] max-w-full overflow-y-auto overscroll-contain rounded-2xl bg-white/96 p-4 ring-1 ring-[#1C120C]/8">
       <div className="flex items-center gap-1.5">
-        <span lang={operator ? txLang : undefined} className="text-[0.74rem] font-semibold text-[#C65220]">
-          {operator ? operator[txLang] : `${t("Aufgabe", "Task")} ${nr}`}
+        <span className="min-w-0">
+          {operator && <span className="block text-[0.62rem] font-semibold uppercase tracking-[0.16em] text-[#1C120C]/50">{tv("AFB {n}", "Level {n}", { n: operator.afb })}</span>}
+          <span lang={operator ? txLang : undefined} className="block text-[0.74rem] font-semibold text-[#C65220]">
+            {operator ? operator[txLang] : `${t("Aufgabe", "Task")} ${nr}`}
+          </span>
         </span>
         <span className="flex-1" />
         <GermanToggle />

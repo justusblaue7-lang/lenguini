@@ -98,6 +98,9 @@ const LIGHTS: { id: LightId; de: string; en: string }[] = [
   { id: "abend", de: "Abend", en: "Evening" },
   { id: "nacht", de: "Nacht", en: "Night" },
 ];
+/** Zugang zum vollständigen Aufgabenpool mit Kennwort – aus, solange die Pools leer sind (pools.ts) */
+const POOL_ZUGANG = false;
+
 /** Foto, das im Raum als Hauptbild hängt (public/situation-rooms/fotos), solange im Gestalten nichts anderes gewählt ist */
 const RAUM_FOTO: Partial<Record<RoomId, string>> = { job: "atrium", frieden: "parlament", zukunft: "jewel", bestseller: "bibliothek" };
 const ROOM_LIGHT: Record<RoomId, LightId> = { job: "mittag", frieden: "mittag", zukunft: "mittag", bestseller: "nacht", studio: "abend", business: "mittag" };
@@ -200,7 +203,7 @@ export default function RoomViewer({
   );
   // schon aufgeschlossen (Cookie)? Dann gleich den ganzen Pool zeigen
   useEffect(() => {
-    if (!auftrag) void ladePool();
+    if (!auftrag && POOL_ZUGANG) void ladePool();
   }, [auftrag, ladePool]);
   const projekteName = poolOffen ? t("Aufgabenpool", "Task pool") : t("Beispielprojekte", "Example projects");
   // das aufgeklappte (= gewählte) Projekt; IDs sind nur je Raum eindeutig
@@ -1815,11 +1818,11 @@ export default function RoomViewer({
                 </div>
                 {!poolOffen && (
                   <p className="mt-1 text-[0.86rem] leading-snug text-[#1C120C]/65">
-                    {t("So sehen Aufgaben bei Lenguini aus: eine Auswahl über alle drei Anforderungsbereiche, jeweils mit Werkzeug zum Bearbeiten.", "This is what tasks look like at Lenguini: a selection across all three levels, each with a tool to work on it.")}
+                    {t("So sehen Aufgaben bei Lenguini aus: vier Beispielprojekte aus verschiedenen Anforderungsbereichen, jeweils mit Werkzeug zum Bearbeiten.", "This is what tasks look like at Lenguini: four example projects from different levels, each with a tool to work on it.")}
                   </p>
                 )}
                 <ProjektListe list={projekte} offen={projekt} onOffen={(id) => setGewaehlt(id ? { room: roomId, id } : null)} onBeginnen={beginne} />
-                {!poolOffen && <PoolZugang onOffen={ladePool} />}
+                {!poolOffen && POOL_ZUGANG && <PoolZugang onOffen={ladePool} />}
               </>
             )}
           </div>
@@ -2572,24 +2575,7 @@ function InventionFields({ piece, onUpdate }: { piece: CityPiece; onUpdate: (pat
 function DesignPanel({ roomId, look, selected, onRotate, onRemove, onAdd, imFeld = false }: { roomId: RoomId; look: ReturnType<typeof lookOf>; selected: string | null; onRotate: (deg: number) => void; onRemove: () => void; onAdd: (k: CatalogKind) => void; imFeld?: boolean }) {
   const t = useRoomT();
   const fileRef = useRef<HTMLInputElement>(null);
-  const [arts, setArts] = useState<string[]>([]);
   const light = look.light ?? ROOM_LIGHT[roomId];
-  useEffect(() => {
-    let alive = true;
-    import("@/lib/situation-rooms/engine/textures").then((m) => {
-      if (!alive) return;
-      const out: string[] = [];
-      for (let i = 0; i < m.ART_STYLES; i++) {
-        const tex = m.artwork(i, 120, 150);
-        out.push((tex.image as HTMLCanvasElement).toDataURL());
-        tex.dispose();
-      }
-      setArts(out);
-    });
-    return () => {
-      alive = false;
-    };
-  }, []);
 
   const upload = (file: File) => {
     const img = new window.Image();
@@ -2645,20 +2631,14 @@ function DesignPanel({ roomId, look, selected, onRotate, onRemove, onAdd, imFeld
             ))}
           </div>
         </Section>
+        {/* Hauptbild: nur das Foto des Raums oder ein eigenes Bild – keine generischen Motive */}
+        {RAUM_FOTO[roomId] && (
         <Section title={t("Hauptbild", "Main picture")}>
           <div className="grid grid-cols-4 gap-2">
-            {RAUM_FOTO[roomId] && (
-              <button type="button" onClick={() => updateLook(roomId, { art: null, artData: null })} aria-pressed={look.art == null && !look.artData} title={t("Foto des Raums", "Photo of the room")} className={`overflow-hidden rounded-md ring-2 ring-offset-2 ring-offset-[#FFFBF6] ${look.art == null && !look.artData ? "ring-[#F26A21]" : "ring-transparent hover:ring-[#1C120C]/15"}`}>
+              <button type="button" onClick={() => updateLook(roomId, { art: null, artData: null })} aria-pressed={!look.artData} title={t("Foto des Raums", "Photo of the room")} className={`overflow-hidden rounded-md ring-2 ring-offset-2 ring-offset-[#FFFBF6] ${!look.artData ? "ring-[#F26A21]" : "ring-transparent hover:ring-[#1C120C]/15"}`}>
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img src={`/situation-rooms/fotos/${RAUM_FOTO[roomId]}-s.webp`} alt="" className="block aspect-[4/5] w-full object-cover" />
               </button>
-            )}
-            {arts.map((src, i) => (
-              <button key={i} type="button" onClick={() => updateLook(roomId, { art: i, artData: null })} aria-pressed={look.art === i && !look.artData} className={`overflow-hidden rounded-md ring-2 ring-offset-2 ring-offset-[#FFFBF6] ${look.art === i && !look.artData ? "ring-[#F26A21]" : "ring-transparent hover:ring-[#1C120C]/15"}`}>
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={src} alt="" className="block aspect-[4/5] w-full object-cover" />
-              </button>
-            ))}
             <button type="button" onClick={() => fileRef.current?.click()} className="flex aspect-[4/5] flex-col items-center justify-center rounded-md border border-dashed border-[#1C120C]/25 text-[0.68rem] font-semibold text-[#1C120C]/60 hover:border-[#F26A21] hover:text-[#C65220]">
               <span className="text-lg leading-none">+</span>
               {t("Eigenes", "Own")}
@@ -2676,6 +2656,7 @@ function DesignPanel({ roomId, look, selected, onRotate, onRemove, onAdd, imFeld
             />
           </div>
         </Section>
+        )}
         <Section title={t("Möbel", "Furniture")}>
           {selected ? (
             <div className="rounded-xl bg-[#1C120C]/5 p-3">

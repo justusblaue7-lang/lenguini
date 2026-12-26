@@ -86,14 +86,9 @@ export default function ImpressumPage() {
         <LegalLink href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</LegalLink>;
         Ultimaker Protobox – Guy Sie,{" "}
         <LegalLink href="https://creativecommons.org/licenses/by-sa/2.0/">CC BY-SA 2.0</LegalLink>;
-        Kopenhagen – News Oresund, Medellín – Jorge Láscar, Seoul – Sharon Hahn
-        Darlin, jeweils{" "}
-        <LegalLink href="https://creativecommons.org/licenses/by/2.0/">CC BY 2.0</LegalLink>;
         Galerien von Shakespeare’s Globe, London (Prospekt des Filmsets
         „Shakespeares Bühne“) – McKay Savage,{" "}
         <LegalLink href="https://creativecommons.org/licenses/by/2.0/">CC BY 2.0</LegalLink>;
-        Freiburg – Arnold Plesse, Amsterdam – Gabriele Giuseppini, jeweils{" "}
-        <LegalLink href="https://creativecommons.org/licenses/by/3.0/">CC BY 3.0</LegalLink>;
         Plenarsaal der Assemblée nationale, Paris (Politik-Bankett) – PanierAvide,{" "}
         <LegalLink href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</LegalLink>;
         Dom und Campanile von Florenz, gesehen von der Loggia dei Lanzi (Prospekt

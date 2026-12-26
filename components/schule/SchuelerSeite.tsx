@@ -646,6 +646,7 @@ function Uebersicht({ a, ich, stand, oeffnet, onBetreten, onSichern }: { a: Auft
                 <div className="min-w-0 flex-1">
                   <div className="flex items-start justify-between gap-3">
                     <p lang={a.sprache} className="min-w-0 leading-snug break-words">
+                      {op && <span className="block text-[0.66rem] font-semibold uppercase tracking-[0.14em] text-[#1C120C]/50">AFB {op.afb}</span>}
                       {x.titel ? <span className="block font-semibold">{x.titel}</span> : op && <span className="block font-semibold text-[#C65220]">{op[a.sprache]}</span>}
                       <span className="mt-0.5 line-clamp-3 block text-[0.92rem] text-[#1C120C]/80">{x.auftrag}</span>
                     </p>

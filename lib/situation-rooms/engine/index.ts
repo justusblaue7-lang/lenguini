@@ -1637,7 +1637,8 @@ export class RoomViewer {
         };
         img.src = look.artData;
       } else {
-        slot.m.map = look.art == null && slot.foto ? slot.foto : this.art(look.art ?? slot.style, slot.aspect);
+        // Hauptbild: das Foto des Raums (frühere Wahl eines generischen Bildes wird übergangen)
+        slot.m.map = slot.foto ?? this.art(slot.style, slot.aspect);
         slot.m.needsUpdate = true;
       }
     }

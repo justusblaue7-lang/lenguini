@@ -46,19 +46,53 @@ export interface RoomTask {
 
 const LEER: L = { de: "", en: "" };
 
-/** Aufgabe aus dem Pool: ohne Titel und Tipp, ID aus Operator und Nummer (wie in der Textetabelle) */
-const pool = (operator: OperatorId, n: number, medium: Medium, de: string, en: string): RoomTask => ({ id: `${operator}-${n}`, operator, medium, title: LEER, body: { de, en }, hint: LEER });
+/** Beispielprojekt: ohne Titel und Tipp, ID aus Operator und Nummer (wie in der Textetabelle) */
+const bsp = (operator: OperatorId, n: number, medium: Medium, body: L): RoomTask => ({ id: `${operator}-${n}`, operator, medium, title: LEER, body, hint: LEER });
 
 /**
- * Politik-Bankett: Beispielprojekte – vier Aufgaben aus dem Pool („B Pool“), je eine aus AFB 1 und 2,
- * zwei aus AFB 3. Der ganze Pool steht in pools.ts (nur Server). ES/FR in task-lang.ts.
+ * Beispielprojekte je Raum (öffentlich): vier Aufgaben aus der Textetabelle, von Justus geschrieben
+ * (Stand 2026-12-26), mindestens zwei davon mit dem Werkzeug des Raums (Medium „modell“). Ohne
+ * Titel und Tipp: Sie stehen unter ihrem Operator. Keine Aufgabe hängt an einem Gegenstand.
+ * ES/FR stehen direkt an der Aufgabe.
  */
-const FRIEDEN_BEISPIELE: RoomTask[] = [
-  pool("beschreiben", 1, "modell", "Beschreibe, wie die Einwohner in der Altstadt und im Talfeld momentan wählen würden.", "Describe how the residents of the Old Town and Valley Fields would vote at the moment."),
-  pool("erklaeren", 1, "modell", "Erkläre einem Kleinkind das Konzept einer absoluten Mehrheit am Beispiel des Stadtparlaments Lengione.", "Explain the idea of an absolute majority to a small child, using Lengione’s city council as an example."),
-  pool("entwerfen", 1, "modell", "Entwirf einen eigenen Antrag für die Lenguini-Partei. Begründe deine Konzeption und lege deine Strategie dar.", "Draft your own motion for the Lenguini Party. Justify your design and set out your strategy."),
-  pool("problemloesen", 1, "modell", "Die Panther-Partei wurde neu gegründet und hat es in Lengiones Stadtparlament geschafft. Sie fährt einen ganz anderen Kurs als die Lenguini-Partei. Was ändert sich nun für die Umsetzung von Politikmaßnahmen?", "The Panther Party has just been founded and has made it into Lengione’s city council. It is taking a completely different course from the Lenguini Party. What changes now for getting policy measures through?"),
-];
+const BEISPIELE: Record<RoomId, RoomTask[]> = {
+  job: [
+    bsp("nennen", 1, "modell", { de: "Nenne drei Berufsfelder, die du interessant findest.", en: "Name three career fields that you find interesting.", es: "Nombra tres campos profesionales que te parezcan interesantes.", fr: "Nomme trois domaines professionnels que tu trouves intéressants." }),
+    bsp("analysieren", 1, "modell", { de: "Öffne den Berufskompass und analysiere zwei Berufe deiner Wahl hinsichtlich deiner eigenen Erfahrungen.", en: "Open the Career Compass and analyse two jobs of your choice in terms of your own experiences.", es: "Abre la Brújula de profesiones y analiza dos profesiones que elijas en relación con tus propias experiencias.", fr: "Ouvre la Boussole des métiers et analyse deux métiers de ton choix au regard de tes propres expériences." }),
+    bsp("erklaeren", 1, "raum", { de: "Erkläre in Form eines Kurztextes, was dich an einem bestimmten Beruf fasziniert.", en: "In a short text, explain what fascinates you about a particular job.", es: "Explica en un texto breve qué te fascina de una profesión concreta.", fr: "Explique dans un court texte ce qui te fascine dans un métier précis." }),
+    bsp("entwickeln", 1, "whiteboard", { de: "Wenn du bestimmte Berufe kombinieren könntest, welche wären es? Entwickle einen neuen Beruf und visualisiere in einer Mindmap die Einsatzgebiete und den Berufsalltag.", en: "If you could combine certain jobs, which would they be? Develop a new job and use a mind map to show where it is used and what a working day looks like.", es: "Si pudieras combinar ciertas profesiones, ¿cuáles serían? Desarrolla una profesión nueva y representa en un mapa mental sus campos de aplicación y su día a día.", fr: "Si tu pouvais combiner certains métiers, lesquels choisirais-tu ? Développe un nouveau métier et représente dans une carte mentale ses domaines d’activité et son quotidien." }),
+  ],
+  frieden: [
+    bsp("wiedergeben", 1, "modell", { de: "Öffne das Stadtparlament und gib wieder, wie die Sitzverteilung in Lengiones Stadtparlament zu Anfang der Legislaturperiode aussieht.", en: "Open the city council and restate how the seats in Lengione’s city council are distributed at the start of the term.", es: "Abre el pleno municipal y explica con tus palabras cómo se reparten los escaños del pleno municipal de Lengione al comienzo de la legislatura.", fr: "Ouvre le conseil municipal et restitue la répartition des sièges au conseil municipal de Lengione au début de la mandature." }),
+    bsp("analysieren", 1, "modell", { de: "Analysiere unter Berücksichtigung der Anträge der Lenguini-Partei, in welchen Stadtteilen die Wahrscheinlichkeit für ein gesteigertes Wahlergebnis hoch ist.", en: "Taking the Lenguini Party’s motions into account, analyse in which districts it is likely to improve its election result.", es: "Teniendo en cuenta las mociones del Partido Lenguini, analiza en qué barrios es probable que mejore su resultado electoral.", fr: "En tenant compte des motions du Parti Lenguini, analyse dans quels quartiers il a de bonnes chances d’améliorer son résultat électoral." }),
+    bsp("interpretieren", 1, "modell", { de: "Interpretiere das Wahlergebnis nach der 1. Legislaturperiode. Was hat zum Erfolg oder Misserfolg der Lenguini-Partei beigetragen? Was könnte man in der 2. Legislaturperiode ändern?", en: "Interpret the election result after the first term. What contributed to the Lenguini Party’s success or failure? What could be changed in the second term?", es: "Interpreta el resultado electoral tras la primera legislatura. ¿Qué contribuyó al éxito o al fracaso del Partido Lenguini? ¿Qué se podría cambiar en la segunda legislatura?", fr: "Interprète le résultat de l’élection après la première mandature. Qu’est-ce qui a contribué au succès ou à l’échec du Parti Lenguini ? Que pourrait-on changer pendant la deuxième mandature ?" }),
+    bsp("gestalten", 1, "raum", { de: "Verlasse das Stadtparlament und widme dich dem Rathaus von Lengione. Wie könnte man den Saal gestalten, sodass alle Interessengruppen angesprochen werden? Nimm Designveränderungen vor und begründe diese.", en: "Leave the city council and turn to Lengione town hall. How could the hall be designed so that it appeals to all interest groups? Make design changes and justify them.", es: "Deja el pleno municipal y dedícate al ayuntamiento de Lengione. ¿Cómo se podría diseñar la sala para que se sientan interpelados todos los grupos de interés? Haz cambios de diseño y justifícalos.", fr: "Quitte le conseil municipal et occupe-toi de la mairie de Lengione. Comment pourrait-on aménager la salle pour qu’elle parle à tous les groupes d’intérêt ? Fais des modifications et justifie-les." }),
+  ],
+  zukunft: [
+    bsp("nennen", 1, "whiteboard", { de: "Nenne drei Probleme, die viele Städte haben. Stelle diese am Whiteboard dar.", en: "Name three problems that many cities have. Show them on the whiteboard.", es: "Nombra tres problemas que tienen muchas ciudades. Represéntalos en la pizarra.", fr: "Nomme trois problèmes que connaissent beaucoup de villes. Représente-les sur le tableau blanc." }),
+    bsp("erklaeren", 1, "modell", { de: "Öffne das Stadtmodell. Erkläre in eigenen Worten, wie die Stadt zu Anfang aufgebaut ist.", en: "Open the city model. Explain in your own words how the city is laid out at the start.", es: "Abre la maqueta de la ciudad. Explica con tus propias palabras cómo está organizada la ciudad al principio.", fr: "Ouvre la maquette de la ville. Explique avec tes propres mots comment la ville est organisée au départ." }),
+    bsp("entwerfen", 1, "whiteboard", { de: "Nun ist es Zeit, Veränderungen vorzunehmen. Entwirf deine Vision für Lengione, indem du sechs Bauprojekte mit den erhofften Verbesserungen begründest.", en: "Now it’s time to make changes. Draft your vision for Lengione by justifying six building projects with the improvements you hope they will bring.", es: "Ahora toca hacer cambios. Esboza tu visión para Lengione justificando seis proyectos de construcción con las mejoras que esperas de ellos.", fr: "Il est temps maintenant de faire des changements. Conçois ta vision pour Lengione en justifiant six projets de construction par les améliorations que tu en attends." }),
+    bsp("gestalten", 1, "modell", { de: "Gestalte nun deine Zukunftsstadt. Setze deine Bauprojekte um und analysiere in Form eines Fließtexts, wie sich diese auf die sechs Indikatoren ausgewirkt haben.", en: "Now create your city of the future. Carry out your building projects and analyse in continuous prose how they have affected the six indicators.", es: "Ahora crea tu ciudad del futuro. Lleva a cabo tus proyectos de construcción y analiza en un texto continuo cómo han influido en los seis indicadores.", fr: "Crée maintenant ta ville du futur. Réalise tes projets de construction et analyse dans un texte suivi leur effet sur les six indicateurs." }),
+  ],
+  bestseller: [
+    bsp("nennen", 1, "raum", { de: "Nenne fünf Gegenstände in der Dachstube, die eine Geschichte anstoßen könnten.", en: "Name five objects in the attic room that could spark a story.", es: "Nombra cinco objetos de la buhardilla que podrían dar pie a una historia.", fr: "Nomme cinq objets de la mansarde qui pourraient faire naître une histoire." }),
+    bsp("beschreiben", 1, "whiteboard", { de: "Beschreibe, wie man zwischen den ausgewählten Gegenständen Verbindungen herstellen könnte. Nutze dafür die Mindmap-Funktion und vernetze die Gegenstände miteinander.", en: "Describe how you could make connections between the objects you have chosen. Use the mind map function to link the objects with each other.", es: "Describe cómo podrías establecer conexiones entre los objetos que has elegido. Usa la función de mapa mental para relacionarlos entre sí.", fr: "Décris comment on pourrait créer des liens entre les objets que tu as choisis. Utilise la fonction carte mentale pour les relier entre eux." }),
+    bsp("entwerfen", 1, "modell", { de: "Fang an, deine eigene Geschichte zu entwerfen. In einer Mindmap sollen zwei Charaktere sowie zwei Handlungsorte ausgestaltet werden.", en: "Start drafting your own story. In a mind map, develop two characters and two settings.", es: "Empieza a esbozar tu propia historia. En un mapa mental, desarrolla dos personajes y dos escenarios.", fr: "Commence à concevoir ta propre histoire. Dans une carte mentale, développe deux personnages et deux lieux de l’action." }),
+    bsp("entwickeln", 1, "modell", { de: "Entwickle deine Geschichte weiter. Schreibe den Klappentext für dein Buch und wähle im Verlag von Legerio das Design aus.", en: "Develop your story further. Write the blurb for your book and choose the design at Legerio Publishing.", es: "Sigue desarrollando tu historia. Escribe el texto de contracubierta de tu libro y elige el diseño en la Editorial Legerio.", fr: "Développe ton histoire. Écris la quatrième de couverture de ton livre et choisis le design aux Éditions Legerio." }),
+  ],
+  studio: [
+    bsp("nennen", 1, "raum", { de: "Nenne vier Gegenstände in der Halle, die man zum Drehen benötigt.", en: "Name four objects in the hall that you need for filming.", es: "Nombra cuatro objetos de la nave que se necesitan para rodar.", fr: "Nomme quatre objets du hangar dont on a besoin pour tourner." }),
+    bsp("zusammenfassen", 1, "modell", { de: "Wähle ein Bühnenbild aus und schaue durch den Sucher. Fasse zusammen, was du siehst.", en: "Choose a set and look through the viewfinder. Summarise what you see.", es: "Elige un decorado y mira por el visor. Resume lo que ves.", fr: "Choisis un décor et regarde dans le viseur. Résume ce que tu vois." }),
+    bsp("erklaeren", 1, "whiteboard", { de: "Wähle nun zwei Charaktere aus und ordne diesen am Whiteboard Charakterzüge und Gefühlslagen zu.", en: "Now choose two characters and, on the whiteboard, assign character traits and moods to them.", es: "Ahora elige dos personajes y, en la pizarra, asígnales rasgos de carácter y estados de ánimo.", fr: "Choisis maintenant deux personnages et attribue-leur, sur le tableau blanc, des traits de caractère et des états d’âme." }),
+    bsp("entwerfen", 1, "modell", { de: "Entwirf einen Protagonisten und halte deine Kreation mit der Kamera fest. In Form einer Mindmap sollen nun Motive und Beziehungen abgebildet werden.", en: "Draft a protagonist and capture your creation with the camera. Then show motives and relationships in a mind map.", es: "Esboza un protagonista y capta tu creación con la cámara. Después representa sus motivos y relaciones en un mapa mental.", fr: "Conçois un protagoniste et immortalise ta création avec la caméra. Représente ensuite ses motivations et ses relations dans une carte mentale." }),
+  ],
+  business: [
+    bsp("darstellen", 1, "modell", { de: "Stelle kurz dar, wie die Werkbank funktioniert.", en: "Briefly present how the workbench works.", es: "Presenta brevemente cómo funciona el banco de trabajo.", fr: "Présente brièvement comment fonctionne l’établi." }),
+    bsp("analysieren", 1, "raum", { de: "Nimm dir einen Alltagsgegenstand und zerlege ihn schriftlich in alle Einzelteile. Überlege dir nun, wie man aus den Einzelteilen und den Ideen von eben etwas Neues konstruieren könnte.", en: "Take an everyday object and break it down into all its parts in writing. Then think about how you could build something new from the parts and the ideas you just had.", es: "Toma un objeto cotidiano y descomponlo por escrito en todas sus piezas. Después piensa cómo se podría construir algo nuevo a partir de las piezas y de las ideas que acabas de tener.", fr: "Prends un objet du quotidien et décompose-le par écrit en toutes ses pièces. Réfléchis ensuite à la façon dont on pourrait construire quelque chose de nouveau à partir de ces pièces et des idées que tu viens d’avoir." }),
+    bsp("entwerfen", 1, "modell", { de: "Öffne die Werkbank und experimentiere mit den vorhandenen Objekten. Stelle in Form einer Mindmap deine Ideen dar und bereite die Entwicklung eines Prototyps vor.", en: "Open the workbench and experiment with the objects there. Present your ideas in a mind map and prepare the development of a prototype.", es: "Abre el banco de trabajo y experimenta con los objetos disponibles. Presenta tus ideas en un mapa mental y prepara el desarrollo de un prototipo.", fr: "Ouvre l’établi et expérimente avec les objets disponibles. Présente tes idées dans une carte mentale et prépare le développement d’un prototype." }),
+    bsp("gestalten", 1, "modell", { de: "Nutze deine Vorarbeit, um schrittweise in der Werkbank deinen Prototyp zu gestalten. In einer Mindmap soll der Prozess der Gestaltung dokumentiert werden. Welche Schwierigkeiten treten auf? Entstehen neue Ideen während des Ausprobierens?", en: "Use your preparation to create your prototype step by step at the workbench. Document the design process in a mind map. What difficulties come up? Do new ideas emerge while you try things out?", es: "Aprovecha tu trabajo previo para crear paso a paso tu prototipo en el banco de trabajo. Documenta el proceso de diseño en un mapa mental. ¿Qué dificultades surgen? ¿Aparecen ideas nuevas mientras pruebas?", fr: "Appuie-toi sur ton travail préparatoire pour créer pas à pas ton prototype à l’établi. Documente le processus de création dans une carte mentale. Quelles difficultés apparaissent ? De nouvelles idées naissent-elles pendant tes essais ?" }),
+  ],
+};
 
 export interface RoomInfo {
   id: RoomId;
@@ -130,64 +164,7 @@ export const ROOMS: RoomInfo[] = [
         },
       },
     ],
-    tasks: [
-      {
-        id: "kompass",
-        operator: "beschreiben",
-        spot: "werte",
-        title: { de: "Werte und Stärken", en: "Values and strengths" },
-        body: {
-          de: "Schreibe einen Kurztext über drei Situationen, in denen du in deinem Element warst und etwas richtig gerne gemacht hast.",
-          en: "Write a short text about three situations in which you were in your element and really enjoyed what you were doing.",
-        },
-        hint: {
-          de: "Nutze Verben, um deine Handlung genauer zu beschreiben, und Adjektive, um die Situationen mit Leben zu füllen.",
-          en: "Use verbs to describe what you did more precisely, and adjectives to bring the situations to life.",
-        },
-      },
-      {
-        id: "anzeigen",
-        operator: "vergleichen",
-        spot: "stellen",
-        title: { de: "Die Stellenwand", en: "The job wall" },
-        body: {
-          de: "Suche dir zwei coole Jobbeschreibungen aus und fasse zusammen, was dir an diesen gefällt. Stelle sie anschließend deinem eigenen Stärkenprofil gegenüber.",
-          en: "Pick two exciting job descriptions and sum up what you like about them. Then compare them with your own profile of strengths.",
-        },
-        hint: {
-          de: "Markiere die Wörter, die dich an einer Anzeige reizen. Genau diese Wörter brauchst du später im Gespräch.",
-          en: "Mark the words in an ad that appeal to you. Those are exactly the words you’ll need later in the interview.",
-        },
-      },
-      {
-        id: "geschichte",
-        operator: "gestalten",
-        spot: "lebenslauf",
-        title: { de: "Lebenslauf und Anschreiben", en: "CV and cover letter" },
-        body: {
-          de: "Erzähle in Form einer Kurzgeschichte von zwei Erfahrungen, die du in Verbindung mit der Arbeitswelt gesammelt hast.",
-          en: "Tell a short story about two experiences you have had in connection with the world of work.",
-        },
-        hint: {
-          de: "Mache deinen Text zu einer Kurzgeschichte, indem du Adjektive nutzt, die deine Gefühle gegenüber den erlebten Situationen darstellen.",
-          en: "Turn your text into a short story by using adjectives that show how you felt about what you experienced.",
-        },
-      },
-      {
-        id: "interview",
-        operator: "problemloesen",
-        spot: "gespraech",
-        title: { de: "Das Gespräch", en: "The interview" },
-        body: {
-          de: "Führe zu einem von dir gewählten Berufsbild ein kurzes Bewerbungsgespräch mit deinem Tutor. Notiere dir vorher eine Strategie, mit der du den Tutor überzeugen kannst.",
-          en: "Hold a short job interview with your tutor for a profession of your choice. Beforehand, note down a strategy to convince your tutor.",
-        },
-        hint: {
-          de: "Eine Strategie beinhaltet eine Argumentationsstruktur. Überlege dir Argumente, die deine Stärken klar herausstellen und dein echtes Interesse für einen Beruf unterstreichen.",
-          en: "A strategy includes a line of argument. Think of arguments that make your strengths clear and underline your genuine interest in the job.",
-        },
-      },
-    ],
+    tasks: BEISPIELE.job,
   },
   {
     id: "frieden",
@@ -235,9 +212,7 @@ export const ROOMS: RoomInfo[] = [
         },
       },
     ],
-    tasks: [
-      ...FRIEDEN_BEISPIELE,
-    ],
+    tasks: BEISPIELE.frieden,
   },
   {
     id: "zukunft",
@@ -258,21 +233,12 @@ export const ROOMS: RoomInfo[] = [
     },
     spots: [
       {
-        id: "probleme",
-        vocab: "glassBoard",
-        title: { de: "Ideen der Bevölkerung", en: "Ideas from the people" },
-        text: {
-          de: "Sieben Städte, die etwas Neues gewagt haben – und was sich die Menschen in Lengione davon abschauen: „Eine Seilbahn über den Fluss!“ „Jedes Dach ein kleines Kraftwerk.“",
-          en: "Seven cities that dared to try something new – and what the people of Lengione would borrow from them: “A cable car across the river!” “Every roof a small power station.”",
-        },
-      },
-      {
         id: "miniaturen",
         vocab: "scaleModel",
-        title: { de: "Die Ideen im Modell", en: "The ideas as models" },
+        title: { de: "Sieben Städte im Modell", en: "Seven cities as models" },
         text: {
-          de: "Die sieben Ideen vom Board, im Maßstab nachgebaut: Superbäume, ein Park auf alten Gleisen, eine Fahrradbrücke, eine Seilbahn, ein Bach statt Autobahn, Solardächer und schwimmende Häuser. Welche würdest du nach Lengione holen?",
-          en: "The seven ideas from the board, built to scale: supertrees, a park on old railway tracks, a bicycle bridge, a cable car, a stream instead of a motorway, solar roofs and floating homes. Which would you bring to Lengione?",
+          de: "Sieben Städte, die etwas Neues gewagt haben – im Maßstab nachgebaut: Superbäume, ein Park auf alten Gleisen, eine Fahrradbrücke, eine Seilbahn, ein Bach statt Autobahn, Solardächer und schwimmende Häuser. Welche Idee würdest du nach Lengione holen?",
+          en: "Seven cities that dared to try something new – built to scale: supertrees, a park on old railway tracks, a bicycle bridge, a cable car, a stream instead of a motorway, solar roofs and floating homes. Which idea would you bring to Lengione?",
         },
       },
       {
@@ -303,64 +269,7 @@ export const ROOMS: RoomInfo[] = [
         },
       },
     ],
-    tasks: [
-      {
-        id: "muster",
-        operator: "nennen",
-        spot: "probleme",
-        title: { de: "Ideen der Bevölkerung", en: "Ideas from the people" },
-        body: {
-          de: "Sammle drei Ideen, mit denen die Menschen das Leben in deiner eigenen Stadt schöner machen würden. Formuliere daraus einen kurzen Text.",
-          en: "Collect three ideas with which people would make life in your own town better. Turn them into a short text.",
-        },
-        hint: {
-          de: "Steigere dich von einer kleinen Idee, die morgen schon klappt, zu einer großen, die die ganze Stadt verändert.",
-          en: "Build up from a small idea that could work tomorrow to a big one that changes the whole town.",
-        },
-      },
-      {
-        id: "stadt",
-        operator: "problemloesen",
-        spot: "modell",
-        title: { de: "Die Stadt, die funktioniert", en: "The city that works" },
-        body: {
-          de: "Baue im Modell eine Stadt, in der alle sechs Anzeigen auf Grün stehen. Konstruiere um, wenn es zu einer klimatischen Veränderung kommt.",
-          en: "Build a city in the model in which all six gauges show green. Rebuild it when the climate changes.",
-        },
-        hint: {
-          de: "Konzentriere dich auf die Faktoren, die das Zusammenleben und das Wohlbefinden der Stadtbevölkerung von Lengione betreffen.",
-          en: "Focus on the factors that affect how the people of Lengione live together and how well they feel.",
-        },
-      },
-      {
-        id: "erfindung",
-        operator: "entwickeln",
-        spot: "labor",
-        title: { de: "Die Erfindung", en: "The invention" },
-        body: {
-          de: "Erfinde eine coole Sache, die es noch nicht in der Stadt gibt und die ein echtes Problem lösen könnte. Positioniere sie im Modell und überzeuge das Forschungsministerium in fünf Sätzen von deiner Idee.",
-          en: "Invent something cool that the city doesn’t have yet and that could solve a real problem. Place it in the model and convince the Ministry of Research of your idea in five sentences.",
-        },
-        hint: {
-          de: "Erschaffe etwas Neues, indem du zwei Dinge miteinander kombinierst, die auf den ersten Blick gar nicht so gut zusammenpassen.",
-          en: "Create something new by combining two things that, at first glance, don’t seem to go together.",
-        },
-      },
-      {
-        id: "tag2050",
-        operator: "beschreiben",
-        spot: "fernrohr",
-        title: { de: "Ein Tag im Jahr 2050", en: "A day in 2050" },
-        body: {
-          de: "Schau durchs Fernrohr: Beschreibe in der Zielsprache einen Tag eines Menschen in deiner Stadt im Jahr 2050 – vom Aufwachen bis zum Abend.",
-          en: "Look through the telescope: describe, in your target language, one day of a person in your town in 2050 – from waking up to the evening.",
-        },
-        hint: {
-          de: "Zeig die Erfindungen im Alltag, statt sie zu erklären: Was hört, riecht, sieht die Person auf dem Weg zur Arbeit?",
-          en: "Show the inventions in everyday life instead of explaining them: what does the person hear, smell and see on the way to work?",
-        },
-      },
-    ],
+    tasks: BEISPIELE.zukunft,
   },
   {
     id: "bestseller",
@@ -417,64 +326,7 @@ export const ROOMS: RoomInfo[] = [
         },
       },
     ],
-    tasks: [
-      {
-        id: "ersterSatz",
-        operator: "darstellen",
-        spot: "brief",
-        title: { de: "Die Welt deiner Geschichte", en: "The world of your story" },
-        body: {
-          de: "Öffne den Brief und erstelle eine Mindmap für deine Charaktere und die Orte des Geschehens.",
-          en: "Open the letter and create a mind map of your characters and the places where your story happens.",
-        },
-        hint: {
-          de: "Eine vernetzte Übersicht ist super hilfreich, um die Geschichtswelt nach und nach auszugestalten.",
-          en: "A connected overview really helps you to build the world of your story step by step.",
-        },
-      },
-      {
-        id: "spuren",
-        operator: "entwickeln",
-        spot: "truhe",
-        title: { de: "Geheimnisse", en: "Secrets" },
-        body: {
-          de: "Was ist in der Truhe? Überlege dir zwei überraschende Ereignisse, die deiner Story besondere Spannung geben können.",
-          en: "What is in the chest? Think of two surprising events that can give your story real suspense.",
-        },
-        hint: {
-          de: "Unerwartete Wendungen, Gefühle, Emotionen – lasse deine Geschichte lebendig werden.",
-          en: "Unexpected twists, feelings, emotions – bring your story to life.",
-        },
-      },
-      {
-        id: "sinne",
-        operator: "gestalten",
-        spot: "fenster",
-        title: { de: "Mit allen Sinnen", en: "With all your senses" },
-        body: {
-          de: "Beschreibe den Blick aus diesem Fenster in einer Nacht deiner Geschichte – nutze so viele Sinne wie möglich, um die Geschichte erlebbarer zu machen.",
-          en: "Describe the view from this window on one night of your story – use as many senses as you can to make the story come alive.",
-        },
-        hint: {
-          de: "Was wir sehen, riechen, hören und fühlen, ist von Person zu Person unterschiedlich. Schildere deine Sinneswahrnehmung ganz genau.",
-          en: "What we see, smell, hear and feel differs from person to person. Describe your own perceptions precisely.",
-        },
-      },
-      {
-        id: "wendung",
-        operator: "problemloesen",
-        spot: "karten",
-        title: { de: "Die Wendung", en: "The twist" },
-        body: {
-          de: "Dein Tutor wirft einen neuen Impuls für deine Geschichte in den Raum. Finde einen Weg, diesen einzubauen, um deine Geschichte weiter auszugestalten.",
-          en: "Your tutor throws a new impulse for your story into the room. Find a way to weave it in and develop your story further.",
-        },
-        hint: {
-          de: "Wenn dir der Tipp des Tutors nicht gefällt, baue deine Geschichte so weiter, wie du sie schreiben möchtest.",
-          en: "If you don’t like your tutor’s idea, keep building your story the way you want to write it.",
-        },
-      },
-    ],
+    tasks: BEISPIELE.bestseller,
   },
   {
     id: "studio",
@@ -531,64 +383,7 @@ export const ROOMS: RoomInfo[] = [
         },
       },
     ],
-    tasks: [
-      {
-        id: "logline",
-        operator: "nennen",
-        spot: "drehbuch",
-        title: { de: "Das Konzept", en: "The concept" },
-        body: {
-          de: "Das Konzept deiner Serie: Überlege dir ein Thema, das du toll findest, und sammle in 10 Minuten so viele Assoziationen dazu wie möglich in Form einer Mindmap.",
-          en: "The concept of your series: think of a topic you love and, in 10 minutes, collect as many associations with it as you can in a mind map.",
-        },
-        hint: {
-          de: "Wenn du Assoziationen bildest, entwickelst du wertvolle Verbindungen, die dir bei der Herausbildung deiner Story helfen werden!",
-          en: "When you make associations, you build valuable connections that will help you shape your story!",
-        },
-      },
-      {
-        id: "figur",
-        operator: "beschreiben",
-        spot: "kostuem",
-        title: { de: "Die Hauptfigur", en: "The protagonist" },
-        body: {
-          de: "Beschreibe deine Hauptfigur so detailliert wie möglich. Erstelle eine Zeichnung und beschrifte diese. Ergänze ebenfalls Überzeugungen, Emotionen und Gefühle deiner Person.",
-          en: "Describe your main character in as much detail as possible. Make a drawing and label it. Add your character’s beliefs, emotions and feelings too.",
-        },
-        hint: {
-          de: "Je detailreicher deine Ausgestaltung ist, desto tiefgründiger und interessanter wird dein Charakter.",
-          en: "The more detail you put in, the deeper and more interesting your character becomes.",
-        },
-      },
-      {
-        id: "drehplan",
-        operator: "entwerfen",
-        spot: "storyboard",
-        title: { de: "Drehbuch und Drehorte", en: "Script and locations" },
-        body: {
-          de: "Formuliere eine Kurzfassung des Drehbuchs für die erste Folge. Gestalte Charaktere rund um die Hauptfigur und überlege dir die Drehorte.",
-          en: "Write a short version of the script for the first episode. Create characters around your main character and think about the locations.",
-        },
-        hint: {
-          de: "Wie kannst du die Zuschauerschaft von deiner Geschichte überzeugen? Spannung und tiefgründige Charaktere sind tolle Werkzeuge, um dies zu erreichen.",
-          en: "How can you win the audience over to your story? Suspense and deep characters are great tools for that.",
-        },
-      },
-      {
-        id: "klappe",
-        operator: "gestalten",
-        spot: "kamera",
-        title: { de: "Szene 1, Take 1", en: "Scene 1, take 1" },
-        body: {
-          de: "Schreibe die erste Szene aus. Nimm das Drehbuch als Grundlage und gestalte in Dialogform deinen Netflix-Hit.",
-          en: "Write out the first scene. Use the script as your basis and shape your Netflix hit as a dialogue.",
-        },
-        hint: {
-          de: "Nutze deine Mindmap und dein Drehbuch, um im Schreibprozess deinen Gedanken Struktur zu verleihen.",
-          en: "Use your mind map and your script to give your thoughts structure while you write.",
-        },
-      },
-    ],
+    tasks: BEISPIELE.studio,
   },
   {
     id: "business",
@@ -645,64 +440,7 @@ export const ROOMS: RoomInfo[] = [
         },
       },
     ],
-    tasks: [
-      {
-        id: "befragen",
-        operator: "entwickeln",
-        spot: "interviews",
-        title: { de: "Was fehlt uns im Alltag?", en: "What’s missing in everyday life?" },
-        body: {
-          de: "Denke darüber nach, was dir im Alltag fehlt und was dich stört. Überlege dir auf unserem Kreativ-Whiteboard, wie ein Produkt oder ein Service aussehen könnte, der uns als Gesellschaft hilft.",
-          en: "Think about what you miss in everyday life and what bothers you. On our creative whiteboard, work out what a product or service that helps us as a society could look like.",
-        },
-        hint: {
-          de: "Frage gerne Menschen in deinem Umkreis, was sie sich im Alltag wünschen würden. Die Kombination vieler Antworten führt häufig zu ganz tollen Ideen.",
-          en: "Feel free to ask people around you what they would wish for in everyday life. Combining many answers often leads to great ideas.",
-        },
-      },
-      {
-        id: "ideen",
-        operator: "analysieren",
-        spot: "zerlegt",
-        title: { de: "Zerlegen und neu denken", en: "Take apart, think anew" },
-        body: {
-          de: "Nimm dir einen Alltagsgegenstand und zerlege ihn schriftlich in alle Einzelteile. Überlege dir nun, wie man aus den Einzelteilen und den Ideen von eben etwas Neues konstruieren könnte.",
-          en: "Take an everyday object and break it down into all its parts on paper. Now think about how you could build something new from those parts and your ideas from before.",
-        },
-        hint: {
-          de: "Manchmal sind die unkonventionellsten Gedanken die besten, weil man gerade nicht an sie denkt.",
-          en: "Sometimes the most unconventional thoughts are the best – precisely because nobody thinks of them.",
-        },
-      },
-      {
-        id: "iterieren",
-        operator: "entwerfen",
-        spot: "prototypen",
-        title: { de: "Prototyp und Preis", en: "Prototype and price" },
-        body: {
-          de: "Skizziere mit KI einen ersten Prototypen. Überlege dir dazu einen Preis und an wen du das Produkt verkaufen möchtest.",
-          en: "Sketch a first prototype with the help of AI. Decide on a price and on who you want to sell the product to.",
-        },
-        hint: {
-          de: "Wenn dein Produkt einzigartig und gleichzeitig nützlich für viele ist, erhöht sich der Wert deines Produktes oder deines Service sofort.",
-          en: "If your product is unique and useful to many people at the same time, the value of your product or service rises immediately.",
-        },
-      },
-      {
-        id: "pitchen",
-        operator: "problemloesen",
-        spot: "pitch",
-        title: { de: "Der erste Verkauf", en: "The first sale" },
-        body: {
-          de: "Überlege dir eine Strategie, wie du dein Produkt auf der Pitchbühne vorstellst und verkaufst. Dein Tutor fungiert als skeptischer Kunde. Überzeuge ihn von deiner Vision.",
-          en: "Work out a strategy for presenting and selling your product on the pitch stage. Your tutor plays a sceptical customer. Win them over to your vision.",
-        },
-        hint: {
-          de: "Überlege, was Menschen bewegt und wie du eine Geschichte erzählen könntest, in die du dein Produkt verpackst.",
-          en: "Think about what moves people and how you could tell a story that wraps up your product.",
-        },
-      },
-    ],
+    tasks: BEISPIELE.business,
   },
 ];
 

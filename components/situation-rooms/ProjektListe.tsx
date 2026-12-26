@@ -1,30 +1,33 @@
 "use client";
 
 import { useContext } from "react";
-import { AFB_NAME, OPERATOREN, nachOperator } from "@/lib/situation-rooms/operatoren";
+import { OPERATOREN, nachOperator } from "@/lib/situation-rooms/operatoren";
 import { mediumName, mediumVon } from "@/lib/situation-rooms/projekt";
 import type { RoomTask } from "@/lib/situation-rooms/rooms";
 import { taskIn } from "@/lib/situation-rooms/task-lang";
-import { useRoomT } from "./room-t";
+import { useRoomT, useRoomTv } from "./room-t";
 import { TaskLang } from "./task-lang-ui";
 
 /**
- * Der Aufgabenpool des Raums, geordnet nach Anforderungsbereich und Operator. Eine Aufgabe ist
+ * Die Projekte des Raums, geordnet nach Anforderungsbereich und Operator (über jedem Operator steht
+ * sein AFB). Eine Aufgabe ist
  * höchstens aufgeklappt; „Aufgabe beginnen“ führt sofort in den Projektmodus.
  */
 export function ProjektListe({ list, offen, onOffen, onBeginnen }: { list: RoomTask[]; offen: string | null; onOffen: (id: string | null) => void; onBeginnen: (task: RoomTask) => void }) {
   const t = useRoomT();
+  const tv = useRoomTv();
   const { room, lang, german } = useContext(TaskLang);
   const anzeige = german ? "de" : lang;
   return (
     <div className="mt-2">
       {nachOperator(list).map((g) => (
-        <section key={g.afb ?? "ohne"} className="mt-4 first:mt-1">
-          <h3 className="text-[0.68rem] font-semibold uppercase tracking-[0.18em] text-[#1C120C]/45">{g.afb ? t(AFB_NAME[g.afb].de, AFB_NAME[g.afb].en) : t("Weitere Aufgaben", "More tasks")}</h3>
+        <section key={g.afb ?? "ohne"} className="mt-3 first:mt-1">
           {g.operatoren.map((o) => (
-            <div key={o.id ?? "ohne"} className="mt-2 border-t border-[#1C120C]/12">
+            <div key={o.id ?? "ohne"} className="mt-2 border-t border-[#1C120C]/12 first:mt-0">
+              {/* über dem Operator: sein Anforderungsbereich */}
+              <p className="pt-2.5 text-[0.68rem] font-semibold uppercase tracking-[0.16em] text-[#1C120C]/50">{g.afb ? tv("AFB {n}", "Level {n}", { n: g.afb }) : t("Weitere Aufgaben", "More tasks")}</p>
               {o.id && (
-                <p lang={anzeige} className="pt-2 text-[0.82rem] font-semibold text-[#C65220]">
+                <p lang={anzeige} className="text-[0.86rem] font-semibold text-[#C65220]">
                   {OPERATOREN[o.id][anzeige]}
                 </p>
               )}
