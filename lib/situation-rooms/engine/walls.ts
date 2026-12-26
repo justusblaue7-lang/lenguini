@@ -256,6 +256,32 @@ export function jobWall(ctx: RoomCtx, lang: TargetLang, frame: THREE.Material) {
 // ---------------------------------------------------------------------------
 
 /** Bücherbord für die Wand, Unterkante bei y = 0; ein Platz gehört dem Roman der lernenden Person */
+/**
+ * Freier Platz im Bestsellerregal, solange es noch kein eigenes Buch gibt: ein Legerio-Umschlag
+ * (Sternennacht) mit „Dein Roman“ – erst schlicht in der Grundfarbe, nach dem Laden mit dem Gemälde.
+ */
+function ownFallback(ctx: RoomCtx, t: T) {
+  const tex = canvasTex(600, 900, (c, cw, ch) => {
+    c.fillStyle = "#14213f";
+    c.fillRect(0, 0, cw, ch);
+  }, { wrap: false });
+  const p = import("../covers")
+    .then(async (m) => {
+      await m.loadCovers();
+      if (!ctx.alive()) return;
+      const cv = tex.image as HTMLCanvasElement;
+      const g = cv.getContext("2d");
+      if (!g) return;
+      g.setTransform(1, 0, 0, 1, 0, 0);
+      m.drawCover(g, "nacht", t("Dein Roman", "Your novel"), t("Dein Name", "Your name"), cv.width, cv.height);
+      tex.needsUpdate = true;
+      ctx.invalidate();
+    })
+    .catch(() => {});
+  ctx.wait(p, 1500);
+  return tex;
+}
+
 export function novelShelf(ctx: RoomCtx, t: T, o: { wood: THREE.Material; brass: THREE.Material }) {
   const g = group();
   const W = 1.84;
@@ -286,27 +312,7 @@ export function novelShelf(ctx: RoomCtx, t: T, o: { wood: THREE.Material; brass:
       M(G.box(w - 0.012, H - 0.01, D - 0.004), pages, [0, H / 2, -D / 2], undefined, b);
       const map = n
         ? photoTexture(url(`book-${n}`), spine, ctx.invalidate)
-        : canvasTex(600, 882, (c, cw, ch) => {
-            c.fillStyle = "#6a1420";
-            c.fillRect(0, 0, cw, ch);
-            for (let i = 0; i < 2600; i++) {
-              c.fillStyle = `rgba(${i % 2 ? "255,200,180" : "20,0,0"},0.05)`;
-              c.beginPath();
-              c.arc((i * 173.3) % cw, (i * 97.7) % ch, 2 + (i % 5), 0, 7);
-              c.fill();
-            }
-            c.strokeStyle = c.fillStyle = "#e8c063";
-            c.lineWidth = 9;
-            c.strokeRect(38, 38, cw - 76, ch - 76);
-            c.lineWidth = 3;
-            c.strokeRect(58, 58, cw - 116, ch - 116);
-            c.textAlign = "center";
-            c.font = `700 84px ${SERIF}`;
-            c.fillText(t("Dein", "Your"), cw / 2, 300);
-            c.fillText(t("Roman", "novel"), cw / 2, 400);
-            c.font = `700 210px ${SERIF}`;
-            c.fillText("?", cw / 2, 680);
-          }, { wrap: false });
+        : ownFallback(ctx, t);
       // der freie Platz zeigt das neueste eigene Buch aus dem Verlag Legerio (sonst „Dein Roman ?“)
       M(G.plane(w, H), n ? imageMat(map, 0.05) : ctx.coverSlot("own", 0, { fallback: map, ei: 0.05 }), [0, H / 2, 0.0026], undefined, b, { noShadow: true });
     }

@@ -1023,7 +1023,7 @@ export class RoomViewer {
     const books = this.books;
     if (!books) return;
     const mod = await import("../covers");
-    await mod.loadCoverFonts();
+    await mod.loadCovers();
     if (this.room !== r || this.books !== books || this.disposed) return;
     let changed = false;
     for (const c of r.covers) {

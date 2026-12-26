@@ -533,7 +533,7 @@ export function bookshop(ctx: RoomCtx, s: ShopSpec) {
   // Schaufensterauslagen: Podest mit Tuch, hinten eine Stufe; Bücher mit dem Umschlag nach außen
   const covers: THREE.Material[] = [];
   const cover = (i: number) => (covers[i] ??= ctx.coverSlot("shop", i, { ei: 0.06 }));
-  const spineCols = ["#6a1e27", "#1e2a47", "#2c4436", "#3a2a1c", "#22336a", "#5a4430", "#1d3a31", "#14171b"];
+  const spineCols = ["#14213f", "#13201d", "#5a4128", "#3b4652", "#8e2a22", "#2a3a4a", "#27306a", "#191512"];
   const bookAt = (p: THREE.Object3D, i: number, x: number, y: number, z: number, ry: number) => {
     const b = faceBook(cover(i), mat(spineCols[i % spineCols.length], { surf: "linen" }), s.paper, s.brass);
     b.position.set(x, y, z);

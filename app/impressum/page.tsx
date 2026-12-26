@@ -101,6 +101,16 @@ export default function ImpressumPage() {
         und Leinwand der Pitchbühne) – NASA/JPL-Caltech, gemeinfrei.
       </P>
       <P>
+        Buchumschläge des Verlags Legerio (Schreiberstube), gemeinfreie Werke über
+        Wikimedia Commons, zugeschnitten: Vincent van Gogh, „Die Sternennacht“
+        (1889); Iwan Aiwasowski, „Die neunte Woge“ (1850); Caspar David Friedrich,
+        „Der Wanderer über dem Nebelmeer“ (um 1817) und „Abtei im Eichwald“
+        (1809/10); Gustav Klimt, „Buchenwald I“ (1902); John Atkinson Grimshaw,
+        „Park Row, Leeds“ (1882); William Morris, „Strawberry Thief“ (1883); Maria
+        Sibylla Merian, Bananenblüte und -frucht aus „Metamorphosis insectorum
+        Surinamensium“ (1705).
+      </P>
+      <P>
         Handschriften auf Karten und Notizen: Caveat, Kalam und Nanum Pen Script
         (SIL Open Font License 1.1), Permanent Marker (Apache License 2.0).
         Bauteile der Werkbank-Physik: Rapier (Apache License 2.0).

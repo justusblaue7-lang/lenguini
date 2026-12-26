@@ -16,7 +16,7 @@ import type { TargetLang } from "./vocab";
 export const LEGERIO = "legerio";
 export const VERLAG_SPOT = "verlag";
 
-export type CoverId = "mond" | "wald" | "deko" | "wellen" | "leinen" | "bauhaus" | "botanik" | "gipfel" | "krimi" | "karte";
+export type CoverId = "nacht" | "meer" | "gipfel" | "wald" | "stadt" | "abtei" | "muster" | "garten";
 export type GenreId = "abenteuer" | "krimi" | "fantasy" | "liebe" | "scifi" | "grusel" | "komoedie" | "alltag";
 export type MapKind = "figuren" | "orte" | "themen";
 type T2 = { de: string; en: string };
@@ -254,16 +254,14 @@ export const feeOf = (b: Book, now = Date.now()) => Math.round(soldOf(b, now) * 
 
 /** Bücher anderer (erfundener) Autorinnen und Autoren in Legerios Laden */
 export const SAMPLE_BOOKS: { cover: CoverId; title: Record<TargetLang, string>; author: string }[] = [
-  { cover: "mond", title: { de: "Die Stadt unter dem Mond", en: "The Town Beneath the Moon", es: "La ciudad bajo la luna", fr: "La ville sous la lune" }, author: "Ida Wendel" },
-  { cover: "karte", title: { de: "Die Karte des Kartografen", en: "The Cartographer’s Map", es: "El mapa del cartógrafo", fr: "La carte du cartographe" }, author: "Lea Marin" },
-  { cover: "krimi", title: { de: "Das Schlüsselloch", en: "The Keyhole", es: "El ojo de la cerradura", fr: "Le trou de la serrure" }, author: "Max Kessler" },
-  { cover: "wald", title: { de: "Der Fuchs im Tannenwald", en: "The Fox in the Pine Forest", es: "El zorro del bosque de abetos", fr: "Le renard de la forêt de sapins" }, author: "Jonas Brook" },
+  { cover: "nacht", title: { de: "Die Stadt unter dem Mond", en: "The Town Beneath the Moon", es: "La ciudad bajo la luna", fr: "La ville sous la lune" }, author: "Ida Wendel" },
+  { cover: "stadt", title: { de: "Das Schlüsselloch", en: "The Keyhole", es: "El ojo de la cerradura", fr: "Le trou de la serrure" }, author: "Max Kessler" },
+  { cover: "wald", title: { de: "Der Fuchs im Buchenwald", en: "The Fox in the Beech Wood", es: "El zorro del hayedo", fr: "Le renard de la hêtraie" }, author: "Jonas Brook" },
   { cover: "gipfel", title: { de: "Über den Wolken", en: "Above the Clouds", es: "Sobre las nubes", fr: "Au-dessus des nuages" }, author: "Tom Berger" },
-  { cover: "botanik", title: { de: "Der Garten der Erinnerung", en: "The Garden of Memory", es: "El jardín de la memoria", fr: "Le jardin de la mémoire" }, author: "Rosa Ferreira" },
-  { cover: "wellen", title: { de: "Sieben Wellen bis zur Insel", en: "Seven Waves to the Island", es: "Siete olas hasta la isla", fr: "Sept vagues jusqu’à l’île" }, author: "Mika Sato" },
-  { cover: "leinen", title: { de: "Das Vermächtnis der Bibliothekarin", en: "The Librarian’s Legacy", es: "El legado de la bibliotecaria", fr: "L’héritage de la bibliothécaire" }, author: "Henriette Adler" },
-  { cover: "deko", title: { de: "Das Hotel am Ende der Nacht", en: "The Hotel at the End of the Night", es: "El hotel al final de la noche", fr: "L’hôtel au bout de la nuit" }, author: "Clara Voss" },
-  { cover: "bauhaus", title: { de: "Kreis, Quadrat, Dreieck", en: "Circle, Square, Triangle", es: "Círculo, cuadrado, triángulo", fr: "Cercle, carré, triangle" }, author: "Paul Lindner" },
+  { cover: "garten", title: { de: "Der Garten der Erinnerung", en: "The Garden of Memory", es: "El jardín de la memoria", fr: "Le jardin de la mémoire" }, author: "Rosa Ferreira" },
+  { cover: "meer", title: { de: "Sieben Wellen bis zur Insel", en: "Seven Waves to the Island", es: "Siete olas hasta la isla", fr: "Sept vagues jusqu’à l’île" }, author: "Mika Sato" },
+  { cover: "muster", title: { de: "Das Vermächtnis der Bibliothekarin", en: "The Librarian’s Legacy", es: "El legado de la bibliotecaria", fr: "L’héritage de la bibliothécaire" }, author: "Henriette Adler" },
+  { cover: "abtei", title: { de: "Die Glocken der alten Abtei", en: "The Bells of the Old Abbey", es: "Las campanas de la vieja abadía", fr: "Les cloches de la vieille abbaye" }, author: "Clara Voss" },
 ];
 
 export interface Face {
@@ -291,11 +289,13 @@ export function bookFaces(s: VerlagState, lang: TargetLang, slots = 8): { own: F
 // ---------------------------------------------------------------------------
 
 const KEY = "sr-verlag-1";
-export const COVER_IDS: CoverId[] = ["mond", "wald", "deko", "wellen", "leinen", "bauhaus", "botanik", "gipfel", "krimi", "karte"];
+export const COVER_IDS: CoverId[] = ["nacht", "meer", "gipfel", "wald", "stadt", "abtei", "muster", "garten"];
+/** Motive von früher (bis 2026-12) auf die Gemälde abbilden, damit gespeicherte Bücher ihr Motiv behalten */
+const ALTE_MOTIVE: Record<string, CoverId> = { mond: "nacht", wellen: "meer", karte: "meer", krimi: "stadt", deko: "stadt", leinen: "muster", bauhaus: "muster", botanik: "garten" };
 
 const uid = () => `${Date.now().toString(36)}${Math.floor(Math.random() * 1e6).toString(36)}`;
 
-export function newBook(cover: CoverId = "mond"): Book {
+export function newBook(cover: CoverId = "nacht"): Book {
   return { id: uid(), title: "", author: "", cover, genre: null, blurb: "", scene: "", status: "draft", reply: null, published: null, created: Date.now() };
 }
 
@@ -312,7 +312,7 @@ export function loadVerlag(raw?: string): VerlagState {
     if (s && s.v === 1 && Array.isArray(s.books) && s.books.length) {
       const books = s.books
         .filter((b) => b && typeof b.id === "string")
-        .map((b) => ({ ...newBook(), ...b, cover: COVER_IDS.includes(b.cover) ? b.cover : "mond" }));
+        .map((b) => ({ ...newBook(), ...b, cover: COVER_IDS.includes(b.cover) ? b.cover : (ALTE_MOTIVE[b.cover] ?? "nacht") }));
       if (books.length) return { v: 1, books, current: books.some((b) => b.id === s.current) ? s.current : books[0].id };
     }
   } catch {

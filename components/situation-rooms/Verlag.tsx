@@ -2,7 +2,7 @@
 
 import dynamic from "next/dynamic";
 import { useDeferredValue, useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode } from "react";
-import { COVERS, coverOf, drawCover, loadCoverFonts } from "@/lib/situation-rooms/covers";
+import { COVER_ART, COVERS, coverOf, drawCover, loadCovers } from "@/lib/situation-rooms/covers";
 import {
   COVER_IDS,
   GENRES,
@@ -124,13 +124,13 @@ export function BookIcon({ className = "h-5 w-5 text-[#F26A21]" }: { className?:
   );
 }
 
-/** Umschlag als Bild (zeichnet neu, sobald die Schriften geladen sind) */
+/** Umschlag als Bild (zeichnet neu, sobald Schriften und Gemälde geladen sind) */
 function CoverArt({ id, title, author, w, h, label, className = "" }: { id: CoverId; title: string; author: string; w: number; h: number; label?: string; className?: string }) {
   const ref = useRef<HTMLCanvasElement>(null);
   const [fonts, setFonts] = useState(false);
   useEffect(() => {
     let alive = true;
-    loadCoverFonts().then(() => {
+    loadCovers().then(() => {
       if (alive) setFonts(true);
     });
     return () => {
@@ -233,7 +233,7 @@ export function VerlagPanel(p: Props) {
     change((s) => {
       if (s.books.length >= MAX_BOOKS) return;
       const used = new Set(s.books.map((b) => b.cover));
-      const b = newBook(COVER_IDS.find((c) => !used.has(c)) ?? "mond");
+      const b = newBook(COVER_IDS.find((c) => !used.has(c)) ?? "nacht");
       s.books.push(b);
       s.current = b.id;
     });
@@ -578,7 +578,7 @@ function CoverTab({ t, lang, book, edit }: { t: T; lang: TargetLang; book: Book;
         </div>
       </Field>
       <Field label={t("Motiv", "Design")} aside={t(coverOf(book.cover).name.de, coverOf(book.cover).name.en)}>
-        <ul className="grid grid-cols-5 gap-2">
+        <ul className="grid grid-cols-4 gap-2">
           {COVERS.map((c) => {
             const on = book.cover === c.id;
             return (
@@ -601,6 +601,9 @@ function CoverTab({ t, lang, book, edit }: { t: T; lang: TargetLang; book: Book;
             );
           })}
         </ul>
+        <p className="mt-2 text-[0.72rem] leading-snug text-[#1C120C]/55">
+          {COVER_ART[book.cover].von}, {COVER_ART[book.cover].jahr} · {t("gemeinfrei", "public domain")}
+        </p>
       </Field>
     </div>
   );
