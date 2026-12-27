@@ -20,7 +20,7 @@ import { StartScene } from "@/components/start/StartScene";
 import { RoomsHeading } from "@/components/RoomsHeading";
 import { TITEL } from "@/components/titel";
 import { SituationRooms } from "@/components/situation-rooms/SituationRooms";
-import { useT, useLocale, LERNWELT_META_EN, type Locale } from "@/lib/i18n";
+import { useT, useLocale, INTL, LERNWELT_META_EN, type Locale } from "@/lib/i18n";
 import { usePrefersReducedMotion } from "@/lib/motion";
 import type { LangKey } from "@/lib/lernwelten-data";
 import { fluid } from "@/lib/fluid";
@@ -542,7 +542,7 @@ function buildUpcomingDays(count: number): Date[] {
 }
 
 function formatDayShort(date: Date, locale: Locale = "de") {
-  const intlLocale = locale === "de" ? "de-DE" : "en-GB";
+  const intlLocale = INTL[locale];
   return {
     weekday: date.toLocaleDateString(intlLocale, { weekday: "short" }),
     day: date.toLocaleDateString(intlLocale, { day: "2-digit", month: "2-digit" }),
@@ -550,7 +550,7 @@ function formatDayShort(date: Date, locale: Locale = "de") {
 }
 
 function formatDayLong(date: Date, locale: Locale = "de") {
-  const intlLocale = locale === "de" ? "de-DE" : "en-GB";
+  const intlLocale = INTL[locale];
   return date.toLocaleDateString(intlLocale, {
     weekday: "long",
     day: "2-digit",
@@ -961,6 +961,8 @@ function BookingModal({
                   {t(
                     `Wunschtermin: ${formatDayLong(days[selectedDayIndex])}, ${selectedSlot.start}–${selectedSlot.end} Uhr`,
                     `Preferred time: ${formatDayLong(days[selectedDayIndex], locale)}, ${selectedSlot.start}–${selectedSlot.end}`,
+                    `Horario preferido: ${formatDayLong(days[selectedDayIndex], locale)}, ${selectedSlot.start}–${selectedSlot.end} h`,
+                    `Créneau souhaité : ${formatDayLong(days[selectedDayIndex], locale)}, ${selectedSlot.start}–${selectedSlot.end}`,
                   )}
                 </p>
               )}

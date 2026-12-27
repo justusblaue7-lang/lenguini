@@ -14,8 +14,16 @@ import {
   type PlacementItem,
   type PlacementResult,
   type PlacementState,
+  type Confidence,
 } from "../../lib/lernwelten-data";
 import { LERNWELT_META_EN, useT } from "../../lib/i18n";
+
+/** Verlässlichkeit des Ergebnisses auf Englisch, Spanisch, Französisch */
+const VERLAESSLICH: Record<Confidence, [string, string, string]> = {
+  hoch: ["high", "alta", "élevée"],
+  mittel: ["medium", "media", "moyenne"],
+  niedrig: ["low", "baja", "faible"],
+};
 
 interface PlacementTestProps {
   lang: LangKey;
@@ -140,7 +148,9 @@ export function PlacementTest({ lang, accentColor }: PlacementTestProps) {
         <p className="mt-6 text-xs text-[#6B3B24]/70">
           {t(
             `${result.correctCount} von ${result.itemsAnswered} richtig · Verlässlichkeit: ${result.confidence}.`,
-            `${result.correctCount} of ${result.itemsAnswered} correct · Confidence: ${result.confidence}.`,
+            `${result.correctCount} of ${result.itemsAnswered} correct · Confidence: ${VERLAESSLICH[result.confidence][0]}.`,
+            `${result.correctCount} de ${result.itemsAnswered} correctas · Fiabilidad: ${VERLAESSLICH[result.confidence][1]}.`,
+            `${result.correctCount} sur ${result.itemsAnswered} justes · Fiabilité : ${VERLAESSLICH[result.confidence][2]}.`,
           )}{" "}
           {t(result.confidenceNote, result.confidenceNoteEn)}
         </p>

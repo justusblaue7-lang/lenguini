@@ -45,7 +45,7 @@ Je Auftrag sind bis zu **8 Projekte** möglich. Sie sehen immer ein Projekt; obe
 
 Womit die Lernenden ihr Ergebnis festhalten, wählen sie selbst: Im Projektmodus stehen alle Werkzeuge des Auftrags offen (Raumansicht, Whiteboard, Modell, Recall, Bücherregal), dazu das Schreibfeld.
 
-**Projekt ausprobieren:** Rechts neben dem Projekt öffnet **Projekt-Modell** das Projekttool, etwas verkleinert, genau so, wie Lernende es sehen. Mit **Schließen** schließen Sie es wieder, damit der Editor flüssig bleibt. Sie können Werkzeuge wechseln, das Modell bedienen und schreiben, ohne den Raum zu betreten. Dort wird nichts gespeichert. Änderungen am Projekt erscheinen nach **Neu laden**.
+**Projekt ausprobieren:** Rechts neben dem Projekt öffnet ein oranger Knopf das Projekttool, etwas verkleinert, genau so, wie Lernende es sehen: Bei Gegenstand **Modell** heißt er **Projekt-Modell** und startet direkt im Modell (in der Stadt der Zukunft mit den Anzeigen daneben, die sich beim Bauen sofort ändern), bei **Frei** heißt er **Situationsraum** und startet im Raum. Lernende beginnen genauso. Mit **Schließen** schließen Sie es wieder, damit der Editor flüssig bleibt. Sie können Werkzeuge wechseln, das Modell bedienen und schreiben, ohne den Raum zu betreten. Dort wird nichts gespeichert. Änderungen am Projekt erscheinen nach **Neu laden**.
 
 Sie können in Ruhe vorbereiten, auch wenn der Link schon verteilt ist: Ein Projekt erscheint bei den Lernenden erst, wenn der **Arbeitsauftrag** ausgefüllt ist.
 

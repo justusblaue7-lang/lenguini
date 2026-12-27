@@ -47,7 +47,7 @@ export function SiteHeader({ view, onBook }: { view: SiteView; onBook?: () => vo
     { id: "sprachen", label: t("Sprachangebot", "Languages") },
     { id: "konditionen", label: t("Konditionen", "Terms") },
     { id: "probestunde", label: t("Kostenlose Probestunde", "Free trial lesson") },
-    { id: "team", label: "Team" },
+    { id: "team", label: t("Team", "Team") },
   ];
 
   const reiterListe = onBook && (

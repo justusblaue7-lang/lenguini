@@ -112,7 +112,7 @@ export function SituationRooms() {
             <Image
               key={r.id}
               src={posterSrc(r.id, locale)}
-              alt={t(`${r.title.de}: ${r.place.de}`, `${r.title.en}: ${r.place.en}`)}
+              alt={`${t(r.title.de, r.title.en)}: ${t(r.place.de, r.place.en)}`}
               fill
               sizes={fluid(1232)}
               quality={90}

@@ -94,6 +94,7 @@ export function alsRaumAufgabe(a: AuftragAufgabe, sprache: TargetLang, raum: Roo
     body: { de: de("auftrag", a.auftrag), en: a.auftrag },
     hint: { de: de("tipp", a.tipp), en: a.tipp },
     operator: a.operator,
-    medium: MEDIUM_VON[a.bearbeitung] ?? "raum",
+    // der Gegenstand entscheidet, womit das Projekt beginnt: am Modell direkt im Modell, sonst frei im Raum
+    medium: objektIn(raum, a.objekt) === FREI ? (a.bearbeitung === "whiteboard" ? "whiteboard" : "raum") : "modell",
   };
 }

@@ -2,8 +2,11 @@
 
 import { createContext, useContext, useEffect, useSyncExternalStore, type ReactNode } from "react";
 import type { LangKey } from "./lernwelten-data";
+import { trSite } from "./site-i18n";
 
-export type Locale = "de" | "en";
+export type Locale = "de" | "en" | "es" | "fr";
+export const LOCALES: readonly Locale[] = ["de", "en", "es", "fr"];
+export const istLocale = (x: unknown): x is Locale => typeof x === "string" && (LOCALES as readonly string[]).includes(x);
 
 interface LocaleContextValue {
   locale: Locale;
@@ -38,7 +41,7 @@ let memoryLocale: Locale | null = null;
 function readLocale(): Locale {
   try {
     const stored = window.localStorage.getItem(STORAGE_KEY);
-    if (stored === "de" || stored === "en") return stored;
+    if (istLocale(stored)) return stored;
   } catch {
     // gesperrt
   }
@@ -88,11 +91,16 @@ export function useLocale() {
  * Bei einer derart textlastigen, individuell layouteten Marketingseite hält
  * das die Übersetzung direkt neben der Verwendung – leichter zu prüfen und
  * zu pflegen als hunderte entkoppelte i18n-Keys in einer separaten Datei.
+ * Spanisch und Französisch: aus lib/site-i18n.ts (nach dem deutschen Text);
+ * Texte mit Platzhaltern bringen beide als drittes und viertes Argument mit.
  */
 export function useT() {
   const { locale } = useLocale();
-  return (de: string, en: string) => (locale === "de" ? de : en);
+  return (de: string, en: string, es?: string, fr?: string) => (locale === "es" && es !== undefined ? es : locale === "fr" && fr !== undefined ? fr : trSite(locale, de, en));
 }
+
+/** Gebietsschema für Datums- und Zahlenformate */
+export const INTL: Record<Locale, string> = { de: "de-DE", en: "en-GB", es: "es-ES", fr: "fr-FR" };
 
 /**
  * Englische Anzeigenamen der vier Lernwelten (Sprachname, Kurzclaim,

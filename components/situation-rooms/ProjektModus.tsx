@@ -19,9 +19,11 @@ import type { RoomTask } from "@/lib/situation-rooms/rooms";
 import type { Teil, Werkzeug } from "@/lib/situation-rooms/ergebnis";
 import { taskIn } from "@/lib/situation-rooms/task-lang";
 import { useRoomT, useRoomTv } from "./room-t";
+import { pmLayoutFestGewaehlt } from "@/lib/situation-rooms/pm-layout";
 import { GermanToggle, TaskLang } from "./task-lang-ui";
 
-export type PmLayout = "seite" | "oben" | "tabs";
+export type { PmLayout } from "@/lib/situation-rooms/pm-layout";
+import type { PmLayout } from "@/lib/situation-rooms/pm-layout";
 export type PmTab = "medium" | "ergebnis";
 
 const KOPF = "3.5rem";
@@ -30,6 +32,8 @@ const LEISTE = "2.75rem";
 const RECHTS = "min(30rem, 40vw)";
 
 function layoutJetzt(): PmLayout {
+  const fest = pmLayoutFestGewaehlt();
+  if (fest) return fest;
   const w = window.innerWidth;
   const h = window.innerHeight;
   if (w >= 1024 && h > 520) return "seite";

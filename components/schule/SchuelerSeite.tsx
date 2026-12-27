@@ -14,6 +14,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { roomById } from "@/lib/situation-rooms/rooms";
+import { pmLayoutFest } from "@/lib/situation-rooms/pm-layout";
 import { setScenario, setTargetLang, situationNeuLaden } from "@/lib/situation-rooms/store";
 import { MODELL, SPRACHE_NAME } from "@/lib/schule/raum";
 import { OPERATOREN } from "@/lib/situation-rooms/operatoren";
@@ -240,6 +241,8 @@ export function SchuelerSeite({ code }: { code: string }) {
   useEffect(() => {
     if (!probe || !d?.vorschau || probeLos.current || !d.auftrag.aufgaben.some((x) => x.id === probe)) return;
     probeLos.current = true;
+    // im schmalen Vorschaufenster: Modell bzw. Raum groß, das Ergebnis als zweiter Reiter
+    pmLayoutFest("tabs");
     void Promise.resolve().then(() => betretenRef.current("3d", probe));
   }, [probe, d]);
   const verlassen = () => {

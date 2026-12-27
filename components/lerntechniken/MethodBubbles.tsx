@@ -66,7 +66,7 @@ export function MethodBubbles({ active }: { active: Idx }) {
             type="button"
             onClick={() => toggle(i)}
             aria-pressed={flip}
-            aria-label={flip ? t(`${name}: Erklärung schließen`, `${name}: close explanation`) : t(`${name}: Erklärung zeigen`, `${name}: show explanation`)}
+            aria-label={flip ? t(`${name}: Erklärung schließen`, `${name}: close explanation`, `${name}: cerrar la explicación`, `${name} : fermer l’explication`) : t(`${name}: Erklärung zeigen`, `${name}: show explanation`, `${name}: ver la explicación`, `${name} : afficher l’explication`)}
             className="group absolute inset-0 rounded-[2px] [perspective:60rem] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-[0.9rem] focus-visible:outline-[#1C120C]"
           >
             <span

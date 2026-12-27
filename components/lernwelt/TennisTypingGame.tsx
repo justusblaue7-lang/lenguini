@@ -38,12 +38,12 @@ const LEVEL_META: Record<TypingLevel, { label: string; hintDe: string; hintEn: s
  */
 const KIT_META: Record<
   LangKey,
-  { flag: string; name: string; nameEn: string; adjDe: string; intoDe: string; intoEn: string }
+  { flag: string; name: string; nameEn: string; adjDe: string; intoDe: string; intoEn: string; intoEs: string; intoFr: string; kitEs: string; kitFr: string }
 > = {
-  de: { flag: "🇩🇪", name: "Deutsch", nameEn: "German", adjDe: "deutsche", intoDe: "ins Deutsche", intoEn: "into German" },
-  en: { flag: "🇬🇧", name: "Englisch", nameEn: "English", adjDe: "englische", intoDe: "ins Englische", intoEn: "into English" },
-  es: { flag: "🇪🇸", name: "Spanisch", nameEn: "Spanish", adjDe: "spanische", intoDe: "ins Spanische", intoEn: "into Spanish" },
-  fr: { flag: "🇫🇷", name: "Französisch", nameEn: "French", adjDe: "französische", intoDe: "ins Französische", intoEn: "into French" },
+  de: { flag: "🇩🇪", name: "Deutsch", nameEn: "German", adjDe: "deutsche", intoDe: "ins Deutsche", intoEn: "into German", intoEs: "al alemán", intoFr: "en allemand", kitEs: "alemana", kitFr: "allemand" },
+  en: { flag: "🇬🇧", name: "Englisch", nameEn: "English", adjDe: "englische", intoDe: "ins Englische", intoEn: "into English", intoEs: "al inglés", intoFr: "en anglais", kitEs: "inglesa", kitFr: "anglais" },
+  es: { flag: "🇪🇸", name: "Spanisch", nameEn: "Spanish", adjDe: "spanische", intoDe: "ins Spanische", intoEn: "into Spanish", intoEs: "al español", intoFr: "en espagnol", kitEs: "española", kitFr: "espagnol" },
+  fr: { flag: "🇫🇷", name: "Französisch", nameEn: "French", adjDe: "französische", intoDe: "ins Französische", intoEn: "into French", intoEs: "al francés", intoFr: "en français", kitEs: "francesa", kitFr: "français" },
 };
 
 /**
@@ -447,7 +447,7 @@ export function TennisTypingGame({ lang, accentColor }: TennisTypingGameProps) {
       dueSoonRef.current.push({ id: prompt.id, dueAtDraw: drawCountRef.current + 3 });
       setFeedback({
         kind: "wrong",
-        text: t(`Richtig wäre: „${prompt.answer}“`, `The correct answer: "${prompt.answer}"`),
+        text: t(`Richtig wäre: „${prompt.answer}“`, `The correct answer: "${prompt.answer}"`, `Lo correcto sería: «${prompt.answer}»`, `La bonne réponse : « ${prompt.answer} »`),
       });
       window.setTimeout(() => beginRally("save"), 900);
     }
@@ -868,6 +868,8 @@ export function TennisTypingGame({ lang, accentColor }: TennisTypingGameProps) {
               ? t(
                   `Tippe die ${KIT_META[lang].adjDe} Übersetzung – jede falsche Antwort musst du in einem echten Ballwechsel verteidigen.`,
                   `Type the ${KIT_META[lang].nameEn} translation – every wrong answer has to be defended in a real rally.`,
+                  `Escribe la traducción ${KIT_META[lang].intoEs}: cada respuesta incorrecta tendrás que defenderla en un peloteo de verdad.`,
+                  `Tape la traduction ${KIT_META[lang].intoFr} : chaque mauvaise réponse devra être défendue dans un vrai échange.`,
                 )
               : t(
                   "Beantworte die Frage – jede falsche Antwort musst du in einem echten Ballwechsel verteidigen.",
@@ -892,6 +894,8 @@ export function TennisTypingGame({ lang, accentColor }: TennisTypingGameProps) {
               t(
                 `Falsche Antwort? Du verteidigst deinen Punktestand gegen Lenguini im ${KIT_META[opponentLang].adjDe}n Trikot.`,
                 `Wrong answer? You defend your score against Lenguini in the ${KIT_META[opponentLang].nameEn} kit.`,
+                `¿Respuesta incorrecta? Defiendes tu puntuación contra Lenguini con la camiseta ${KIT_META[opponentLang].kitEs}.`,
+                `Mauvaise réponse ? Tu défends ton score contre Lenguini en maillot ${KIT_META[opponentLang].kitFr}.`,
               ),
               t(
                 "Bei 10 Punkten entscheidet ein letzter Ballwechsel über den Matchgewinn. Verloren = zurück auf null.",
@@ -968,7 +972,7 @@ export function TennisTypingGame({ lang, accentColor }: TennisTypingGameProps) {
           >
             <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[#8F3A1F]/55">
               {mode === "translate"
-                ? t(`Übersetze ${KIT_META[lang].intoDe}`, `Translate ${KIT_META[lang].intoEn}`)
+                ? t(`Übersetze ${KIT_META[lang].intoDe}`, `Translate ${KIT_META[lang].intoEn}`, `Traduce ${KIT_META[lang].intoEs}`, `Traduis ${KIT_META[lang].intoFr}`)
                 : t("Beantworte die Frage", "Answer the question")}
             </p>
             <p className="mt-3 font-serif text-2xl text-[#1C120C] sm:text-3xl">{prompt.de}</p>
@@ -1103,6 +1107,8 @@ export function TennisTypingGame({ lang, accentColor }: TennisTypingGameProps) {
             {t(
               `10 von 10 richtige Antworten gesichert – inklusive Matchball gegen Lenguini im ${KIT_META[opponentLang].adjDe}n Trikot.`,
               `10 out of 10 correct answers secured – including the match point against Lenguini in the ${KIT_META[opponentLang].nameEn} kit.`,
+              `10 de 10 respuestas correctas, incluido el punto de partido contra Lenguini con la camiseta ${KIT_META[opponentLang].kitEs}.`,
+              `10 bonnes réponses sur 10, balle de match contre Lenguini en maillot ${KIT_META[opponentLang].kitFr} comprise.`,
             )}
           </p>
           <button

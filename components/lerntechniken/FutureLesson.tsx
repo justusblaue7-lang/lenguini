@@ -359,7 +359,7 @@ export function FutureLesson() {
 
 // ---------------------------------------------------------------------------------------------
 
-type T = (de: string, en: string) => string;
+type T = (de: string, en: string, es?: string, fr?: string) => string;
 
 /** Zeilen für die Handschrift auf dem Whiteboard */
 function wrap(text: string, max: number) {
@@ -499,10 +499,10 @@ function TaskCard({
 }) {
   const head =
     seg === "a1" || seg === "a2"
-      ? { step: "A", name: t("Feynman-Technik", "Feynman technique"), sub: t(`Aufgabe ${seg.slice(1)} von 2`, `Task ${seg.slice(1)} of 2`) }
+      ? { step: "A", name: t("Feynman-Technik", "Feynman technique"), sub: t(`Aufgabe ${seg.slice(1)} von 2`, `Task ${seg.slice(1)} of 2`, `Tarea ${seg.slice(1)} de 2`, `Tâche ${seg.slice(1)} sur 2`) }
       : seg === "c"
         ? { step: "C", name: "Active Recall", sub: t("Recall-Karte", "Recall card") }
-        : { step: "B", name: "Situation Room", sub: t(`Aufgabe ${seg.slice(1)} von 3`, `Task ${seg.slice(1)} of 3`) };
+        : { step: "B", name: "Situation Room", sub: t(`Aufgabe ${seg.slice(1)} von 3`, `Task ${seg.slice(1)} of 3`, `Tarea ${seg.slice(1)} de 3`, `Tâche ${seg.slice(1)} sur 3`) };
   const task = de ? TASKS_DE[seg] : seg === "c" ? lesson.question : lesson.tasks[seg];
   // Operator der Aufgabe (oben rechts)
   const operator =
@@ -562,7 +562,7 @@ function TaskCard({
               ))}
             </span>
             <span className="text-[#4A2A18]/75" style={{ fontSize: u(0.82) }}>
-              {t(`${ideas} von 5 Ideen am Whiteboard`, `${ideas} of 5 ideas on the whiteboard`)}
+              {t(`${ideas} von 5 Ideen am Whiteboard`, `${ideas} of 5 ideas on the whiteboard`, `${ideas} de 5 ideas en la pizarra`, `${ideas} idées sur 5 au tableau`)}
             </span>
           </div>
         )}
@@ -628,7 +628,7 @@ function TaskCard({
                       <span aria-hidden="true" className="rounded-[2px] bg-[#F26A21]" style={{ width: u(0.42), height: u(0.42) }} />
                       {a}
                     </span>
-                    <span className="flex gap-[0.2em]" title={t(src === "B" ? "aus dem Projekt (B)" : "aus Feynman (A) und dem Projekt (B)", src === "B" ? "from the project (B)" : "from Feynman (A) and the project (B)")}>
+                    <span className="flex gap-[0.2em]" title={src === "B" ? t("aus dem Projekt (B)", "from the project (B)") : t("aus Feynman (A) und dem Projekt (B)", "from Feynman (A) and the project (B)")}>
                       {(src === "AB" ? ["A", "B"] : [src]).map((x) => (
                         <span key={x} className="flex items-center justify-center rounded-[2px] bg-[#FFE3CC] font-mono font-bold text-[#7A2E0E]" style={{ width: u(1.2), height: u(1.2), fontSize: u(0.62) }}>
                           {x}

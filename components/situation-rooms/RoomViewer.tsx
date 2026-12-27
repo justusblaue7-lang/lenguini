@@ -175,7 +175,7 @@ export default function RoomViewer({
 }) {
   const t = useRoomT();
   const tv = useRoomTv();
-  const { locale } = useLocale();
+  const { locale, setLocale } = useLocale();
   const reduced = usePrefersReducedMotion();
   const state = useSituationState();
   const room = roomById(roomId);
@@ -515,7 +515,18 @@ export default function RoomViewer({
   // „Zur Aufgabe“ & Co., solange der Raum noch lädt (langsame Schulrechner): der Wunsch wird gemerkt
   // und nach dem Laden erfüllt, statt still zu verpuffen
   const geladen = useRef(false);
-  const wartet = useRef<string | null>(null);
+  // direkt gestartetes Projekt am Stadtmodell: nach dem Laden gleich ans Modell (wie beim Beginnen aus der Liste)
+  const wartet = useRef<string | null>(
+    (() => {
+      const st = startTask ? roomTasks.find((x) => x.id === startTask) : undefined;
+      return st && roomId === "zukunft" && modelOn && mediumVon(roomId, st) === "modell" ? "modell" : null;
+    })(),
+  );
+  // Website: eine Sprache für alles – die Wahl im Raum stellt auch die Seite um (im Auftrag gibt die Lehrkraft sie vor)
+  const waehleSprache = (l: TargetLang) => {
+    setTargetLang(l);
+    if (!auftrag) setLocale(l);
+  };
   const zeige = (spot: string, task?: string) => {
     zurAufgabe.current = task ?? null;
     if (geladen.current && engineRef.current) engineRef.current.inspect(spot);
@@ -1682,7 +1693,7 @@ export default function RoomViewer({
               <button
                 key={l.id}
                 type="button"
-                onClick={() => setTargetLang(l.id)}
+                onClick={() => waehleSprache(l.id)}
                 aria-pressed={lang === l.id}
                 title={t(l.de, l.en)}
                 className={`${CHIP} px-2.5 uppercase ${lang === l.id ? "bg-[#F26A21] text-white" : "text-[#1C120C]/60 hover:bg-[#1C120C]/6"}`}
@@ -1697,7 +1708,7 @@ export default function RoomViewer({
             <span className="sr-only">{t("Sprache im Raum", "Language of the room")}</span>
             <select
               value={lang}
-              onChange={(e) => setTargetLang(e.target.value as TargetLang)}
+              onChange={(e) => waehleSprache(e.target.value as TargetLang)}
               className="h-9 cursor-pointer rounded-[2px] bg-[#F26A21] px-2 text-[0.8rem] font-semibold uppercase text-white"
             >
               {TARGET_LANGS.map((l) => (
@@ -1788,7 +1799,7 @@ export default function RoomViewer({
         </div>
         <div className="col-span-3 grid grid-cols-4 gap-1" role="group" aria-label={t("Sprache im Raum", "Language of the room")}>
           {TARGET_LANGS.map((l) => (
-            <button key={l.id} type="button" onClick={() => setTargetLang(l.id)} aria-pressed={lang === l.id} aria-label={t(l.de, l.en)} className={`h-10 rounded-lg text-sm font-bold uppercase ${lang === l.id ? "bg-[#F26A21] text-white" : "text-[#1C120C]/60"}`}>
+            <button key={l.id} type="button" onClick={() => waehleSprache(l.id)} aria-pressed={lang === l.id} aria-label={t(l.de, l.en)} className={`h-10 rounded-lg text-sm font-bold uppercase ${lang === l.id ? "bg-[#F26A21] text-white" : "text-[#1C120C]/60"}`}>
               {l.id}
             </button>
           ))}

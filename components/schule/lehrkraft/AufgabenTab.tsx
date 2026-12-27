@@ -9,7 +9,7 @@
  */
 
 import { useEffect, useRef, useState } from "react";
-import { ausDemPool, objektIn, objekteVon } from "@/lib/schule/raum";
+import { FREI, ausDemPool, objektIn, objekteVon } from "@/lib/schule/raum";
 import { GRENZEN, istVollstaendig, type AuftragAufgabe } from "@/lib/schule/typen";
 import { neueIdBrowser } from "@/lib/schule/id";
 import { roomById, type RoomTask } from "@/lib/situation-rooms/rooms";
@@ -26,7 +26,13 @@ export function AufgabenTab({ e, aendere, code, stand }: { e: Eingabe; aendere: 
   const i = Math.max(0, Math.min(aktiv, e.aufgaben.length - 1));
   const t = e.aufgaben[i];
 
-  const setze = (k: number, f: (x: AuftragAufgabe) => AuftragAufgabe) => aendere((x) => ({ ...x, aufgaben: x.aufgaben.map((a, j) => (j === k ? f(a) : a)) }));
+  const setze = (k: number, f: (x: AuftragAufgabe) => AuftragAufgabe) =>
+    aendere((x) => {
+      const aufgaben = x.aufgaben.map((a, j) => (j === k ? f(a) : a));
+      // ein Projekt am Modell braucht das Modell – dann gleich einschalten
+      const mitModell = aufgaben.some((a) => objektIn(x.raum, a.objekt) !== FREI);
+      return { ...x, aufgaben, modell: mitModell && !x.modell.an ? { ...x.modell, an: true } : x.modell };
+    });
   const schiebe = (k: number, d: -1 | 1) => {
     const j = k + d;
     if (j < 0 || j >= e.aufgaben.length) return;
@@ -48,6 +54,7 @@ export function AufgabenTab({ e, aendere, code, stand }: { e: Eingabe; aendere: 
   const [pool, setPool] = useState(false);
   // das Projekttool (ein ganzer Raum) läuft nur, solange es geöffnet ist – sonst bremst es den Editor
   const [probeAuf, setProbeAuf] = useState(false);
+  const amModell = !!t && objektIn(e.raum, t.objekt) !== FREI;
 
   return (
     <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)]">
@@ -91,13 +98,17 @@ export function AufgabenTab({ e, aendere, code, stand }: { e: Eingabe; aendere: 
         {!t ? (
           <p className="text-[0.88rem] leading-6 text-[#1C120C]/60">Sobald es ein Projekt gibt, können Sie hier das Projekttool ausprobieren.</p>
         ) : probeAuf ? (
-          <ProjektProbe key={t.id} code={code} t={t} nr={i + 1} stand={stand} onZu={() => setProbeAuf(false)} />
+          <ProjektProbe key={`${t.id}-${amModell}`} code={code} t={t} nr={i + 1} stand={stand} onZu={() => setProbeAuf(false)} />
         ) : (
           <div className={`${KARTE} p-5`}>
             <p className="font-semibold text-[#1C120C]">Projekt {i + 1} ausprobieren</p>
-            <p className="mt-1 text-[0.84rem] leading-5 text-[#1C120C]/65">Öffnet das Projekttool so, wie Lernende es sehen: Werkzeuge wählen, das Modell bedienen, schreiben – ohne in den Raum zu gehen. Hier wird nichts gespeichert.</p>
+            <p className="mt-1 text-[0.84rem] leading-5 text-[#1C120C]/65">
+              {amModell
+                ? "Öffnet das Projekt direkt im Modell, so wie Lernende es sehen: das Modell bedienen, Werkzeuge wählen, schreiben. Hier wird nichts gespeichert."
+                : "Öffnet den Situationsraum, so wie Lernende ihn bei diesem Projekt sehen: umsehen, Werkzeuge wählen, schreiben. Hier wird nichts gespeichert."}
+            </p>
             <button type="button" onClick={() => setProbeAuf(true)} className={`${HAUPT} mt-4`}>
-              Projekt-Modell
+              {amModell ? "Projekt-Modell" : "Situationsraum"}
             </button>
           </div>
         )}
@@ -225,7 +236,11 @@ function ProjektKarte({
           </select>
         </Feld>
         <Feld id={id("objekt")} label="Gegenstand">
-          <select id={id("objekt")} value={objektIn(e.raum, t.objekt)} onChange={(ev) => setze((x) => ({ ...x, objekt: ev.target.value }))} className={EINGABE}>
+          <select id={id("objekt")} value={objektIn(e.raum, t.objekt)} onChange={(ev) => {
+              const objekt = ev.target.value;
+              // Modell: Lernende beginnen im Modell; Frei: im Raum
+              setze((x) => ({ ...x, objekt, bearbeitung: objekt === FREI ? (x.bearbeitung === "modell" ? "text" : x.bearbeitung) : "modell" }));
+            }} className={EINGABE}>
             {objekte.map((o) => (
               <option key={o.id} value={o.id}>
                 {o.titel.de}
