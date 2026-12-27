@@ -13,8 +13,11 @@ export type SiteView = "lernende" | "institutionen";
 const FOKUS = "focus-visible:outline focus-visible:outline-1 focus-visible:outline-offset-4 focus-visible:outline-[#D0421B]";
 /** Reiter der Abschnitte: Serife der Überschriften */
 const REITER = `whitespace-nowrap text-[1rem] leading-none transition-colors duration-200 ${TITEL} ${FOKUS}`;
-/** Wahl der Ansicht: klein und schlicht, seitlich neben dem Logo */
-const ANSICHT = `whitespace-nowrap text-[0.8125rem] leading-[1.35] tracking-[0.01em] transition-colors duration-200 ${FOKUS}`;
+/** Wahl der Ansicht: seitlich neben dem Logo, fett in Dunkelorange; die gewählte fein unterstrichen */
+const ANSICHT = `whitespace-nowrap text-[0.875rem] font-bold leading-[1.35] tracking-[0.01em] text-[#B8400E] transition-colors duration-200 hover:text-[#8F2F08] ${FOKUS}`;
+const ANSICHT_AN = "underline decoration-1 underline-offset-[5px]";
+/** „Kostenlose Probestunde“: flacher dunkelorangener Kasten */
+const KASTEN = `flex h-10 items-center whitespace-nowrap rounded-[2px] bg-[#B8400E] px-4 text-[0.95rem] font-semibold leading-none text-white transition-colors duration-200 hover:bg-[#8F2F08] ${FOKUS}`;
 /** in Ruhe schwarz, beim Überfahren rot */
 const RUHIG = "text-[#1C120C] hover:text-[#C4121A]";
 /** angeklickt: rot-orange */
@@ -44,7 +47,7 @@ export function SiteHeader({ view, onBook }: { view: SiteView; onBook?: () => vo
   const abschnitte: { id: string; label: string }[] = [
     { id: "warum", label: "Situation Rooms" },
     { id: "konzept", label: t("Beispielstunde", "Sample lesson") },
-    { id: "sprachen", label: t("Sprachangebot", "Languages") },
+    { id: "sprachen", label: t("Sprachangebot", "Languages", "Idiomas", "Langues") },
     { id: "konditionen", label: t("Konditionen", "Terms") },
     { id: "probestunde", label: t("Kostenlose Probestunde", "Free trial lesson") },
     { id: "team", label: t("Team", "Team") },
@@ -61,7 +64,7 @@ export function SiteHeader({ view, onBook }: { view: SiteView; onBook?: () => vo
               setReiter(id);
               onBook();
             }}
-            className={`flex h-full items-center ${REITER} ${reiter === id ? GEWAEHLT : RUHIG}`}
+            className={KASTEN}
           >
             {label}
           </button>
@@ -96,7 +99,7 @@ export function SiteHeader({ view, onBook }: { view: SiteView; onBook?: () => vo
                 setGewaehlt(key);
               }}
               aria-current={key === view ? "page" : undefined}
-              className={`py-px ${ANSICHT} ${key === gewaehlt ? GEWAEHLT : RUHIG}`}
+              className={`py-px ${ANSICHT} ${key === gewaehlt ? ANSICHT_AN : ""}`}
             >
               {label}
             </Link>
