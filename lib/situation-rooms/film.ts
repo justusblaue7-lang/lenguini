@@ -293,28 +293,28 @@ export function freeMark(actors: Actor[]): [number, number] {
   return [0, -3.4];
 }
 
-export const MAX_ACTORS = 3;
+/** Höchstens jede Figur einmal: von keiner bis zu allen fünf am Set */
+export const MAX_ACTORS = CAST.length;
 
-/** Drei Rollen stehen immer am Set (Luna, Leo, Kira auf ihren Marken); getauscht wird nur, wer sie spielt */
+/** Zum Start stehen Luna, Leo und Kira auf ihren Marken – jede Rolle lässt sich entfernen und hinzufügen */
 function startCast(): Actor[] {
-  const out: Actor[] = [];
-  for (const c of CAST.slice(0, MAX_ACTORS)) {
-    const [x, z] = freeMark(out);
-    out.push({ cast: c.id, x, z, ry: 0, outfit: outfitFor(c.id) });
-  }
+  let out: Actor[] = [];
+  for (const c of CAST.slice(0, 3)) out = addActor(out, c.id);
   return out;
 }
 
-/** Fehlende Rollen auffüllen (ältere Stände hatten ein leeres Set) */
-export function fullCast(actors: Actor[]): Actor[] {
-  const out = actors.slice(0, MAX_ACTORS);
-  for (const c of CAST) {
-    if (out.length >= MAX_ACTORS) break;
-    if (out.some((a) => a.cast === c.id)) continue;
-    const [x, z] = freeMark(out);
-    out.push({ cast: c.id, x, z, ry: 0, outfit: outfitFor(c.id) });
-  }
-  return out;
+/** Figur auf die nächste freie Marke stellen (nichts, wenn sie schon am Set steht) */
+export function addActor(actors: Actor[], cast: CastId): Actor[] {
+  if (actors.length >= MAX_ACTORS || actors.some((a) => a.cast === cast)) return actors;
+  const [x, z] = freeMark(actors);
+  return [...actors, { cast, x, z, ry: 0, outfit: outfitFor(cast) }];
+}
+
+/** Rolle vom Set nehmen; das Ziel der Einstellungsgrößen rückt mit */
+export function removeActor(f: FilmState, i: number) {
+  if (!f.actors[i]) return;
+  f.actors.splice(i, 1);
+  f.target = f.target === i ? -1 : f.target > i ? f.target - 1 : f.target;
 }
 
 export const DEFAULT_FILM: FilmState = {
@@ -342,15 +342,14 @@ export function loadFilm(raw?: string): FilmState {
   try {
     const s = JSON.parse(raw ?? localStorage.getItem(KEY) ?? "null") as unknown;
     if (valid(s)) {
-      const actors = fullCast(
-        s.actors
-          .filter((a) => CAST.some((c) => c.id === a.cast))
-          .slice(0, MAX_ACTORS)
-          .map((a) => {
-            const [x, z] = clampStage(a.x, a.z);
-            return { ...a, x, z, outfit: { ...outfitFor(a.cast), ...a.outfit } };
-          }),
-      );
+      // leeres Set ist erlaubt (alle Rollen entfernt); jede Figur höchstens einmal
+      const actors = s.actors
+        .filter((a, k, l) => CAST.some((c) => c.id === a.cast) && l.findIndex((b) => b.cast === a.cast) === k)
+        .slice(0, MAX_ACTORS)
+        .map((a) => {
+          const [x, z] = clampStage(a.x, a.z);
+          return { ...a, x, z, outfit: { ...outfitFor(a.cast), ...a.outfit } };
+        });
       // abgebaute Sets (Venedig, Dschungel): zurück aufs erste Set
       const set = SETS.some((x) => x.id === s.set) ? s.set : DEFAULT_FILM.set;
       return { ...s, set, actors, target: Math.min(s.target ?? -1, actors.length - 1) };

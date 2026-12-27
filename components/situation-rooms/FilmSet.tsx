@@ -15,6 +15,8 @@ import {
   SHOTS,
   SHOT_NOW,
   STAGE,
+  addActor,
+  removeActor,
   TILT_MAX,
   TILT_MIN,
   camPose,
@@ -249,11 +251,75 @@ function CastTab(p: PanelProps) {
                     {c.name} <span className="font-normal text-[#1C120C]/55">· {t(c.what.de, c.what.en)}</span>
                   </span>
                 </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    change((f) => removeActor(f, k));
+                    if (k <= i) onSel(Math.max(0, i - 1));
+                  }}
+                  aria-label={`${c.name} ${t("vom Set nehmen", "remove from set")}`}
+                  title={t("Vom Set nehmen", "Remove from set")}
+                  className="flex h-9 w-9 shrink-0 items-center justify-center self-stretch border-l border-[#1C120C]/10 text-[1.1rem] leading-none text-[#1C120C]/55 hover:bg-[#1C120C]/[0.04] hover:text-[#A3360F]"
+                >
+                  ×
+                </button>
               </li>
             );
           })}
         </ol>
-        <p className="mt-1.5 text-[0.76rem] leading-snug text-[#1C120C]/55">{t("Drei Rollen stehen immer am Set. Unter „Figur“ tauschst du, wer sie spielt.", "Three roles are always on set. Under “Character” you swap who plays them.")}</p>
+        {actors.length === 0 && <p className="text-[0.84rem] text-[#1C120C]/60">{t("Das Set ist leer.", "The set is empty.")}</p>}
+        {actors.length < CAST.length && (
+          <div className="mt-2">
+            <p className="mb-1 text-[0.74rem] font-semibold text-[#1C120C]/55">{t("Aufs Set holen", "Bring on set")}</p>
+            <div className="grid grid-cols-5 gap-1.5">
+              {CAST.filter((c) => !actors.some((x) => x.cast === c.id)).map((c) => (
+                <button
+                  key={c.id}
+                  type="button"
+                  title={t(c.what.de, c.what.en)}
+                  aria-label={`${c.name} ${t("aufs Set holen", "bring on set")}`}
+                  onClick={() => {
+                    change((f) => {
+                      f.actors = addActor(f.actors, c.id);
+                    });
+                    onSel(actors.length);
+                  }}
+                  className={`flex flex-col items-center gap-1 px-1 py-1.5 text-[0.74rem] ${seg(false)}`}
+                >
+                  <span className="h-6 w-6 rounded-[1px] border border-[#1C120C]/20" style={{ background: c.swatch }} />+ {c.name}
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
+        <div className="mt-2 grid grid-cols-2 gap-1.5">
+          <button
+            type="button"
+            disabled={actors.length === CAST.length}
+            onClick={() =>
+              change((f) => {
+                for (const c of CAST) f.actors = addActor(f.actors, c.id);
+              })
+            }
+            className={`h-9 text-[0.82rem] ${seg(false)}`}
+          >
+            {t("Alle aufs Set", "Everyone on set")}
+          </button>
+          <button
+            type="button"
+            disabled={actors.length === 0}
+            onClick={() => {
+              change((f) => {
+                f.actors = [];
+                f.target = -1;
+              });
+              onSel(0);
+            }}
+            className={`h-9 text-[0.82rem] ${seg(false)}`}
+          >
+            {t("Set leeren", "Clear the set")}
+          </button>
+        </div>
       </Field>
 
       <Field label={t("Lageplan", "Floor plan")}>
