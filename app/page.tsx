@@ -1281,7 +1281,7 @@ function TeamMemberCard({
         </div>
 
         <div className="min-w-0">
-          <h3 className="text-2xl font-semibold tracking-[-0.03em] text-[#1C120C] sm:text-3xl">
+          <h3 className={`text-[1.9rem] leading-tight text-[#1C120C] sm:text-[2.2rem] ${TITEL}`}>
             {name}
           </h3>
 
