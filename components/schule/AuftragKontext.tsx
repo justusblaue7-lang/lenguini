@@ -120,7 +120,7 @@ export function AuftragProvider({ code, auftrag: a, abgleich: ab, children }: { 
     return {
       code,
       a,
-      aufgaben: a.aufgaben.map((t) => alsRaumAufgabe(t, a.sprache)),
+      aufgaben: a.aufgaben.map((t) => alsRaumAufgabe(t, a.sprache, a.raum)),
       quelle: (tid) => a.aufgaben.find((t) => t.id === tid),
       vorschau: !ab,
       status,

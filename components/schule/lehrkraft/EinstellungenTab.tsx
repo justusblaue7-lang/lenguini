@@ -8,20 +8,14 @@
 import { useState } from "react";
 import { ROOMS, roomById, type RoomId } from "@/lib/situation-rooms/rooms";
 import type { TargetLang } from "@/lib/situation-rooms/vocab";
-import { MODELL, SPRACHEN, SPRACHE_NAME, objekteVon } from "@/lib/schule/raum";
+import { FREI, MODELL, SPRACHEN, SPRACHE_NAME, objektIn } from "@/lib/schule/raum";
 import { AUFBEWAHRUNG, GRENZEN, loeschtAm, type Auftrag } from "@/lib/schule/typen";
 import { EINGABE, Feld, GEFAHR, KARTE, LEISE, Meldung, ZWEIT, anfrage, datumLang } from "../ui";
 import type { Aendere, Eingabe } from "./useAuftragBearbeiten";
 
-/** Raum wechseln: Aufgaben wandern zum Gegenstand an gleicher Stelle im neuen Raum */
+/** Raum wechseln: Aufgaben am Modell wandern zum Modell des neuen Raums, freie bleiben frei */
 function raumWechsel(x: Eingabe, raum: RoomId): Eingabe {
-  const alt = objekteVon(x.raum).map((o) => o.id);
-  const neu = objekteVon(raum).map((o) => o.id);
-  const ziel = (objekt: string) => {
-    if (neu.includes(objekt)) return objekt;
-    const i = Math.max(0, alt.indexOf(objekt));
-    return neu[i % neu.length];
-  };
+  const ziel = (objekt: string) => (objektIn(x.raum, objekt) === FREI ? FREI : MODELL[raum].spot);
   return { ...x, raum, aufgaben: x.aufgaben.map((t) => ({ ...t, objekt: ziel(t.objekt) })) };
 }
 

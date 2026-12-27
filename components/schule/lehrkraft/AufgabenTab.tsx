@@ -2,14 +2,14 @@
 
 /**
  * Aufgaben des Auftrags: je Aufgabe Operator, Bearbeitungsmedium (Raumansicht, Whiteboard, Modell),
- * Gegenstand im Raum, Arbeitsauftrag, freiwillig Titel und Tipp, Richtwert für die Länge und – für
+ * Gegenstand (nur Modell oder Frei, bei jedem Medium), Arbeitsauftrag, freiwillig Titel und Tipp, Richtwert für die Länge und – für
  * die Zielsprache – eine deutsche Hilfe, die Lernende mit „Auf Deutsch“ einblenden. Aufgaben lassen
  * sich selbst schreiben oder aus Lenguinis Aufgabenpool übernehmen. Lernende starten jede Aufgabe
  * im Projektmodus: links das Medium, rechts schreiben sie.
  */
 
 import { useState } from "react";
-import { MODELL, ausDemPool, nummernKurz, objekteVon } from "@/lib/schule/raum";
+import { FREI, MODELL, ausDemPool, nummernKurz, objektIn, objekteVon } from "@/lib/schule/raum";
 import { GRENZEN, istVollstaendig, type AuftragAufgabe, type Bearbeitung } from "@/lib/schule/typen";
 import { neueIdBrowser } from "@/lib/schule/id";
 import { roomById, type RoomTask } from "@/lib/situation-rooms/rooms";
@@ -37,8 +37,7 @@ export function AufgabenTab({ e, aendere }: { e: Eingabe; aendere: Aendere }) {
   const entferne = (i: number) => aendere((x) => ({ ...x, aufgaben: x.aufgaben.filter((_, j) => j !== i) }));
   const neu = () =>
     aendere((x) => {
-      const frei = objekte.find((o) => !x.aufgaben.some((t) => t.objekt === o.id)) ?? objekte[0];
-      return { ...x, aufgaben: [...x.aufgaben, { id: neueIdBrowser(), objekt: frei.id, titel: "", auftrag: "", tipp: "", bearbeitung: "text", woerter: 0, hilfe: null }] };
+      return { ...x, aufgaben: [...x.aufgaben, { id: neueIdBrowser(), objekt: FREI, titel: "", auftrag: "", tipp: "", bearbeitung: "text", woerter: 0, hilfe: null }] };
     });
   const [pool, setPool] = useState(false);
 
@@ -83,7 +82,7 @@ export function AufgabenTab({ e, aendere }: { e: Eingabe; aendere: Aendere }) {
         </p>
         <ol className="space-y-2">
           {objekte.map((o) => {
-            const nr = nummernKurz(e.aufgaben.flatMap((t, i) => (t.objekt === o.id ? [i + 1] : [])));
+            const nr = nummernKurz(e.aufgaben.flatMap((t, i) => (objektIn(e.raum, t.objekt) === o.id ? [i + 1] : [])));
             return (
               <li key={o.id} className={`${KARTE} list-none p-3`}>
                 <span className="flex items-center justify-between gap-2 font-semibold text-[#1C120C]">
@@ -100,7 +99,7 @@ export function AufgabenTab({ e, aendere }: { e: Eingabe; aendere: Aendere }) {
             );
           })}
         </ol>
-        <p className="text-[0.8rem]">Die Nummer zeigt, welche Aufgabe dort hängt – so steht sie auch im Raum. Mehrere Aufgaben am selben Gegenstand sind möglich. Gegenstände ohne Aufgabe bleiben zum Entdecken (Wörter, Texte).</p>
+        <p className="text-[0.8rem]">Jede Aufgabe hängt am Modell oder ist frei – bei jedem Bearbeitungsmedium. Die Nummer zeigt, welche Aufgaben am Modell hängen. Alle Aufgaben stehen für Lernende in der Aufgabenliste; die übrigen Gegenstände im Raum bleiben zum Entdecken (Wörter, Texte).</p>
         <p className="text-[0.8rem]">„Aufgabe beginnen“ führt Lernende in den Projektmodus: links das Bearbeitungsmedium (Raumansicht, Whiteboard oder {MODELL[e.raum].de}), rechts halten sie ihr Ergebnis schriftlich fest.</p>
       </aside>
     </div>
@@ -182,8 +181,8 @@ function AufgabeKarte({
             ))}
           </select>
         </Feld>
-        <Feld id={id("objekt")} label="Gegenstand im Raum">
-          <select id={id("objekt")} value={t.objekt} onChange={(ev) => setze((x) => ({ ...x, objekt: ev.target.value }))} className={EINGABE}>
+        <Feld id={id("objekt")} label="Gegenstand">
+          <select id={id("objekt")} value={objektIn(e.raum, t.objekt)} onChange={(ev) => setze((x) => ({ ...x, objekt: ev.target.value }))} className={EINGABE}>
             {objekte.map((o) => (
               <option key={o.id} value={o.id}>
                 {o.titel.de}

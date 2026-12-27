@@ -118,7 +118,7 @@ export function Aushang({ id }: { id: string }) {
               {[
                 "Namen oder Kürzel eingeben – keine E-Mail, kein Passwort.",
                 "Den Weiterarbeiten-Code notieren (für ein anderes Gerät oder später).",
-                "Raum betreten. Die Nummer der Aufgabe steht im Raum an ihrem Gegenstand.",
+                "Raum betreten. Alle Aufgaben stehen in der Aufgabenliste; „Aufgabe beginnen“ öffnet den Projektmodus.",
                 "Jede Aufgabe abgeben. Die Rückmeldung steht später unter demselben Link.",
               ].map((t, i) => (
                 <li key={i} className="flex gap-4">

@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { auftragEingabe, dateiOrdnung, login, modellStand, passwort, sauber, schuelerName, Ungueltig } from "../../lib/schule/pruefen";
-import { MEDIUM_VON, MODELL, RAUM_IDS, SPRACHEN, alsRaumAufgabe, ausDemPool, beispielAufgaben, objekteVon } from "../../lib/schule/raum";
+import { FREI, MEDIUM_VON, MODELL, RAUM_IDS, SPRACHEN, alsRaumAufgabe, ausDemPool, beispielAufgaben, objekteVon } from "../../lib/schule/raum";
 import { roomById } from "../../lib/situation-rooms/rooms";
 import { POOLS } from "../../lib/situation-rooms/pools";
 import { OPERATOREN } from "../../lib/situation-rooms/operatoren";
@@ -53,7 +53,10 @@ test("auftragEingabe: lehnt Ungültiges ab", () => {
   wirft(() => auftragEingabe(basis({ aufgaben: Array.from({ length: GRENZEN.aufgaben + 1 }, () => aufgabe()) })), "aufgaben");
   const a = aufgabe();
   wirft(() => auftragEingabe(basis({ aufgaben: [a, { ...a }] })), "Aufgabe 2");
-  wirft(() => auftragEingabe(basis({ aufgaben: [aufgabe({ objekt: "gibtsnicht" })] })), "Aufgabe 1");
+  // unbekannte und ältere Gegenstände werden „Frei“ (nur Modell oder Frei)
+  assert.equal(auftragEingabe(basis({ aufgaben: [aufgabe({ objekt: "gibtsnicht" })] })).aufgaben[0].objekt, FREI);
+  assert.equal(auftragEingabe(basis({ aufgaben: [aufgabe({ objekt: "skyline" })] })).aufgaben[0].objekt, FREI);
+  assert.equal(auftragEingabe(basis({ aufgaben: [aufgabe({ objekt: MODELL.zukunft.spot })] })).aufgaben[0].objekt, MODELL.zukunft.spot);
   wirft(() => auftragEingabe(basis({ aufgaben: [aufgabe({ id: "../../etc" })] })), "Aufgabe 1: ID");
   wirft(() => auftragEingabe(basis({ aufgaben: [aufgabe({ woerter: 99999 })] })), "Aufgabe 1: Wörter");
   // unvollständige Aufgaben gehen durch (nichts geht beim Schreiben verloren), gelten aber nicht als fertig – der Titel ist freiwillig
@@ -85,14 +88,16 @@ test("Lenguinis Beispielaufgaben bestehen die Prüfung – in jedem Raum und jed
         if (sprache === "de") assert.equal(t.hilfe, null);
         else assert.ok(t.hilfe?.auftrag, `${raum}/${sprache}: deutsche Hilfe fehlt`);
         assert.ok(t.operator, `${raum}/${sprache}: Operator fehlt`);
-        const rt = alsRaumAufgabe(t, sprache);
+        const rt = alsRaumAufgabe(t, sprache, raum);
         assert.equal(rt.id, t.id);
-        assert.equal(rt.spot, t.objekt);
+        assert.equal(rt.spot, t.objekt === FREI ? undefined : t.objekt);
+        // Aufgaben mit dem Modell hängen am Modell, die übrigen sind frei
+        assert.equal(t.objekt, t.bearbeitung === "modell" ? MODELL[raum].spot : FREI);
         assert.equal(rt.operator, t.operator);
         assert.equal(rt.medium, MEDIUM_VON[t.bearbeitung]);
       }
-      // das Modell steht an einem Gegenstand des Raums
-      assert.ok(objekteVon(raum).some((o) => o.id === MODELL[raum].spot) || raum === "job" || raum === "bestseller", `${raum}: Modell-Gegenstand`);
+      // genau zwei Gegenstände: das Modell und „Frei“
+      assert.deepEqual(objekteVon(raum).map((o) => o.id), [MODELL[raum].spot, FREI], `${raum}: Gegenstände`);
     }
 });
 

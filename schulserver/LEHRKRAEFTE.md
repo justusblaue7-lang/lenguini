@@ -40,7 +40,7 @@ Alles wird automatisch gespeichert. Oben rechts steht „Alle Änderungen gespei
 
 Je Auftrag sind bis zu **8 Aufgaben** möglich. Für jede Aufgabe legen Sie fest:
 
-- **Gegenstand im Raum:** Dort finden die Lernenden die Aufgabe. Im Raum steht die Nummer der Aufgabe am Gegenstand. Rechts sehen Sie, was an jedem Gegenstand zu entdecken ist und welche Aufgabe daran hängt. Mehrere Aufgaben am selben Gegenstand sind möglich.
+- **Gegenstand:** **Modell** oder **Frei**, bei jedem Bearbeitungsmedium. Am Modell trägt das Modell des Raums die Nummer der Aufgabe, und „Zur Aufgabe“ führt dorthin. Freie Aufgaben hängen an keinem Gegenstand. Alle Aufgaben stehen für Lernende in der Aufgabenliste.
 - **Bearbeitung:**
   - **Text:** Antwortfeld mit Wortzähler.
   - **Whiteboard:** eigenes Whiteboard je Aufgabe.
@@ -85,7 +85,7 @@ Unter **Teilen** finden Sie:
 1. Zeigen Sie den **QR-Code am Beamer** oder verteilen Sie den Aushang.
 2. Die Lernenden geben ihren **Vornamen oder ein Kürzel** ein. Dann wählen sie **Mein eigenes Gerät** oder, zum Beispiel auf Schul-iPads, **Schulgerät oder geteilt**.
 3. Sie notieren ihren **Weiterarbeiten-Code**, zum Beispiel ins Hausaufgabenheft. Damit geht es auf einem anderen Gerät oder zu Hause weiter.
-4. **Raum betreten:** Die Nummer der Aufgabe steht an ihrem Gegenstand. Wer in der Übersicht bei einer Aufgabe auf **Zur Aufgabe** tippt, steht im Raum gleich vor ihr. Gegenstände mit „Aa“ haben keine Aufgabe, dort gibt es Wörter und Texte zu entdecken. Unter „Projekt“ führt „Zur Aufgabe“ direkt hin; in der Zielsprache heißen die Knöpfe zum Beispiel „Project“ und „Go to the task“.
+4. **Raum betreten:** Alle Aufgaben stehen in der Aufgabenliste. Aufgaben am Modell tragen ihre Nummer am Modell; **Zur Aufgabe** führt dorthin. Gegenstände mit „Aa“ haben keine Aufgabe, dort gibt es Wörter und Texte zu entdecken. Unter „Projekt“ führt „Zur Aufgabe“ direkt hin; in der Zielsprache heißen die Knöpfe zum Beispiel „Project“ und „Go to the task“.
 5. Am Ende jede Aufgabe **abgeben**. Auf geteilten Geräten danach den Raum verlassen und auf der Übersichtsseite **Abmelden**. Das löscht die Daten vom Gerät.
 
 **Tipps:**

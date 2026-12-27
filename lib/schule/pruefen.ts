@@ -4,7 +4,7 @@
  */
 import type { RoomId } from "../situation-rooms/rooms";
 import type { TargetLang } from "../situation-rooms/vocab";
-import { istObjekt, RAUM_IDS, SPRACHEN } from "./raum";
+import { objektIn, RAUM_IDS, SPRACHEN } from "./raum";
 import { istOperator } from "../situation-rooms/operatoren";
 import { AUFBEWAHRUNG, GRENZEN, type AuftragAufgabe, type AuftragEingabe, type Bearbeitung, type DateiOrdnung, type Hilfe, type ModellStand, type Status } from "./typen";
 import { textNormal } from "./verlauf";
@@ -94,8 +94,8 @@ export function aufgabe(v: unknown, raum: RoomId, i: number, ids: Set<string>): 
   const aid = id(a.id, `${feld}: ID`);
   if (ids.has(aid)) throw new Ungueltig(feld, `${feld}: doppelte ID`);
   ids.add(aid);
-  const objekt = typeof a.objekt === "string" ? a.objekt : "";
-  if (!istObjekt(raum, objekt)) throw new Ungueltig(feld, `${feld}: Gegenstand wählen`);
+  // nur Modell oder „Frei“; Gegenstände älterer Aufträge werden zu „Frei“
+  const objekt = objektIn(raum, typeof a.objekt === "string" ? a.objekt : undefined);
   const bearbeitung = BEARBEITUNG.includes(a.bearbeitung as Bearbeitung) ? (a.bearbeitung as Bearbeitung) : "text";
   return {
     id: aid,

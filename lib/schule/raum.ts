@@ -17,14 +17,27 @@ export const SPRACHE_NAME: Record<TargetLang, string> = { en: "Englisch", fr: "F
 /** Das interaktive Modell jedes Raums (Name und Knopf auf Deutsch und Englisch, im Raum übersetzt) */
 export { MODELL };
 
-/** Gegenstände eines Raums, an die Aufgaben gehängt werden können */
+/** Aufgabe an keinem Gegenstand: Lernende finden sie in der Aufgabenliste, im Raum steht kein Marker */
+export const FREI = "frei";
+
+/**
+ * Die zwei Gegenstände je Raum, an die Aufgaben gehängt werden (für jedes Bearbeitungsmedium gleich):
+ * das Modell des Raums oder „Frei“ (an keinem Gegenstand).
+ */
 export function objekteVon(raum: RoomId) {
-  return roomById(raum).spots.map((s) => ({ id: s.id, titel: s.title, text: s.text }));
+  const m = MODELL[raum];
+  return [
+    { id: m.spot, titel: { de: `Modell · ${m.de}`, en: `Model · ${m.en}` }, text: { de: `Die Aufgabe hängt am ${m.de}; „Zeigen“ führt dorthin.`, en: `The task hangs at the ${m.en}.` } },
+    { id: FREI, titel: { de: "Frei", en: "Free" }, text: { de: "An keinem Gegenstand – Lernende finden die Aufgabe in der Aufgabenliste.", en: "Not tied to an object – learners find the task in the task list." } },
+  ];
 }
 
 export function istObjekt(raum: RoomId, id: string) {
-  return roomById(raum).spots.some((s) => s.id === id);
+  return id === FREI || id === MODELL[raum].spot;
 }
+
+/** Gegenstand einer (auch älteren) Aufgabe: das Modell bleibt, alles andere wird „Frei“ */
+export const objektIn = (raum: RoomId, id: string | undefined) => (id === MODELL[raum].spot ? id : FREI);
 
 /** Nummern der Aufgaben an einem Gegenstand, kurz für den Marker: „2“, „1·3“, „1–3“ */
 export function nummernKurz(n: number[]): string {
@@ -43,15 +56,14 @@ export const BEARBEITUNG_VON: Record<Medium, Bearbeitung> = { raum: "text", whit
 
 /**
  * Aufgabe aus Lenguinis Aufgabenpool als Auftragsaufgabe – in der Zielsprache, mit deutscher Hilfe,
- * mit Operator und Bearbeitungsmedium. Ohne eigenen Gegenstand hängt sie am Modell bzw. am ersten
- * Gegenstand des Raums (dort steht ihr Marker).
+ * mit Operator und Bearbeitungsmedium. Aufgaben mit dem Modell hängen am Modell, alle anderen sind „Frei“.
  */
 export function ausDemPool(raum: RoomId, task: RoomTask, sprache: TargetLang, id: string): AuftragAufgabe {
   const f = (k: "title" | "body" | "hint") => taskIn(raum, task, k, sprache);
   const de = (k: "title" | "body" | "hint") => taskIn(raum, task, k, sprache, true);
   const hilfe: Hilfe | null = sprache === "de" ? null : { titel: de("title"), auftrag: de("body"), tipp: de("hint") };
   const medium = mediumVon(raum, task);
-  const objekt = task.spot && istObjekt(raum, task.spot) ? task.spot : medium === "modell" && istObjekt(raum, MODELL[raum].spot) ? MODELL[raum].spot : objekteVon(raum)[0].id;
+  const objekt = task.spot === MODELL[raum].spot || medium === "modell" ? MODELL[raum].spot : FREI;
   return { id, objekt, titel: f("title"), auftrag: f("body"), tipp: f("hint"), bearbeitung: BEARBEITUNG_VON[medium], woerter: 0, hilfe, ...(task.operator ? { operator: task.operator } : {}) };
 }
 
@@ -72,11 +84,12 @@ export function beispielAufgaben(raum: RoomId, sprache: TargetLang, neueId: () =
  * es/fr fällt taskIn darauf zurück) und „Auf Deutsch“ das `de`-Feld – also die deutsche Hilfe,
  * sonst wieder der Text der Lehrkraft.
  */
-export function alsRaumAufgabe(a: AuftragAufgabe, sprache: TargetLang): RoomTask {
+export function alsRaumAufgabe(a: AuftragAufgabe, sprache: TargetLang, raum: RoomId): RoomTask {
   const de = (k: keyof Hilfe, haupt: string) => (sprache === "de" ? haupt : a.hilfe?.[k]?.trim() || haupt);
   return {
     id: a.id,
-    spot: a.objekt,
+    // nur das Modell ist ein Gegenstand; „Frei“ und Gegenstände älterer Aufträge: ohne Marker
+    spot: objektIn(raum, a.objekt) === FREI ? undefined : a.objekt,
     title: { de: de("titel", a.titel), en: a.titel },
     body: { de: de("auftrag", a.auftrag), en: a.auftrag },
     hint: { de: de("tipp", a.tipp), en: a.tipp },
