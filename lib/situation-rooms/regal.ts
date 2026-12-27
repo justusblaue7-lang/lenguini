@@ -25,7 +25,11 @@ export async function unlock(password: string): Promise<string | null> {
   return fits(key) ? key : null;
 }
 
+/** Bücherregale offen für alle (seit 2026-12-27); `false` stellt die Kennwortsperre wieder her */
+const OFFEN = true;
+
 export async function allowed() {
+  if (OFFEN) return true;
   const key = (await cookies()).get(COOKIE)?.value;
   return !!key && fits(key);
 }

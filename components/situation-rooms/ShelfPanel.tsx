@@ -22,7 +22,8 @@ export interface ShelfDoc {
 
 type State = { kind: "loading" } | { kind: "ok"; files: ShelfDoc[] } | { kind: "error" } | { kind: "locked" };
 
-const title = (name: string) => name.replace(/\.pdf$/i, "").replace(/[_]+/g, " ");
+// macOS speichert „10/11“ im Dateinamen als „10:11“; doppelte Endungen („.pdf.pdf“) fallen weg
+const title = (name: string) => name.replace(/(\.pdf)+$/i, "").replace(/[_]+/g, " ").replace(/:/g, "/");
 
 export function ShelfPanel({ roomId, docs, onRead, onClose, eingebettet = false }: { roomId: RoomId; /** Material eines Auftrags (Schulserver) statt des Lenguini-Regals */ docs?: ShelfDoc[]; onRead: (doc: ShelfDoc) => void; onClose: () => void; /** Projektmodus: füllt das linke Feld, ohne Schließen */ eingebettet?: boolean }) {
   const t = useRoomT();
@@ -120,7 +121,7 @@ export function ShelfPanel({ roomId, docs, onRead, onClose, eingebettet = false 
                   PDF
                 </span>
                 <button type="button" onClick={() => onRead(d)} className="min-w-0 flex-1 text-left">
-                  <span className="block truncate text-[0.92rem] font-semibold leading-snug text-[#1C120C] hover:text-[#C65220]">{title(d.name)}</span>
+                  <span className="line-clamp-2 break-words text-[0.92rem] font-semibold leading-snug text-[#1C120C] hover:text-[#C65220]">{title(d.name)}</span>
                   {meta(d) && <span className="block text-[0.74rem] text-[#1C120C]/45">{meta(d)}</span>}
                 </button>
                 <button type="button" onClick={() => onRead(d)} className="shrink-0 rounded-[2px] bg-[#F26A21] px-3 py-1.5 text-[0.76rem] font-semibold text-white hover:bg-[#C65220]">

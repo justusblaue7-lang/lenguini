@@ -2,7 +2,7 @@
  * Bücherregale der Situation Rooms: stellt die PDFs aus dem Projektordner „Bücherregale“ auf die Seite.
  * PDF in „Bücherregal - <Raum>“ legen, veröffentlichen – fertig. Reihenfolge = Dateiname.
  * Läuft vor jedem Build und Dev-Start; Ausgabe regal-build (nicht eingecheckt, Namen ohne Umlaute);
- * von dort gibt sie nur app/api/regal heraus, nach Eingabe des Kennworts.
+ * von dort gibt sie app/api/regal heraus (Kennwortsperre abschaltbar in lib/situation-rooms/regal.ts).
  */
 import fs from "fs";
 import path from "path";
