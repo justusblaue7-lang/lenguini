@@ -659,27 +659,22 @@ export async function shrinkImage(file: Blob, max = 1280): Promise<{ src: string
 }
 
 // ---------------------------------------------------------------------------
-// Feynman: freie Assoziationen – das Thema des Raums in der Mitte, ringsum leere Blasen
+// Feynman: freie Assoziationen – eine leere Mittelblase (oder ein vorgegebenes Thema), vier Pfade ab
 // ---------------------------------------------------------------------------
 
-export const FEYNMAN_TOPIC: Record<string, [string, string]> = {
-  job: ["Mein idealer Job", "My ideal job"],
-  frieden: ["Sportstätten in Lengione", "Sports facilities in Lengione"],
-  zukunft: ["Lengione 2050", "Lengione 2050"],
-  bestseller: ["Meine Geschichte", "My story"],
-  studio: ["Meine Serie", "My series"],
-  business: ["Meine Produktidee", "My product idea"],
-};
-
+/**
+ * Mittelblase und vier leere Blasen, je mit einem Pfad zur Mitte. Die Mitte ist leer – außer eine
+ * Lehrkraft (Whiteboard-Vorlage) oder der Verlag (Hauptfigur, Orte, Themen) gibt ein Thema vor.
+ */
 export function feynmanItems(room: string, cx: number, cy: number, t: (de: string, en: string) => string, portrait = false, topicOverride?: [string, string]): BoardItem[] {
-  const topic = topicOverride ?? FEYNMAN_TOPIC[room] ?? FEYNMAN_TOPIC.business;
-  const center = makeNode("ellipse", cx, cy, { w: 300, h: 150, fill: "orange", text: t(...topic), size: "l", bold: true, topic: true });
-  const fills: ColorId[] = ["yellow", "blue", "green", "pink", "yellow", "blue"];
+  void room;
+  const center = makeNode("ellipse", cx, cy, { w: 300, h: 150, fill: "orange", text: topicOverride ? t(...topicOverride) : "", size: "l", bold: true, topic: true });
+  const fills: ColorId[] = ["yellow", "blue", "green", "pink"];
   const out: BoardItem[] = [center];
-  // sechs leere Blasen auf einer Ellipse um die Mitte – im Hochformat (Handy) stehend
-  const [rx, ry, off] = portrait ? [200, 400, 0] : [470, 250, Math.PI / 6];
-  for (let i = 0; i < 6; i++) {
-    const a = -Math.PI / 2 + (i * Math.PI * 2) / 6 + off;
+  // vier Blasen schräg um die Mitte (oben links, oben rechts, unten rechts, unten links) – im Hochformat enger und höher
+  const [rx, ry] = portrait ? [170, 330] : [420, 230];
+  for (let i = 0; i < 4; i++) {
+    const a = -Math.PI * 0.75 + (i * Math.PI) / 2;
     const n = makeNode("pill", cx + Math.cos(a) * rx, cy + Math.sin(a) * ry, { w: portrait ? 190 : 230, h: 80, fill: fills[i], text: "" });
     out.push(n, makeEdge(center.id, n.id, { color: "ink" }));
   }

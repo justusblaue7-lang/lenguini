@@ -78,7 +78,7 @@ interface Props {
   /** Zeile über dem Titel (Standard: „Whiteboard“) */
   kicker?: string;
   t: (de: string, en: string) => string;
-  /** Thema in der Mitte der Feynman-Vorlage (sonst das des Raums) */
+  /** Thema in der Mitte der Feynman-Vorlage (sonst bleibt die Mitte leer) */
   topic?: [string, string];
   /** leeres Board gleich mit der Feynman-Vorlage öffnen */
   autoFeynman?: boolean;
@@ -514,7 +514,7 @@ export function Whiteboard({ roomId, boardId, letter, title, kicker, t, topic, a
     [commit],
   );
 
-  // Feynman: das Thema in der Mitte, ringsum leere Blasen für freie Assoziationen
+  // Feynman: leere Mitte (oder das vorgegebene Thema), vier Pfade zu leeren Blasen für freie Assoziationen
   const startFeynman = useCallback(() => {
     const [cx, cy] = centerWorld();
     const st = stageRef.current?.getBoundingClientRect();

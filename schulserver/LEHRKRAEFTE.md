@@ -41,11 +41,11 @@ Alles wird automatisch gespeichert. Oben rechts steht „Alle Änderungen gespei
 Je Auftrag sind bis zu **8 Projekte** möglich. Sie sehen immer ein Projekt; oben wechseln Sie mit **Projekt 1, Projekt 2 …**, unten legen Sie mit **+ Projekt** ein neues an. Für jedes Projekt legen Sie fest:
 
 - **Operator** und **Gegenstand:** **Modell** oder **Frei**. Am Modell trägt das Modell des Raums die Nummer des Projekts, und „Zur Aufgabe“ führt dorthin. Freie Projekte hängen an keinem Gegenstand. Alle Projekte stehen für Lernende in der Aufgabenliste.
-- **Titel und Arbeitsauftrag in der Zielsprache**, dazu optional ein **Tipp von Lenguini** und ein **Richtwert Wörter**.
+- **Arbeitsauftrag in der Zielsprache**, dazu optional ein **Titel**, ein **Bearbeitungshinweis** und ein **Richtwert Wörter**.
 
 Womit die Lernenden ihr Ergebnis festhalten, wählen sie selbst: Im Projektmodus stehen alle Werkzeuge des Auftrags offen (Raumansicht, Whiteboard, Modell, Recall, Bücherregal), dazu das Schreibfeld.
 
-**Projekt ausprobieren:** Rechts neben dem Projekt läuft das Projekttool, etwas verkleinert, genau so, wie Lernende es sehen. Sie können Werkzeuge wechseln, das Modell bedienen und schreiben, ohne den Raum zu betreten. Dort wird nichts gespeichert. Änderungen am Projekt erscheinen nach **Neu laden**.
+**Projekt ausprobieren:** Rechts neben dem Projekt öffnet **Projekt-Modell** das Projekttool, etwas verkleinert, genau so, wie Lernende es sehen. Mit **Schließen** schließen Sie es wieder, damit der Editor flüssig bleibt. Sie können Werkzeuge wechseln, das Modell bedienen und schreiben, ohne den Raum zu betreten. Dort wird nichts gespeichert. Änderungen am Projekt erscheinen nach **Neu laden**.
 
 Sie können in Ruhe vorbereiten, auch wenn der Link schon verteilt ist: Ein Projekt erscheint bei den Lernenden erst, wenn der **Arbeitsauftrag** ausgefüllt ist.
 

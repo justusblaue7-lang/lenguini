@@ -2,9 +2,10 @@
 
 /**
  * Projekte des Auftrags – immer eines im Blick: Operator, Gegenstand (Modell oder Frei),
- * Arbeitsauftrag, freiwillig Titel und Tipp, Richtwert für die Länge. Womit Lernende ihr Ergebnis
+ * Arbeitsauftrag, optional Titel, Bearbeitungshinweis und Richtwert für die Länge. Womit Lernende ihr Ergebnis
  * festhalten, wählen sie im Projektmodus selbst (alle Werkzeuge des Auftrags stehen offen). Rechts
- * das Projekttool zum Ausprobieren: die Vorschau des Auftrags, direkt im Projektmodus dieses Projekts.
+ * das Projekttool zum Ausprobieren (erst auf „Projekt-Modell“): die Vorschau des Auftrags, direkt im
+ * Projektmodus dieses Projekts.
  */
 
 import { useEffect, useRef, useState } from "react";
@@ -15,7 +16,7 @@ import { roomById, type RoomTask } from "@/lib/situation-rooms/rooms";
 import { AFB_NAME, OPERATOREN, OPERATOR_IDS, istOperator, nachOperator, projekteVon } from "@/lib/situation-rooms/operatoren";
 import { usePool } from "@/lib/situation-rooms/pool-laden";
 import { taskIn } from "@/lib/situation-rooms/task-lang";
-import { EINGABE, Feld, GEFAHR, KARTE, LEISE, TEXTFELD, ZWEIT } from "../ui";
+import { EINGABE, Feld, GEFAHR, HAUPT, KARTE, LEISE, TEXTFELD, ZWEIT } from "../ui";
 import type { Aendere, Eingabe, Stand } from "./useAuftragBearbeiten";
 
 export function AufgabenTab({ e, aendere, code, stand }: { e: Eingabe; aendere: Aendere; code: string; stand: Stand }) {
@@ -45,6 +46,8 @@ export function AufgabenTab({ e, aendere, code, stand }: { e: Eingabe; aendere: 
     setAktiv(e.aufgaben.length);
   };
   const [pool, setPool] = useState(false);
+  // das Projekttool (ein ganzer Raum) läuft nur, solange es geöffnet ist – sonst bremst es den Editor
+  const [probeAuf, setProbeAuf] = useState(false);
 
   return (
     <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)]">
@@ -85,14 +88,26 @@ export function AufgabenTab({ e, aendere, code, stand }: { e: Eingabe; aendere: 
       </div>
 
       <aside aria-label="Projekttool ausprobieren" className="lg:sticky lg:top-6 lg:self-start">
-        {t ? <ProjektProbe key={t.id} code={code} t={t} nr={i + 1} stand={stand} /> : <p className="text-[0.88rem] leading-6 text-[#1C120C]/60">Sobald es ein Projekt gibt, können Sie hier das Projekttool ausprobieren.</p>}
+        {!t ? (
+          <p className="text-[0.88rem] leading-6 text-[#1C120C]/60">Sobald es ein Projekt gibt, können Sie hier das Projekttool ausprobieren.</p>
+        ) : probeAuf ? (
+          <ProjektProbe key={t.id} code={code} t={t} nr={i + 1} stand={stand} onZu={() => setProbeAuf(false)} />
+        ) : (
+          <div className={`${KARTE} p-5`}>
+            <p className="font-semibold text-[#1C120C]">Projekt {i + 1} ausprobieren</p>
+            <p className="mt-1 text-[0.84rem] leading-5 text-[#1C120C]/65">Öffnet das Projekttool so, wie Lernende es sehen: Werkzeuge wählen, das Modell bedienen, schreiben – ohne in den Raum zu gehen. Hier wird nichts gespeichert.</p>
+            <button type="button" onClick={() => setProbeAuf(true)} className={`${HAUPT} mt-4`}>
+              Projekt-Modell
+            </button>
+          </div>
+        )}
       </aside>
     </div>
   );
 }
 
 /** Das Projekttool, etwas verkleinert: die Vorschau des Auftrags, direkt im Projektmodus dieses Projekts */
-function ProjektProbe({ code, t, nr, stand }: { code: string; t: AuftragAufgabe; nr: number; stand: Stand }) {
+function ProjektProbe({ code, t, nr, stand, onZu }: { code: string; t: AuftragAufgabe; nr: number; stand: Stand; onZu: () => void }) {
   const K = 0.8;
   const box = useRef<HTMLDivElement>(null);
   const [mass, setMass] = useState<{ w: number; h: number } | null>(null);
@@ -114,11 +129,16 @@ function ProjektProbe({ code, t, nr, stand }: { code: string; t: AuftragAufgabe;
     <div>
       <div className="flex items-center justify-between gap-3">
         <p className="font-semibold text-[#1C120C]">Projekt {nr} ausprobieren</p>
-        <button type="button" onClick={() => setLaden((x) => x + 1)} disabled={!an || stand !== "gespeichert"} className={LEISE}>
-          Neu laden
-        </button>
+        <span className="flex items-center gap-1">
+          <button type="button" onClick={() => setLaden((x) => x + 1)} disabled={!an || stand !== "gespeichert"} className={LEISE}>
+            Neu laden
+          </button>
+          <button type="button" onClick={onZu} className="h-9 rounded-[2px] border border-[#1C120C]/20 bg-white px-3 text-[0.85rem] font-semibold text-[#1C120C] hover:border-[#1C120C]/45">
+            Schließen
+          </button>
+        </span>
       </div>
-      <p className="mt-1 text-[0.8rem] leading-5 text-[#1C120C]/60">So arbeiten Lernende an diesem Projekt: Werkzeuge wählen, ausprobieren, Ergebnis festhalten. Hier wird nichts gespeichert. Änderungen am Projekt erscheinen nach „Neu laden“.</p>
+      <p className="mt-1 text-[0.8rem] leading-5 text-[#1C120C]/60">So arbeiten Lernende an diesem Projekt. Hier wird nichts gespeichert. Änderungen am Projekt erscheinen nach „Neu laden“.</p>
       <div ref={box} className="relative mt-3 h-[min(44rem,calc(100vh-9rem))] overflow-hidden rounded-[2px] border border-[#1C120C]/15 bg-[#F7F3EE]">
         {an && mass ? (
           <iframe
@@ -216,17 +236,17 @@ function ProjektKarte({
       </div>
 
       <div className="mt-4 space-y-4">
-        <Feld id={id("titel")} label={`Titel (freiwillig, ${e.sprache === "de" ? "Deutsch" : "in der Zielsprache"})`}>
+        <Feld id={id("titel")} label="Titel">
           <input id={id("titel")} lang={e.sprache} value={t.titel} onChange={(ev) => setze((x) => ({ ...x, titel: ev.target.value }))} maxLength={GRENZEN.aufgabeTitel} className={EINGABE} />
         </Feld>
         <Feld id={id("auftrag")} label="Arbeitsauftrag">
           <textarea id={id("auftrag")} lang={e.sprache} value={t.auftrag} onChange={(ev) => setze((x) => ({ ...x, auftrag: ev.target.value }))} maxLength={GRENZEN.aufgabeAuftrag} rows={5} className={TEXTFELD} />
         </Feld>
-        <div className="grid gap-4 sm:grid-cols-[1fr_9rem]">
-          <Feld id={id("tipp")} label="Tipp von Lenguini (freiwillig)">
+        <div className="grid gap-4 sm:grid-cols-[1fr_12rem]">
+          <Feld id={id("tipp")} label="Bearbeitungshinweis (optional)">
             <textarea id={id("tipp")} lang={e.sprache} value={t.tipp} onChange={(ev) => setze((x) => ({ ...x, tipp: ev.target.value }))} maxLength={GRENZEN.aufgabeTipp} rows={2} className={TEXTFELD} />
           </Feld>
-          <Feld id={id("woerter")} label="Richtwert Wörter">
+          <Feld id={id("woerter")} label="Richtwert Wörter (optional)">
             <input id={id("woerter")} type="number" inputMode="numeric" min={0} max={GRENZEN.woerter} value={t.woerter || ""} placeholder="0" onChange={(ev) => setze((x) => ({ ...x, woerter: Math.max(0, Math.min(GRENZEN.woerter, Math.round(Number(ev.target.value) || 0))) }))} className={EINGABE} />
           </Feld>
         </div>
