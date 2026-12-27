@@ -83,6 +83,10 @@ export interface PlanData {
 type Mode = "explore" | "customize";
 
 const EYE = 1.62;
+/** Untergrenze der Auflösung (Pixel je CSS-Pixel), wenn ein Rechner nicht mitkommt */
+const MIN_DPR = 0.55;
+/** höchstens so viele Bildpunkte je Bild und Stufe – darüber sinkt die Auflösung von selbst */
+const PIXEL_BUDGET: Record<"phone" | "mid" | "high", number> = { phone: 1.8e6, mid: 2.1e6, high: 4.2e6 };
 const MOODS: Record<LightId, Mood> = {
   morgen: { elev: 0.3, az: -0.35, sun: "#ffe0bd", si: 5.5, sky: "#e8eef5", ground: "#ddd0bf", hi: 3.0, bulb: 1.6, glass: "#fdf8f0", gi: 2.6, exp: 1.35, lamp: 0 },
   mittag: { elev: 0.82, az: 0.05, sun: "#fff5e8", si: 6.2, sky: "#f1f2f3", ground: "#e2d6c6", hi: 3.2, bulb: 1.6, glass: "#ffffff", gi: 2.8, exp: 1.35, lamp: 0 },
@@ -143,7 +147,7 @@ interface Loaded {
   city: CityState | null;
   moodHooks: ((id: LightId) => void)[];
   /** Kamerabilder für Monitore (siehe RoomCtx.feed) */
-  feeds: { rt: THREE.WebGLRenderTarget; cam: THREE.PerspectiveCamera; hide: THREE.Object3D[] }[];
+  feeds: { rt: THREE.WebGLRenderTarget; cam: THREE.PerspectiveCamera; hide: THREE.Object3D[]; screens?: THREE.Mesh[]; stale?: boolean }[];
   /** Filmset (nur Raum E) */
   film: FilmStage | null;
   /** weitere Figuren (z. B. Legerio, der Verleger) */
@@ -255,6 +259,11 @@ export class RoomViewer {
   private regN = 999;
   private frameNo = 0;
   private feedsDirty = false;
+  /** nur die Darsteller bewegen sich: Monitore mit Fernsehtakt nachziehen statt in jedem Bild */
+  private feedsAnim = false;
+  private feedsAt = 0;
+  private feedFrustum = new THREE.Frustum();
+  private feedMat = new THREE.Matrix4();
   private maxAccum = 24;
   private tutorBubble: HTMLElement | null = null;
   private citySel: string | null = null;
@@ -588,6 +597,8 @@ export class RoomViewer {
     this.scene.add(root);
     const loaded: Loaded = { id, def, root, spots, movables, added: new Map(), arts, signs, boards, rects, levels, wall, floor, accent, glass, bulb, lamps, look: null, place: { name: placeName }, tiger: null, tutor: tutorSpec, city: null, moodHooks, feeds, film: filmBox.s, figures: [], covers, maps, kompass, t };
     this.room = loaded;
+    this.roomAt = performance.now();
+    this.speed.length = 0;
     loadedRef = loaded;
     this.aimSun(def);
     const far = def.far ?? FAR;
@@ -852,16 +863,48 @@ export class RoomViewer {
   }
 
   /** Kamerabilder für die Monitore zeichnen (nur nach Änderungen). */
-  private renderFeeds() {
+  /** Ist ein Monitor dieses Kamerabilds gerade im Blick? (sonst muss es nicht gezeichnet werden) */
+  private feedSeen(f: Loaded["feeds"][number]) {
+    const r = this.room;
+    if (!r) return false;
+    if (!f.screens) {
+      const tex = f.rt.texture;
+      const found: THREE.Mesh[] = [];
+      r.root.traverse((o) => {
+        const m = (o as THREE.Mesh).material;
+        if (!(o as THREE.Mesh).isMesh || !m) return;
+        for (const x of Array.isArray(m) ? m : [m]) {
+          const mm = x as THREE.MeshStandardMaterial;
+          if (mm.map === tex || mm.emissiveMap === tex) found.push(o as THREE.Mesh);
+        }
+      });
+      f.screens = found;
+    }
+    if (!f.screens.length || this.filmOn) return true;
+    this.feedMat.multiplyMatrices(this.camera.projectionMatrix, this.camera.matrixWorldInverse);
+    this.feedFrustum.setFromProjectionMatrix(this.feedMat);
+    return f.screens.some((m) => m.visible && this.feedFrustum.intersectsObject(m));
+  }
+
+  private renderFeeds(now = performance.now()) {
     const r = this.room;
     this.feedsDirty = false;
+    this.feedsAnim = false;
+    this.feedsAt = now;
     if (!r || !r.feeds.length) return;
+    // nur Monitore im Blick zeichnen; die anderen holen nach, sobald sie ins Bild kommen
+    const todo = r.feeds.filter((f) => {
+      const seen = this.feedSeen(f);
+      f.stale = !seen;
+      return seen;
+    });
+    if (!todo.length) return;
     const ren = this.pipe.renderer;
     const prevBg = this.scene.background;
     this.scene.background = null;
     WIN.uWinOn.value = 0;
     ren.setClearColor(this.scene.fog ? (this.scene.fog as THREE.Fog).color : new THREE.Color("#1a1512"), 1);
-    for (const f of r.feeds) {
+    for (const f of todo) {
       f.hide.forEach((o) => (o.visible = false));
       ren.setRenderTarget(f.rt);
       ren.render(this.scene, f.cam);
@@ -2530,7 +2573,7 @@ export class RoomViewer {
     if (!this.room || this.suspended || this.lost) return;
     if (this.envDirty && !this.tween && this.vel.lengthSq() < 0.01) this.captureEnv();
     if (this.sweepPending) this.sweepRender();
-    if (this.feedsDirty) this.renderFeeds();
+    if (this.feedsDirty || ((this.feedsAnim || this.room.feeds.some((f) => f.stale)) && now - this.feedsAt > 66)) this.renderFeeds(now);
     const active = this.update(dt, now);
     // Berufskompass: Nadel schwingt ein, Lenguini dreht sich
     if (this.kompassStep(dt)) this.dirty = true;
@@ -2540,7 +2583,8 @@ export class RoomViewer {
     const film = this.room.film;
     if (film && !document.hidden) {
       const fu = film.update(dt, now, this.eye, this.camera);
-      if (fu.cam || fu.anim) this.feedsDirty = true;
+      if (fu.cam) this.feedsDirty = true;
+      else if (fu.anim) this.feedsAnim = true;
       if (fu.cam) this.dirty = true;
       filmAnim = fu.anim;
     }
@@ -2569,7 +2613,7 @@ export class RoomViewer {
     const moved = !this.camera.matrixWorld.equals(this.lastMatrix) || this.camera.fov !== this.lastFov;
     if (active || moved) {
       this.lastActive = now;
-      this.watchSpeed(interval);
+      this.watchSpeed(interval, now);
       this.renderSteady();
     } else if (this.win.pending) {
       // Möbel verschoben oder Stimmung gewechselt: Schattenkarten des Fensterlichts nachziehen,
@@ -2654,6 +2698,7 @@ export class RoomViewer {
   private steady = { win: true, ao: 0, dpr: 2 };
   private lastFov = 0;
   private speed: number[] = [];
+  private roomAt = 0;
 
   /** Gespeicherte Stufe (ein Gerät, das einmal zu langsam war, startet gleich passend) */
   private initSteady() {
@@ -2663,33 +2708,43 @@ export class RoomViewer {
     // Auflösung gedeckelt: schnelle Rechner 1,25 (Retina sonst 2), schwächere 1, Handys 1,5 (kleine Fläche)
     this.steady = { win: false, ao: 0, dpr: q.tier === "high" ? 1.25 : q.tier === "mid" ? 1 : 1.5 };
     try {
-      const s = JSON.parse(localStorage.getItem(`sr-speed-${q.tier}`) ?? "null") as { win?: boolean; dpr?: number } | null;
-      if (s && typeof s.dpr === "number") this.steady = { ...this.steady, win: this.steady.win && s.win !== false, dpr: Math.min(this.steady.dpr, Math.max(1, s.dpr)) };
+      const s = JSON.parse(localStorage.getItem(`sr-speed-${q.tier}`) ?? "null") as { win?: boolean; dpr?: number; t?: number } | null;
+      // nach zwei Wochen neu messen (Treiber, Netzteil, anderer Bildschirm)
+      const fresh = s && typeof s.t === "number" && Date.now() - s.t < 14 * 864e5;
+      if (s && fresh && typeof s.dpr === "number") this.steady = { ...this.steady, win: this.steady.win && s.win !== false, dpr: Math.min(this.steady.dpr, Math.max(MIN_DPR, s.dpr)) };
     } catch {
       // ohne Speicher: Grundeinstellung
     }
   }
 
   /**
-   * Bildtakt beim Gehen beobachten. Bleibt er dauerhaft unter etwa 48 Bildern je Sekunde, geht die
-   * Darstellung einmalig eine Stufe zurück (erst das Fensterlicht, dann die Auflösung) – nie hin und her.
+   * Bildtakt beim Gehen beobachten (je 40 Bilder). Liegt er unter etwa 46 Bildern je Sekunde, sinkt
+   * die Auflösung im Verhältnis zur fehlenden Zeit – in einem Schritt dorthin, wo es flüssig wird,
+   * statt in vielen kleinen (jeder Wechsel ist ein sichtbarer Sprung). Nur abwärts, nie hin und her;
+   * schwache Rechner landen so nach ein bis zwei Sekunden bei bis zu 0,55 Pixeln je CSS-Pixel.
    */
-  private watchSpeed(interval: number) {
-    if (!(interval > 4 && interval < 250)) return;
+  private watchSpeed(interval: number, now: number) {
+    if (!(interval > 4 && interval < 1000)) return;
+    // die erste Sekunde nach dem Laden zählt nicht (Shader, Texturen)
+    if (now - this.roomAt < 1200) return;
     this.speed.push(interval);
-    if (this.speed.length < 90) return;
-    const med = [...this.speed].sort((a, b) => a - b)[45];
+    // 40 Bilder – auf sehr langsamen Rechnern reicht eine gute Sekunde (mindestens 8 Bilder)
+    const sum = this.speed.reduce((a, b) => a + b, 0);
+    if (this.speed.length < 40 && !(this.speed.length >= 8 && sum > 1200)) return;
+    const med = [...this.speed].sort((a, b) => a - b)[this.speed.length >> 1];
     this.speed.length = 0;
-    if (med < 21) return;
-    if (this.steady.win && quality().tier !== "high") this.steady.win = false;
-    else if (this.steady.dpr > 1) {
-      this.steady.dpr = Math.max(1, this.steady.dpr - 0.25);
-      this.cssW = 0;
-      this.resize();
-    } else if (this.steady.win) this.steady.win = false;
-    else return;
+    // unter ~46 Bildern je Sekunde (50-Hz-Bildschirme liefern genau 20 ms – das ist flüssig)
+    if (med < 21.5) return;
+    const cur = this.pipe.dpr;
+    if (cur <= MIN_DPR + 0.01) return;
+    // Rechenzeit wächst mit der Pixelzahl: Zielfläche ≈ 15 ms / gemessene Zeit, Seitenlänge = Wurzel
+    const k = Math.max(0.6, Math.min(0.88, Math.sqrt(15 / med)));
+    const next = Math.max(MIN_DPR, Math.floor(cur * k * 20) / 20);
+    this.steady.dpr = next;
+    this.cssW = 0;
+    this.resize();
     try {
-      localStorage.setItem(`sr-speed-${quality().tier}`, JSON.stringify({ win: this.steady.win, dpr: this.steady.dpr }));
+      localStorage.setItem(`sr-speed-${quality().tier}`, JSON.stringify({ win: this.steady.win, dpr: next, t: Date.now() }));
     } catch {
       // ohne Speicher
     }
@@ -2844,7 +2899,11 @@ export class RoomViewer {
     // DPR × Zoom – nie mehr Pixel rechnen, als der Bildschirm hat (auch unter 1 CSS-Pixel je Pixel)
     const zoom = window.visualViewport?.scale ?? 1;
     // gedeckelt je Gerät (Retina rechnet mit 1,5 statt 2: flüssig statt gestochen, Kanten glättet MSAA)
-    const dpr = Math.min(this.steady.dpr, Math.max(0.5, (window.devicePixelRatio || 1) * Math.min(1, zoom)));
+    let dpr = Math.min(this.steady.dpr, Math.max(0.5, (window.devicePixelRatio || 1) * Math.min(1, zoom)));
+    // große Bildschirme: höchstens so viele Bildpunkte, wie die Stufe flüssig schafft (4K-Monitor am
+    // Schullaptop rechnet sonst die drei- bis vierfache Fläche)
+    const budget = PIXEL_BUDGET[quality().tier];
+    if (w * h * dpr * dpr > budget) dpr = Math.max(MIN_DPR, Math.sqrt(budget / (w * h)));
     this.pipe.setSize(w, h, dpr);
     this.camera.aspect = w / h;
     // Hochformat: die Breite des Blicks bleibt wie im Querformat (62° waagrecht), statt den Raum
