@@ -6,8 +6,10 @@
  */
 
 import Link from "next/link";
-import type { ReactNode } from "react";
+import type { ImgHTMLAttributes, ReactNode } from "react";
 import { ruheKopf } from "@/lib/schule/nutzung";
+import { DEMO } from "@/lib/schule/demo/schalter";
+import { useSchulDatei } from "@/lib/schule/demo/url";
 
 export const KNOPF = "inline-flex h-12 items-center justify-center gap-2 rounded-[2px] px-5 text-[0.95rem] font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-55";
 export const HAUPT = `${KNOPF} bg-[#F26A21] text-white hover:bg-[#C65220]`;
@@ -65,6 +67,18 @@ export function SchulRahmen({
   };
   return (
     <div className="flex min-h-screen flex-col bg-[#F6F1EA] text-[#1C120C]">
+      {DEMO && (
+        <div className="border-b border-[#B8400E]/20 bg-[#FFF4EA] text-[0.8rem] leading-5 text-[#7A2E0E]">
+          <div className={`mx-auto flex flex-wrap items-center justify-between gap-x-4 gap-y-1 px-5 py-2 ${breit ? "max-w-6xl" : "max-w-3xl"}`}>
+            <span>
+              <strong className="font-semibold">Test-Server</strong> · läuft nur in diesem Browser, nichts wird an Lenguini übertragen
+            </span>
+            <Link href="/bildungsinstitutionen" onNavigate={link} className="font-semibold text-[#8F3A1F] hover:underline">
+              Zurück zu „Für Lehrkräfte“
+            </Link>
+          </div>
+        </div>
+      )}
       <header className="border-b border-[#1C120C]/10 bg-[#FFFBF6]">
         <div className={`mx-auto flex items-center justify-between gap-4 px-5 py-3 ${breit ? "max-w-6xl" : "max-w-3xl"}`}>
           <Link href="/" onNavigate={link} className="flex min-w-0 items-center gap-2.5">
@@ -80,7 +94,7 @@ export function SchulRahmen({
       <main className={`mx-auto w-full flex-1 px-5 py-8 sm:py-10 ${breit ? "max-w-6xl" : "max-w-3xl"}`}>{children}</main>
       <footer className="border-t border-[#1C120C]/10 bg-[#FFFBF6]">
         <div className={`mx-auto flex flex-wrap items-center gap-x-5 gap-y-1 px-5 py-4 text-[0.8rem] text-[#1C120C]/55 ${breit ? "max-w-6xl" : "max-w-3xl"}`}>
-          <span>Lenguini Situation Rooms · Schulserver</span>
+          <span>Lenguini Situation Rooms · {DEMO ? "Test-Server" : "Schulserver"}</span>
           <Link href="/datenschutz" onNavigate={link} className="font-semibold text-[#8F3A1F] hover:underline">
             Datenschutz
           </Link>
@@ -90,6 +104,23 @@ export function SchulRahmen({
         </div>
       </footer>
     </div>
+  );
+}
+
+/** Bild vom Schulserver (Whiteboard einer Abgabe) – im Test-Server aus dem Browser */
+export function SchulBild({ src, alt, ...rest }: Omit<ImgHTMLAttributes<HTMLImageElement>, "src"> & { src: string; alt: string }) {
+  const url = useSchulDatei(src);
+  // eslint-disable-next-line @next/next/no-img-element -- Bild kommt geschützt vom Schulserver
+  return url ? <img src={url} alt={alt} {...rest} /> : <span role="img" aria-label={alt} className={`${rest.className ?? ""} block aspect-[4/3] bg-[#1C120C]/4`} />;
+}
+
+/** Link auf eine Datei des Schulservers (neuer Tab) – im Test-Server aus dem Browser */
+export function SchulDateiLink({ href, className, title, children }: { href: string; className?: string; title?: string; children: ReactNode }) {
+  const url = useSchulDatei(href);
+  return (
+    <a href={url ?? href} target="_blank" rel="noopener" className={className} title={title} aria-disabled={!url || undefined} onClick={(e) => !url && e.preventDefault()}>
+      {children}
+    </a>
   );
 }
 

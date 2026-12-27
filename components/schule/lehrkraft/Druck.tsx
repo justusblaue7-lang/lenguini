@@ -10,7 +10,7 @@ import { useEffect, useState, type ReactNode } from "react";
 import { roomById } from "@/lib/situation-rooms/rooms";
 import { SPRACHE_NAME } from "@/lib/schule/raum";
 import { codeAnzeige, woerterIn, type AbgabeInhalt, type Auftrag, type LehrkraftOeffentlich, type Status } from "@/lib/schule/typen";
-import { HAUPT, LEISE, Meldung, anfrage, datumKurz, datumLang } from "../ui";
+import { HAUPT, LEISE, Meldung, SchulBild, anfrage, datumKurz, datumLang } from "../ui";
 import { serverAdresse } from "./Rahmen";
 import { alsDatenUrl, qrSvg } from "./TeilenTab";
 
@@ -195,10 +195,7 @@ export function AbgabenDruck({ id }: { id: string }) {
                         {ab.text}
                       </div>
                     )}
-                    {ab?.bild && (
-                      // eslint-disable-next-line @next/next/no-img-element -- Bild kommt geschützt vom Schulserver
-                      <img src={`/api/schule/auftraege/${id}/abgaben/${p.id}/bild/${t.id}?v=${ab.at}`} alt={`Whiteboard von ${p.name} zu Aufgabe ${i + 1}`} className="mt-2 block max-h-[150mm] w-auto max-w-full border border-[#1C120C]/15" />
-                    )}
+                    {ab?.bild && <SchulBild src={`/api/schule/auftraege/${id}/abgaben/${p.id}/bild/${t.id}?v=${ab.at}`} alt={`Whiteboard von ${p.name} zu Aufgabe ${i + 1}`} className="mt-2 block max-h-[150mm] w-auto max-w-full border border-[#1C120C]/15" />}
                     {ab?.modell && (
                       <div className="mt-2 text-[0.88rem] leading-6">
                         <p className="font-semibold">{ab.modell.titel}</p>

@@ -12,6 +12,7 @@ import { useEffect, useState } from "react";
 import { ROOMS, roomById, type RoomId } from "@/lib/situation-rooms/rooms";
 import type { TargetLang } from "@/lib/situation-rooms/vocab";
 import { MODELL, SPRACHEN, SPRACHE_NAME, beispielAufgaben } from "@/lib/schule/raum";
+import { DEMO, DEMO_RAUM, raumGesperrt } from "@/lib/schule/demo/schalter";
 import { AUFBEWAHRUNG_STANDARD, codeAnzeige, type Auftrag } from "@/lib/schule/typen";
 import { neueIdBrowser } from "@/lib/schule/id";
 import { posterSrc } from "@/components/situation-rooms/posters";
@@ -150,7 +151,7 @@ function NeuerAuftrag({ onAbbrechen }: { onAbbrechen: () => void }) {
   const router = useRouter();
   const [titel, setTitel] = useState("");
   const [klasse, setKlasse] = useState("");
-  const [raum, setRaum] = useState<RoomId>("job");
+  const [raum, setRaum] = useState<RoomId>(DEMO ? DEMO_RAUM : "job");
   const [sprache, setSprache] = useState<TargetLang>("en");
   const [beispiel, setBeispiel] = useState(true);
   const [busy, setBusy] = useState(false);
@@ -195,20 +196,23 @@ function NeuerAuftrag({ onAbbrechen }: { onAbbrechen: () => void }) {
       <fieldset className="mt-5">
         <legend className="text-[0.84rem] font-semibold text-[#1C120C]/75">Raum</legend>
         <div className="mt-2 grid grid-cols-2 gap-2 md:grid-cols-3">
-          {ROOMS.map((r) => (
-            <label key={r.id} className={`flex cursor-pointer gap-3 rounded-[2px] border p-2.5 transition-colors ${raum === r.id ? "border-[#F26A21] bg-[#FFF4EA]" : "border-[#1C120C]/12 bg-white hover:border-[#1C120C]/35"}`}>
-              <input type="radio" name="raum" value={r.id} checked={raum === r.id} onChange={() => setRaum(r.id)} className="sr-only" />
-              <span className="relative hidden h-14 w-20 shrink-0 overflow-hidden rounded-[2px] bg-[#1C120C] sm:block">
-                <Image src={posterSrc(r.id, "de")} alt="" fill sizes="80px" className="object-cover" />
-              </span>
-              <span className="min-w-0">
-                <span className="block text-[0.92rem] font-semibold leading-snug">
-                  {r.letter} · {r.title.de}
+          {ROOMS.map((r) => {
+            const zu = raumGesperrt(r.id);
+            return (
+              <label key={r.id} className={`flex gap-3 rounded-[2px] border p-2.5 transition-colors ${zu ? "cursor-not-allowed border-[#1C120C]/10 bg-[#1C120C]/[0.03] opacity-50" : raum === r.id ? "cursor-pointer border-[#F26A21] bg-[#FFF4EA]" : "cursor-pointer border-[#1C120C]/12 bg-white hover:border-[#1C120C]/35"}`}>
+                <input type="radio" name="raum" value={r.id} checked={raum === r.id} disabled={zu} onChange={() => setRaum(r.id)} className="sr-only" />
+                <span className="relative hidden h-14 w-20 shrink-0 overflow-hidden rounded-[2px] bg-[#1C120C] sm:block">
+                  <Image src={posterSrc(r.id, "de")} alt="" fill sizes="80px" className="object-cover" />
                 </span>
-                <span className="mt-0.5 block text-[0.76rem] leading-snug text-[#1C120C]/55">Modell: {MODELL[r.id].de}</span>
-              </span>
-            </label>
-          ))}
+                <span className="min-w-0">
+                  <span className="block text-[0.92rem] font-semibold leading-snug">
+                    {r.letter} · {r.title.de}
+                  </span>
+                  <span className="mt-0.5 block text-[0.76rem] leading-snug text-[#1C120C]/55">{zu ? "In der Demo gesperrt" : `Modell: ${MODELL[r.id].de}`}</span>
+                </span>
+              </label>
+            );
+          })}
         </div>
       </fieldset>
 

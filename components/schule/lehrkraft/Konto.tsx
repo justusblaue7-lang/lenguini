@@ -10,11 +10,27 @@ import type { LehrkraftOeffentlich } from "@/lib/schule/typen";
 import { EINGABE, Feld, GEFAHR, HAUPT, KARTE, LEISE, Meldung, TEXTFELD, ZWEIT, anfrage, datumLang } from "../ui";
 import { serverAdresse, useLehrkraft } from "./Rahmen";
 import { kopiere } from "./TeilenTab";
+import { DEMO } from "@/lib/schule/demo/schalter";
 
 type Antwort = { lehrkraft: LehrkraftOeffentlich | null; schule: { name: string; kontakt: string } | null };
 
 export function Konto() {
   const { lk, neu } = useLehrkraft();
+  // Test-Server: kein Passwort, kein Kollegium – dafür alles auf einmal löschen
+  if (DEMO)
+    return (
+      <div className="space-y-10">
+        <div>
+          <h1 className="font-serif text-[2rem] leading-tight tracking-[-0.03em]">Einstellungen</h1>
+          <p className="mt-1 text-[0.92rem] text-[#1C120C]/60">Test-Server in diesem Browser</p>
+        </div>
+        <div className="grid gap-6 lg:grid-cols-2">
+          <Profil name={lk.name} onFertig={neu} />
+          <TestServerLoeschen />
+        </div>
+        <Schule />
+      </div>
+    );
   return (
     <div className="space-y-10">
       <div>
@@ -59,6 +75,44 @@ function Profil({ name, onFertig }: { name: string; onFertig: () => void }) {
       </button>
       {stand && <Meldung art={stand.ok ? "ok" : "fehler"}>{stand.text}</Meldung>}
     </form>
+  );
+}
+
+function TestServerLoeschen() {
+  const [frage, setFrage] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [fehler, setFehler] = useState<string | null>(null);
+  const loeschen = async () => {
+    setBusy(true);
+    try {
+      const { testServerLoeschen } = await import("@/lib/schule/demo/server");
+      await testServerLoeschen();
+      window.location.href = "/bildungsinstitutionen";
+    } catch {
+      setBusy(false);
+      setFehler("Das hat nicht geklappt. Bitte gleich noch einmal versuchen.");
+    }
+  };
+  return (
+    <section className={`${KARTE} space-y-4 p-5`}>
+      <h2 className="text-[1.1rem] font-semibold">Test-Server löschen</h2>
+      <p className="text-[0.9rem] leading-6 text-[#1C120C]/65">Löscht alle Aufträge, Materialien und Abgaben in diesem Browser. Danach können Sie einen neuen Test-Server erstellen.</p>
+      {frage ? (
+        <div className="flex flex-wrap items-center gap-3">
+          <button type="button" disabled={busy} onClick={() => void loeschen()} className={GEFAHR}>
+            {busy ? "Wird gelöscht …" : "Ja, alles löschen"}
+          </button>
+          <button type="button" disabled={busy} onClick={() => setFrage(false)} className={LEISE}>
+            Abbrechen
+          </button>
+        </div>
+      ) : (
+        <button type="button" onClick={() => setFrage(true)} className={ZWEIT}>
+          Test-Server löschen …
+        </button>
+      )}
+      {fehler && <Meldung art="fehler">{fehler}</Meldung>}
+    </section>
   );
 }
 
@@ -238,26 +292,30 @@ function Schule() {
   if (!v) return null;
   const senden = async (e: React.FormEvent) => {
     e.preventDefault();
-    const r = await anfrage<Antwort>("/api/schule/ich", { method: "PATCH", json: { schule: v.name, kontakt: v.kontakt } });
+    const r = await anfrage<Antwort>("/api/schule/ich", { method: "PATCH", json: DEMO ? { schule: v.name } : { schule: v.name, kontakt: v.kontakt } });
     setStand(r.ok ? { ok: true, text: "Gespeichert." } : { ok: false, text: r.fehler });
   };
   return (
     <section>
       <h2 className="text-[1.3rem] font-semibold">Schule</h2>
       <form onSubmit={senden} className={`${KARTE} mt-4 max-w-2xl space-y-4 p-5`}>
-        <Feld id="schulname" label="Name der Schule" hinweis="Erscheint oben auf allen Seiten und in den Datenschutzhinweisen.">
+        <Feld id="schulname" label="Name der Schule" hinweis={DEMO ? "Erscheint oben auf allen Seiten." : "Erscheint oben auf allen Seiten und in den Datenschutzhinweisen."}>
           <input id="schulname" value={v.name} maxLength={120} onChange={(e) => setV({ ...v, name: e.target.value })} required className={EINGABE} />
         </Feld>
-        <Feld id="dskontakt" label="Kontakt für Datenschutzfragen" hinweis="z. B. die oder der Datenschutzbeauftragte der Schule mit E-Mail-Adresse.">
-          <textarea id="dskontakt" value={v.kontakt} maxLength={300} rows={3} onChange={(e) => setV({ ...v, kontakt: e.target.value })} required className={TEXTFELD} />
-        </Feld>
+        {!DEMO && (
+          <Feld id="dskontakt" label="Kontakt für Datenschutzfragen" hinweis="z. B. die oder der Datenschutzbeauftragte der Schule mit E-Mail-Adresse.">
+            <textarea id="dskontakt" value={v.kontakt} maxLength={300} rows={3} onChange={(e) => setV({ ...v, kontakt: e.target.value })} required className={TEXTFELD} />
+          </Feld>
+        )}
         <div className="flex flex-wrap items-center gap-4">
           <button type="submit" className={ZWEIT}>
             Speichern
           </button>
-          <a href="/datenschutz" target="_blank" rel="noopener" className={LEISE}>
-            Datenschutzhinweise ansehen ↗
-          </a>
+          {!DEMO && (
+            <a href="/datenschutz" target="_blank" rel="noopener" className={LEISE}>
+              Datenschutzhinweise ansehen ↗
+            </a>
+          )}
         </div>
         {stand && <Meldung art={stand.ok ? "ok" : "fehler"}>{stand.text}</Meldung>}
       </form>

@@ -4,16 +4,19 @@ import { POOLS } from "@/lib/situation-rooms/pools";
 import { ROOMS } from "@/lib/situation-rooms/rooms";
 import { SCHULE } from "@/lib/schule/typen";
 import { lehrkraftAus } from "@/lib/schule/server/http";
+import { DEMO, DEMO_RAUM } from "@/lib/schule/demo/schalter";
 
 /**
  * Der vollständige Aufgabenpool eines Raums. Auf der Website sieht man im Raum nur die
  * Beispielprojekte; den Pool gibt es nach dem Kennwort (dasselbe wie beim Bücherregal, eigenes
- * Cookie). Auf dem Schulserver bekommen ihn angemeldete Lehrkräfte.
+ * Cookie). Auf dem Schulserver bekommen ihn angemeldete Lehrkräfte. Im Test-Server auf der Seite
+ * „Für Lehrkräfte“ (lib/schule/demo) ist der Pool des Politik-Banketts frei – nur dieser Raum.
  */
 const COOKIE = "lenguini-pool";
 
 async function darf(req: NextRequest) {
   if (SCHULE) return !!(await lehrkraftAus(req));
+  if (DEMO && req.nextUrl.searchParams.get("raum") === DEMO_RAUM && req.nextUrl.searchParams.get("demo") === "1") return true;
   const key = req.cookies.get(COOKIE)?.value;
   return !!key && fits(key);
 }

@@ -25,6 +25,7 @@ import type { Modellwahl } from "@/lib/schule/raumstand";
 import { ruht } from "@/lib/schule/nutzung";
 import { speicherAufraeumen, speicherLoeschen, speicherSperren, speicherTrennen, speicherVermerken } from "@/lib/schule/speicher";
 import { posterSrc } from "@/components/situation-rooms/posters";
+import { DEMO } from "@/lib/schule/demo/schalter";
 import { AuftragProvider, useAbgleich } from "./AuftragKontext";
 import { EINGABE, Feld, GEFAHR, HAUPT, KARTE, KICKER, LEISE, Meldung, SchulRahmen, ZWEIT, anfrage, datumKurz, datumLang } from "./ui";
 
@@ -482,12 +483,18 @@ function Beitreten({
 
       <aside className="text-[0.84rem] leading-6 text-[#1C120C]/65">
         <p className="font-semibold text-[#1C120C]">Deine Daten</p>
-        <p className="mt-1">
-          Gespeichert wird nur, was du hier eingibst – dein Name und deine Arbeit – auf dem Server deiner Schule, nicht bei Lenguini. {a.aufbewahrung} Tage nach deiner letzten Aktivität wird alles automatisch gelöscht. Du kannst deine Daten auch jederzeit selbst löschen.
-        </p>
-        <Link href="/datenschutz" className="mt-2 inline-block font-semibold text-[#8F3A1F] underline-offset-2 hover:underline">
-          Datenschutzhinweise
-        </Link>
+        {DEMO ? (
+          <p className="mt-1">Im Test-Server bleibt alles, was du hier eingibst – dein Name und deine Arbeit –, in diesem Browser. Nichts wird an Lenguini übertragen. Du kannst deine Daten jederzeit selbst löschen.</p>
+        ) : (
+          <>
+            <p className="mt-1">
+              Gespeichert wird nur, was du hier eingibst – dein Name und deine Arbeit – auf dem Server deiner Schule, nicht bei Lenguini. {a.aufbewahrung} Tage nach deiner letzten Aktivität wird alles automatisch gelöscht. Du kannst deine Daten auch jederzeit selbst löschen.
+            </p>
+            <Link href="/datenschutz" className="mt-2 inline-block font-semibold text-[#8F3A1F] underline-offset-2 hover:underline">
+              Datenschutzhinweise
+            </Link>
+          </>
+        )}
       </aside>
     </div>
   );

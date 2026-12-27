@@ -11,6 +11,7 @@ import { createContext, useCallback, useContext, useEffect, useState, type React
 import type { LehrkraftOeffentlich } from "@/lib/schule/typen";
 import { EINGABE, Feld, HAUPT, KARTE, KICKER, LEISE, Meldung, SchulRahmen, TEXTFELD, anfrage } from "../ui";
 import { darfVerlassen, vorDemAbmelden } from "./verlassen";
+import { DEMO } from "@/lib/schule/demo/schalter";
 
 type Status = { einrichtung: boolean; schule: string | null; adresse: string | null; lehrkraft: LehrkraftOeffentlich | null };
 
@@ -63,7 +64,7 @@ export function LehrkraftRahmen({ children }: { children: ReactNode }) {
         {fehler ? <Meldung art="fehler">{fehler}</Meldung> : <p className="text-[#1C120C]/55">Laden …</p>}
       </SchulRahmen>
     );
-  if (s.einrichtung) return <Einrichtung onFertig={laden} />;
+  if (s.einrichtung) return DEMO ? <TestServerErstellen onFertig={laden} /> : <Einrichtung onFertig={laden} />;
   if (zurueck)
     return (
       <PasswortNeu
@@ -113,9 +114,12 @@ export function LehrkraftRahmen({ children }: { children: ReactNode }) {
             {nav("/lehrkraft", "Aufträge")}
             {nav("/lehrkraft/einstellungen", "Einstellungen")}
             <span className="hidden px-2 text-[0.85rem] text-[#1C120C]/55 md:inline">{s.lehrkraft.name}</span>
-            <button type="button" onClick={abmelden} className={LEISE}>
-              Abmelden
-            </button>
+            {/* Test-Server: ohne Passwort, also auch ohne Abmelden */}
+            {!DEMO && (
+              <button type="button" onClick={abmelden} className={LEISE}>
+                Abmelden
+              </button>
+            )}
           </nav>
         }
       >
@@ -229,6 +233,44 @@ function Einrichtung({ onFertig }: { onFertig: () => void }) {
         {fehler && !["code", "Name der Schule", "Datenschutz-Kontakt", "name", "Anzeigename", "login", "Benutzername", "passwort"].includes(fehler.feld ?? "") && <Meldung art="fehler">{fehler.text}</Meldung>}
         <button type="submit" disabled={busy || v.pw !== v.pw2} className={`${HAUPT} w-full`}>
           {busy ? "Einen Moment …" : "Einrichten"}
+        </button>
+      </form>
+    </SchulRahmen>
+  );
+}
+
+/** Test-Server (lenguini.com): Schule und Name genügen – kein Code, kein Passwort, alles bleibt im Browser */
+function TestServerErstellen({ onFertig }: { onFertig: () => void }) {
+  const [schule, setSchule] = useState("");
+  const [name, setName] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [fehler, setFehler] = useState<{ text: string; feld?: string } | null>(null);
+  const senden = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setBusy(true);
+    setFehler(null);
+    const r = await anfrage("/api/schule/einrichtung", { method: "POST", json: { schule, name } });
+    setBusy(false);
+    if (!r.ok) return setFehler({ text: r.fehler, feld: r.feld });
+    onFertig();
+  };
+  return (
+    <SchulRahmen>
+      <p className={KICKER}>Test-Server</p>
+      <h1 className="mt-2 font-serif text-[2rem] leading-tight tracking-[-0.03em]">Ihren Test-Server erstellen</h1>
+      <p className="mt-3 max-w-2xl text-[0.98rem] leading-7 text-[#1C120C]/70">
+        So wie auf dem Schulserver Ihrer Schule – nur ohne Konto und Passwort. Der Test-Server läuft allein in diesem Browser: Aufträge, Material und Abgaben bleiben hier und werden nicht an Lenguini übertragen. Freigeschaltet ist das Politik-Bankett.
+      </p>
+      <form onSubmit={senden} className={`${KARTE} mt-6 max-w-xl space-y-4 p-5 sm:p-6`}>
+        <Feld id="schule" label="Name der Schule" hinweis="z. B. „Goethe-Gymnasium“ – frei erfunden geht auch." fehler={fehler?.feld === "Name der Schule" ? fehler.text : null}>
+          <input id="schule" value={schule} onChange={(e) => setSchule(e.target.value)} maxLength={120} required className={EINGABE} />
+        </Feld>
+        <Feld id="name" label="Ihr Name, wie ihn Lernende sehen" hinweis="z. B. „Frau Berger“ oder „Herr Okafor“" fehler={fehler?.feld === "Anzeigename" ? fehler.text : null}>
+          <input id="name" value={name} onChange={(e) => setName(e.target.value)} maxLength={60} required className={EINGABE} />
+        </Feld>
+        {fehler && fehler.feld !== "Name der Schule" && fehler.feld !== "Anzeigename" && <Meldung art="fehler">{fehler.text}</Meldung>}
+        <button type="submit" disabled={busy || !schule.trim() || !name.trim()} className={`${HAUPT} w-full`}>
+          {busy ? "Einen Moment …" : "Test-Server erstellen"}
         </button>
       </form>
     </SchulRahmen>

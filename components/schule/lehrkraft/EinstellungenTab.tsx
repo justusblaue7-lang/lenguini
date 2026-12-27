@@ -9,6 +9,7 @@ import { useState } from "react";
 import { ROOMS, roomById, type RoomId } from "@/lib/situation-rooms/rooms";
 import type { TargetLang } from "@/lib/situation-rooms/vocab";
 import { FREI, MODELL, SPRACHEN, SPRACHE_NAME, objektIn } from "@/lib/schule/raum";
+import { raumGesperrt } from "@/lib/schule/demo/schalter";
 import { AUFBEWAHRUNG, GRENZEN, loeschtAm, type Auftrag } from "@/lib/schule/typen";
 import { EINGABE, Feld, GEFAHR, KARTE, LEISE, Meldung, ZWEIT, anfrage, datumLang } from "../ui";
 import type { Aendere, Eingabe } from "./useAuftragBearbeiten";
@@ -95,8 +96,9 @@ export function EinstellungenTab({
             <select id="raum" value={raum ?? ""} onChange={(ev) => setRaum((ev.target.value || null) as RoomId | null)} className={EINGABE}>
               <option value="">Anderen Raum wählen …</option>
               {ROOMS.filter((r) => r.id !== e.raum).map((r) => (
-                <option key={r.id} value={r.id}>
+                <option key={r.id} value={r.id} disabled={raumGesperrt(r.id)}>
                   {r.letter} · {r.title.de}
+                  {raumGesperrt(r.id) ? " – in der Demo gesperrt" : ""}
                 </option>
               ))}
             </select>

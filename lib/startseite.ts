@@ -18,7 +18,9 @@ export const showRoom = (id: RoomId) => window.dispatchEvent(new CustomEvent<Roo
 /**
  * Ansicht „Für Lehrkräfte“ (/bildungsinstitutionen) auf der Live-Seite zeigen? Solange false, fehlt sie im
  * Build (Seite 404, kein Eintrag in der Leiste und der Sitemap); im Dev-Server (npm run dev) ist sie immer
- * da – zum Aufnehmen der Videos. Auf true stellen, sobald die Videos drin sind.
+ * da – zum Aufnehmen der Videos. Auf true stellen, sobald die Videos drin sind. Schaltet zugleich den
+ * Test-Server im Browser frei (/lehrkraft, /a/<code>; lib/schule/demo) und damit den Aufgabenpool des
+ * Politik-Banketts für alle.
  */
 export const LEHRKRAEFTE_LIVE = false;
 export const lehrkraefteSichtbar = LEHRKRAEFTE_LIVE || process.env.NODE_ENV !== "production";

@@ -9,7 +9,7 @@
 import { useRef, useState } from "react";
 import { GRENZEN, type Auftrag, type DateiOrdnung } from "@/lib/schule/typen";
 import { pruefePdf } from "@/lib/situation-rooms/pdfjs";
-import { EINGABE, GEFAHR, KARTE, LEISE, Meldung, ZWEIT, anfrage } from "../ui";
+import { EINGABE, GEFAHR, KARTE, LEISE, Meldung, SchulDateiLink, ZWEIT, anfrage } from "../ui";
 
 /** Bilder: JPG, PNG und WebP kann jeder Browser öffnen, HEIC (iPhone) nur Safari – es zeigt sich beim Umwandeln */
 const BILD = /^image\/(png|jpeg|webp|gif|avif|bmp|heic|heif|tiff)$/;
@@ -175,9 +175,9 @@ export function MaterialTab({ a, onAuftrag }: { a: Auftrag; onAuftrag: (a: Auftr
                 </span>
                 <input aria-label={`Name von Datei ${i + 1}`} defaultValue={d.name} key={d.name} maxLength={GRENZEN.dateiname} onBlur={(ev) => umbenennen(d.id, ev.target.value)} onKeyDown={(ev) => ev.key === "Enter" && (ev.target as HTMLInputElement).blur()} className={`${EINGABE} h-10 min-w-0 flex-1 basis-48`} />
                 <span className="text-[0.8rem] text-[#1C120C]/55">{groesse(d.groesse)}</span>
-                <a href={`/api/schule/a/${a.code}/datei/${d.id}`} target="_blank" rel="noopener" className={LEISE}>
+                <SchulDateiLink href={`/api/schule/a/${a.code}/datei/${d.id}`} className={LEISE}>
                   Ansehen
-                </a>
+                </SchulDateiLink>
                 <span className="flex">
                   <button type="button" onClick={() => schiebe(i, -1)} disabled={i === 0} aria-label="Nach oben" className="h-9 w-9 rounded-[2px] text-[#1C120C]/60 hover:bg-[#1C120C]/6 disabled:opacity-30">
                     ↑

@@ -11,6 +11,7 @@ import { codeAnzeige, istVollstaendig, type Auftrag } from "@/lib/schule/typen";
 import { EINGABE, Feld, GEFAHR, HAUPT, KARTE, LEISE, Meldung, ZWEIT, anfrage, datumLang } from "../ui";
 import type { Aendere, Eingabe } from "./useAuftragBearbeiten";
 import { serverAdresse, useLehrkraft } from "./Rahmen";
+import { DEMO } from "@/lib/schule/demo/schalter";
 
 /** QR-Code als SVG (schwarz auf weiß, Rand für sicheres Scannen) */
 export function qrSvg(text: string) {
@@ -74,8 +75,9 @@ export function TeilenTab({ a, e, aendere, onAuftrag }: { a: Auftrag; e: Eingabe
   const [fehler, setFehler] = useState<string | null>(null);
   const host = herkunft.replace(/^https?:\/\//, "").replace(/:\d+$/, "");
   // nur im Schulnetz erreichbar? (private Adresse, .local oder Name ohne Punkt)
-  const intern = /^(localhost|127\.|10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.|\[)/.test(host) || host.endsWith(".local") || (!!host && !host.includes("."));
-  const ohneHttps = herkunft.startsWith("http://") && !intern;
+  // Test-Server: Die Hinweise zur Adresse des Schulservers gelten nicht
+  const intern = !DEMO && (/^(localhost|127\.|10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.|\[)/.test(host) || host.endsWith(".local") || (!!host && !host.includes(".")));
+  const ohneHttps = !DEMO && herkunft.startsWith("http://") && !intern;
 
   const linkKopieren = async () => {
     const ok = await kopiere(link);
@@ -108,6 +110,15 @@ export function TeilenTab({ a, e, aendere, onAuftrag }: { a: Auftrag; e: Eingabe
           </Meldung>
         )}
 
+        {DEMO && (
+          <Meldung>
+            <strong>Test-Server:</strong> Link und QR-Code funktionieren nur in diesem Browser. Öffnen Sie die Lernenden-Seite hier, treten Sie mit einem Namen bei und geben Sie ein Projekt ab – die Abgabe erscheint danach im Reiter „Abgaben“.{" "}
+            <a href={`/a/${a.code}`} target="_blank" rel="noopener" className="font-semibold text-[#8F3A1F] underline underline-offset-2">
+              Lernenden-Seite öffnen ↗
+            </a>
+          </Meldung>
+        )}
+
         <section>
           <Feld id="link" label="Link für Ihre Lernenden" hinweis="Zum Beispiel im Lernmanagementsystem, im Messenger der Schule oder per Tafelbild teilen.">
             <div className="flex flex-wrap gap-2">
@@ -120,7 +131,7 @@ export function TeilenTab({ a, e, aendere, onAuftrag }: { a: Auftrag; e: Eingabe
           {kopiert === "nein" && <p className="mt-2 text-[0.84rem] text-[#7A2E0E]">Kopieren hat nicht geklappt – bitte den Link markieren und mit Strg+C bzw. ⌘+C kopieren.</p>}
           <div className="mt-3 flex flex-wrap gap-x-5 gap-y-2">
             <a href={`/a/${a.code}`} target="_blank" rel="noopener" className={LEISE}>
-              Vorschau öffnen ↗
+              {DEMO ? "Als Lernende öffnen ↗" : "Vorschau öffnen ↗"}
             </a>
             <a href={`/lehrkraft/auftrag/${a.id}/aushang`} target="_blank" rel="noopener" className={LEISE}>
               Aushang drucken ↗
@@ -128,13 +139,15 @@ export function TeilenTab({ a, e, aendere, onAuftrag }: { a: Auftrag; e: Eingabe
           </div>
         </section>
 
-        <section className={`${KARTE} p-5`}>
-          <p className="text-[0.84rem] font-semibold text-[#1C120C]/75">Oder: Code eingeben</p>
-          <p className="mt-2 font-mono text-[2.2rem] font-semibold tracking-[0.08em] sm:text-[2.8rem]">{codeAnzeige(a.code)}</p>
-          <p className="mt-1 text-[0.88rem] leading-6 text-[#1C120C]/65">
-            Lernende öffnen <span className="font-mono font-semibold text-[#1C120C]">{herkunft.replace(/^https?:\/\//, "")}</span> und geben den Code ein. Groß- und Kleinschreibung und Bindestrich sind egal.
-          </p>
-        </section>
+        {!DEMO && (
+          <section className={`${KARTE} p-5`}>
+            <p className="text-[0.84rem] font-semibold text-[#1C120C]/75">Oder: Code eingeben</p>
+            <p className="mt-2 font-mono text-[2.2rem] font-semibold tracking-[0.08em] sm:text-[2.8rem]">{codeAnzeige(a.code)}</p>
+            <p className="mt-1 text-[0.88rem] leading-6 text-[#1C120C]/65">
+              Lernende öffnen <span className="font-mono font-semibold text-[#1C120C]">{herkunft.replace(/^https?:\/\//, "")}</span> und geben den Code ein. Groß- und Kleinschreibung und Bindestrich sind egal.
+            </p>
+          </section>
+        )}
 
         <section>
           <h2 className="text-[1.05rem] font-semibold">Abgabe</h2>

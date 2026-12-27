@@ -1,47 +1,52 @@
 "use client";
 
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { useEffect, useState } from "react";
 import { Footer } from "@/components/Footer";
 import { GrainOverlay } from "@/components/GrainOverlay";
 import { RoomsHeading } from "@/components/RoomsHeading";
 import { SiteHeader } from "@/components/SiteHeader";
-import { useT } from "@/lib/i18n";
+import { useLocale, useT } from "@/lib/i18n";
+
+const KNOPF =
+  "inline-flex h-12 items-center justify-center whitespace-nowrap rounded-[2px] bg-[#B8400E] px-6 text-[0.98rem] font-semibold text-white transition-colors duration-200 hover:bg-[#8F2F08] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#B8400E] disabled:cursor-wait disabled:opacity-70";
 
 /**
- * „Für Lehrkräfte“ (früher „Für Bildungsinstitutionen“): Kernüberschrift und der Ablauf in vier Schritten. Zu jedem Schritt
- * kommt eine Bildschirmaufnahme mit Ton; bis dahin hält ein Platzhalter (16:9) ihren Platz.
+ * „Für Lehrkräfte“: zwei Seiten zum Ausprobieren – die der Lehrkraft (eigener Test-Server) und die der
+ * Lernenden. Der Test-Server läuft im Browser (lib/schule/demo); freigeschaltet ist das Politik-Bankett.
+ * Zu beiden Seiten kommt ein Video mit Ton; bis dahin hält ein Platzhalter (16:9) seinen Platz.
  */
 export function InstitutionenPage() {
   const t = useT();
-  const steps = [
-    {
-      title: t("Auftrag anlegen", "Create an assignment"),
-      text: t(
-        "Sie wählen einen Raum, legen eigene Aufgaben an die Gegenstände und stellen Ihr Material ins Bücherregal.",
-        "You choose a room, attach your own tasks to its objects and place your material on the bookshelf.",
-      ),
-    },
-    {
-      title: t("Per QR-Code teilen", "Share by QR code"),
-      text: t(
-        "Ihre Lerngruppe öffnet den Auftrag per QR-Code oder Link, ohne Konto und ohne E‑Mail‑Adresse.",
-        "Your learners open the assignment by QR code or link, with no account and no email address.",
-      ),
-    },
-    {
-      title: t("Im Raum arbeiten", "Work in the room"),
-      text: t(
-        "Die Lernenden bewegen sich durch den Raum, bearbeiten Ihre Aufgaben in der Zielsprache und geben sie dort ab.",
-        "Learners move through the room, work on your tasks in the target language and hand them in there.",
-      ),
-    },
-    {
-      title: t("Rückmeldung geben", "Give feedback"),
-      text: t(
-        "Sie lesen die Abgaben und schreiben eine Rückmeldung, die direkt im Raum erscheint.",
-        "You read the submissions and write feedback that appears right in the room.",
-      ),
-    },
-  ];
+  const { locale } = useLocale();
+  const router = useRouter();
+  const [vorhanden, setVorhanden] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [fehler, setFehler] = useState(false);
+
+  useEffect(() => {
+    let alive = true;
+    void import("@/lib/schule/demo/server")
+      .then((m) => m.testServerVorhanden())
+      .then((x) => alive && setVorhanden(x))
+      .catch(() => {});
+    return () => {
+      alive = false;
+    };
+  }, []);
+
+  const lernende = async () => {
+    setBusy(true);
+    setFehler(false);
+    try {
+      const { probeauftrag } = await import("@/lib/schule/demo/server");
+      router.push(`/a/${await probeauftrag()}`);
+    } catch {
+      setBusy(false);
+      setFehler(true);
+    }
+  };
 
   return (
     <main id="top" className="relative min-h-screen overflow-x-clip bg-[#F4ECE0] text-[#1C120C]">
@@ -50,23 +55,64 @@ export function InstitutionenPage() {
 
       <div className="relative mx-auto max-w-7xl px-6 pb-20 pt-14 sm:pb-28 sm:pt-20 lg:pt-24">
         <RoomsHeading as="h1" sub={t("für Ihren Sprachunterricht", "for your language classes")} />
+        <p className="mt-6 max-w-2xl text-base leading-7 text-[#6B3B24] sm:text-lg sm:leading-8">
+          {t("Erstellen Sie Ihren eigenen Test-Server und probieren Sie beide Seiten aus: als Lehrkraft und als Lernende.", "Create your own test server and try both sides: as a teacher and as a learner.")}
+        </p>
 
-        <ol className="mt-14 sm:mt-20">
-          {steps.map(({ title, text }, i) => (
-            <li key={i} className="grid gap-6 border-t border-[#8F3A1F]/16 py-10 sm:py-14 md:grid-cols-[5fr_7fr] md:gap-8 lg:gap-14">
-              <div className="flex gap-5 sm:gap-7">
-                <span aria-hidden="true" className="w-8 shrink-0 text-5xl font-semibold leading-[0.8] tracking-[-0.04em] text-[#C65220] sm:w-10 sm:text-6xl sm:leading-[0.8]">
-                  {i + 1}
-                </span>
-                <div>
-                  <h2 className="text-2xl font-semibold leading-tight tracking-[-0.03em] sm:text-3xl">{title}</h2>
-                  <p className="mt-3 max-w-md text-base leading-7 text-[#6B3B24] sm:text-lg sm:leading-8">{text}</p>
-                </div>
-              </div>
+        {/* zwei Spalten, Zeilen gemeinsam (subgrid): Überschrift, Text, Video und Knopf stehen auf einer Höhe */}
+        <div className="mt-12 grid gap-14 border-t border-[#8F3A1F]/16 pt-10 sm:mt-16 sm:pt-14 md:grid-cols-2 md:grid-rows-[auto_auto_auto_auto] md:gap-x-10 md:gap-y-0 lg:gap-x-14">
+          <section className="flex flex-col items-start md:row-span-4 md:grid md:grid-rows-subgrid">
+            <h2 className="text-2xl font-semibold leading-tight tracking-[-0.03em] sm:text-3xl">{t("Lehrkräfte-Seite", "Teacher side")}</h2>
+            <p className="mt-3 max-w-xl text-base leading-7 text-[#6B3B24] sm:text-lg sm:leading-8">
+              {t(
+                "Auftrag im Politik-Bankett anlegen, Projekte aus dem Aufgabenpool wählen, Material ins Bücherregal stellen, per QR-Code teilen und Abgaben zurückmelden.",
+                "Create an assignment in the Political banquet, choose projects from the task pool, put material on the bookshelf, share it by QR code and give feedback on submissions.",
+              )}
+            </p>
+            <div className="mt-6 w-full">
               <VideoPlaceholder label={t("Video folgt", "Video coming soon")} />
-            </li>
-          ))}
-        </ol>
+            </div>
+            <div className="mt-6">
+              <Link href="/lehrkraft" className={KNOPF}>
+                {vorhanden ? t("Test-Server öffnen", "Open test server") : t("Test-Server erstellen", "Create test server")}
+              </Link>
+            </div>
+          </section>
+
+          <section className="flex flex-col items-start md:row-span-4 md:grid md:grid-rows-subgrid">
+            <h2 className="text-2xl font-semibold leading-tight tracking-[-0.03em] sm:text-3xl">{t("Lernenden-Seite", "Learner side")}</h2>
+            <p className="mt-3 max-w-xl text-base leading-7 text-[#6B3B24] sm:text-lg sm:leading-8">
+              {t(
+                "Ohne Konto beitreten, sich im Raum bewegen, Projekte in der Zielsprache bearbeiten, abgeben und die Rückmeldung lesen.",
+                "Join without an account, move through the room, work on projects in the target language, hand them in and read the feedback.",
+              )}
+            </p>
+            <div className="mt-6 w-full">
+              <VideoPlaceholder label={t("Video folgt", "Video coming soon")} />
+            </div>
+            <div className="mt-6">
+              <button type="button" onClick={() => void lernende()} disabled={busy} className={KNOPF}>
+                {busy ? t("Einen Moment …", "One moment …") : t("Lernenden-Seite ausprobieren", "Try the learner side")}
+              </button>
+              {fehler && (
+                <p role="alert" className="mt-3 max-w-md text-sm leading-6 text-[#A3360F]">
+                  {t(
+                    "Ihr Browser erlaubt hier keinen Speicher, etwa in einem privaten Fenster. Bitte öffnen Sie die Seite in einem normalen Fenster.",
+                    "Your browser does not allow storage here, for example in a private window. Please open the page in a normal window.",
+                  )}
+                </p>
+              )}
+            </div>
+          </section>
+        </div>
+
+        <p className="mt-14 max-w-3xl border-t border-[#8F3A1F]/16 pt-6 text-sm leading-6 text-[#6B3B24]/85 sm:mt-20">
+          {t(
+            "Der Test-Server läuft nur in Ihrem Browser: kein Konto, kein Passwort, und nichts wird an Lenguini übertragen. Freigeschaltet ist das Politik-Bankett; die übrigen fünf Räume sind in der Demo gesperrt.",
+            "The test server runs only in your browser: no account, no password, and nothing is sent to Lenguini. The Political banquet is unlocked; the other five rooms are locked in the demo.",
+          )}
+          {locale !== "de" && ` ${t("Die Oberfläche des Test-Servers ist auf Deutsch; die Räume sprechen die gewählte Zielsprache.", "The test server’s interface is in German; the rooms speak the chosen target language.")}`}
+        </p>
       </div>
 
       <Footer />

@@ -4,6 +4,7 @@
  * bei iPadOS 16 stehen.
  */
 import "../../public/pdf.nachruesten.mjs";
+import { demoAdresse } from "@/lib/schule/demo/schalter";
 
 export async function ladePdfjs() {
   const pdfjs = await import("pdfjs-dist/legacy/build/pdf.mjs");
@@ -22,6 +23,12 @@ export async function ladePdfjs() {
  */
 export async function oeffnePdf(quelle: { url: string } | { data: ArrayBuffer }) {
   const { getDocument } = await ladePdfjs();
+  // Test-Server (lib/schule/demo): Das Material liegt im Browser – die Daten selbst holen
+  if ("url" in quelle && demoAdresse(quelle.url)) {
+    const r = await fetch(quelle.url);
+    if (!r.ok) throw new Error(`PDF ${r.status}`);
+    quelle = { data: await r.arrayBuffer() };
+  }
   return getDocument({
     ...quelle,
     wasmUrl: "/pdfjs/wasm/",

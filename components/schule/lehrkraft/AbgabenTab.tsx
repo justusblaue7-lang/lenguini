@@ -8,7 +8,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { codeAnzeige, istVollstaendig, woerterIn, type AbgabeInhalt, type Auftrag, type Status } from "@/lib/schule/typen";
-import { GEFAHR, HAUPT, KARTE, LEISE, Meldung, TEXTFELD, ZWEIT, anfrage, datumKurz } from "../ui";
+import { GEFAHR, HAUPT, KARTE, LEISE, Meldung, SchulBild, SchulDateiLink, TEXTFELD, ZWEIT, anfrage, datumKurz } from "../ui";
 import type { Eingabe } from "./useAuftragBearbeiten";
 
 type Stand = { status: Status; abgabe: AbgabeInhalt | null; rueckmeldung: { text: string; at: number } | null; arbeitet?: boolean };
@@ -365,10 +365,9 @@ function AbgabeAnsicht({
           {ab.bild && (
             <div>
               <p className="text-[0.78rem] font-semibold tracking-[0.08em] text-[#1C120C]/50 uppercase">Whiteboard</p>
-              <a href={`/api/schule/auftraege/${a.id}/abgaben/${person.id}/bild/${aufgabe.id}?v=${ab.at}`} target="_blank" rel="noopener" className="mt-2 block border border-[#1C120C]/12" title="In voller Größe öffnen">
-                {/* eslint-disable-next-line @next/next/no-img-element -- Bild kommt geschützt vom Schulserver */}
-                <img src={`/api/schule/auftraege/${a.id}/abgaben/${person.id}/bild/${aufgabe.id}?v=${ab.at}`} alt={`Whiteboard von ${person.name} zu Aufgabe ${nr}`} className="block h-auto w-full" />
-              </a>
+              <SchulDateiLink href={`/api/schule/auftraege/${a.id}/abgaben/${person.id}/bild/${aufgabe.id}?v=${ab.at}`} className="mt-2 block border border-[#1C120C]/12" title="In voller Größe öffnen">
+                <SchulBild src={`/api/schule/auftraege/${a.id}/abgaben/${person.id}/bild/${aufgabe.id}?v=${ab.at}`} alt={`Whiteboard von ${person.name} zu Aufgabe ${nr}`} className="block h-auto w-full" />
+              </SchulDateiLink>
             </div>
           )}
           {ab.modell && (
