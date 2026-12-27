@@ -102,11 +102,6 @@ export function AufgabenTab({ e, aendere, code, stand }: { e: Eingabe; aendere: 
         ) : (
           <div className={`${KARTE} p-5`}>
             <p className="font-semibold text-[#1C120C]">Projekt {i + 1} ausprobieren</p>
-            <p className="mt-1 text-[0.84rem] leading-5 text-[#1C120C]/65">
-              {amModell
-                ? "Öffnet das Projekt direkt im Modell, so wie Lernende es sehen: das Modell bedienen, Werkzeuge wählen, schreiben. Hier wird nichts gespeichert."
-                : "Öffnet den Situationsraum, so wie Lernende ihn bei diesem Projekt sehen: umsehen, Werkzeuge wählen, schreiben. Hier wird nichts gespeichert."}
-            </p>
             <button type="button" onClick={() => setProbeAuf(true)} className={`${HAUPT} mt-4`}>
               {amModell ? "Projekt-Modell" : "Situationsraum"}
             </button>
