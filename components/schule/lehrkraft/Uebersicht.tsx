@@ -15,7 +15,7 @@ import { MODELL, SPRACHEN, SPRACHE_NAME, beispielAufgaben } from "@/lib/schule/r
 import { AUFBEWAHRUNG_STANDARD, codeAnzeige, type Auftrag } from "@/lib/schule/typen";
 import { neueIdBrowser } from "@/lib/schule/id";
 import { posterSrc } from "@/components/situation-rooms/posters";
-import { EINGABE, Feld, HAUPT, KARTE, KICKER, Meldung, ZWEIT, anfrage, datumKurz, datumLang } from "../ui";
+import { EINGABE, Feld, GEFAHR, HAUPT, KARTE, KICKER, LEISE, Meldung, ZWEIT, anfrage, datumKurz, datumLang } from "../ui";
 import { useLehrkraft } from "./Rahmen";
 
 type Eintrag = { id: string; code: string; titel: string; klasse: string; raum: RoomId; sprache: TargetLang; aufgaben: number; dateien: number; offen: boolean; bis: string | null; geaendert: number; schueler: number; neu: number; loeschtAm: number };
@@ -77,37 +77,72 @@ export function Uebersicht() {
 
       {liste && liste.length > 0 && (
         <ul className="mt-8 grid gap-3 md:grid-cols-2">
-          {liste.map((a) => {
-            const r = roomById(a.raum);
-            return (
-              <li key={a.id} className="list-none">
-                <Link href={`/lehrkraft/auftrag/${a.id}`} className={`${KARTE} flex h-full gap-4 p-4 transition-colors hover:border-[#1C120C]/35`}>
-                  <span className="relative hidden h-20 w-28 shrink-0 overflow-hidden rounded-[2px] bg-[#1C120C] sm:block">
-                    <Image src={posterSrc(a.raum, "de")} alt="" fill sizes="112px" className="object-cover" />
-                  </span>
-                  <span className="min-w-0 flex-1">
-                    <span className="flex items-start justify-between gap-3">
-                      <span className="block min-w-0 truncate text-[1.05rem] font-semibold">{a.titel}</span>
-                      {a.neu > 0 && <span className="shrink-0 rounded-[2px] bg-[#F26A21] px-2 py-0.5 text-[0.72rem] font-bold text-white">{a.neu} neu</span>}
-                    </span>
-                    <span className="mt-0.5 block text-[0.82rem] text-[#1C120C]/60">
-                      {[a.klasse, `${r.letter} · ${r.title.de}`, SPRACHE_NAME[a.sprache]].filter(Boolean).join(" · ")}
-                    </span>
-                    <span className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-[0.8rem] text-[#1C120C]/55">
-                      <span>{a.aufgaben === 1 ? "1 Aufgabe" : `${a.aufgaben} Aufgaben`}</span>
-                      <span>{a.schueler} Lernende</span>
-                      <span className="font-mono">{codeAnzeige(a.code)}</span>
-                      <span>{a.offen ? (a.bis ? `bis ${datumLang(a.bis)}` : "offen") : "geschlossen"}</span>
-                      <span>geändert {datumKurz(a.geaendert)}</span>
-                    </span>
-                  </span>
-                </Link>
-              </li>
-            );
-          })}
+          {liste.map((a) => (
+            <AuftragEintrag key={a.id} a={a} onGeloescht={() => setListe((l) => l && l.filter((x) => x.id !== a.id))} onFehler={setFehler} />
+          ))}
         </ul>
       )}
     </div>
+  );
+}
+
+/** Ein Auftrag in der Liste: öffnen oder – nach Rückfrage – endgültig löschen */
+function AuftragEintrag({ a, onGeloescht, onFehler }: { a: Eintrag; onGeloescht: () => void; onFehler: (f: string | null) => void }) {
+  const r = roomById(a.raum);
+  const [weg, setWeg] = useState<null | "fragen" | "laeuft">(null);
+  const loeschen = async () => {
+    setWeg("laeuft");
+    onFehler(null);
+    const res = await anfrage(`/api/schule/auftraege/${a.id}`, { method: "DELETE" });
+    if (!res.ok) {
+      setWeg(null);
+      return onFehler(res.fehler);
+    }
+    onGeloescht();
+  };
+  return (
+    <li className={`${KARTE} list-none transition-colors hover:border-[#1C120C]/35`}>
+      <Link href={`/lehrkraft/auftrag/${a.id}`} className="flex gap-4 p-4 pb-2">
+        <span className="relative hidden h-20 w-28 shrink-0 overflow-hidden rounded-[2px] bg-[#1C120C] sm:block">
+          <Image src={posterSrc(a.raum, "de")} alt="" fill sizes="112px" className="object-cover" />
+        </span>
+        <span className="min-w-0 flex-1">
+          <span className="flex items-start justify-between gap-3">
+            <span className="block min-w-0 truncate text-[1.05rem] font-semibold">{a.titel}</span>
+            {a.neu > 0 && <span className="shrink-0 rounded-[2px] bg-[#F26A21] px-2 py-0.5 text-[0.72rem] font-bold text-white">{a.neu} neu</span>}
+          </span>
+          <span className="mt-0.5 block text-[0.82rem] text-[#1C120C]/60">
+            {[a.klasse, `${r.letter} · ${r.title.de}`, SPRACHE_NAME[a.sprache]].filter(Boolean).join(" · ")}
+          </span>
+          <span className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-[0.8rem] text-[#1C120C]/55">
+            <span>{a.aufgaben === 1 ? "1 Projekt" : `${a.aufgaben} Projekte`}</span>
+            <span>{a.schueler} Lernende</span>
+            <span className="font-mono">{codeAnzeige(a.code)}</span>
+            <span>{a.offen ? (a.bis ? `bis ${datumLang(a.bis)}` : "offen") : "geschlossen"}</span>
+            <span>geändert {datumKurz(a.geaendert)}</span>
+          </span>
+        </span>
+      </Link>
+      <div className="flex flex-wrap items-center justify-end gap-2 px-4 pb-3">
+        {weg === null ? (
+          <button type="button" onClick={() => setWeg("fragen")} aria-label={`Auftrag „${a.titel}“ löschen`} className={LEISE}>
+            Löschen
+          </button>
+        ) : (
+          <>
+            <span className="mr-auto text-[0.8rem] leading-5 text-[#7A2E0E]">
+              {a.schueler === 0 ? "Löscht den Auftrag mit dem Bücherregal." : `Löscht den Auftrag mit dem Bücherregal und den Abgaben von ${a.schueler === 1 ? "1 Lernenden" : `${a.schueler} Lernenden`}.`} Der Link funktioniert danach nicht mehr. Das lässt sich nicht rückgängig machen.
+            </span>
+            <button type="button" onClick={() => void loeschen()} disabled={weg === "laeuft"} className={`${GEFAHR} h-9 px-3 text-[0.85rem]`}>
+              {weg === "laeuft" ? "Wird gelöscht …" : "Endgültig löschen"}
+            </button>
+            <button type="button" onClick={() => setWeg(null)} disabled={weg === "laeuft"} className={LEISE}>
+              Abbrechen
+            </button>
+          </>
+        )}
+      </div>
+    </li>
   );
 }
 
