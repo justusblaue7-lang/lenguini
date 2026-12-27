@@ -1331,7 +1331,7 @@ const D: Record<string, [es: string, fr: string]> = {
   "Weitere Aufgaben": ["Más tareas", "Autres tâches"],
   "Bearbeitung": ["Se trabaja con", "Support"],
   "Aufgabe beginnen": ["Empezar la tarea", "Commencer la tâche"],
-  "Vorschau: Hier schreiben die Lernenden ihr Ergebnis.": ["Vista previa: aquí los alumnos escriben su resultado.", "Aperçu : ici, les élèves écrivent leur résultat."],
+  "Vorschau: Probieren Sie es aus – hier wird nichts gespeichert.": ["Vista previa: pruébelo; aquí no se guarda nada.", "Aperçu : essayez – rien n’est enregistré ici."],
   "Vorschau: Lernende geben hier ab.": ["Vista previa: aquí los alumnos entregan su trabajo.", "Aperçu : ici, les élèves rendent leur travail."],
   "Aufnahmen bleiben auf diesem Gerät und gehen nicht an deine Lehrkraft.": ["Las grabaciones se quedan en este dispositivo y no se envían a tu docente.", "Les enregistrements restent sur cet appareil et ne sont envoyés à personne, pas même à l’école."],
   "Aufnahmen bleiben auf diesem Gerät.": ["Las grabaciones se quedan en este dispositivo.", "Les enregistrements restent sur cet appareil."],

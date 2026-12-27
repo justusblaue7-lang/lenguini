@@ -32,30 +32,29 @@ Klicken Sie auf **+ Neuer Auftrag** und wählen Sie:
   | F · Ideenwerkstatt | Werkbank |
 
 - **Sprache im Raum:** Englisch, Französisch, Spanisch oder Deutsch (für DaZ/DaF). Bedienung, Gegenstände und Wörter im Raum erscheinen in dieser Sprache.
-- **Lenguinis vier Beispielaufgaben übernehmen:** ein guter Start. Sie können die Aufgaben danach frei ändern, löschen oder ergänzen.
+- **Lenguinis vier Beispielprojekte übernehmen:** ein guter Start. Sie können die Projekte danach frei ändern, löschen oder ergänzen.
 
 Alles wird automatisch gespeichert. Oben rechts steht „Alle Änderungen gespeichert“. Haben Sie denselben Auftrag in zwei Fenstern geändert, fragt Lenguini, welche Fassung gelten soll.
 
-## 3. Aufgaben
+## 3. Projekte
 
-Je Auftrag sind bis zu **8 Aufgaben** möglich. Für jede Aufgabe legen Sie fest:
+Je Auftrag sind bis zu **8 Projekte** möglich. Sie sehen immer ein Projekt; oben wechseln Sie mit **Projekt 1, Projekt 2 …**, unten legen Sie mit **+ Projekt** ein neues an. Für jedes Projekt legen Sie fest:
 
-- **Gegenstand:** **Modell** oder **Frei**, bei jedem Bearbeitungsmedium. Am Modell trägt das Modell des Raums die Nummer der Aufgabe, und „Zur Aufgabe“ führt dorthin. Freie Aufgaben hängen an keinem Gegenstand. Alle Aufgaben stehen für Lernende in der Aufgabenliste.
-- **Bearbeitung:**
-  - **Text:** Antwortfeld mit Wortzähler.
-  - **Whiteboard:** eigenes Whiteboard je Aufgabe.
-  - **Modell:** Die Arbeit am Modell des Raums wird bei der Abgabe kurz zusammengefasst. Die Lernenden lesen das bei der Aufgabe, bevor sie abgeben.
+- **Operator** und **Gegenstand:** **Modell** oder **Frei**. Am Modell trägt das Modell des Raums die Nummer des Projekts, und „Zur Aufgabe“ führt dorthin. Freie Projekte hängen an keinem Gegenstand. Alle Projekte stehen für Lernende in der Aufgabenliste.
 - **Titel und Arbeitsauftrag in der Zielsprache**, dazu optional ein **Tipp von Lenguini** und ein **Richtwert Wörter**.
-- **Hilfe auf Deutsch** (aufklappen): Lernende blenden sie im Raum mit „Auf Deutsch“ ein. Bleibt sie leer, steht dort der Text in der Zielsprache.
 
-Sie können in Ruhe vorbereiten, auch wenn der Link schon verteilt ist: Eine Aufgabe erscheint bei den Lernenden erst, wenn **Titel und Arbeitsauftrag** ausgefüllt sind.
+Womit die Lernenden ihr Ergebnis festhalten, wählen sie selbst: Im Projektmodus stehen alle Werkzeuge des Auftrags offen (Raumansicht, Whiteboard, Modell, Recall, Bücherregal), dazu das Schreibfeld.
+
+**Projekt ausprobieren:** Rechts neben dem Projekt läuft das Projekttool, etwas verkleinert, genau so, wie Lernende es sehen. Sie können Werkzeuge wechseln, das Modell bedienen und schreiben, ohne den Raum zu betreten. Dort wird nichts gespeichert. Änderungen am Projekt erscheinen nach **Neu laden**.
+
+Sie können in Ruhe vorbereiten, auch wenn der Link schon verteilt ist: Ein Projekt erscheint bei den Lernenden erst, wenn der **Arbeitsauftrag** ausgefüllt ist.
 
 ## 4. Whiteboard & Modell
 
 - **Whiteboard:**
   - Ein- oder ausschalten.
   - Vorlage wählen: **Leeres Whiteboard** oder **Mindmap-Vorlage** (Feynman-Methode) mit einem Thema, das Sie vorgeben.
-- **Modell:** Ein- oder ausschalten. Ist es aus, bleibt das Modell im Raum geschlossen, und Modell-Aufgaben werden zu Text-Aufgaben.
+- **Modell:** Ein- oder ausschalten. Ist es aus, bleibt das Modell im Raum geschlossen.
 - **Stadt der Zukunft:** Hier können Sie zusätzlich die Hitzewelle als Szenario vorgeben.
 
 ## 5. Material (Bücherregal)

@@ -59,7 +59,7 @@ export function Editor({ id }: { id: string }) {
 
   const room = roomById(e.raum);
   const tabs: [Tab, string][] = [
-    ["aufgaben", `Aufgaben (${e.aufgaben.length})`],
+    ["aufgaben", `Projekte (${e.aufgaben.length})`],
     ["werkzeuge", "Whiteboard & Modell"],
     ["material", `Material (${a.dateien.length})`],
     ["teilen", "Teilen"],
@@ -125,7 +125,7 @@ export function Editor({ id }: { id: string }) {
       </div>
 
       <div role="tabpanel" id={`panel-${tab}`} aria-labelledby={`tab-${tab}`} className="pt-6">
-        {tab === "aufgaben" && <AufgabenTab e={e} aendere={aendere} />}
+        {tab === "aufgaben" && <AufgabenTab e={e} aendere={aendere} code={a.code} stand={stand} />}
         {tab === "werkzeuge" && <WerkzeugeTab e={e} aendere={aendere} />}
         {tab === "material" && <MaterialTab a={a} onAuftrag={setA} />}
         {tab === "teilen" && <TeilenTab a={a} e={e} aendere={aendere} onAuftrag={setA} />}

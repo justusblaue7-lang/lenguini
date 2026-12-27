@@ -42,12 +42,11 @@ export function AuftragSchreiben({ tid }: { tid: string }) {
         lang={au.a.sprache}
         value={text}
         readOnly={!darf && !au.vorschau}
-        disabled={au.vorschau}
         onChange={(e) => au.setText(tid, e.target.value)}
         maxLength={20000}
         spellCheck={false}
         autoCorrect="off"
-        placeholder={au.vorschau ? t("Vorschau: Hier schreiben die Lernenden ihr Ergebnis.", "Preview: students write their result here.") : t("Halte hier dein Ergebnis fest …", "Write down your result here …")}
+        placeholder={au.vorschau ? t("Vorschau: Probieren Sie es aus – hier wird nichts gespeichert.", "Preview: try it out – nothing is saved here.") : t("Halte hier dein Ergebnis fest …", "Write down your result here …")}
         className="mt-2 block min-h-[12rem] w-full flex-1 resize-none rounded-[2px] border border-[#1C120C]/15 bg-white px-3.5 py-3 text-base leading-[1.55] text-[#1C120C] outline-none focus:border-[#F26A21] disabled:bg-[#1C120C]/4 read-only:bg-[#1C120C]/4"
       />
       <div className="mb-1 mt-1.5 flex items-center justify-between gap-3 text-[0.74rem] text-[#1C120C]/55">

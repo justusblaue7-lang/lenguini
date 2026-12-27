@@ -15,9 +15,8 @@ import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { roomById } from "@/lib/situation-rooms/rooms";
 import { setScenario, setTargetLang, situationNeuLaden } from "@/lib/situation-rooms/store";
-import { MEDIUM_VON, MODELL, SPRACHE_NAME } from "@/lib/schule/raum";
+import { MODELL, SPRACHE_NAME } from "@/lib/schule/raum";
 import { OPERATOREN } from "@/lib/situation-rooms/operatoren";
-import { mediumName } from "@/lib/situation-rooms/projekt";
 import { codeAnzeige, type AuftragOeffentlich, type IchStand, type ModellStand, type Status } from "@/lib/schule/typen";
 import { abgleichFuer, type Abgleich, type AbgleichStand } from "@/lib/schule/abgleich";
 import { modellZusammenfassung } from "@/lib/schule/modell-stand";
@@ -57,6 +56,12 @@ export function SchuelerSeite({ code }: { code: string }) {
   const zuletzt = useRef<"3d" | "flach">("3d");
   /** Raum wird gleich geöffnet: Der neueste Stand wird noch geholt */
   const [oeffnet, setOeffnet] = useState(false);
+  /**
+   * Projekttool im Auftragseditor (?probe=<Projekt-ID>, eingebettet): nur die Vorschau der Lehrkraft,
+   * gleich im Projektmodus dieses Projekts, ohne Seitenrahmen
+   */
+  const [probe] = useState(() => (typeof window === "undefined" ? null : new URLSearchParams(window.location.search).get("probe")));
+  const probeLos = useRef(false);
 
   const sid = d && !d.vorschau ? (d.ich?.id ?? null) : null;
   const geteilt = !!d?.geteilt;
@@ -224,8 +229,19 @@ export function SchuelerSeite({ code }: { code: string }) {
     if (oeffnet) return;
     zuletzt.current = wie ?? zuletzt.current;
     setStart(aufgabe);
-    if (await oeffnen(zuletzt.current)) window.history.pushState({ lenguiniRaum: true }, "");
+    // eingebettet kein Eintrag im Verlauf (er landete im Zurück-Knopf der ganzen Seite)
+    if ((await oeffnen(zuletzt.current)) && !probe) window.history.pushState({ lenguiniRaum: true }, "");
   };
+  // Projekttool: sobald der Auftrag da ist, gleich das Projekt öffnen (einmal)
+  const betretenRef = useRef(betreten);
+  useEffect(() => {
+    betretenRef.current = betreten;
+  });
+  useEffect(() => {
+    if (!probe || !d?.vorschau || probeLos.current || !d.auftrag.aufgaben.some((x) => x.id === probe)) return;
+    probeLos.current = true;
+    void Promise.resolve().then(() => betretenRef.current("3d", probe));
+  }, [probe, d]);
   const verlassen = () => {
     setImRaum(false);
     if ((window.history.state as { lenguiniRaum?: boolean } | null)?.lenguiniRaum) window.history.back();
@@ -242,6 +258,33 @@ export function SchuelerSeite({ code }: { code: string }) {
 
   const a = d.auftrag;
   const room = roomById(a.raum);
+
+  if (probe)
+    return (
+      <>
+        <div className="flex min-h-screen items-center justify-center bg-[#F7F3EE] p-8 text-center">
+          <div className="max-w-sm">
+            {!d.vorschau ? (
+              <p className="text-[0.95rem] leading-6 text-[#1C120C]/70">Das Projekttool gibt es nur für angemeldete Lehrkräfte.</p>
+            ) : !a.aufgaben.some((x) => x.id === probe) ? (
+              <p className="text-[0.95rem] leading-6 text-[#1C120C]/70">Dieses Projekt ist noch nicht gespeichert oder hat noch keinen Arbeitsauftrag.</p>
+            ) : (
+              <>
+                <p className="text-[0.95rem] leading-6 text-[#1C120C]/70">Projekt geschlossen.</p>
+                <button type="button" onClick={() => void betreten("3d", probe)} disabled={oeffnet} className={`${HAUPT} mt-4`}>
+                  Projekt wieder öffnen
+                </button>
+              </>
+            )}
+          </div>
+        </div>
+        {imRaum && (
+          <AuftragProvider code={code} auftrag={a} abgleich={ab}>
+            <RoomViewer roomId={a.raum} onClose={verlassen} onSwitch={() => {}} startTask={start ?? undefined} flat={imRaum === "flach"} />
+          </AuftragProvider>
+        )}
+      </>
+    );
 
   return (
     <>
@@ -638,7 +681,6 @@ function Uebersicht({ a, ich, stand, oeffnet, onBetreten, onSichern }: { a: Auft
           {a.aufgaben.map((x, i) => {
             const s = st(x.id);
             const op = x.operator ? OPERATOREN[x.operator] : null;
-            const medium = mediumName(a.raum, MEDIUM_VON[x.bearbeitung] ?? "raum");
             const rm = ich?.aufgaben[x.id]?.rueckmeldung;
             return (
               <li key={x.id} className={`${KARTE} flex items-start gap-3 p-4`}>
@@ -652,7 +694,6 @@ function Uebersicht({ a, ich, stand, oeffnet, onBetreten, onSichern }: { a: Auft
                     </p>
                     <span className={`shrink-0 rounded-[2px] px-2 py-0.5 text-[0.72rem] font-semibold ${STATUS[s][1]}`}>{STATUS[s][0]}</span>
                   </div>
-                  <p className="mt-1 text-[0.8rem] text-[#1C120C]/55">Bearbeitung: {medium.de}</p>
                   {rm && (
                     <div className="mt-2 border-l-2 border-[#F26A21] pl-3">
                       <p className="text-[0.8rem] font-semibold text-[#C65220]">Rückmeldung deiner Lehrkraft</p>

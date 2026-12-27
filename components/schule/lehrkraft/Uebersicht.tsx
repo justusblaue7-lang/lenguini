@@ -67,7 +67,7 @@ export function Uebersicht() {
         <div className={`${KARTE} mt-8 p-6`}>
           <p className="text-[1.05rem] font-semibold">So funktioniert es</p>
           <ol className="mt-3 list-decimal space-y-2 pl-5 text-[0.95rem] leading-6 text-[#1C120C]/75">
-            <li>Auftrag anlegen: Raum und Sprache wählen, eigene Aufgaben an die Gegenstände im Raum hängen (oder Lenguinis Beispielaufgaben anpassen).</li>
+            <li>Auftrag anlegen: Raum und Sprache wählen, eigene Projekte schreiben (oder Lenguinis Beispielprojekte anpassen) und gleich im Projekttool ausprobieren.</li>
             <li>Festlegen, ob Whiteboard und Modell des Raums genutzt werden, und Material ins Bücherregal legen (PDF oder Bild).</li>
             <li>Link oder QR-Code an die Klasse geben – im Unterricht oder als Hausaufgabe. Lernende brauchen kein Konto, nur einen Namen.</li>
             <li>Abgaben ansehen, als bestanden markieren oder mit Kommentar zur Überarbeitung zurückgeben.</li>
@@ -193,7 +193,7 @@ function NeuerAuftrag({ onAbbrechen }: { onAbbrechen: () => void }) {
       <label className="mt-5 flex cursor-pointer items-start gap-3 text-[0.92rem] leading-6">
         <input type="checkbox" checked={beispiel} onChange={(e) => setBeispiel(e.target.checked)} className="mt-1 h-5 w-5 shrink-0 accent-[#F26A21]" />
         <span>
-          <span className="font-semibold">Lenguinis vier Beispielaufgaben übernehmen</span> – in der gewählten Sprache, mit deutscher Hilfe. Sie können sie danach frei ändern, löschen oder ergänzen.
+          <span className="font-semibold">Lenguinis vier Beispielprojekte übernehmen</span> – in der gewählten Sprache. Sie können sie danach frei ändern, löschen oder ergänzen.
         </span>
       </label>
 

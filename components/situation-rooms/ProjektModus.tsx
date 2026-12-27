@@ -108,8 +108,8 @@ export function ProjektModus({
   /** Werkzeuge, die es in diesem Raum (bzw. Auftrag) gibt */
   werkzeuge: PmWerkzeug[];
   werkzeug: Werkzeug;
-  /** Bearbeitungsmedium der Aufgabe */
-  empfohlen: Werkzeug;
+  /** Bearbeitungsmedium der Aufgabe (Beispielprojekte); im Schulauftrag keins – Lernende wählen selbst */
+  empfohlen?: Werkzeug;
   onWerkzeug: (w: Werkzeug) => void;
   /** Inhalt des linken Felds (unter der Werkzeugleiste) */
   medium: ReactNode;

@@ -2162,7 +2162,7 @@ export default function RoomViewer({
           schreiben={auftrag ? <AuftragSchreiben tid={arbeitTask.id} /> : <FreiSchreiben key={`${roomId}:${arbeitTask.id}`} speicher={`sr-ergebnis:${roomId}:${arbeitTask.id}`} lang={lang} />}
           werkzeuge={pmWerkzeuge.map((w): PmWerkzeug => ({ id: w, name: werkzeugName(w) }))}
           werkzeug={pmWz}
-          empfohlen={pmMedium}
+          empfohlen={auftrag ? undefined : pmMedium}
           onWerkzeug={wechsle}
           teile={pmTeile.map((x): PmTeil => ({ id: x, name: teilName(x), an: teilGewaehlt(pmStand, x, pmMedium) }))}
           onTeil={(x, an) => aendereStand((s) => ({ ...s, teile: { ...s.teile, [x]: an } }))}

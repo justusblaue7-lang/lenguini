@@ -10,7 +10,7 @@
  * es keinen: Dort bleibt alles im Browser.
  */
 
-import { createContext, useCallback, useContext, useEffect, useMemo, useSyncExternalStore, type ReactNode } from "react";
+import { createContext, useCallback, useContext, useEffect, useMemo, useState, useSyncExternalStore, type ReactNode } from "react";
 import type { RoomTask } from "@/lib/situation-rooms/rooms";
 import { alsRaumAufgabe } from "@/lib/schule/raum";
 import { modellZusammenfassung } from "@/lib/schule/modell-stand";
@@ -92,7 +92,9 @@ export function AuftragProvider({ code, auftrag: a, abgleich: ab, children }: { 
   const stand = useAbgleich(ab);
 
   const boardKey = useCallback((tid: string) => `a-${code}-${tid}`, [code]);
-  const setText = useCallback((tid: string, s: string) => ab?.setText(tid, s), [ab]);
+  // Vorschau der Lehrkraft (Projekttool): schreiben geht, bleibt aber nur in dieser Seite
+  const [probeTexte, setProbeTexte] = useState<Record<string, string>>({});
+  const setText = useCallback((tid: string, s: string) => (ab ? ab.setText(tid, s) : setProbeTexte((x) => ({ ...x, [tid]: s }))), [ab]);
   const andereFassung = useCallback((tid: string) => ab?.andereFassung(tid) ?? Promise.resolve(null), [ab]);
 
   // Raum verlassen, während das Whiteboard offen war (z. B. „Zurück“ im Browser)
@@ -124,7 +126,7 @@ export function AuftragProvider({ code, auftrag: a, abgleich: ab, children }: { 
       quelle: (tid) => a.aufgaben.find((t) => t.id === tid),
       vorschau: !ab,
       status,
-      text: (tid) => stand?.texte[tid] ?? "",
+      text: (tid) => (ab ? (stand?.texte[tid] ?? "") : (probeTexte[tid] ?? "")),
       setText,
       zustand: (tid) => stand?.zustaende[tid] ?? null,
       fehler: (tid) => stand?.fehler[tid] ?? null,
@@ -154,7 +156,7 @@ export function AuftragProvider({ code, auftrag: a, abgleich: ab, children }: { 
       abgeben,
       dateien: a.dateien.map((d) => ({ id: `a-${code}-${d.id}`, name: d.name, size: d.groesse, url: `/api/schule/a/${code}/datei/${encodeURIComponent(d.id)}` })),
     };
-  }, [a, ab, stand, code, setText, andereFassung, boardKey, abgeben]);
+  }, [a, ab, stand, code, setText, andereFassung, boardKey, abgeben, probeTexte]);
 
   return <Ctx.Provider value={wert}>{children}</Ctx.Provider>;
 }
