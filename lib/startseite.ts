@@ -22,5 +22,5 @@ export const showRoom = (id: RoomId) => window.dispatchEvent(new CustomEvent<Roo
  * Test-Server im Browser frei (/lehrkraft, /a/<code>; lib/schule/demo) und damit den Aufgabenpool des
  * Politik-Banketts für alle.
  */
-export const LEHRKRAEFTE_LIVE = true;
+export const LEHRKRAEFTE_LIVE = false;
 export const lehrkraefteSichtbar = LEHRKRAEFTE_LIVE || process.env.NODE_ENV !== "production";
