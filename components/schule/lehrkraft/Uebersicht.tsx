@@ -2,7 +2,7 @@
 
 /**
  * Aufträge der Lehrkraft: Liste mit Überblick (Teilnehmende, neue Abgaben) und „Neuer Auftrag“
- * mit Raum, Sprache und – auf Wunsch – Lenguinis Beispielaufgaben als Ausgangspunkt.
+ * mit Raum und Sprache – die Projekte stellt die Lehrkraft danach selbst zusammen.
  */
 
 import Image from "next/image";
@@ -11,10 +11,9 @@ import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { ROOMS, roomById, type RoomId } from "@/lib/situation-rooms/rooms";
 import type { TargetLang } from "@/lib/situation-rooms/vocab";
-import { MODELL, SPRACHEN, SPRACHE_NAME, beispielAufgaben } from "@/lib/schule/raum";
+import { MODELL, SPRACHEN, SPRACHE_NAME } from "@/lib/schule/raum";
 import { DEMO, DEMO_RAUM, raumGesperrt } from "@/lib/schule/demo/schalter";
 import { AUFBEWAHRUNG_STANDARD, codeAnzeige, type Auftrag } from "@/lib/schule/typen";
-import { neueIdBrowser } from "@/lib/schule/id";
 import { posterSrc } from "@/components/situation-rooms/posters";
 import { EINGABE, Feld, GEFAHR, HAUPT, KARTE, KICKER, LEISE, Meldung, ZWEIT, anfrage, datumKurz, datumLang } from "../ui";
 import { useLehrkraft } from "./Rahmen";
@@ -68,7 +67,7 @@ export function Uebersicht() {
         <div className={`${KARTE} mt-8 p-6`}>
           <p className="text-[1.05rem] font-semibold">So funktioniert es</p>
           <ol className="mt-3 list-decimal space-y-2 pl-5 text-[0.95rem] leading-6 text-[#1C120C]/75">
-            <li>Auftrag anlegen: Raum und Sprache wählen, eigene Projekte schreiben (oder Lenguinis Beispielprojekte anpassen) und gleich im Projekttool ausprobieren.</li>
+            <li>Auftrag anlegen: Raum und Sprache wählen, dann die Projekte selbst zusammenstellen – eigene schreiben oder aus Lenguinis Pool übernehmen – und gleich im Projekttool ausprobieren.</li>
             <li>Festlegen, ob Whiteboard und Modell des Raums genutzt werden, und Material ins Bücherregal legen (PDF oder Bild).</li>
             <li>Link oder QR-Code an die Klasse geben – im Unterricht oder als Hausaufgabe. Lernende brauchen kein Konto, nur einen Namen.</li>
             <li>Abgaben ansehen, als bestanden markieren oder mit Kommentar zur Überarbeitung zurückgeben.</li>
@@ -153,7 +152,6 @@ function NeuerAuftrag({ onAbbrechen }: { onAbbrechen: () => void }) {
   const [klasse, setKlasse] = useState("");
   const [raum, setRaum] = useState<RoomId>(DEMO ? DEMO_RAUM : "job");
   const [sprache, setSprache] = useState<TargetLang>("en");
-  const [beispiel, setBeispiel] = useState(true);
   const [busy, setBusy] = useState(false);
   const [fehler, setFehler] = useState<string | null>(null);
 
@@ -166,7 +164,7 @@ function NeuerAuftrag({ onAbbrechen }: { onAbbrechen: () => void }) {
       klasse,
       raum,
       sprache,
-      aufgaben: beispiel ? beispielAufgaben(raum, sprache, neueIdBrowser) : [],
+      aufgaben: [],
       whiteboard: { an: true, vorlage: "leer", thema: "" },
       modell: { an: true, szenario: "normal" },
       offen: true,
@@ -228,13 +226,6 @@ function NeuerAuftrag({ onAbbrechen }: { onAbbrechen: () => void }) {
         </div>
         <p className="mt-1.5 text-[0.8rem] text-[#1C120C]/55">Bedienung, Gegenstände und Wörter im Raum erscheinen in dieser Sprache. Deutsch eignet sich für DaZ/DaF.</p>
       </fieldset>
-
-      <label className="mt-5 flex cursor-pointer items-start gap-3 text-[0.92rem] leading-6">
-        <input type="checkbox" checked={beispiel} onChange={(e) => setBeispiel(e.target.checked)} className="mt-1 h-5 w-5 shrink-0 accent-[#F26A21]" />
-        <span>
-          <span className="font-semibold">Lenguinis vier Beispielprojekte übernehmen</span> – in der gewählten Sprache. Sie können sie danach frei ändern, löschen oder ergänzen.
-        </span>
-      </label>
 
       {fehler && (
         <div className="mt-4">

@@ -32,7 +32,8 @@ Klicken Sie auf **+ Neuer Auftrag** und wählen Sie:
   | F · Ideenwerkstatt | Werkbank |
 
 - **Sprache im Raum:** Englisch, Französisch, Spanisch oder Deutsch (für DaZ/DaF). Bedienung, Gegenstände und Wörter im Raum erscheinen in dieser Sprache.
-- **Lenguinis vier Beispielprojekte übernehmen:** ein guter Start. Sie können die Projekte danach frei ändern, löschen oder ergänzen.
+
+Nach „Anlegen“ ist der Auftrag noch leer. Die Projekte stellen Sie selbst zusammen: eigene schreiben oder einzelne aus Lenguinis Pool übernehmen und anpassen.
 
 Alles wird automatisch gespeichert. Oben rechts steht „Alle Änderungen gespeichert“. Haben Sie denselben Auftrag in zwei Fenstern geändert, fragt Lenguini, welche Fassung gelten soll.
 
