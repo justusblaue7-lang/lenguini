@@ -20,6 +20,7 @@ import { TeilenTab } from "./TeilenTab";
 import { AbgabenTab, offeneRueckmeldungen } from "./AbgabenTab";
 import { EinstellungenTab } from "./EinstellungenTab";
 import { useAuftragBearbeiten, type Stand } from "./useAuftragBearbeiten";
+import { useVorlage } from "./useVorlage";
 import { bewache, darfVerlassen } from "./verlassen";
 
 type Tab = "aufgaben" | "werkzeuge" | "material" | "teilen" | "abgaben" | "einstellungen";
@@ -28,6 +29,8 @@ export function Editor({ id }: { id: string }) {
   const router = useRouter();
   const such = useSearchParams();
   const { a, e, setA, aendere, stand, meldung, andere, ladeFehler, sichern, loesen } = useAuftragBearbeiten(id);
+  // Whiteboard und Recall aus dem Projekttool – die Vorlage für die Lernenden
+  const vorlage = useVorlage(id, a);
   const [tab, setTab] = useState<Tab>(() => (such.get("tab") === "abgaben" ? "abgaben" : "aufgaben"));
   const [neueAbgaben, setNeueAbgaben] = useState(0);
 
@@ -125,7 +128,7 @@ export function Editor({ id }: { id: string }) {
       </div>
 
       <div role="tabpanel" id={`panel-${tab}`} aria-labelledby={`tab-${tab}`} className="pt-6">
-        {tab === "aufgaben" && <AufgabenTab e={e} aendere={aendere} code={a.code} stand={stand} />}
+        {tab === "aufgaben" && <AufgabenTab e={e} aendere={aendere} code={a.code} stand={stand} vorlage={vorlage} />}
         {tab === "werkzeuge" && <WerkzeugeTab e={e} aendere={aendere} />}
         {tab === "material" && <MaterialTab a={a} onAuftrag={setA} />}
         {tab === "teilen" && <TeilenTab a={a} e={e} aendere={aendere} onAuftrag={setA} />}

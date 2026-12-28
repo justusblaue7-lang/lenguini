@@ -4,7 +4,7 @@ import { existsSync, readFileSync } from "node:fs";
 import { MINI_PDF, datenOrdnerFuerTest } from "./hilfe";
 import { pfad, schreib } from "../../lib/schule/server/daten";
 import { einrichten, einrichtungsCode, einladen, registrieren, type Lehrkraft } from "../../lib/schule/server/konten";
-import { aendern, anlegen, auftrag, auftragZumCode, auftraegeVon, dateiAntwort, dateiEntfernen, dateienOrdnen, dateiHinzufuegen, eigenerAuftrag, kopieren, loeschen, neuerCode, oeffentlicheAnsicht } from "../../lib/schule/server/auftraege";
+import { aendern, anlegen, auftrag, auftragZumCode, auftraegeVon, dateiAntwort, dateiEntfernen, dateienOrdnen, dateiHinzufuegen, eigenerAuftrag, kopieren, loeschen, neuerCode, oeffentlicheAnsicht, vorlageSetzen } from "../../lib/schule/server/auftraege";
 import { beispielAufgaben } from "../../lib/schule/raum";
 import { CODE_LAENGE, CODE_ZEICHEN, GRENZEN, type AuftragEingabe } from "../../lib/schule/typen";
 
@@ -150,6 +150,39 @@ test("kopieren: Aufgaben, Einstellungen und Material – ohne Abgaben, mit neuem
   await assert.rejects(kopieren(andere, a.id), { feld: "id" });
   const lang = await aendern(lk, k.id, eingabe({ titel: "x".repeat(GRENZEN.titel) }));
   assert.equal((await kopieren(lk, lang.id)).titel.length, GRENZEN.titel);
+});
+
+test("Vorlage aus dem Projekttool: Whiteboard je Aufgabe und Recall, eigener Weg ohne Konflikt", async () => {
+  const a = await anlegen(lk, eingabe());
+  const [t1, t2] = a.aufgaben;
+  const board = JSON.stringify({ v: 1, items: [{ id: "n1", kind: "node", text: "Hitze", topic: true }], view: { x: 1, y: 2, z: 1 } });
+  let x = await vorlageSetzen(lk, a.id, { teil: "board", tid: t1.id, board });
+  // ohne Ausschnitt gespeichert, zählt nicht als neue Version des Inhalts
+  assert.deepEqual(JSON.parse(x.vorlage!.boards[t1.id]), { v: 1, items: [{ id: "n1", kind: "node", text: "Hitze", topic: true }] });
+  assert.equal(x.stand, a.stand);
+  x = await vorlageSetzen(lk, a.id, { teil: "recall", recall: { woerter: ["window", "gibtsnicht", "window"], karten: [{ id: "k1", q: "heat wave", a: "Hitzewelle" }, { id: "k2", q: " ", a: "leer" }] } });
+  assert.deepEqual(x.vorlage!.recall, { woerter: ["window"], karten: [{ id: "k1", q: "heat wave", a: "Hitzewelle" }] });
+  // Editor speichert nebenher: kein Konflikt, Vorlage bleibt
+  const y = await aendern(lk, a.id, eingabe({ aufgaben: a.aufgaben }), { stand: a.stand });
+  assert.ok(y.vorlage?.boards[t1.id]);
+  // Lernende bekommen sie
+  assert.deepEqual((await oeffentlicheAnsicht(y)).vorlage, y.vorlage);
+  // fremde Aufgabe, fremde Lehrkraft, ungültig, zu groß
+  await assert.rejects(vorlageSetzen(lk, a.id, { teil: "board", tid: "gibtsnicht", board }), { feld: "aufgabe" });
+  await assert.rejects(vorlageSetzen(andere, a.id, { teil: "board", tid: t1.id, board }), { feld: "id" });
+  await assert.rejects(vorlageSetzen(lk, a.id, { teil: "board", tid: t1.id, board: "{kaputt" }), { feld: "board" });
+  await assert.rejects(vorlageSetzen(lk, a.id, { teil: "board", tid: t1.id, board: JSON.stringify({ v: 1, items: [{ src: "x".repeat(GRENZEN.vorlageBoard) }] }) }), { feld: "board" });
+  await assert.rejects(vorlageSetzen(lk, a.id, { teil: "farbe" }), { feld: "teil" });
+  // kopieren: Whiteboard hängt an der neuen Aufgaben-ID
+  const k = await kopieren(lk, a.id);
+  assert.equal(Object.keys(k.vorlage!.boards).length, 1);
+  assert.equal(Object.keys(k.vorlage!.boards)[0], k.aufgaben[0].id);
+  assert.deepEqual(k.vorlage!.recall, y.vorlage!.recall);
+  // Aufgabe gelöscht: ihr Whiteboard fällt weg; leeren: Vorlage weg
+  const z = await aendern(lk, a.id, eingabe({ aufgaben: [t2] }));
+  assert.deepEqual(z.vorlage?.boards, {});
+  await vorlageSetzen(lk, a.id, { teil: "recall", recall: null });
+  assert.equal((await auftrag(a.id))?.vorlage, undefined);
 });
 
 test("löschen entfernt Auftrag, Material und Abgaben", async () => {

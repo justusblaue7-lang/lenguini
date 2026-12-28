@@ -27,6 +27,7 @@ import { Konflikt, Ungueltig, auftragEingabe, dateiOrdnung, fensterKennung, mode
 import { summe } from "../summe";
 import { elemente, tabKennung, textSumme, vergleiche, verlaufMit, vorgaengerAus, type Verlauf } from "../verlauf";
 import { beispielAufgaben } from "../raum";
+import { vorlageAendern, vorlageFuer, vorlageKopie, vorlageOeffentlich } from "../vorlage";
 import { LS, alleAb, allesLeeren, exklusiv, hole, lege, weg, wegAb } from "./ablage";
 import { DEMO_RAUM } from "./schalter";
 
@@ -159,7 +160,7 @@ async function aendern(id: string, eingabe: unknown, von: { stand?: number; fens
     const stand = a.stand ?? 0;
     if (von.stand !== undefined && von.stand !== stand && !selbesFenster(a.fenster, fenster)) throw new Konflikt("Dieser Auftrag wurde inzwischen in einem anderen Fenster geändert.", ["auftrag"], { auftrag: a });
     const jetzt = Date.now();
-    const neu: Auftrag = { ...a, ...e, stand: stand + 1, fenster, geaendert: jetzt, aktiv: jetzt };
+    const neu: Auftrag = { ...a, ...e, vorlage: vorlageFuer(a.vorlage, e.aufgaben), stand: stand + 1, fenster, geaendert: jetzt, aktiv: jetzt };
     await lege(K.auftrag(id), neu);
     return neu;
   });
@@ -183,12 +184,14 @@ async function kopieren(id: string) {
     if ((await alleAuftraege()).length >= GRENZEN.auftraege) throw new Ungueltig("auftraege", `Höchstens ${GRENZEN.auftraege} Aufträge`);
     const jetzt = Date.now();
     const zusatz = " (Kopie)";
+    const ids = new Map(a.aufgaben.map((t) => [t.id, neueId()]));
     const neu: Auftrag = {
       ...a,
       id: neueId(),
       code: await freierCode(),
       titel: a.titel.slice(0, GRENZEN.titel - zusatz.length) + zusatz,
-      aufgaben: a.aufgaben.map((t) => ({ ...t, id: neueId() })),
+      aufgaben: a.aufgaben.map((t) => ({ ...t, id: ids.get(t.id)! })),
+      vorlage: vorlageKopie(a.vorlage, ids),
       dateien: [],
       offen: true,
       bis: null,
@@ -232,6 +235,7 @@ async function oeffentlicheAnsicht(a: Auftrag): Promise<AuftragOeffentlich> {
     lehrkraft: lk?.name ?? "",
     aufbewahrung: a.aufbewahrung ?? AUFBEWAHRUNG_STANDARD,
     loeschtAm: loeschtAm(a),
+    ...(a.vorlage ? { vorlage: vorlageOeffentlich(a.vorlage, a.aufgaben) } : {}),
   };
 }
 
@@ -632,6 +636,11 @@ async function beantworte(m: string, p: string[], q: URLSearchParams, req: Reque
     }
   }
   if (a2 === "kopie" && m === "POST") return json({ auftrag: await kopieren(a.id) }, 201);
+  if (a2 === "vorlage" && p.length === 3 && m === "PUT") {
+    const eingabe = await koerper(req);
+    const neu = await mitAuftrag(a.id, (x) => ({ ...x, vorlage: vorlageAendern(x.vorlage, x.aufgaben, eingabe), geaendert: Date.now() }));
+    return json({ vorlage: neu.vorlage ?? null });
+  }
   if (a2 === "code" && m === "POST") return json({ auftrag: await mitAuftrag(a.id, async (x) => ({ ...x, code: await freierCode(), geaendert: Date.now() })) });
 
   if (a2 === "dateien") {

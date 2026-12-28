@@ -75,6 +75,24 @@ export interface AuftragDatei {
   at: number;
 }
 
+/**
+ * Recall-Vorlage der Lehrkraft (im Projekttool angelegt): Wörter des Raums (Schlüssel aus vocab.ts,
+ * gelten in jeder Sprache) und eigene Karten mit Frage und Antwort
+ */
+export interface RecallVorlage {
+  woerter: string[];
+  karten: { id: string; q: string; a: string }[];
+}
+
+/**
+ * Was Lernende beim ersten Öffnen vorfinden, so wie es die Lehrkraft im Projekttool gestaltet hat:
+ * Whiteboard je Aufgabe (BoardDoc als JSON-Text, ohne Ausschnitt) und Recall
+ */
+export interface Vorlage {
+  boards: Record<string, string>;
+  recall: RecallVorlage | null;
+}
+
 /** Ein Auftrag, wie ihn die Lehrkraft bearbeitet (auf dem Server gespeichert) */
 export interface Auftrag {
   v: 1;
@@ -106,6 +124,8 @@ export interface Auftrag {
   stand?: number;
   /** Fenster, das zuletzt gespeichert hat („<Zufallswert je geöffneter Seite>.<laufende Nummer>“) */
   fenster?: string;
+  /** Whiteboard und Recall aus dem Projekttool (eigener Weg: PUT …/vorlage, zählt nicht als `stand`) */
+  vorlage?: Vorlage;
 }
 
 /** Was die Lehrkraft ändern darf (PUT) – Material hat eigene Wege */
@@ -132,6 +152,8 @@ export interface AuftragOeffentlich {
   aufbewahrung: number;
   /** Zeitpunkt, an dem Abgaben gelöscht werden (bei gleichbleibender Aktivität) */
   loeschtAm: number;
+  /** Whiteboard und Recall der Lehrkraft als Ausgangsstand (fehlt, wenn sie nichts angelegt hat) */
+  vorlage?: Vorlage;
 }
 
 /** Zusammenfassung des interaktiven Modells zum Zeitpunkt der Abgabe */
@@ -235,6 +257,12 @@ export const GRENZEN = {
   aufgabeTipp: 600,
   woerter: 2000,
   thema: 80,
+  /** Vorlage der Lehrkraft: Whiteboard je Aufgabe und alle zusammen (Bytes); Recall-Wörter, -Karten, Zeichen je Seite */
+  vorlageBoard: 512 * 1024,
+  vorlageBoards: 2 * 1024 * 1024,
+  vorlageWoerter: 300,
+  vorlageKarten: 200,
+  vorlageKarte: 300,
   dateien: 20,
   /** Bytes je Datei */
   datei: 20 * 1024 * 1024,

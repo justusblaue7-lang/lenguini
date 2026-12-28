@@ -6,6 +6,7 @@ import { roomById, type RoomId } from "@/lib/situation-rooms/rooms";
 import { TARGET_LANGS, VOCAB, type TargetLang } from "@/lib/situation-rooms/vocab";
 import { speak } from "@/lib/situation-rooms/speak";
 import { addRecallCard, forgetWord, recallOf, removeRecallCard, setRecallMark, useSituationState, type RecallMark } from "@/lib/situation-rooms/store";
+import { useAuftrag } from "@/components/schule/AuftragKontext";
 
 /**
  * Recall – bewusst schlicht, damit das Projekt im Vordergrund bleibt: eine Liste von Karten,
@@ -15,6 +16,9 @@ import { addRecallCard, forgetWord, recallOf, removeRecallCard, setRecallMark, u
  * Abfragen wie in Anki, in der Zielsprache: Karte zeigen, erinnern, aufdecken, einschätzen.
  * „Schwer“ kommt gleich wieder (nach zwei Karten), „Mittel“ ans Ende der Runde, „Leicht“ ist für
  * diese Runde fertig. Beim nächsten Mal steht zuerst, was zuletzt schwer war.
+ *
+ * Im Auftrag einer Lehrkraft stehen oben ihre Karten (Vorlage aus dem Projekttool) – abfragen ja,
+ * entfernen nein.
  */
 
 const PANEL = "rounded-[2px] border border-[#1C120C]/14 bg-[#FFFBF6]";
@@ -27,7 +31,8 @@ interface Card {
   word: boolean;
   q: string;
   a: string;
-  remove: () => void;
+  /** fehlt bei Karten der Lehrkraft */
+  remove?: () => void;
 }
 
 /** Die Abfrage spricht die Zielsprache */
@@ -57,7 +62,15 @@ export function RecallPanel({ roomId, lang, onClose, eingebettet = false }: { ro
 
   // Wörter des Raums: Deutsch → Zielsprache (bei Zielsprache Deutsch: Englisch → Deutsch)
   const from: TargetLang = lang === "de" ? "en" : "de";
+  const auftrag = useAuftrag();
+  // in der Vorschau der Lehrkraft ist die Vorlage ihr eigener Stand (AuftragKontext)
+  const vorgabe = auftrag && !auftrag.vorschau && auftrag.a.raum === roomId && auftrag.a.sprache === lang ? auftrag.a.vorlage?.recall : null;
+  const eigene = new Set(r.words.filter((w) => w.lang === lang).map((w) => w.key as string));
   const cards: Card[] = [
+    ...(vorgabe?.woerter ?? [])
+      .filter((k): k is keyof typeof VOCAB => Object.prototype.hasOwnProperty.call(VOCAB, k) && !eigene.has(k))
+      .map((k) => ({ id: `v:w:${k}`, mk: `${lang}:w:${k}`, word: true, q: VOCAB[k][from], a: VOCAB[k][lang] })),
+    ...(vorgabe?.karten ?? []).map((c) => ({ id: `v:${c.id}`, mk: `v:${c.id}`, word: false, q: c.q, a: c.a })),
     ...r.words
       .filter((w) => w.lang === lang && w.room === roomId)
       .map((w) => ({ id: `w:${w.key}`, mk: `${lang}:w:${w.key}`, word: true, q: VOCAB[w.key][from], a: VOCAB[w.key][lang], remove: () => forgetWord(w.key, w.lang) })),
@@ -239,9 +252,11 @@ export function RecallPanel({ roomId, lang, onClose, eingebettet = false }: { ro
                             </span>
                           )}
                         </button>
+                        {c.remove && (
                         <button type="button" onClick={c.remove} className="absolute right-2 top-2.5 rounded-[2px] px-1.5 text-[#1C120C]/0 transition-colors hover:text-[#1C120C] group-hover:text-[#1C120C]/35 focus-visible:text-[#1C120C]" aria-label={t("Entfernen", "Remove")}>
                           ×
                         </button>
+                        )}
                       </li>
                     );
                   })}

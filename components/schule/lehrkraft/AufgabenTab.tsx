@@ -5,7 +5,8 @@
  * Arbeitsauftrag, optional Titel, Bearbeitungshinweis und Richtwert für die Länge. Womit Lernende ihr Ergebnis
  * festhalten, wählen sie im Projektmodus selbst (alle Werkzeuge des Auftrags stehen offen). Rechts
  * das Projekttool zum Ausprobieren (erst auf „Projekt-Modell“): die Vorschau des Auftrags, direkt im
- * Projektmodus dieses Projekts.
+ * Projektmodus dieses Projekts. Whiteboard und Recall, die die Lehrkraft dort gestaltet, sind die
+ * Vorlage für ihre Lernenden (useVorlage).
  */
 
 import { useEffect, useRef, useState } from "react";
@@ -18,8 +19,9 @@ import { usePool } from "@/lib/situation-rooms/pool-laden";
 import { taskIn } from "@/lib/situation-rooms/task-lang";
 import { EINGABE, Feld, GEFAHR, HAUPT, KARTE, LEISE, TEXTFELD, ZWEIT } from "../ui";
 import type { Aendere, Eingabe, Stand } from "./useAuftragBearbeiten";
+import type { VorlageSpeicher } from "./useVorlage";
 
-export function AufgabenTab({ e, aendere, code, stand }: { e: Eingabe; aendere: Aendere; code: string; stand: Stand }) {
+export function AufgabenTab({ e, aendere, code, stand, vorlage }: { e: Eingabe; aendere: Aendere; code: string; stand: Stand; vorlage: VorlageSpeicher }) {
   const objekte = objekteVon(e.raum);
   const voll = e.aufgaben.length >= GRENZEN.aufgaben;
   const [aktiv, setAktiv] = useState(0);
@@ -98,7 +100,7 @@ export function AufgabenTab({ e, aendere, code, stand }: { e: Eingabe; aendere: 
         {!t ? (
           <p className="text-[0.88rem] leading-6 text-[#1C120C]/60">Sobald es ein Projekt gibt, können Sie hier das Projekttool ausprobieren.</p>
         ) : probeAuf ? (
-          <ProjektProbe key={`${t.id}-${amModell}`} code={code} t={t} nr={i + 1} stand={stand} onZu={() => setProbeAuf(false)} />
+          <ProjektProbe key={`${t.id}-${amModell}`} code={code} t={t} nr={i + 1} stand={stand} vorlage={vorlage} onZu={() => setProbeAuf(false)} />
         ) : (
           <div className={`${KARTE} p-5`}>
             <p className="font-semibold text-[#1C120C]">Projekt {i + 1} ausprobieren</p>
@@ -113,7 +115,7 @@ export function AufgabenTab({ e, aendere, code, stand }: { e: Eingabe; aendere: 
 }
 
 /** Das Projekttool, etwas verkleinert: die Vorschau des Auftrags, direkt im Projektmodus dieses Projekts */
-function ProjektProbe({ code, t, nr, stand, onZu }: { code: string; t: AuftragAufgabe; nr: number; stand: Stand; onZu: () => void }) {
+function ProjektProbe({ code, t, nr, stand, vorlage, onZu }: { code: string; t: AuftragAufgabe; nr: number; stand: Stand; vorlage: VorlageSpeicher; onZu: () => void }) {
   const K = 0.8;
   const box = useRef<HTMLDivElement>(null);
   const [mass, setMass] = useState<{ w: number; h: number } | null>(null);
@@ -136,7 +138,7 @@ function ProjektProbe({ code, t, nr, stand, onZu }: { code: string; t: AuftragAu
       <div className="flex items-center justify-between gap-3">
         <p className="font-semibold text-[#1C120C]">Projekt {nr} ausprobieren</p>
         <span className="flex items-center gap-1">
-          <button type="button" onClick={() => setLaden((x) => x + 1)} disabled={!an || stand !== "gespeichert"} className={LEISE}>
+          <button type="button" onClick={() => void vorlage.senden().then(() => setLaden((x) => x + 1))} disabled={!an || stand !== "gespeichert"} className={LEISE}>
             Neu laden
           </button>
           <button type="button" onClick={onZu} className="h-9 rounded-[2px] border border-[#1C120C]/20 bg-white px-3 text-[0.85rem] font-semibold text-[#1C120C] hover:border-[#1C120C]/45">
@@ -144,7 +146,9 @@ function ProjektProbe({ code, t, nr, stand, onZu }: { code: string; t: AuftragAu
           </button>
         </span>
       </div>
-      <p className="mt-1 text-[0.8rem] leading-5 text-[#1C120C]/60">So arbeiten Lernende an diesem Projekt. Hier wird nichts gespeichert. Änderungen am Projekt erscheinen nach „Neu laden“.</p>
+      <p className="mt-1 text-[0.8rem] leading-5 text-[#1C120C]/60">
+        So arbeiten Lernende an diesem Projekt. Was Sie hier auf das Whiteboard legen und unter Recall eintragen, finden Ihre Lernenden so vor. Antworten und das Modell werden hier nicht gespeichert. Änderungen am Projekt erscheinen nach „Neu laden“.
+      </p>
       <div ref={box} className="relative mt-3 h-[min(44rem,calc(100vh-9rem))] overflow-hidden rounded-[2px] border border-[#1C120C]/15 bg-[#F7F3EE]">
         {an && mass ? (
           <iframe
@@ -159,6 +163,56 @@ function ProjektProbe({ code, t, nr, stand, onZu }: { code: string; t: AuftragAu
           <p className="p-5 text-[0.88rem] leading-6 text-[#1C120C]/60">{istVollstaendig(t) ? "Wird gespeichert …" : "Sobald der Arbeitsauftrag ausgefüllt ist, können Sie das Projekt hier ausprobieren."}</p>
         )}
       </div>
+      <VorlageZeile tid={t.id} vorlage={vorlage} onGeleert={() => setLaden((x) => x + 1)} />
+    </div>
+  );
+}
+
+/** Was Lernende vorfinden: Whiteboard dieses Projekts und Recall – mit Speicherstand und „leeren“ */
+function VorlageZeile({ tid, vorlage, onGeleert }: { tid: string; vorlage: VorlageSpeicher; onGeleert: () => void }) {
+  const v = vorlage.vorlage;
+  const board = !!v?.boards[tid];
+  const karten = (v?.recall?.woerter.length ?? 0) + (v?.recall?.karten.length ?? 0);
+  const [frage, setFrage] = useState<"board" | "recall" | null>(null);
+  const leeren = async (teil: "board" | "recall") => {
+    setFrage(null);
+    if (await vorlage.leeren(teil, tid)) onGeleert();
+  };
+  const st = vorlage.stand === "fehler" ? (vorlage.meldung ?? "Nicht gespeichert") : vorlage.stand === "gespeichert" ? "gespeichert" : "wird gespeichert …";
+  return (
+    <div className="mt-3 border-t border-[#1C120C]/10 pt-3 text-[0.84rem] leading-6 text-[#1C120C]/70">
+      <p>
+        <span className="font-semibold text-[#1C120C]">Vorlage für Lernende:</span> Whiteboard {board ? "angelegt" : "leer"} · Recall {karten === 1 ? "1 Karte" : `${karten} Karten`}
+        <span className={vorlage.stand === "fehler" ? "text-[#9B2C10]" : "text-[#1C120C]/50"}> · {st}</span>
+      </p>
+      {(board || karten > 0) && (
+        <div className="mt-1 flex flex-wrap items-center gap-1">
+          {frage ? (
+            <>
+              <span>{frage === "board" ? "Whiteboard dieses Projekts leeren?" : "Alle Recall-Karten der Vorlage entfernen?"}</span>
+              <button type="button" onClick={() => void leeren(frage)} className={LEISE}>
+                Ja, leeren
+              </button>
+              <button type="button" onClick={() => setFrage(null)} className={LEISE}>
+                Abbrechen
+              </button>
+            </>
+          ) : (
+            <>
+              {board && (
+                <button type="button" onClick={() => setFrage("board")} className={LEISE}>
+                  Whiteboard leeren
+                </button>
+              )}
+              {karten > 0 && (
+                <button type="button" onClick={() => setFrage("recall")} className={LEISE}>
+                  Recall leeren
+                </button>
+              )}
+            </>
+          )}
+        </div>
+      )}
     </div>
   );
 }

@@ -239,6 +239,18 @@ export function setRecallMark(cardId: string, mark: RecallMark) {
   patchRecall((r) => ({ marks: { ...r.marks, [cardId]: mark } }));
 }
 
+/**
+ * Recall eines Raums in einer Sprache ersetzen (Projekttool der Lehrkraft: ihre gespeicherte Vorlage
+ * wird hier ihr Stand). Andere Räume und Sprachen und die Einschätzungen bleiben.
+ */
+export function replaceRecall(room: RoomId, lang: TargetLang, words: VocabKey[], cards: { id: string; q: string; a: string }[]) {
+  const at = Date.now();
+  patchRecall((r) => ({
+    words: [...r.words.filter((w) => w.lang !== lang || (w.room !== room && !words.includes(w.key))), ...words.map((key) => ({ key, lang, room, at }))],
+    cards: [...r.cards.filter((c) => !(c.room === room && c.lang === lang)), ...cards.map((c) => ({ ...c, lang, room, at }))],
+  }));
+}
+
 export function removeRecallCard(id: string) {
   patchRecall((r) => ({ cards: r.cards.filter((c) => c.id !== id) }));
 }

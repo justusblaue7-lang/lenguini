@@ -120,7 +120,7 @@ interface Basis {
 }
 type Inhalt = { text?: string; board?: string | null };
 /** was der Abgleich vom Auftrag wissen muss */
-export type AuftragImAbgleich = { aufgaben: { id: string }[] } & Pick<AuftragOeffentlich, "raum" | "dateien">;
+export type AuftragImAbgleich = { aufgaben: { id: string }[] } & Pick<AuftragOeffentlich, "raum" | "dateien" | "vorlage">;
 export type Netzantwort<T> = { ok: true; status: number; daten: T } | { ok: false; status: number; daten: { fehler?: string; feld?: string; konflikt?: Teil[]; fortgesetzt?: Teil[]; ich?: IchStand; version?: RaumVersion } };
 
 export type Abholung = { auftrag: AuftragOeffentlich; ich: IchStand | null; vorschau: boolean };
@@ -151,7 +151,7 @@ const fuerServer = (items: BoardItem[], s = JSON.stringify(items)) => (items.len
 const zuGross = (board: string | null | undefined) => !!board && board.length * 3 > GRENZEN.board && new Blob([board]).size > GRENZEN.board;
 
 /** Mindmap-Vorlage ohne eigenen Inhalt: Thema in der Mitte, leere Blasen, Verbinder ohne Beschriftung */
-function istVorlage(items: BoardItem[]) {
+export function istVorlage(items: BoardItem[]) {
   return items.some((i) => i.kind === "node" && i.topic) && items.every((i) => (i.kind === "node" ? i.topic || !i.text.trim() : i.kind === "edge" && !i.label));
 }
 
@@ -167,6 +167,8 @@ export class Abgleich {
   private readonly hoerer = new Set<() => void>();
 
   private aufgaben: string[] = [];
+  /** Prüfsummen der Whiteboards aus der Vorlage der Lehrkraft: unberührt übernommen ist noch keine Arbeit */
+  private vorlagen = new Map<string, string>();
   private readonly basis = new Map<string, Basis>();
   /** noch nicht auf dem Server */
   private readonly offen = new Map<string, Inhalt>();
@@ -304,7 +306,7 @@ export class Abgleich {
     const konflikt = !!this.stand.konflikte[tid]?.board;
     const imFlug = this.istUnterwegs(tid, "board");
     // frisch eingefügte Vorlage: noch keine Arbeit
-    if (b.h === LEER && b.v === undefined && offen.board === undefined && istVorlage(doc.items)) b.v = h;
+    if (b.h === LEER && b.v === undefined && offen.board === undefined && (istVorlage(doc.items) || h === this.vorlagen.get(tid))) b.v = h;
     const wieServer = !konflikt && !imFlug && (h === b.h || h === b.v);
     this.eigene.set(tid, lokal ?? "");
     const imBrowser = this.boardMerken(tid, lokal, !wieServer);
@@ -582,6 +584,7 @@ export class Abgleich {
 
   private uebernimm(auftrag: AuftragImAbgleich, ich: IchStand) {
     this.aufgaben = auftrag.aufgaben.map((t) => t.id);
+    this.vorlagen = new Map(Object.entries(auftrag.vorlage?.boards ?? {}).map(([tid, b]) => [tid, boardSumme(elemente(b))]));
     for (const tid of this.aufgaben) if (!this.basis.has(tid)) this.aufnehmen(tid, ich.aufgaben[tid]?.entwurf ?? null);
     this.raumstand.vomServer(auftrag, ich.raum ?? {});
     this.neuesIch(ich);
@@ -597,7 +600,7 @@ export class Abgleich {
     const items = elemente(this.speicherLesen(this.brett(tid)));
     const h = boardSumme(items);
     const wieVersion = !!m && (h === m.h || h === m.v);
-    const boardHier = wieVersion ? h === m.h && h !== LEER && m.at > (e?.boardAt ?? 0) : m?.dirty || (h !== LEER && !istVorlage(items));
+    const boardHier = wieVersion ? h === m.h && h !== LEER && m.at > (e?.boardAt ?? 0) : m?.dirty || (h !== LEER && !istVorlage(items) && h !== this.vorlagen.get(tid));
     const b: Basis = {
       text: textHier ? (t.basis ?? 0) : (e?.textAt ?? 0),
       inhalt: textHier ? null : (e?.text ?? ""),

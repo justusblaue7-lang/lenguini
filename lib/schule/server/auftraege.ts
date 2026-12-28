@@ -9,6 +9,7 @@ import { auftragEingabe, dateiOrdnung, fensterKennung, Konflikt, sauber, selbesF
 import { eintraege, gesperrt, lies, loesche, pfad, schreib, schreibBinaer } from "./daten";
 import { code, neueId } from "./krypto";
 import { lehrkraft, type Lehrkraft } from "./konten";
+import { vorlageAendern, vorlageFuer, vorlageKopie, vorlageOeffentlich } from "../vorlage";
 
 const datei = (id: string) => pfad("auftraege", `${id}.json`);
 
@@ -110,7 +111,22 @@ export async function aendern(lk: Lehrkraft, id: string, eingabe: unknown, von: 
     const stand = a.stand ?? 0;
     if (von.stand !== undefined && von.stand !== stand && !selbesFenster(a.fenster, fenster)) throw new Konflikt("Dieser Auftrag wurde inzwischen in einem anderen Fenster oder auf einem anderen Gerät geändert.", ["auftrag"], { auftrag: a });
     const jetzt = Date.now();
-    const neu: Auftrag = { ...a, ...e, stand: stand + 1, fenster, geaendert: jetzt, aktiv: jetzt };
+    const neu: Auftrag = { ...a, ...e, vorlage: vorlageFuer(a.vorlage, e.aufgaben), stand: stand + 1, fenster, geaendert: jetzt, aktiv: jetzt };
+    await speichere(neu);
+    return neu;
+  });
+}
+
+/**
+ * Vorlage aus dem Projekttool (Whiteboard einer Aufgabe oder Recall) speichern. Eigener Weg neben
+ * `aendern`: zählt nicht als neue Version des Inhalts, damit das Bearbeiten im Editor nebenher
+ * keinen Konflikt meldet.
+ */
+export async function vorlageSetzen(lk: Lehrkraft, id: string, eingabe: unknown): Promise<Auftrag> {
+  return gesperrt(datei(id), async () => {
+    const a = await eigenerAuftrag(lk, id);
+    if (!a) throw new Ungueltig("id", "Auftrag nicht gefunden");
+    const neu: Auftrag = { ...a, vorlage: vorlageAendern(a.vorlage, a.aufgaben, eingabe), geaendert: Date.now() };
     await speichere(neu);
     return neu;
   });
@@ -141,12 +157,14 @@ export async function kopieren(lk: Lehrkraft, id: string): Promise<Auftrag> {
     if ((await auftraegeVon(lk)).length >= GRENZEN.auftraege) throw new Ungueltig("auftraege", `Höchstens ${GRENZEN.auftraege} Aufträge je Lehrkraft`);
     const jetzt = Date.now();
     const zusatz = " (Kopie)";
+    const ids = new Map(a.aufgaben.map((t) => [t.id, neueId()]));
     const neu: Auftrag = {
       ...a,
       id: neueId(),
       code: await freierCode(),
       titel: a.titel.slice(0, GRENZEN.titel - zusatz.length) + zusatz,
-      aufgaben: a.aufgaben.map((t) => ({ ...t, id: neueId() })),
+      aufgaben: a.aufgaben.map((t) => ({ ...t, id: ids.get(t.id)! })),
+      vorlage: vorlageKopie(a.vorlage, ids),
       dateien: [],
       offen: true,
       bis: null,
@@ -211,6 +229,7 @@ export async function oeffentlicheAnsicht(a: Auftrag): Promise<AuftragOeffentlic
     lehrkraft: lk?.name ?? "",
     aufbewahrung: a.aufbewahrung ?? AUFBEWAHRUNG_STANDARD,
     loeschtAm: loeschtAm(a),
+    ...(a.vorlage ? { vorlage: vorlageOeffentlich(a.vorlage, a.aufgaben) } : {}),
   };
 }
 
