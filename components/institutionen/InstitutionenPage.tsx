@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { Footer } from "@/components/Footer";
+import { AblaufSchema } from "@/components/institutionen/AblaufSchema";
 import { GrainOverlay } from "@/components/GrainOverlay";
 import { RoomsHeading } from "@/components/RoomsHeading";
 import { SiteHeader } from "@/components/SiteHeader";
@@ -15,7 +16,7 @@ const KNOPF =
 /**
  * „Für Lehrkräfte“: zwei Seiten zum Ausprobieren – die der Lehrkraft (eigener Test-Server) und die der
  * Lernenden. Der Test-Server läuft im Browser (lib/schule/demo); freigeschaltet ist das Politik-Bankett.
- * Zu beiden Seiten kommt ein Video mit Ton; bis dahin hält ein Platzhalter (16:9) seinen Platz.
+ * Darüber zeigt AblaufSchema den Ablauf eines Auftrags als Fließschema mit sechs Videos.
  */
 export function InstitutionenPage() {
   const t = useT();
@@ -59,9 +60,11 @@ export function InstitutionenPage() {
           {t("Erstellen Sie Ihren eigenen Test-Server und probieren Sie beide Seiten aus: als Lehrkraft und als Lernende.", "Create your own test server and try both sides: as a teacher and as a learner.")}
         </p>
 
-        {/* zwei Spalten, Zeilen gemeinsam (subgrid): Überschrift, Text, Video und Knopf stehen auf einer Höhe */}
-        <div className="mt-12 grid gap-14 border-t border-[#8F3A1F]/16 pt-10 sm:mt-16 sm:pt-14 md:grid-cols-2 md:grid-rows-[auto_auto_auto_auto] md:gap-x-10 md:gap-y-0 lg:gap-x-14">
-          <section className="flex flex-col items-start md:row-span-4 md:grid md:grid-rows-subgrid">
+        <AblaufSchema />
+
+        {/* zwei Spalten, Zeilen gemeinsam (subgrid): Überschrift, Text und Knopf stehen auf einer Höhe */}
+        <div className="mt-14 grid gap-14 border-t border-[#8F3A1F]/16 pt-10 sm:mt-20 sm:pt-14 md:grid-cols-2 md:grid-rows-[auto_auto_auto] md:gap-x-10 md:gap-y-0 lg:gap-x-14">
+          <section className="flex flex-col items-start md:row-span-3 md:grid md:grid-rows-subgrid">
             <h2 className="text-2xl font-semibold leading-tight tracking-[-0.03em] sm:text-3xl">{t("Lehrkräfte-Seite", "Teacher side")}</h2>
             <p className="mt-3 max-w-xl text-base leading-7 text-[#6B3B24] sm:text-lg sm:leading-8">
               {t(
@@ -69,9 +72,6 @@ export function InstitutionenPage() {
                 "Create an assignment in the Political banquet, choose projects from the task pool, put material on the bookshelf, share it by QR code and give feedback on submissions.",
               )}
             </p>
-            <div className="mt-6 w-full">
-              <VideoPlaceholder label={t("Video folgt", "Video coming soon")} />
-            </div>
             <div className="mt-6">
               <Link href="/lehrkraft" className={KNOPF}>
                 {vorhanden ? t("Test-Server öffnen", "Open test server") : t("Test-Server erstellen", "Create test server")}
@@ -79,7 +79,7 @@ export function InstitutionenPage() {
             </div>
           </section>
 
-          <section className="flex flex-col items-start md:row-span-4 md:grid md:grid-rows-subgrid">
+          <section className="flex flex-col items-start md:row-span-3 md:grid md:grid-rows-subgrid">
             <h2 className="text-2xl font-semibold leading-tight tracking-[-0.03em] sm:text-3xl">{t("Lernenden-Seite", "Learner side")}</h2>
             <p className="mt-3 max-w-xl text-base leading-7 text-[#6B3B24] sm:text-lg sm:leading-8">
               {t(
@@ -87,9 +87,6 @@ export function InstitutionenPage() {
                 "Join without an account, move through the room, work on projects in the target language, hand them in and read the feedback.",
               )}
             </p>
-            <div className="mt-6 w-full">
-              <VideoPlaceholder label={t("Video folgt", "Video coming soon")} />
-            </div>
             <div className="mt-6">
               <button type="button" onClick={() => void lernende()} disabled={busy} className={KNOPF}>
                 {busy ? t("Einen Moment …", "One moment …") : t("Lernenden-Seite ausprobieren", "Try the learner side")}
@@ -108,8 +105,8 @@ export function InstitutionenPage() {
 
         <p className="mt-14 max-w-3xl border-t border-[#8F3A1F]/16 pt-6 text-sm leading-6 text-[#6B3B24]/85 sm:mt-20">
           {t(
-            "Der Test-Server läuft nur in Ihrem Browser: kein Konto, kein Passwort, und nichts wird an Lenguini übertragen. Freigeschaltet ist das Politik-Bankett; die übrigen fünf Räume sind in der Demo gesperrt.",
-            "The test server runs only in your browser: no account, no password, and nothing is sent to Lenguini. The Political banquet is unlocked; the other five rooms are locked in the demo.",
+            "Testserver laufen ausschließlich in Ihrem Browser und werden nicht übertragen.",
+            "Test servers run only in your browser and are not transmitted.",
           )}
           {locale !== "de" && ` ${t("Die Oberfläche des Test-Servers ist auf Deutsch; die Räume sprechen die gewählte Zielsprache.", "The test server’s interface is in German; the rooms speak the chosen target language.")}`}
         </p>
@@ -120,13 +117,3 @@ export function InstitutionenPage() {
   );
 }
 
-function VideoPlaceholder({ label }: { label: string }) {
-  return (
-    <div className="flex aspect-video w-full flex-col items-center justify-center gap-3 rounded-[3px] border border-[#8F3A1F]/16 bg-[#FFFBF6]">
-      <svg viewBox="0 0 20 20" className="h-10 w-10 text-[#EB5F24] sm:h-12 sm:w-12" aria-hidden="true">
-        <path d="M5.5 3.2v13.6L16.5 10z" fill="currentColor" />
-      </svg>
-      <p className="text-sm font-medium text-[#6B3B24]">{label}</p>
-    </div>
-  );
-}
