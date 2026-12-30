@@ -4,7 +4,9 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { Footer } from "@/components/Footer";
-import { AblaufSchema } from "@/components/institutionen/AblaufSchema";
+import { ErklaerVideos } from "@/components/institutionen/ErklaerVideos";
+import { Fliessschema } from "@/components/institutionen/Fliessschema";
+import { Fragen } from "@/components/institutionen/Fragen";
 import { GrainOverlay } from "@/components/GrainOverlay";
 import { RoomsHeading } from "@/components/RoomsHeading";
 import { SiteHeader } from "@/components/SiteHeader";
@@ -16,7 +18,7 @@ const KNOPF =
 /**
  * „Für Lehrkräfte“: zwei Seiten zum Ausprobieren – die der Lehrkraft (eigener Test-Server) und die der
  * Lernenden. Der Test-Server läuft im Browser (lib/schule/demo); freigeschaltet ist das Politik-Bankett.
- * Darüber zeigt AblaufSchema den Ablauf eines Auftrags als Fließschema mit sechs Videos.
+ * Darüber das Fließschema mit Bildausschnitten (Fliessschema), darunter Erklärvideos und häufige Fragen.
  */
 export function InstitutionenPage() {
   const t = useT();
@@ -60,7 +62,7 @@ export function InstitutionenPage() {
           {t("Erstellen Sie Ihren eigenen Test-Server und probieren Sie beide Seiten aus: als Lehrkraft und als Lernende.", "Create your own test server and try both sides: as a teacher and as a learner.")}
         </p>
 
-        <AblaufSchema />
+        <Fliessschema />
 
         {/* zwei Spalten, Zeilen gemeinsam (subgrid): Überschrift, Text und Knopf stehen auf einer Höhe */}
         <div className="mt-14 grid gap-14 border-t border-[#8F3A1F]/16 pt-10 sm:mt-20 sm:pt-14 md:grid-cols-2 md:grid-rows-[auto_auto_auto] md:gap-x-10 md:gap-y-0 lg:gap-x-14">
@@ -102,6 +104,9 @@ export function InstitutionenPage() {
             </div>
           </section>
         </div>
+
+        <ErklaerVideos />
+        <Fragen />
 
         <p className="mt-14 max-w-3xl border-t border-[#8F3A1F]/16 pt-6 text-sm leading-6 text-[#6B3B24]/85 sm:mt-20">
           {t(
