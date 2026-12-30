@@ -10,14 +10,14 @@ const ORDNER = "/videos/lehrkraefte/";
 
 export function ErklaerVideos() {
   const t = useT();
-  const phase = (n: number, name: string) => `${t("Phase", "Phase")} ${n} · ${name}`;
+  const phase = (n: string, name: string) => `${t("Phase", "Phase")} ${n} · ${name}`;
   const videos = [
     { datei: "1-intro", phase: t("Einführung", "Introduction"), titel: t("Der Raum", "The room") },
-    { datei: "2-projekt-anlegen", phase: phase(1, t("Vorbereiten", "Prepare")), titel: t("Auftrag anlegen", "Create an assignment") },
-    { datei: "3-projekt-festlegen", phase: phase(1, t("Vorbereiten", "Prepare")), titel: t("Projekt festlegen", "Set up the project") },
-    { datei: "4-lernende-bearbeitung", phase: phase(3, t("Bearbeiten", "Work")), titel: t("Im Raum arbeiten", "Work in the room") },
-    { datei: "5-abgabe", phase: phase(3, t("Bearbeiten", "Work")), titel: t("Ergebnis abgeben", "Hand in the result") },
-    { datei: "6-lehrkraft-ansicht", phase: phase(4, t("Zurückmelden", "Give feedback")), titel: t("Abgabe zurückmelden", "Give feedback on a submission") },
+    { datei: "2-projekt-anlegen", phase: phase("1", t("Vorbereiten", "Prepare")), titel: t("Auftrag anlegen", "Create an assignment") },
+    { datei: "3-projekt-festlegen", phase: phase("1", t("Vorbereiten", "Prepare")), titel: t("Projekt festlegen", "Set up the project") },
+    { datei: "4-lernende-bearbeitung", phase: phase("2 & 3", t("Teilen und bearbeiten", "Share and work")), titel: t("Im Raum arbeiten", "Work in the room") },
+    { datei: "5-abgabe", phase: phase("3", t("Bearbeiten", "Work")), titel: t("Ergebnis abgeben", "Hand in the result") },
+    { datei: "6-lehrkraft-ansicht", phase: phase("4", t("Zurückmelden", "Give feedback")), titel: t("Abgabe zurückmelden", "Give feedback on a submission") },
   ];
   return (
     <section aria-labelledby="videos-titel" className="mt-14 border-t border-[#8F3A1F]/16 pt-10 sm:mt-20 sm:pt-14">

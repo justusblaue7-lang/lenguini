@@ -64,10 +64,12 @@ export function InstitutionenPage() {
 
         <Fliessschema />
 
+        <h2 className="mt-14 border-t border-[#8F3A1F]/16 pt-10 text-2xl font-semibold leading-tight tracking-[-0.03em] sm:mt-20 sm:pt-14 sm:text-3xl">{t("Ausprobieren!", "Try it out!")}</h2>
+
         {/* zwei Spalten, Zeilen gemeinsam (subgrid): Überschrift, Text und Knopf stehen auf einer Höhe */}
-        <div className="mt-14 grid gap-14 border-t border-[#8F3A1F]/16 pt-10 sm:mt-20 sm:pt-14 md:grid-cols-2 md:grid-rows-[auto_auto_auto] md:gap-x-10 md:gap-y-0 lg:gap-x-14">
+        <div className="mt-8 grid gap-14 sm:mt-10 md:grid-cols-2 md:grid-rows-[auto_auto_auto] md:gap-x-10 md:gap-y-0 lg:gap-x-14">
           <section className="flex flex-col items-start md:row-span-3 md:grid md:grid-rows-subgrid">
-            <h2 className="text-2xl font-semibold leading-tight tracking-[-0.03em] sm:text-3xl">{t("Lehrkräfte-Seite", "Teacher side")}</h2>
+            <h3 className="text-xl font-semibold leading-tight tracking-[-0.02em] sm:text-2xl">{t("Lehrkräfte-Seite", "Teacher side")}</h3>
             <p className="mt-3 max-w-xl text-base leading-7 text-[#6B3B24] sm:text-lg sm:leading-8">
               {t(
                 "Auftrag im Politik-Bankett anlegen, Projekte aus dem Aufgabenpool wählen, Material ins Bücherregal stellen, per QR-Code teilen und Abgaben zurückmelden.",
@@ -82,7 +84,7 @@ export function InstitutionenPage() {
           </section>
 
           <section className="flex flex-col items-start md:row-span-3 md:grid md:grid-rows-subgrid">
-            <h2 className="text-2xl font-semibold leading-tight tracking-[-0.03em] sm:text-3xl">{t("Lernenden-Seite", "Learner side")}</h2>
+            <h3 className="text-xl font-semibold leading-tight tracking-[-0.02em] sm:text-2xl">{t("Lernenden-Seite", "Learner side")}</h3>
             <p className="mt-3 max-w-xl text-base leading-7 text-[#6B3B24] sm:text-lg sm:leading-8">
               {t(
                 "Ohne Konto beitreten, sich im Raum bewegen, Projekte in der Zielsprache bearbeiten, abgeben und die Rückmeldung lesen.",

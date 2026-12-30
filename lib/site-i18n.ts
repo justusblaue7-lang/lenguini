@@ -216,6 +216,8 @@ const S: Record<string, [es: string, fr: string]> = {
   "Nein. Der Test-Server gehört nur Ihnen. Alles wird automatisch gespeichert, und jeden Auftrag können Sie ändern, kopieren oder wieder löschen. Probieren Sie ruhig alles aus.": ["No. El servidor de prueba es solo suyo. Todo se guarda automáticamente, y puede modificar, copiar o borrar cualquier tarea. Pruébelo todo con tranquilidad.", "Non. Le serveur de test n’appartient qu’à vous. Tout est enregistré automatiquement, et vous pouvez modifier, copier ou supprimer chaque devoir. Essayez tout sans crainte."],
   "Fragen": ["Preguntas", "Questions"],
   "Häufige Fragen": ["Preguntas frecuentes", "Questions fréquentes"],
+  "Ausprobieren!": ["¡Pruébelo!", "Essayez !"],
+  "Teilen und bearbeiten": ["Compartir y trabajar", "Partager et travailler"],
   "Bilderwechsel anhalten": ["Pausar la presentación", "Mettre le diaporama en pause"],
   "Bilderwechsel starten": ["Reproducir la presentación", "Lancer le diaporama"],
   "Situation Room wählen": ["Elegir una Situation Room", "Choisir une Situation Room"],
