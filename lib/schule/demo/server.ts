@@ -15,6 +15,7 @@ import {
   loeschtAm,
   type AufgabeStand,
   type Auftrag,
+  type AuftragEingabe,
   type AuftragOeffentlich,
   type Entwurf,
   type IchStand,
@@ -22,6 +23,7 @@ import {
   type RaumVersion,
   type Schueler,
   type Status,
+  type Vorlage,
 } from "../typen";
 import { Konflikt, Ungueltig, auftragEingabe, dateiOrdnung, fensterKennung, modellStand, sauber, schuelerName, selbesFenster } from "../pruefen";
 import { summe } from "../summe";
@@ -30,6 +32,7 @@ import { beispielAufgaben } from "../raum";
 import { vorlageAendern, vorlageFuer, vorlageKopie, vorlageOeffentlich } from "../vorlage";
 import { LS, alleAb, allesLeeren, exklusiv, hole, lege, weg, wegAb } from "./ablage";
 import { DEMO_RAUM } from "./schalter";
+import { GETEILT, auspacken, gepacktAusAdresse, linkAnhang, packen } from "./link";
 
 type Schule = { name: string; kontakt: string; erstellt: number };
 type Raumstand = { v: 1; teile: Record<string, string> };
@@ -42,7 +45,10 @@ const K = {
   schueler: (a: string, s: string) => `abgabe/${a}/${s}`,
   bild: (a: string, s: string, t: string) => `bild/${a}/${s}/${t}`,
   raum: (a: string, s: string) => `raum/${a}/${s}`,
+  /** Auftrag, der über einen Link auf dieses Gerät kam: Name der Lehrkraft und der gepackte Stand */
+  geteilt: (a: string) => `geteilt/${a}`,
 };
+type Geteilt = { name: string; gepackt: string };
 
 // ---------------------------------------------------------------------------
 // Hilfen
@@ -123,6 +129,11 @@ async function alleAuftraege() {
 
 async function auftrag(id: string) {
   return istId(id) ? hole<Auftrag>(K.auftrag(id)) : null;
+}
+
+/** Aufträge der Lehrkraft dieses Browsers (ohne die, die über einen Link hierherkamen) */
+async function eigeneAuftraege() {
+  return (await alleAuftraege()).filter((a) => a.lk !== GETEILT);
 }
 
 async function auftragZumCode(c: string) {
@@ -219,7 +230,7 @@ async function entferne(id: string) {
 }
 
 async function oeffentlicheAnsicht(a: Auftrag): Promise<AuftragOeffentlich> {
-  const lk = await lehrkraft();
+  const lk = a.lk === GETEILT ? await hole<Geteilt>(K.geteilt(a.id)) : await lehrkraft();
   return {
     code: a.code,
     titel: a.titel,
@@ -517,6 +528,96 @@ async function rueckmelden(a: Auftrag, sid: string, tid: string, e: { status?: u
 }
 
 // ---------------------------------------------------------------------------
+// Auftrag im Link (link.ts): Lernende öffnen ihn auf ihrem eigenen Gerät
+// ---------------------------------------------------------------------------
+
+/** Was im Link steckt: Inhalt des Auftrags, Vorlage und Name der Lehrkraft – kein Material, keine Abgaben */
+type LinkAuftrag = { v: 1; id: string; code: string; n: string; e: AuftragEingabe; vorlage?: Vorlage; erstellt: number; geaendert: number };
+
+/** Link für die Lernenden: /a/<code>#t=<gepackter Auftrag> */
+export async function teilLink(id: string, herkunft: string): Promise<string> {
+  const a = await auftrag(id);
+  if (!a || a.lk === GETEILT) throw new Error("Auftrag nicht gefunden");
+  const lk = await lehrkraft();
+  const { titel, klasse, raum, sprache, aufgaben, whiteboard, modell, offen, bis, aufbewahrung } = a;
+  const daten: LinkAuftrag = {
+    v: 1,
+    id: a.id,
+    code: a.code,
+    n: lk?.name ?? "",
+    e: { titel, klasse, raum, sprache, aufgaben, whiteboard, modell, offen, bis, aufbewahrung },
+    ...(a.vorlage ? { vorlage: vorlageOeffentlich(a.vorlage, a.aufgaben) } : {}),
+    erstellt: a.erstellt,
+    geaendert: a.geaendert,
+  };
+  return `${herkunft}/a/${a.code}${linkAnhang(await packen(daten))}`;
+}
+
+/** je Seite nur einmal auspacken */
+const ausgepackt = new Map<string, Promise<void>>();
+
+/** Steckt ein Auftrag in der Adresse, legt ihn dieses Gerät an – oder bringt ihn auf den Stand des Links */
+function ausLink(code: string): Promise<void> {
+  const gepackt = gepacktAusAdresse();
+  if (!gepackt) return Promise.resolve();
+  const schluessel = `${code}:${gepackt}`;
+  let p = ausgepackt.get(schluessel);
+  if (!p) {
+    p = linkEinlesen(code, gepackt).catch((e) => console.warn("[test-server] Link nicht lesbar", e));
+    ausgepackt.set(schluessel, p);
+  }
+  return p;
+}
+
+async function linkEinlesen(code: string, gepackt: string) {
+  const roh = (await auspacken(gepackt)) as Partial<LinkAuftrag> | null;
+  if (!roh || roh.v !== 1 || typeof roh.id !== "string" || !istId(roh.id) || roh.code !== code) return;
+  const e = auftragEingabe(roh.e);
+  if (e.raum !== DEMO_RAUM) return;
+  // Vorlage mit denselben Prüfungen wie beim Speichern – was nicht passt, fällt weg
+  let vorlage: Vorlage | undefined;
+  for (const [tid, board] of Object.entries(roh.vorlage?.boards ?? {})) {
+    try {
+      vorlage = vorlageAendern(vorlage, e.aufgaben, { teil: "board", tid, board });
+    } catch {
+      /* Whiteboard weglassen */
+    }
+  }
+  if (roh.vorlage?.recall) {
+    try {
+      vorlage = vorlageAendern(vorlage, e.aufgaben, { teil: "recall", recall: roh.vorlage.recall });
+    } catch {
+      /* Recall weglassen */
+    }
+  }
+  const name = sauber(roh.n ?? "", 60, "Anzeigename", { leer: true });
+  const zeit = (v: unknown) => (typeof v === "number" && Number.isFinite(v) && v > 0 ? v : Date.now());
+  await exklusiv(async () => {
+    const da = await auftrag(roh.id!);
+    // eigener Auftrag der Lehrkraft in diesem Browser: nichts überschreiben
+    if (da && da.lk !== GETEILT) return;
+    if ((await alleAuftraege()).some((x) => x.code === code && x.id !== roh.id)) return;
+    if (da && (await hole<Geteilt>(K.geteilt(da.id)))?.gepackt === gepackt) return;
+    const jetzt = Date.now();
+    const neu: Auftrag = {
+      v: 1,
+      id: roh.id!,
+      code,
+      lk: GETEILT,
+      ...e,
+      dateien: [],
+      erstellt: da?.erstellt ?? zeit(roh.erstellt),
+      geaendert: zeit(roh.geaendert),
+      aktiv: jetzt,
+      stand: 0,
+      ...(vorlage ? { vorlage } : {}),
+    };
+    await lege(K.auftrag(neu.id), neu);
+    await lege(K.geteilt(neu.id), { name, gepackt } satisfies Geteilt);
+  });
+}
+
+// ---------------------------------------------------------------------------
 // Probeauftrag für „Lernenden-Seite ausprobieren“
 // ---------------------------------------------------------------------------
 
@@ -526,7 +627,7 @@ async function rueckmelden(a: Auftrag, sid: string, tid: string, e: { status?: u
  */
 export async function probeauftrag(): Promise<string> {
   const lk = (await lehrkraft()) ?? (await einrichten({ schule: "Testschule", name: "Ihre Lehrkraft" }));
-  const da = (await alleAuftraege()).filter((a) => a.raum === DEMO_RAUM && a.offen && a.aufgaben.some(istVollstaendig)).sort((x, y) => y.geaendert - x.geaendert)[0];
+  const da = (await eigeneAuftraege()).filter((a) => a.raum === DEMO_RAUM && a.offen && a.aufgaben.some(istVollstaendig)).sort((x, y) => y.geaendert - x.geaendert)[0];
   if (da) return da.code;
   const a = await anlegen(lk, {
     titel: "Politik-Bankett – Probeauftrag",
@@ -610,7 +711,7 @@ async function beantworte(m: string, p: string[], q: URLSearchParams, req: Reque
   if (p.length === 1) {
     if (m === "POST") return json({ auftrag: await anlegen(lk, await koerper(req)) }, 201);
     const liste = await Promise.all(
-      (await alleAuftraege())
+      (await eigeneAuftraege())
         .sort((x, y) => y.geaendert - x.geaendert)
         .map(async (a) => {
           const s = await alleSchueler(a);
@@ -622,7 +723,7 @@ async function beantworte(m: string, p: string[], q: URLSearchParams, req: Reque
   }
 
   const a = await auftrag(a1);
-  if (!a) return fehler(404, "Auftrag nicht gefunden");
+  if (!a || a.lk === GETEILT) return fehler(404, "Auftrag nicht gefunden");
 
   if (p.length === 2) {
     if (m === "GET") return json({ auftrag: a });
@@ -711,6 +812,7 @@ async function beantworte(m: string, p: string[], q: URLSearchParams, req: Reque
 
 /** /a/<code>/… – die Seite der Lernenden (und das Projekttool der Lehrkraft, ?probe=) */
 async function lernende(m: string, code: string, teil: string | undefined, aufgabe: string | undefined, q: URLSearchParams, req: Request): Promise<Response> {
+  await ausLink(code);
   const a = await auftragZumCode(code);
   if (!a) return fehler(404, "Diesen Auftrag gibt es nicht (mehr). Prüfe den Link oder frag deine Lehrkraft.");
   const x = await schuelerAus(a);

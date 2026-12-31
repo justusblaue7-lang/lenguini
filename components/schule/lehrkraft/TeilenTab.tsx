@@ -5,7 +5,7 @@
  * öffnen/schließen und Abgabedatum. Ein neuer Link macht den alten ungültig.
  */
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { renderSVG } from "uqr";
 import { codeAnzeige, istVollstaendig, type Auftrag } from "@/lib/schule/typen";
 import { EINGABE, Feld, GEFAHR, HAUPT, KARTE, LEISE, Meldung, ZWEIT, anfrage, datumLang } from "../ui";
@@ -65,10 +65,44 @@ const heute = () => {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 };
 
+/** QR-Code oder null, wenn der Text zu lang für einen QR-Code ist */
+export function qrOderNichts(text: string) {
+  try {
+    return qrSvg(text);
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Test-Server: Link mit dem Auftrag darin (lib/schule/demo/link.ts), damit Lernende ihn auf ihrem
+ * eigenen Gerät öffnen können. Neu gepackt, sobald sich der Auftrag ändert.
+ */
+export function useTeilLink(a: Auftrag | null, herkunft: string) {
+  const [link, setLink] = useState<{ fuer: string; url: string } | null>(null);
+  const id = a?.id ?? "";
+  const fuer = a ? `${a.id}:${a.code}:${a.geaendert}:${a.stand ?? 0}:${herkunft}` : "";
+  useEffect(() => {
+    if (!DEMO || !id) return;
+    let alive = true;
+    void import("@/lib/schule/demo/server")
+      .then(({ teilLink }) => teilLink(id, herkunft))
+      .then((url) => alive && setLink({ fuer, url }))
+      .catch(() => {});
+    return () => {
+      alive = false;
+    };
+  }, [id, herkunft, fuer]);
+  return link?.fuer === fuer ? link.url : null;
+}
+
 export function TeilenTab({ a, e, aendere, onAuftrag }: { a: Auftrag; e: Eingabe; aendere: Aendere; onAuftrag: (a: Auftrag) => void }) {
   const herkunft = serverAdresse(useLehrkraft().adresse);
-  const link = `${herkunft}/a/${a.code}`;
-  const svg = qrSvg(link);
+  const kurz = `${herkunft}/a/${a.code}`;
+  const teil = useTeilLink(a, herkunft);
+  // Test-Server: bis der Link mit dem Auftrag fertig ist, gibt es nichts zu kopieren
+  const link = DEMO ? (teil ?? "") : kurz;
+  const svg = link ? qrOderNichts(link) : null;
   const unfertig = e.aufgaben.filter((t) => !istVollstaendig(t)).length;
   const [kopiert, setKopiert] = useState<"ja" | "nein" | null>(null);
   const [neu, setNeu] = useState<"frage" | "laeuft" | null>(null);
@@ -80,11 +114,13 @@ export function TeilenTab({ a, e, aendere, onAuftrag }: { a: Auftrag; e: Eingabe
   const ohneHttps = !DEMO && herkunft.startsWith("http://") && !intern;
 
   const linkKopieren = async () => {
+    if (!link) return;
     const ok = await kopiere(link);
     setKopiert(ok ? "ja" : "nein");
     window.setTimeout(() => setKopiert(null), 2500);
   };
   const pngSpeichern = async () => {
+    if (!svg) return;
     const url = await alsPng(svg, 1200);
     const l = document.createElement("a");
     l.href = url;
@@ -112,9 +148,9 @@ export function TeilenTab({ a, e, aendere, onAuftrag }: { a: Auftrag; e: Eingabe
 
         {DEMO && (
           <Meldung>
-            <strong>Test-Server:</strong> Link und QR-Code funktionieren nur in diesem Browser. Öffnen Sie die Lernenden-Seite hier, treten Sie mit einem Namen bei und geben Sie ein Projekt ab – die Abgabe erscheint danach im Reiter „Abgaben“.{" "}
+            <strong>Test-Server:</strong> Der Auftrag steckt im Link selbst. Lernende öffnen ihn auf ihrem eigenen Gerät und bearbeiten ihn dort – ohne Konto, und der Auftrag geht nicht über Server von Lenguini. Abgaben bleiben auf dem Gerät der Lernenden und erscheinen nicht in Ihrem Reiter „Abgaben“; den können Sie hier in diesem Browser ausprobieren. Material aus dem Bücherregal reist nicht mit. Haben Sie den Auftrag geändert, teilen Sie den Link neu.{" "}
             <a href={`/a/${a.code}`} target="_blank" rel="noopener" className="font-semibold text-[#8F3A1F] underline underline-offset-2">
-              Lernenden-Seite öffnen ↗
+              In diesem Browser als Lernende öffnen ↗
             </a>
           </Meldung>
         )}
@@ -122,8 +158,8 @@ export function TeilenTab({ a, e, aendere, onAuftrag }: { a: Auftrag; e: Eingabe
         <section>
           <Feld id="link" label="Link für Ihre Lernenden" hinweis="Zum Beispiel im Lernmanagementsystem, im Messenger der Schule oder per Tafelbild teilen.">
             <div className="flex flex-wrap gap-2">
-              <input id="link" readOnly value={link} onFocus={(ev) => ev.target.select()} className={`${EINGABE} min-w-0 flex-1 basis-64 font-mono text-[0.95rem]`} />
-              <button type="button" onClick={() => void linkKopieren()} className={HAUPT}>
+              <input id="link" readOnly value={link || "Link wird erstellt …"} onFocus={(ev) => ev.target.select()} className={`${EINGABE} min-w-0 flex-1 basis-64 font-mono text-[0.95rem]`} />
+              <button type="button" disabled={!link} onClick={() => void linkKopieren()} className={HAUPT}>
                 {kopiert === "ja" ? "Kopiert" : "Link kopieren"}
               </button>
             </div>
@@ -197,14 +233,24 @@ export function TeilenTab({ a, e, aendere, onAuftrag }: { a: Auftrag; e: Eingabe
 
       <aside>
         <div className={`${KARTE} p-4`}>
-          {/* eslint-disable-next-line @next/next/no-img-element -- QR-Code als Daten-URL */}
-          <img src={alsDatenUrl(svg)} alt={`QR-Code für ${link}`} className="block aspect-square w-full [image-rendering:pixelated]" />
-          <p className="mt-3 text-center text-[0.84rem] leading-5 text-[#1C120C]/65">Mit der Kamera von Tablet oder Handy scannen – oder am Beamer zeigen.</p>
-          <div className="mt-3 flex justify-center">
-            <button type="button" onClick={() => void pngSpeichern()} className={LEISE}>
-              QR-Code als Bild speichern
-            </button>
-          </div>
+          {svg ? (
+            <>
+              {/* eslint-disable-next-line @next/next/no-img-element -- QR-Code als Daten-URL */}
+              <img src={alsDatenUrl(svg)} alt={DEMO ? "QR-Code zum Auftrag" : `QR-Code für ${link}`} className="block aspect-square w-full [image-rendering:pixelated]" />
+              <p className="mt-3 text-center text-[0.84rem] leading-5 text-[#1C120C]/65">Mit der Kamera von Tablet oder Handy scannen – oder am Beamer zeigen.</p>
+              <div className="mt-3 flex justify-center">
+                <button type="button" onClick={() => void pngSpeichern()} className={LEISE}>
+                  QR-Code als Bild speichern
+                </button>
+              </div>
+            </>
+          ) : (
+            <p className="text-[0.88rem] leading-6 text-[#1C120C]/65">
+              {link
+                ? "Für einen QR-Code enthält dieser Auftrag zu viel (vor allem Whiteboard-Vorlagen). Teilen Sie bitte den Link – zum Beispiel im Messenger oder im Lernmanagementsystem."
+                : "QR-Code wird erstellt …"}
+            </p>
+          )}
         </div>
         {intern && (
           <p className="mt-4 text-[0.8rem] leading-5 text-[#1C120C]/55">

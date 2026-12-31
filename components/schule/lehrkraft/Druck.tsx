@@ -12,7 +12,8 @@ import { SPRACHE_NAME } from "@/lib/schule/raum";
 import { codeAnzeige, woerterIn, type AbgabeInhalt, type Auftrag, type LehrkraftOeffentlich, type Status } from "@/lib/schule/typen";
 import { HAUPT, LEISE, Meldung, SchulBild, anfrage, datumKurz, datumLang } from "../ui";
 import { serverAdresse } from "./Rahmen";
-import { alsDatenUrl, qrSvg } from "./TeilenTab";
+import { alsDatenUrl, qrOderNichts, qrSvg, useTeilLink } from "./TeilenTab";
+import { DEMO } from "@/lib/schule/demo/schalter";
 
 type Laden<T> = { ok: true; d: T } | { ok: false; fehler: string; anmelden: boolean } | null;
 
@@ -87,6 +88,9 @@ async function aushangLaden(id: string): Promise<Laden<{ a: Auftrag; schule: str
 export function Aushang({ id }: { id: string }) {
   const x = useLaden(aushangLaden, id);
   const herkunft = serverAdresse(x?.ok ? x.d.adresse : null);
+  // Test-Server: Der QR-Code trägt den Auftrag selbst (lib/schule/demo/link.ts); einen Code zum Eintippen gibt es dort nicht
+  const teil = useTeilLink(x?.ok ? x.d.a : null, herkunft);
+  const qr = x?.ok ? (DEMO ? (teil ? qrOderNichts(teil) : null) : qrSvg(`${herkunft}/a/${x.d.a.code}`)) : null;
 
   return (
     <Blatt x={x}>
@@ -104,14 +108,22 @@ export function Aushang({ id }: { id: string }) {
             {x.d.a.bis && <p className="mt-1 text-[1.05rem] font-semibold">Abgabe bis {datumLang(x.d.a.bis)}</p>}
 
             <div className="mt-8 grid grid-cols-[1fr_1.1fr] items-center gap-10">
-              {/* eslint-disable-next-line @next/next/no-img-element -- QR-Code als Daten-URL */}
-              <img src={alsDatenUrl(qrSvg(`${herkunft}/a/${x.d.a.code}`))} alt="QR-Code zum Auftrag" className="block aspect-square w-full [image-rendering:pixelated]" />
-              <div>
-                <p className="text-[1rem] text-[#1C120C]/65">Mit der Kamera scannen – oder im Browser öffnen:</p>
-                <p className="mt-2 font-mono text-[1.15rem] font-semibold break-all">{herkunft.replace(/^https?:\/\//, "")}</p>
-                <p className="mt-6 text-[1rem] text-[#1C120C]/65">und diesen Code eingeben:</p>
-                <p className="mt-1 font-mono text-[2.6rem] font-semibold tracking-[0.08em]">{codeAnzeige(x.d.a.code)}</p>
-              </div>
+              {qr ? (
+                // eslint-disable-next-line @next/next/no-img-element -- QR-Code als Daten-URL
+                <img src={alsDatenUrl(qr)} alt="QR-Code zum Auftrag" className="block aspect-square w-full [image-rendering:pixelated]" />
+              ) : (
+                <p className="text-[1rem] leading-7 text-[#1C120C]/65">{DEMO && teil ? "Für einen QR-Code enthält dieser Auftrag zu viel. Bitte den Link aus dem Reiter „Teilen“ verschicken." : "QR-Code wird erstellt …"}</p>
+              )}
+              {DEMO ? (
+                <p className="text-[1rem] leading-7 text-[#1C120C]/65">Mit der Kamera von Tablet oder Handy scannen. Der Auftrag öffnet sich dann auf diesem Gerät.</p>
+              ) : (
+                <div>
+                  <p className="text-[1rem] text-[#1C120C]/65">Mit der Kamera scannen – oder im Browser öffnen:</p>
+                  <p className="mt-2 font-mono text-[1.15rem] font-semibold break-all">{herkunft.replace(/^https?:\/\//, "")}</p>
+                  <p className="mt-6 text-[1rem] text-[#1C120C]/65">und diesen Code eingeben:</p>
+                  <p className="mt-1 font-mono text-[2.6rem] font-semibold tracking-[0.08em]">{codeAnzeige(x.d.a.code)}</p>
+                </div>
+              )}
             </div>
 
             <ol className="mt-10 space-y-3 text-[1.1rem] leading-7">
