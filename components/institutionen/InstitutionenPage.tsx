@@ -5,11 +5,10 @@ import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { Footer } from "@/components/Footer";
 import { ErklaerVideos } from "@/components/institutionen/ErklaerVideos";
-import { Fragen } from "@/components/institutionen/Fragen";
 import { GrainOverlay } from "@/components/GrainOverlay";
 import { RoomsHeading } from "@/components/RoomsHeading";
 import { SiteHeader } from "@/components/SiteHeader";
-import { useLocale, useT } from "@/lib/i18n";
+import { useT } from "@/lib/i18n";
 
 const KNOPF =
   "inline-flex h-12 items-center justify-center whitespace-nowrap rounded-[2px] bg-[#B8400E] px-6 text-[0.98rem] font-semibold text-white transition-colors duration-200 hover:bg-[#8F2F08] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#B8400E] disabled:cursor-wait disabled:opacity-70";
@@ -17,11 +16,10 @@ const KNOPF =
 /**
  * „Für Lehrkräfte“: zwei Seiten zum Ausprobieren – die der Lehrkraft (eigener Test-Server) und die der
  * Lernenden. Der Test-Server läuft im Browser (lib/schule/demo); freigeschaltet ist das Politik-Bankett.
- * Darüber das Erklärvideo mit Kapiteln (ErklaerVideos), darunter die häufigen Fragen.
+ * Darüber das Erklärvideo mit Kapiteln (ErklaerVideos).
  */
 export function InstitutionenPage() {
   const t = useT();
-  const { locale } = useLocale();
   const router = useRouter();
   const [vorhanden, setVorhanden] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -105,16 +103,6 @@ export function InstitutionenPage() {
             </div>
           </section>
         </div>
-
-        <Fragen />
-
-        <p className="mt-14 max-w-3xl border-t border-[#8F3A1F]/16 pt-6 text-sm leading-6 text-[#6B3B24]/85 sm:mt-20">
-          {t(
-            "Testserver laufen ausschließlich in Ihrem Browser und werden nicht übertragen.",
-            "Test servers run only in your browser and are not transmitted.",
-          )}
-          {locale !== "de" && ` ${t("Die Oberfläche des Test-Servers ist auf Deutsch; die Räume sprechen die gewählte Zielsprache.", "The test server’s interface is in German; the rooms speak the chosen target language.")}`}
-        </p>
       </div>
 
       <Footer />
