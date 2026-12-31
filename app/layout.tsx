@@ -6,6 +6,7 @@ import { MOTION_INIT_SCRIPT } from "@/lib/motion-init";
 import { SCROLL_INIT_SCRIPT } from "@/lib/scroll-init";
 import { ALT_BROWSER_SCRIPT } from "@/lib/schule/alt-browser";
 import { SCHULE } from "@/lib/schule/typen";
+import { SITE_URL, STRUKTURDATEN } from "@/lib/seo";
 import "./globals.css";
 
 /**
@@ -26,13 +27,13 @@ const SCHUL_METADATA: Metadata = {
 };
 
 export const metadata: Metadata = SCHULE ? SCHUL_METADATA : {
-  metadataBase: new URL("https://www.lenguini.com"),
+  metadataBase: new URL(SITE_URL),
   title: {
     default: "Lenguini – Sprachnachhilfe, wissenschaftlich fundiert",
     template: "%s | Lenguini",
   },
   description:
-    "1:1 Sprachnachhilfe für Deutsch, Englisch, Spanisch und Französisch – auf Basis von Active Recall, situiertem Lernen und der Feynman-Technik. Kostenloses Erstgespräch.",
+    "1:1 Sprachnachhilfe für Deutsch, Englisch, Spanisch und Französisch – projektbasiert in begehbaren Situation Rooms, mit Active Recall und der Feynman-Technik. Kostenlose Probestunde.",
   keywords: [
     "Sprachnachhilfe",
     "Nachhilfe",
@@ -42,12 +43,14 @@ export const metadata: Metadata = SCHULE ? SCHUL_METADATA : {
     "Spanisch Nachhilfe",
     "Französisch Nachhilfe",
     "Online Sprachunterricht",
+    "Situation Rooms",
+    "Sprachunterricht Schule",
   ],
   authors: [{ name: "Justus Blaue" }],
   openGraph: {
     type: "website",
     locale: "de_DE",
-    url: "https://www.lenguini.com",
+    url: SITE_URL,
     siteName: "Lenguini",
     title: "Lenguini – Sprachnachhilfe, wissenschaftlich fundiert",
     description:
@@ -78,7 +81,7 @@ export const metadata: Metadata = SCHULE ? SCHUL_METADATA : {
     },
   },
   alternates: {
-    canonical: "https://www.lenguini.com",
+    canonical: SITE_URL,
   },
 };
 
@@ -95,6 +98,10 @@ export default function RootLayout({
         {SCHULE && <script dangerouslySetInnerHTML={{ __html: ALT_BROWSER_SCRIPT }} />}
       </head>
       <body>
+        {/* schema.org: wer hinter der Seite steht (nur lenguini.com) */}
+        {!SCHULE && (
+          <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(STRUKTURDATEN).replace(/</g, "\\u003c") }} />
+        )}
         <LocaleProvider>
           {children}
           {/* Schulserver: keine Statistik, also auch kein Einwilligungsbanner */}

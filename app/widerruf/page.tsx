@@ -1,12 +1,10 @@
 import type { Metadata } from "next";
+import { seite } from "@/lib/seo";
 import { notFound } from "next/navigation";
 import { SCHULE } from "@/lib/schule/typen";
 import { H2, LegalPage, P } from "@/components/legal/LegalContent";
 
-export const metadata: Metadata = {
-  title: "Widerrufsformular – Lenguini",
-  description: "Muster-Widerrufsformular gemäß Art. 246a § 1 Abs. 2 EGBGB.",
-};
+export const metadata: Metadata = seite("/widerruf", "Widerrufsformular", "Muster-Widerrufsformular für Verträge mit Lenguini gemäß Art. 246a § 1 Abs. 2 EGBGB.");
 
 export default function WiderrufPage() {
   // Schulserver: nur Aufträge, keine Seiten von lenguini.com

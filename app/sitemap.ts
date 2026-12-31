@@ -1,8 +1,9 @@
 import type { MetadataRoute } from "next";
 import { SCHULE } from "@/lib/schule/typen";
+import { SITE_URL } from "@/lib/seo";
 import { lehrkraefteSichtbar } from "@/lib/startseite";
 
-const BASE_URL = "https://lenguini.com";
+const BASE_URL = SITE_URL;
 
 export default function sitemap(): MetadataRoute.Sitemap {
   if (SCHULE) return [];

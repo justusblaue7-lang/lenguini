@@ -1,12 +1,10 @@
 import type { Metadata } from "next";
+import { seite } from "@/lib/seo";
 import { notFound } from "next/navigation";
 import { SCHULE } from "@/lib/schule/typen";
 import { H2, LegalLink, LegalPage, P } from "@/components/legal/LegalContent";
 
-export const metadata: Metadata = {
-  title: "AGB – Lenguini",
-  description: "Allgemeine Geschäftsbedingungen für Sprachunterricht bei Lenguini.",
-};
+export const metadata: Metadata = seite("/agb", "AGB", "Allgemeine Geschäftsbedingungen für den Sprachunterricht bei Lenguini.");
 
 export default function AGBPage() {
   // Schulserver: nur Aufträge, keine Seiten von lenguini.com

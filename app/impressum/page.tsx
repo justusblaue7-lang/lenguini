@@ -1,12 +1,10 @@
 import type { Metadata } from "next";
+import { seite } from "@/lib/seo";
 import { notFound } from "next/navigation";
 import { SCHULE } from "@/lib/schule/typen";
 import { H2, LegalLink, LegalPage, P } from "@/components/legal/LegalContent";
 
-export const metadata: Metadata = {
-  title: "Impressum – Lenguini",
-  description: "Impressum gemäß § 5 TMG.",
-};
+export const metadata: Metadata = seite("/impressum", "Impressum", "Impressum von Lenguini – Anbieterkennzeichnung, Kontakt und Verantwortliche für die Inhalte.");
 
 export default function ImpressumPage() {
   // Schulserver: nur Aufträge, keine Seiten von lenguini.com
