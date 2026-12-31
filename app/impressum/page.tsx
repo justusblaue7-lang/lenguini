@@ -4,14 +4,14 @@ import { notFound } from "next/navigation";
 import { SCHULE } from "@/lib/schule/typen";
 import { H2, LegalLink, LegalPage, P } from "@/components/legal/LegalContent";
 
-export const metadata: Metadata = seite("/impressum", "Impressum", "Impressum von Lenguini – Anbieterkennzeichnung, Kontakt und Verantwortliche für die Inhalte.");
+export const metadata: Metadata = seite("/impressum", "Impressum", "Impressum von Lenguini gemäß § 5 DDG – Anbieterkennzeichnung, Kontakt und Verantwortliche für die Inhalte.");
 
 export default function ImpressumPage() {
   // Schulserver: nur Aufträge, keine Seiten von lenguini.com
   if (SCHULE) notFound();
   return (
     <LegalPage title="Impressum">
-      <H2>Angaben gemäß § 5 TMG</H2>
+      <H2>Angaben gemäß § 5 DDG</H2>
       <P>
         Justus Blaue
         <br />
@@ -39,16 +39,6 @@ export default function ImpressumPage() {
       <H2>Verantwortlich für den Inhalt nach § 18 Abs. 2 MStV</H2>
       <P>Justus Blaue, Anschrift wie oben.</P>
 
-      <H2>EU-Streitschlichtung</H2>
-      <P>
-        Die Europäische Kommission stellt eine Plattform zur
-        Online-Streitbeilegung (OS) bereit:{" "}
-        <LegalLink href="https://ec.europa.eu/consumers/odr/">
-          https://ec.europa.eu/consumers/odr/
-        </LegalLink>
-        . Unsere E-Mail-Adresse finden Sie oben unter „Kontakt&quot;.
-      </P>
-
       <H2>Verbraucherstreitbeilegung</H2>
       <P>
         Wir sind nicht bereit und nicht verpflichtet, an
@@ -58,12 +48,14 @@ export default function ImpressumPage() {
 
       <H2>Haftung für Inhalte</H2>
       <P>
-        Als Diensteanbieter sind wir gemäß § 7 Abs. 1 TMG für eigene Inhalte
-        auf diesen Seiten nach den allgemeinen Gesetzen verantwortlich. Nach
-        §§ 8 bis 10 TMG sind wir als Diensteanbieter jedoch nicht
-        verpflichtet, übermittelte oder gespeicherte fremde Informationen zu
-        überwachen oder nach Umständen zu forschen, die auf eine rechtswidrige
-        Tätigkeit hinweisen.
+        Für eigene Inhalte auf diesen Seiten sind wir nach den allgemeinen
+        Gesetzen verantwortlich. Als Anbieter eines Vermittlungsdienstes sind
+        wir gemäß Art. 8 der Verordnung (EU) 2022/2065 (Digital Services Act)
+        jedoch nicht verpflichtet, übermittelte oder gespeicherte fremde
+        Informationen zu überwachen oder nach Umständen zu forschen, die auf
+        eine rechtswidrige Tätigkeit hinweisen. Sobald uns eine
+        Rechtsverletzung bekannt wird, entfernen wir den betreffenden Inhalt
+        umgehend.
       </P>
 
       <H2>Haftung für Links</H2>
