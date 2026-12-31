@@ -5,7 +5,6 @@ import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { Footer } from "@/components/Footer";
 import { ErklaerVideos } from "@/components/institutionen/ErklaerVideos";
-import { Fliessschema } from "@/components/institutionen/Fliessschema";
 import { Fragen } from "@/components/institutionen/Fragen";
 import { GrainOverlay } from "@/components/GrainOverlay";
 import { RoomsHeading } from "@/components/RoomsHeading";
@@ -18,7 +17,7 @@ const KNOPF =
 /**
  * „Für Lehrkräfte“: zwei Seiten zum Ausprobieren – die der Lehrkraft (eigener Test-Server) und die der
  * Lernenden. Der Test-Server läuft im Browser (lib/schule/demo); freigeschaltet ist das Politik-Bankett.
- * Darüber das Fließschema mit Bildausschnitten (Fliessschema), darunter Erklärvideos und häufige Fragen.
+ * Darüber das Erklärvideo mit Kapiteln (ErklaerVideos), darunter die häufigen Fragen.
  */
 export function InstitutionenPage() {
   const t = useT();
@@ -62,7 +61,7 @@ export function InstitutionenPage() {
           {t("Erstellen Sie Ihren eigenen Test-Server und probieren Sie beide Seiten aus: als Lehrkraft und als Lernende.", "Create your own test server and try both sides: as a teacher and as a learner.")}
         </p>
 
-        <Fliessschema />
+        <ErklaerVideos />
 
         <h2 className="mt-14 border-t border-[#8F3A1F]/16 pt-10 text-2xl font-semibold leading-tight tracking-[-0.03em] sm:mt-20 sm:pt-14 sm:text-3xl">{t("Ausprobieren!", "Try it out!")}</h2>
 
@@ -107,7 +106,6 @@ export function InstitutionenPage() {
           </section>
         </div>
 
-        <ErklaerVideos />
         <Fragen />
 
         <p className="mt-14 max-w-3xl border-t border-[#8F3A1F]/16 pt-6 text-sm leading-6 text-[#6B3B24]/85 sm:mt-20">
